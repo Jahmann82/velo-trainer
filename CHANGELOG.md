@@ -1,5 +1,10 @@
 # Changelog – Velo-Trainer
 
+## v0.14.1 – 15.12.2026 (Review-Nachtrag)
+- Pairing-Bestätigung am Handy mit Warnhinweis («nur bestätigen, wenn genau dieser Code auf deinem eigenen TV/PC steht») und «Abbrechen». Grund: Ein fremder Pairing-Link könnte sonst ein fremdes Gerät mit deinem Konto verbinden.
+- Solange die Rückfrage zu einem fremden Server offen ist, wird keine Pairing-Bestätigung angezeigt.
+- Cache 0.14.1, Versionsanzeige v0.14.1.
+
 ## v0.14 – 15.12.2026 (Feinschliff, Gesamt-Review, Doku)
 - Behoben: Im Modus «Server liefert die App mit aus» hat der Service Worker auch API-Antworten (Feed, Rangliste) gecacht. Der Feed blieb dadurch veraltet, und Antworten mit Token lagen im Browser-Cache. API-Aufrufe gehen jetzt immer direkt an den Server.
 - deploy.sh bricht ab, wenn der ANT+-Schlüssel, eine Datenbank, eine .env oder das Admin-Token im Build landen würde.

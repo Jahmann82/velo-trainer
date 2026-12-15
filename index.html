@@ -164,7 +164,7 @@ body.tv #stats canvas{height:calc(50vh - 12rem)}
  <div class="home">
   <div class="left">
    <h1>Velo<span class="acc">·</span>Trainer</h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.14</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.14.1</b></p>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big go" id="homePlanNext" style="display:none"></button>
    <button class="big" data-bt="cp" id="homeCp">🚲 Garmin-Pedale verbinden</button>
@@ -834,7 +834,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 
 
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.14';
+var VERSION='v0.14.1';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -2121,7 +2121,7 @@ function comRender(){var el=$('#comBody');if(!el)return;var c=comCfg(),h='';
   else h+='<div class="qrwrap"><canvas id="comQr"></canvas><div class="qrtxt"><p>Mit dem angemeldeten Handy scannen und bestätigen.</p><p>Oder in der Handy-App: Community → «Gerät anmelden» → Code <b style="font-size:1.6rem;letter-spacing:.15em">'+comEsc(COM.pair.code)+'</b></p><p class="mut">Gültig 5 Minuten. Warte auf Bestätigung …</p></div></div>';
   h+='<div class="row" style="margin-top:1rem"><button id="comUrlClear">Andere Server-Adresse</button></div>'}
  else{var u=c.user||{};h='<p>Angemeldet als <b>'+comEsc(u.name||'?')+'</b> · Server: <span class="mut">'+comEsc(c.url)+'</span>'+(c.err?' · <span style="color:#ffb35c">'+comEsc(c.err)+'</span>':'')+'</p>';
-  if(COM.pairCode)h+='<div class="note" id="comPairAsk">Gerät mit Code <b>'+comEsc(COM.pairCode)+'</b> anmelden? <button id="comPairOk" class="go">Bestätigen</button></div>';
+  if(COM.pairCode&&!COM.srvAsk)h+='<div class="note" id="comPairAsk">Gerät mit Code <b>'+comEsc(COM.pairCode)+'</b> mit deinem Konto anmelden? Nur bestätigen, wenn genau dieser Code gerade auf deinem eigenen TV/PC angezeigt wird. <button id="comPairOk" class="go">Bestätigen</button> <button id="comPairNo">Abbrechen</button></div>';
   h+='<div class="row"><button id="comSync" class="go">↻ Fahrten hochladen</button><button id="comRefresh">Aktualisieren</button>'+(u.admin?'<button id="comInvite">＋ Einladung (QR)</button>':'')+'</div>';
   h+='<div class="row"><span>Gerät anmelden (Code vom TV):</span><input id="comPairIn" maxlength="8" placeholder="CODE" style="font-size:1.2rem;padding:.4rem;width:9rem;text-transform:uppercase"><button id="comPairApprove">Bestätigen</button></div>';
   if(COM.invite)h+='<div class="qrwrap" id="comInvBox"><canvas id="comInvQr"></canvas><div class="qrtxt"><p>Einladung: Mit der Handy-Kamera scannen, Namen eingeben, fertig.</p><p>Code: <b>'+comEsc(COM.invite.code)+'</b></p><p class="qrurl">'+comEsc(COM.invite.link)+'</p></div></div>';
@@ -2143,6 +2143,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('button');i
  if(id==='comUrlSave'){comSetUrl($('#comUrl').value);comRender();return}
  if(id==='comUrlClear'){comSetUrl('');comRender();return}
  if(id==='comSrvYes'){comSetUrl(COM.srvAsk);COM.srvAsk=null;comRender();return}
+ if(id==='comPairNo'){COM.pairCode=null;comRender();return}
  if(id==='comSrvNo'){COM.srvAsk=null;COM.joinCode=null;COM.pairCode=null;comRender();return}
  if(id==='comJoin'){comJoin();return}
  if(id==='comPairBtn'){comPairStart();return}
