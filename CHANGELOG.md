@@ -1,5 +1,12 @@
 # Changelog – Velo-Trainer
 
+## v0.14 – 15.12.2026 (Feinschliff, Gesamt-Review, Doku)
+- Behoben: Im Modus «Server liefert die App mit aus» hat der Service Worker auch API-Antworten (Feed, Rangliste) gecacht. Der Feed blieb dadurch veraltet, und Antworten mit Token lagen im Browser-Cache. API-Aufrufe gehen jetzt immer direkt an den Server.
+- deploy.sh bricht ab, wenn der ANT+-Schlüssel, eine Datenbank, eine .env oder das Admin-Token im Build landen würde.
+- Doku: README und INSTALL mit Community-Teil, server/README.md mit geprüften Hosting-Kosten und Schritten für den VPS, neue ROADMAP.md mit Priorisierung der späteren Ideen.
+- Neuer Test tests/run-test-v14.js (Service Worker und API, TV-Ansicht der Community).
+- Cache 0.14.0, Versionsanzeige v0.14.
+
 ## v0.13 – 15.12.2026 (Community II)
 - Anmeldung am TV/PC per QR-Code: Der TV zeigt einen QR, das angemeldete Handy scannt und bestätigt (Device-Pairing). Alternativ Code eintippen.
 - Server kann die App selbst ausliefern (SERVE_APP=1), dann gibt es nur einen Origin und kein Mixed-Content-Problem.

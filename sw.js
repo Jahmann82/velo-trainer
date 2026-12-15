@@ -1,6 +1,6 @@
 // Velo-Trainer Service Worker – Offline-Cache mit Versionsnamen
-const VERSION = '0.13.0';
-const BUILD = '20261215-102332';
+const VERSION = '0.14.0';
+const BUILD = '20261215-104100';
 const CACHE = 'velo-trainer-' + VERSION + '-' + BUILD;
 const ASSETS = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))); });
@@ -10,7 +10,9 @@ self.addEventListener('activate', e => {
 self.addEventListener('message', e => { if (e.data === 'skipWaiting') self.skipWaiting(); });
 self.addEventListener('fetch', e => {
   const r = e.request;
-  if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
+  const u = new URL(r.url);
+  // API-Aufrufe (Community-Server mit SERVE_APP) nie cachen: immer aktuell, Tokens nicht im Cache
+  if (r.method !== 'GET' || u.origin !== location.origin || u.pathname.includes('/api/')) return;
   e.respondWith(caches.match(r, { ignoreSearch: r.mode === 'navigate' }).then(hit => hit || fetch(r).then(res => {
     if (res.ok && res.type === 'basic') { const cp = res.clone(); caches.open(CACHE).then(c => c.put(r, cp)); }
     return res;

@@ -33,3 +33,9 @@ Passieren automatisch. Gibt es eine neue Version, erscheint unten der Balken **�
 
 ## 🔑 ANT+-USB-Stick (optional)
 Nur nötig, wenn du Sensoren über einen ANT+-USB-Stick statt Bluetooth verbindest. Der ANT+-Netzwerkschlüssel ist nicht in der App enthalten. Eintragen: **Sensoren → 🔬 Diagnose → ANT+-Netzwerkschlüssel**, dann «Speichern». Er bleibt nur auf diesem Gerät gespeichert. Den Schlüssel erhalten ANT+-Mitglieder bzw. Lizenznehmer von Garmin/Dynastream (ANT+ Alliance).
+
+## 👥 Community (optional, höchstens 5 Personen)
+1. **Server starten** (einmal, durch den Admin): lokal mit `docker compose up -d`, für Zugriff von ausserhalb auf einem kleinen VPS mit HTTPS. Alles Weitere in [server/README.md](server/README.md).
+2. **Einladen:** `docker compose exec community node /app/server/server.js invite` gibt einen Link aus. Als QR zeigen (oder als Admin in der App: Community → «＋ Einladung (QR)»).
+3. **Beitreten (Handy):** QR scannen → Namen eingeben → «Beitreten». Kein Passwort.
+4. **TV/PC anmelden:** Am TV Community → «QR-Code zum Anmelden zeigen» → mit dem angemeldeten Handy scannen → «Bestätigen».

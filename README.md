@@ -1,4 +1,4 @@
-# Velo-Trainer (v0.9)
+# Velo-Trainer (v0.14)
 
 **Installieren: siehe [INSTALL.md](INSTALL.md)** (Handy: Link → Installieren → Pedale; TV-PC: ein Befehl).
 
@@ -160,6 +160,19 @@ Am einfachsten mit einem Befehl: `install-tv-pc.sh` (siehe INSTALL.md). Von Hand
 - **install-tv-pc.sh** (TV-PC, ein Befehl): «curl -fsSL https://jahmann82.github.io/velo-trainer/install-tv-pc.sh | bash». Richtet Kiosk-Autostart mit ?tv=1 ein (Chrome, sonst Chromium, normales Profil = dieselben Fahrten), Menü-Eintrag, Bildschirmschoner/Sperre/Energiesparen aus (GNOME, alte Werte gesichert; sonst xset im Start-Script), Chrome-Flag für Web Bluetooth. «--ant»: udev-Regel für ANT+-Stick 0fcf:1008/1009 (einzige Stelle mit sudo, wird angekündigt). «--dry-run», «--uninstall», «--no-autostart», «--no-power», «--url». Mehrfach ausführen ist ok.
 - **📱 Aufs Handy** (Startseite): QR-Code der App-Adresse, offline erzeugt (eigener QR-Generator in index.html), mit 3 Schritten fürs Handy.
 - **⬇ App installieren**: Knopf erscheint auf der Startseite, sobald Chrome die Installation anbietet (beforeinstallprompt), und steht immer unter «Aufs Handy»; ohne Angebot kommt der passende Hinweis (Android-Chrome-Menü, PC-Adressleiste, iPhone).
+
+## Neu in v0.10–v0.11 – Grafik-Details
+Gelände mit Hügeln und Licht, Strasse mit Randlinien, Himmel mit Sonne, Wolken und Dunst, Bergkulisse mit Schneegrenze, Bäume, Büsche, Felsen und Zäune per Instancing, Schattenflecken, Fahrer mit drehender Kurbel. Nach einem WebGL-Kontextverlust (Standby) baut sich die 3D-Ansicht selbst wieder auf.
+
+## Neu in v0.12–v0.14 – Mini-Community (optional)
+Für höchstens 5 Personen: Fahrten der anderen sehen (Feed, Wochen- und Monatsrangliste mit Distanz, Zeit, Höhenmetern, Watt). Kein Live-Fahren.
+- **Beitreten:** Einladungs-QR mit dem Handy scannen, Namen eingeben, fertig. Kein Passwort.
+- **TV/PC anmelden:** Am TV Community → «QR-Code zum Anmelden zeigen», mit dem angemeldeten Handy scannen und bestätigen.
+- **Fahrten** werden nach dem Speichern automatisch hochgeladen (ohne Duplikate).
+- Braucht einen eigenen kleinen Server (Ordner server/, Docker Compose). Ohne Server-Adresse läuft die App wie bisher offline. Anleitung und Hosting-Empfehlung: [server/README.md](server/README.md). Spätere Ideen: [ROADMAP.md](ROADMAP.md).
+
+## Tests (für die Box)
+`tests/run-all.sh` startet alle Tests nacheinander (headless Chrome, lokaler Server auf Port 8765), Ergebnis in `tests/out/SUMMARY.txt`. `deploy.sh` bricht ab, wenn der ANT+-Schlüssel, eine Datenbank, eine .env oder das Admin-Token im Build landen würde.
 
 ## Neue Version veröffentlichen (für die Box)
 - **Nur bauen, ohne GitHub-Login:** ./deploy.sh --build-only → erzeugt pages-repo/ und velo-trainer-pages.zip. Diese Dateien in die Wurzel des main-Branches von jahmann82/velo-trainer hochladen (z. B. im Browser «Add file → Upload files»).

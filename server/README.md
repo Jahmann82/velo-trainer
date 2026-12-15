@@ -1,7 +1,7 @@
 # Velo-Trainer Community-Server
 
 Kleiner Server für die Mini-Community (höchstens 5 Nutzer). Er speichert nur Zusammenfassungen der Fahrten (Datum, Route, Zeit, Distanz, Höhenmeter, Watt, TSS), keine Sekundendaten.
-Node.js ohne externe Abhängigkeiten (eingebautes \`node:sqlite\`), Daten in einer SQLite-Datei im Volume.
+Node.js ohne externe Abhängigkeiten (eingebautes `node:sqlite`), Daten in einer SQLite-Datei im Volume.
 
 Die App selbst bleibt auf GitHub Pages: https://jahmann82.github.io/velo-trainer/
 Der Community-Teil wird erst aktiv, wenn in der App eine Server-Adresse eingetragen ist (oder per Einladungs-/Pairing-Link übernommen wird). Ohne Server läuft alles wie bisher offline.
@@ -23,13 +23,13 @@ SERVE_APP=1 DATA_DIR=./server/data node server/server.js
 ~~~
 
 ## Admin: Einladungen und Nutzer
-Beim ersten Start erzeugt der Server ein Admin-Token und speichert es in \`admin-token.txt\` im Datenordner (im Container: Volume \`community-data\`, Datei nur für den Besitzer lesbar).
+Beim ersten Start erzeugt der Server ein Admin-Token und speichert es in `admin-token.txt` im Datenordner (im Container: Volume `community-data`, Datei nur für den Besitzer lesbar).
 ~~~
 docker compose exec community node /app/server/server.js invite    # Einladungscode + Link (QR-Inhalt)
 docker compose exec community node /app/server/server.js users     # Nutzer, Geräte, Fahrten
 docker compose exec community node /app/server/server.js remove 3  # Nutzer inkl. Fahrten löschen
 ~~~
-Der Link aus \`invite\` lässt sich in der App als QR zeigen (Community → «＋ Einladung (QR)», nur als Admin). Die erste Person, die beitritt, wird Admin.
+Der Link aus `invite` lässt sich in der App als QR zeigen (Community → «＋ Einladung (QR)», nur als Admin). Die erste Person, die beitritt, wird Admin.
 
 ## Ablauf für Nutzer
 1. **Beitreten (Handy):** Einladungs-QR mit der Kamera scannen → App öffnet sich mit Server und Code → nur den Namen eingeben → «Beitreten». Das Gerät bekommt ein langlebiges Geräte-Token.
@@ -53,18 +53,18 @@ Kein Live-Fahren. Die Datenstruktur (Nutzer, Geräte, Fahrten mit Zeitstempel) i
 ~~~
 ./server/backup.sh            # legt ./backup/community-JJJJMMTT-HHMMSS.db an
 ~~~
-Wiederherstellen: \`docker compose down\`, Backup-Datei als \`community.db\` ins Volume kopieren, \`docker compose up -d\`.
+Wiederherstellen: `docker compose down`, Backup-Datei als `community.db` ins Volume kopieren, `docker compose up -d`.
 
 ## Hosting: lokal testen, später kleiner VPS
 
 **Wichtig:** Die App auf GitHub Pages läuft über https. Ein Browser blockiert von dort Aufrufe an einen http-Server (Mixed Content). Der Server braucht deshalb https, oder die App wird vom Server selbst geladen.
 
 **Empfehlung**
-1. **Jetzt lokal testen:** \`docker compose up -d\` auf einem Rechner im Heimnetz, App vom Server laden: http://<rechner>:8787. So gibt es kein Mixed-Content-Problem. Andere ausserhalb des Heimnetzes erreichen den Home-PC aber nicht.
+1. **Jetzt lokal testen:** `docker compose up -d` auf einem Rechner im Heimnetz, App vom Server laden: http://<rechner>:8787. So gibt es kein Mixed-Content-Problem. Andere ausserhalb des Heimnetzes erreichen den Home-PC aber nicht.
 2. **Für die Community mit mehreren Personen: kleiner gemieteter VPS.** Derselbe Stack läuft ohne Umbau dort, mit Caddy für automatisches HTTPS:
    - Domain (oder Subdomain) per DNS-A-Record auf die IP des VPS zeigen lassen.
-   - Docker installieren, Repo holen, \`.env\` aus \`.env.example\` mit \`DOMAIN=\` und \`PUBLIC_URL=https://<domain>\` anlegen, dazu \`BIND=127.0.0.1\`, damit Port 8787 nicht direkt offen ist.
-   - \`docker compose --profile vps up -d\`
+   - Docker installieren, Repo holen, `.env` aus `.env.example` mit `DOMAIN=` und `PUBLIC_URL=https://<domain>` anlegen, dazu `BIND=127.0.0.1`, damit Port 8787 nicht direkt offen ist.
+   - `docker compose --profile vps up -d`
    - In der App die Server-Adresse https://<domain> eintragen oder per Einladungs-QR übernehmen. Die App kann weiter von GitHub Pages kommen.
 
 **Kosten (geprüft am 15.12.2026 auf den Anbieterseiten, vor dem Kauf nochmals prüfen)**
