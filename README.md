@@ -1,4 +1,4 @@
-# Velo-Trainer (v0.14)
+# IndoorWatt (v0.14)
 
 **Installieren: siehe [INSTALL.md](INSTALL.md)** (Handy: Link → Installieren → Pedale; TV-PC: ein Befehl).
 
@@ -61,7 +61,7 @@ Am einfachsten mit einem Befehl: `install-tv-pc.sh` (siehe INSTALL.md). Von Hand
    ```
    [Desktop Entry]
    Type=Application
-   Name=Velo-Trainer
+   Name=IndoorWatt
    Exec=google-chrome --kiosk --noerrdialogs --disable-session-crashed-bubble "https://jahmann82.github.io/velo-trainer/?tv=1"
    ```
 4. Bildschirm nicht abschalten lassen (falls der PC sonst sperrt):

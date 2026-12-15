@@ -1,4 +1,4 @@
-# Velo-Trainer – Spezifikation (Software-Fabrik, Rolle A)
+# IndoorWatt – Spezifikation (Software-Fabrik, Rolle A)
 
 Stand: 15.12.2026 · Version v0.9
 

@@ -1,4 +1,4 @@
-# Velo-Trainer Community
+# IndoorWatt Community
 # Lokal testen:          docker compose up -d
 # Auf einem VPS mit HTTPS: docker compose --profile vps up -d   (vorher .env mit DOMAIN=... anlegen)
 services:

@@ -1,11 +1,11 @@
-// Velo-Trainer Service Worker – Offline-Cache mit Versionsnamen
-const VERSION = '0.14.2';
-const BUILD = '20261215-221303';
-const CACHE = 'velo-trainer-' + VERSION + '-' + BUILD;
+// IndoorWatt Service Worker – Offline-Cache mit Versionsnamen
+const VERSION = '0.14.3';
+const BUILD = '20261215-235431';
+const CACHE = 'indoorwatt-' + VERSION + '-' + BUILD;
 const ASSETS = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))); });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('velo-trainer-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => (k.startsWith('indoorwatt-') || k.startsWith('velo-trainer-')) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('message', e => { if (e.data === 'skipWaiting') self.skipWaiting(); });
 self.addEventListener('fetch', e => {

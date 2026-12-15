@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Velo-Trainer</title>
+<title>IndoorWatt</title>
 <style>
 :root{--bg:#0b0f17;--panel:rgba(10,16,28,.80);--line:#2a3a56;--txt:#eef3ff;--mut:#9fb2d2;--acc:#ff8a1f;--ok:#3ddc84;--warn:#ffc83d;--bad:#ff4d5e;--blue:#3ea6ff}
 *{box-sizing:border-box}
@@ -199,8 +199,8 @@ body.tv #stats canvas{height:calc(50vh - 12rem)}
 <section id="home" class="screen">
  <div class="home">
   <div class="left">
-   <h1>Velo<span class="acc">·</span>Trainer</h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.14.2</b></p>
+   <h1>Indoor<span class="acc">Watt</span></h1>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.14.3</b></p>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big go" id="homePlanNext" style="display:none"></button>
    <button class="big" data-bt="cp" id="homeCp">🚲 Garmin-Pedale verbinden</button>
@@ -876,7 +876,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 
 
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.14.2';
+var VERSION='v0.14.3';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -1032,7 +1032,7 @@ function buildFIT(r,sm){var out=[],defs={};
  var all=new Uint8Array(14+n+2);all.set(hd,0);all.set(out,14);var fc=fitCrc(all,0,14+n);all[14+n]=fc&255;all[15+n]=fc>>8;return all}
 function fitFor(id){var r=load('vt.rides',[]).filter(function(x){return x.id===id})[0],d=load('vt.ride.'+id,null);if(!r||!d)return null;return {r:r,bytes:buildFIT(r,d.s)}}
 function exportFIT(id){var f=fitFor(id);if(!f){toast('Keine Daten für Export');return}var dt=new Date(f.r.start),p=function(v){return (v<10?'0':'')+v};
- var name='velo-trainer_'+dt.getFullYear()+p(dt.getMonth()+1)+p(dt.getDate())+'_'+p(dt.getHours())+p(dt.getMinutes())+'.fit';
+ var name='indoorwatt_'+dt.getFullYear()+p(dt.getMonth()+1)+p(dt.getDate())+'_'+p(dt.getHours())+p(dt.getMinutes())+'.fit';
  var url=URL.createObjectURL(new Blob([f.bytes],{type:'application/octet-stream'})),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},5000);
  toast('Gespeichert: '+name+' → in Garmin Connect / Strava hochladen',4000)}
 function fitBase64(id){var f=fitFor(id);if(!f)return null;var s='';for(var i=0;i<f.bytes.length;i++)s+=String.fromCharCode(f.bytes[i]);return btoa(s)}
@@ -1310,7 +1310,7 @@ function diagClick(id){var ok=BT.ftms&&BT.ftms.cp;
  renderDiagTrainer()}
 function diagLogText(){return DLOG.slice(-25).join('\n')||'Noch keine Ereignisse.'}
 function setDiagLog(){var e=$('#diagLog');if(!e)return;var t=diagLogText();if(e.textContent!==t)e.textContent=t}
-function logText(){return 'Velo-Trainer '+VERSION+' Diagnose\n'+navigator.userAgent+'\n'+Object.keys(BT).map(function(k){var d=DG[k]||{};return SENS[k].label+': '+BT[k].name+' · '+BT[k].status+' · '+(d.n||0)+' Pakete · roh '+(d.raw||'')+' · Batt '+d.bat}).join('\n')+'\n'+DLOG.join('\n')}
+function logText(){return 'IndoorWatt '+VERSION+' Diagnose\n'+navigator.userAgent+'\n'+Object.keys(BT).map(function(k){var d=DG[k]||{};return SENS[k].label+': '+BT[k].name+' · '+BT[k].status+' · '+(d.n||0)+' Pakete · roh '+(d.raw||'')+' · Batt '+d.bat}).join('\n')+'\n'+DLOG.join('\n')}
 function copyFallback(t){var ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;user-select:text;-webkit-user-select:text';
  document.body.appendChild(ta);var ok=false;try{ta.focus();ta.select();ta.setSelectionRange(0,t.length);ok=document.execCommand('copy')}catch(e){ok=false}
  document.body.removeChild(ta);return ok}
@@ -1321,7 +1321,7 @@ function copyLog(){var t=logText();
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
  if(b.id==='toDiag'){show('diag');return}if(b.dataset.antbtn){antConnect();return}if(b.id==='dgCopy'){copyLog();return}if(b.id.indexOf('dgT-')===0)diagClick(b.id)});
 setInterval(function(){vpowFeed();if(curScreen==='diag'){renderDiagRows();setDiagLog()}},500);
-dlog('Velo-Trainer '+VERSION+' gestartet');
+dlog('IndoorWatt '+VERSION+' gestartet');
 setTimeout(function(){autoReconnect();antAuto()},300);
 
 
@@ -1720,9 +1720,9 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 /* --- Export / Import aller Daten --- */
 function allData(){var d={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('vt.')===0)d[k]=localStorage.getItem(k)}return d}
 function exportText(){return JSON.stringify({app:'velo-trainer',format:1,version:VERSION,date:new Date().toISOString(),data:allData()})}
-function exportData(){var txt=exportText(),b=new Blob([txt],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='velo-trainer-daten-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},3000);save('vt.lastExport',Date.now());toast('Daten exportiert ('+kb(txt.length)+') – Datei im Download-Ordner',3000);renderData();return txt.length}
+function exportData(){var txt=exportText(),b=new Blob([txt],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='indoorwatt-daten-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},3000);save('vt.lastExport',Date.now());toast('Daten exportiert ('+kb(txt.length)+') – Datei im Download-Ordner',3000);renderData();return txt.length}
 function importData(txt){var o;try{o=JSON.parse(txt)}catch(e){throw new Error('Keine gültige JSON-Datei')}
- if(!o||o.app!=='velo-trainer'||!o.data||typeof o.data!=='object')throw new Error('Keine Velo-Trainer-Sicherung');
+ if(!o||o.app!=='velo-trainer'||!o.data||typeof o.data!=='object')throw new Error('Keine IndoorWatt-Sicherung');
  var n=0,added=0,skipped=0;Object.keys(o.data).forEach(function(k){var v=o.data[k];if(k.indexOf('vt.')!==0||typeof v!=='string')return;
   if(k==='vt.rides'){var mine=load('vt.rides',[]),theirs=[];try{theirs=JSON.parse(v)||[]}catch(e){}var ids={};mine.forEach(function(r){ids[r.id||r.date]=1});theirs.forEach(function(r){if(r&&!ids[r.id||r.date]){mine.push(r);added++}});mine.sort(function(a,b){return a.date<b.date?1:-1});if(save('vt.rides',mine))n++;return}
   if(/^vt\.ride\./.test(k)&&localStorage.getItem(k)!==null){skipped++;return}
@@ -1738,8 +1738,8 @@ var _renderSettings7=renderSettings;renderSettings=function(){_renderSettings7()
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;if(b.id==='dataExp')exportData();else if(b.id==='dataImp')document.getElementById('dataIn').click();else if(b.id==='wizOpen'||b.id==='wizOpen2'){WZ.step=0;show('wizard')}});
 var _renderHome7=renderHome;renderHome=function(){_renderHome7();var w=document.getElementById('homeWarn');if(!w){w=document.createElement('p');w.id='homeWarn';w.style.cssText='color:#ffb35c;margin:.3rem 0';var g=$('#home .hgrid');g.parentNode.insertBefore(w,g)}
  var n=load('vt.rides',[]).length,le=load('vt.lastExport',0),msg='';if(storeWarn()||STORE.full)msg='⚠ Speicher fast voll ('+STORE.pct+' %) – Einstellungen → Daten exportieren';else if(n>=5&&(!le||Date.now()-le>30*864e5))msg='Tipp: Daten sichern (Einstellungen → Daten exportieren)';w.textContent=msg;w.style.display=msg?'block':'none'};
-/* --- Erste Fahrt: Assistent in 4 Schritten --- */
-var WZ={step:0,N:4,timer:0};
+/* --- Erste Fahrt: Assistent in 5 Schritten (v0.14.3: Pedale und Pulsgurt getrennt) --- */
+var WZ={step:0,N:5,timer:0};
 function yn7(b){return b?'<b style="color:#5fd38d">✔ ja</b>':'<b style="color:#ffb35c">✖ nein</b>'}
 function renderWizard(){var el=document.getElementById('wzBody');if(!el)return;var s=WZ.step,h='',nav='';$('#wzStep').textContent='Schritt '+(s+1)+' von '+WZ.N;
  if(s===0){var chrome=/Chrome|Chromium/.test(navigator.userAgent),gl=false;try{gl=!!document.createElement('canvas').getContext('webgl')}catch(e){}
@@ -1748,22 +1748,33 @@ function renderWizard(){var el=document.getElementById('wzBody');if(!el)return;v
   nav='<button class="go" data-wz="next">Weiter ▶</button><button data-wz="skip">Überspringen</button>';
   if(navigator.bluetooth&&navigator.bluetooth.getAvailability)navigator.bluetooth.getAvailability().then(function(a){var e=document.getElementById('wzBtAv');if(e)e.outerHTML=yn7(a)}).catch(function(){});else setTimeout(function(){var e=document.getElementById('wzBtAv');if(e)e.outerHTML=yn7(false)},0)}
  else if(s===1){var b=BT.cp,p=cur('power');h='<h2>2 · Pedale verbinden</h2><p>Kurbel ein paar Mal drehen (weckt die Garmin-Pedale), dann verbinden und im Chrome-Fenster das Gerät wählen.</p>'+
-  '<div class="row"><button class="big" data-bt="cp" id="wzCp">🚲 '+(b?'Garmin-Pedale: '+b.status:'Garmin-Pedale verbinden')+'</button><button data-bt="hrm" id="wzHr">❤ Pulsgurt (optional)</button></div><p id="wzLive" class="mut">'+(p.src&&p.src!=='sim'?'Leistung: <b>'+Math.round(p.v)+' W</b> ('+p.src+') ✔':'Noch kein Leistungssignal.')+'</p>';
-  nav='<button data-wz="prev">◀ Zurück</button><button class="go" data-wz="next">'+(b?'Weiter ▶':'Ohne Pedale weiter ▶')+'</button><button data-wz="skip">Überspringen</button>'}
- else if(s===2){h='<h2>3 · Gewicht und FTP</h2><p>Das Gewicht braucht die Physik (Tempo am Berg), die FTP die Workouts und Zonen.</p>'+
+  '<div class="row"><button class="big" data-bt="cp" id="wzCp">🚲 '+(b?'Garmin-Pedale: '+b.status:'Garmin-Pedale verbinden')+'</button></div><p id="wzLive" class="mut">'+(p.src&&p.src!=='sim'?'Leistung: <b>'+Math.round(p.v)+' W</b> ('+p.src+') ✔':'Noch kein Leistungssignal.')+'</p>';
+  nav='<button data-wz="prev">◀ Zurück</button><button data-wz="next" id="wzNext">Ohne Pedale weiter ▶</button><button data-wz="skip">Überspringen</button>'}
+ else if(s===2){var hb=BT.hrm,hp=cur('hr');h='<h2>3 · Pulsgurt verbinden (optional)</h2><p>Gurt anlegen und leicht befeuchten, damit er sendet. Dann verbinden und im Chrome-Fenster das Gerät wählen.</p>'+
+  '<div class="row"><button class="big" data-bt="hrm" id="wzHr">❤ '+(hb?'Pulsgurt: '+hb.status:'Pulsgurt verbinden')+'</button></div><p id="wzHrLive" class="mut">'+(hp&&hp.src&&hp.src!=='sim'&&hp.v?'Puls: <b>'+Math.round(hp.v)+' bpm</b> ✔':'Noch kein Pulssignal.')+'</p>';
+  nav='<button data-wz="prev">◀ Zurück</button><button data-wz="next" id="wzNext">Ohne Pulsgurt weiter ▶</button><button data-wz="skip">Überspringen</button>'}
+ else if(s===3){h='<h2>4 · Gewicht und FTP</h2><p>Das Gewicht braucht die Physik (Tempo am Berg), die FTP die Workouts und Zonen.</p>'+
   '<div class="step"><span>Körpergewicht</span><button id="wzW-m" data-wzs="weight" data-d="-1">−</button><span class="val">'+S.weight+' kg</span><button id="wzW-p" data-wzs="weight" data-d="1">+</button></div>'+
   '<div class="step"><span>FTP</span><button id="wzF-m" data-wzs="ftp" data-d="-5">−</button><span class="val">'+S.ftp+' W ('+(S.ftp/S.weight).toFixed(1)+' W/kg)</span><button id="wzF-p" data-wzs="ftp" data-d="5">+</button></div>'+
   '<div class="row"><button id="wzFtpEst" data-wzs="est">FTP unbekannt → Schätzung 2.5 W/kg</button></div><p class="mut">Später genauer: Fahrt starten → Modus «FTP-Test».</p>';
   nav='<button data-wz="prev">◀ Zurück</button><button class="go" data-wz="next">Weiter ▶</button><button data-wz="skip">Überspringen</button>'}
- else{h='<h2>4 · Probefahrt</h2><p>10 Minuten locker auf der flachen Küstenrunde: Pedale, Anzeige und Tasten ausprobieren. ↑/↓ = Trainer-Schwierigkeit (bzw. Intensität im Workout), Esc/Zurück = Pause.</p>';
+ else{h='<h2>5 · Probefahrt</h2><p>10 Minuten locker auf der flachen Küstenrunde: Pedale, Anzeige und Tasten ausprobieren. ↑/↓ = Trainer-Schwierigkeit (bzw. Intensität im Workout), Esc/Zurück = Pause.</p>';
   nav='<button data-wz="prev">◀ Zurück</button><button class="go" data-wz="trial">▶ Probefahrt starten</button><button data-wz="skip">Fertig – zum Start</button>'}
- el.innerHTML=h;$('#wzNav').innerHTML=nav}
+ el.innerHTML=h;$('#wzNav').innerHTML=nav;wzNav143()}
+/* v0.14.3: Weiter-Knopf im Schritt «Pedale» folgt live dem Verbindungsstatus */
+function wzSt143(ks,ant){var on=false,busy='';ks.forEach(function(k){var b=BT[k];if(!b)return;if(b.status==='verbunden')on=true;else if(/verbinde|suche|wartet/.test(b.status||''))busy=b.status});
+ try{if(ant&&typeof ANT!=='undefined'&&ANT&&ANT.seen&&ANT.seen[ant]&&/empfängt/.test(ANT.status||''))on=true}catch(e){}return on?{on:true}:busy?{busy:busy}:{}}
+function wzNav143(){var n=document.getElementById('wzNext');if(!n||curScreen!=='wizard'||(WZ.step!==1&&WZ.step!==2))return;var hr=WZ.step===2,w=hr?wzSt143(['hrm'],'hr'):wzSt143(['cp','ftms'],'pwr'),nm=hr?'Pulsgurt':'Pedale';
+ var t=w.on?'Weiter ▶':w.busy?'⏳ '+nm+': '+String(w.busy).replace(/\s*…\s*$/,'')+' … (ohne weiter ▶)':'Ohne '+nm+' weiter ▶';
+ if(n.textContent!==t)n.textContent=t;n.classList.toggle('go',!!w.on);n.dataset.conn=w.on?'on':w.busy?'busy':'off'}
+var _upd143=updSensorsUI;updSensorsUI=function(){_upd143.apply(this,arguments);wzNav143()};
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(!b||curScreen!=='wizard')return;var a=b.dataset.wz,k=b.dataset.wzs,id=b.id;
  if(a==='next'){WZ.step=Math.min(WZ.N-1,WZ.step+1);renderWizard();focusFirst($('#wizard'))}else if(a==='prev'){WZ.step=Math.max(0,WZ.step-1);renderWizard();focusFirst($('#wizard'))}
  else if(a==='skip'){save('vt.wiz',{done:Date.now(),step:WZ.step});show('home')}
- else if(a==='trial'){save('vt.wiz',{done:Date.now(),step:3});SEL.route='coast';startRide({mode:'free',route:'coast',trial:true})}
+ else if(a==='trial'){save('vt.wiz',{done:Date.now(),step:4});SEL.route='coast';startRide({mode:'free',route:'coast',trial:true})}
  else if(k){if(k==='est')S.ftp=Math.round(S.weight*2.5/5)*5;else{var it=SETS.filter(function(x){return x.k===k})[0];S[k]=Math.round(clamp(S[k]+(+b.dataset.d),it.min,it.max)*10)/10}saveS();renderWizard();var f=document.getElementById(id);if(f)f.focus()}});
-setInterval(function(){if(curScreen==='wizard'&&WZ.step===1){var e=document.getElementById('wzLive'),p=cur('power'),c=document.getElementById('wzCp');if(e)e.innerHTML=p.src&&p.src!=='sim'?'Leistung: <b>'+Math.round(p.v)+' W</b> ('+p.src+') ✔':'Noch kein Leistungssignal.';if(c)c.textContent='🚲 '+(BT.cp?'Garmin-Pedale: '+BT.cp.status:'Garmin-Pedale verbinden')}},500);
+setInterval(function(){if(curScreen==='wizard'&&WZ.step===2){var he=document.getElementById('wzHrLive'),hp=cur('hr'),hc=document.getElementById('wzHr');if(he)he.innerHTML=hp&&hp.src&&hp.src!=='sim'&&hp.v?'Puls: <b>'+Math.round(hp.v)+' bpm</b> ✔':'Noch kein Pulssignal.';if(hc)hc.textContent='❤ '+(BT.hrm?'Pulsgurt: '+BT.hrm.status:'Pulsgurt verbinden');wzNav143()}
+ if(curScreen==='wizard'&&WZ.step===1){var e=document.getElementById('wzLive'),p=cur('power'),c=document.getElementById('wzCp');if(e)e.innerHTML=p.src&&p.src!=='sim'?'Leistung: <b>'+Math.round(p.v)+' W</b> ('+p.src+') ✔':'Noch kein Leistungssignal.';if(c)c.textContent='🚲 '+(BT.cp?'Garmin-Pedale: '+BT.cp.status:'Garmin-Pedale verbinden');wzNav143()}},500);
 var _show7=show;show=function(id){if(id==='wizard')renderWizard();_show7(id)};
 var _goBack7=goBack;goBack=function(){if(curScreen==='wizard'){if(WZ.step>0){WZ.step--;renderWizard();focusFirst($('#wizard'))}else{save('vt.wiz',{done:Date.now(),step:0});show('home')}return}_goBack7()};
 setTimeout(function(){if(Q.get('wiz')==='1'||(!load('vt.wiz',null)&&!load('vt.rides',[]).length&&!Q.get('sim')&&Q.get('wiz')!=='0'&&curScreen==='home')){WZ.step=0;show('wizard')}},50);
@@ -1918,7 +1929,7 @@ function instHint(){var ua=navigator.userAgent||'',sec=location.protocol==='http
  if(!sec)return 'Installieren geht nur über https (Link '+APP_URL+') oder localhost.';
  if(/Android/i.test(ua))return 'Android-Chrome: Menü ⋮ oben rechts → «App installieren» bzw. «Zum Startbildschirm hinzufügen». Fehlt der Punkt: Seite einmal neu laden, kurz warten.';
  if(/iPhone|iPad/i.test(ua))return 'iPhone/iPad: Safari → Teilen ⬆ → «Zum Home-Bildschirm». (Bluetooth-Pedale gehen auf dem iPhone im Browser leider nicht.)';
- return 'Chrome am PC: Installieren-Symbol rechts in der Adressleiste (Bildschirm mit Pfeil) oder Menü ⋮ → «Velo-Trainer installieren». Am TV-PC einfacher: install-tv-pc.sh (siehe INSTALL.md).'}
+ return 'Chrome am PC: Installieren-Symbol rechts in der Adressleiste (Bildschirm mit Pfeil) oder Menü ⋮ → «IndoorWatt installieren». Am TV-PC einfacher: install-tv-pc.sh (siehe INSTALL.md).'}
 function instClick(){if(INST.ev){var ev=INST.ev;INST.ev=null;instUpd();try{ev.prompt();(ev.userChoice||Promise.resolve({})).then(function(c){if(c&&c.outcome==='accepted'){INST.done=true;instMsg('✔ Wird installiert …')}else instMsg('Nicht installiert. Später wieder über diesen Knopf oder das Chrome-Menü.')})}catch(e){instMsg(instHint())}return}
  instMsg(instHint())}
 function renderPhone(){var u=appUrl(),c=document.getElementById('qrC');document.getElementById('qrUrl').textContent=u;
@@ -2192,11 +2203,20 @@ function comHandleUrl(){var join=Q.get('join'),pair=Q.get('pair'),srv=Q.get('srv
  try{history.replaceState(null,'',location.pathname+(Q.get('tv')?'?tv=1':''))}catch(e){}
  if(join){COM.joinCode=String(join).toUpperCase().slice(0,20);show('community');return}
  if(pair){COM.pairCode=String(pair).toUpperCase().slice(0,20);show('community');return}}
-function comJoin(){var n=($('#comName')||{}).value||'',code=(($('#comCode')||{}).value||COM.joinCode||'').trim();if(!n.trim()){toast('Bitte einen Namen eingeben');return}
+function comJoin(){var n=($('#comName')||{}).value||'',code=(($('#comCode')||{}).value||COM.joinCode||'').trim().toUpperCase();if(!/^[A-Z2-9]{8}$/.test(code)){toast('Beitritt nur mit Einladungscode (8 Zeichen) vom Admin',4000);return}if(!n.trim()){toast('Bitte einen Namen eingeben');return}
  comApi('/api/join',{method:'POST',noAuth:true,body:{code:code,name:n,label:navigator.userAgent.indexOf('Android')>=0?'Handy':'Browser'}}).then(function(j){var c=comCfg();c.token=j.token;c.user=j.user;c.sent={};comSave(c);COM.joinCode=null;toast('Willkommen, '+j.user.name+'!');comSync(false).then(comRender);comRender()},function(e){toast(e.message,4000)})}
 function comPairStart(){var tok=comNewToken();comApi('/api/pair/start',{method:'POST',noAuth:true,body:{label:'TV/PC',token:tok}}).then(function(j){j.tok=tok;COM.pair=j;comRender();clearInterval(COM.pairT);
   COM.pairT=setInterval(function(){comApi('/api/pair/poll',{method:'POST',noAuth:true,body:{code:j.code,secret:j.secret}}).then(function(p){if(p.status==='ok'){clearInterval(COM.pairT);var c=comCfg();c.token=j.tok;c.user=p.user;c.sent={};comSave(c);COM.pair=null;toast('Angemeldet als '+p.user.name);comSync(false).then(comRender);comRender()}else if(p.status==='expired'||p.status==='claimed'){clearInterval(COM.pairT);COM.pair=null;COM.msg='Code abgelaufen – bitte neu starten';comRender()}},function(){})},2000)},function(e){toast(e.message,4000)})}
-function comPairApprove(){var code=(($('#comPairIn')||{}).value||COM.pairCode||'').trim();comApi('/api/pair/approve',{body:{code:code}}).then(function(){COM.pairCode=null;COM.msg='✓ Bestätigt – das andere Gerät ist jetzt angemeldet.';toast('Gerät angemeldet');comRender()},function(e){toast(e.message,4000)})}
+var COM_ADM_WARN='⚠️ Du bist Admin. Das neue Gerät bekommt volle Admin-Rechte (Einladen, Nutzer entfernen).\n\nNur bestätigen, wenn genau dieser Code gerade auf DEINEM eigenen TV/PC angezeigt wird. Nie einen Code bestätigen, den dir jemand schickt.';
+function comPairApprove(force){var code=(($('#comPairIn')||{}).value||COM.pairCode||'').trim().toUpperCase(),u=comCfg().user||{};if(!code){toast('Code fehlt');return}
+ if(u.admin&&!force&&!confirm(COM_ADM_WARN))return;
+ comApi('/api/pair/approve',{body:u.admin||force?{code:code,confirmAdmin:true}:{code:code}}).then(function(){COM.pairCode=null;COM.msg='✓ Bestätigt – das andere Gerät ist jetzt angemeldet.';toast('Gerät angemeldet');comRender()},function(e){if(e.status===409&&!force&&confirm(COM_ADM_WARN))return comPairApprove(true);toast(e.message,4000)})}
+function comAdminLoad(){Promise.all([comApi('/api/admin/users'),comApi('/api/admin/invites'),comApi('/api/admin/devices')]).then(function(a){COM.adm={users:a[0].users,me:a[0].me,invites:a[1].invites,devices:a[2].devices,dev:a[2].me};comRender()},function(e){toast(e.message,4000)})}
+function comAdminHtml(){var A=COM.adm,f=function(t){return new Date(t).toLocaleString('de-CH',{dateStyle:'short',timeStyle:'short'})},h='<div class="note" id="comAdm"><h2>Verwaltung (Admin)</h2><p><b>Mitglieder</b></p>';
+ h+=A.users.map(function(x){return '<div class="row">'+comEsc(x.name)+(x.admin?' · Admin':'')+' · '+x.devices+' Geräte'+(x.id===A.me?' (du)':' <button data-adm="user" data-id="'+x.id+'">Entfernen</button>')+'</div>'}).join('');
+ h+='<p><b>Geräte</b></p>'+A.devices.map(function(d){return '<div class="row">'+comEsc(d.name)+' · '+comEsc(d.label||'?')+' · zuletzt '+f(d.last_seen||d.created)+(d.id===A.dev?' (dieses)':' <button data-adm="dev" data-id="'+d.id+'">Abmelden</button>')+'</div>'}).join('');
+ h+='<p><b>Offene Einladungen</b></p>'+(A.invites.length?A.invites.map(function(i){return '<div class="row">#'+i.id+' · '+(i.role==='admin'?'Admin · ':'')+i.uses+'/'+i.max_uses+' · bis '+f(i.expires)+' <button data-adm="inv" data-id="'+i.id+'">Widerrufen</button></div>'}).join(''):'<p class="mut">Keine.</p>');
+ return h+'<button id="comAdmClose">Schliessen</button></div>'}
 function comLogout(){var c=comCfg();comApi('/api/logout',{method:'POST'}).catch(function(){});delete c.token;delete c.user;comSave(c);comRender()}
 function comFmtD(m){return (m/1000).toFixed(1)+' km'}
 function comSetUrl(u){var c=comCfg();u=comNormUrl(u);if(u!==c.url){delete c.token;delete c.user;c.sent={};COM.feed=null;COM.board=null}if(u)c.url=u;else delete c.url;comSave(c)}
@@ -2207,16 +2227,17 @@ function comRender(){var el=$('#comBody');if(!el)return;var c=comCfg(),h='';
  else if(!c.token){h='<p>Server: <b>'+comEsc(c.url)+'</b></p>';
   if(COM.pairCode)h+='<div class="note">Dieser Code ist für die Anmeldung eines anderen Geräts. Melde dich zuerst auf diesem Gerät mit einer Einladung an.</div>';
   if(comMixed(c.url))h+='<div class="note">Achtung: Diese Seite läuft über https, der Server über http. Der Browser blockiert das (Mixed Content). Lösung: Server per https erreichbar machen oder die App vom Server selbst laden (siehe server/README.md).</div>';
-  h+='<h2>Neu hier? Mit Einladung beitreten</h2>'+comJoinHtml(c);
+  h+='<h2>Neu hier? Nur mit Einladung</h2><p class="mut">Beitreten geht nur mit einem Einladungscode oder QR vom Admin. Jeder Code gilt einmal und läuft ab.</p>'+comJoinHtml(c);
   h+='<h2>Schon angemeldet auf dem Handy? Per QR anmelden</h2>';
   if(!COM.pair)h+='<button id="comPairBtn" class="go">QR-Code zum Anmelden zeigen</button>';
   else h+='<div class="qrwrap"><canvas id="comQr"></canvas><div class="qrtxt"><p>Mit dem angemeldeten Handy scannen und bestätigen.</p><p>Oder in der Handy-App: Community → «Gerät anmelden» → Code <b style="font-size:1.6rem;letter-spacing:.15em">'+comEsc(COM.pair.code)+'</b></p><p class="mut">Gültig 5 Minuten. Warte auf Bestätigung …</p></div></div>';
   h+='<div class="row" style="margin-top:1rem"><button id="comUrlClear">Andere Server-Adresse</button></div>'}
  else{var u=c.user||{};h='<p>Angemeldet als <b>'+comEsc(u.name||'?')+'</b> · Server: <span class="mut">'+comEsc(c.url)+'</span>'+(c.err?' · <span style="color:#ffb35c">'+comEsc(c.err)+'</span>':'')+'</p>';
   if(COM.pairCode&&!COM.srvAsk)h+='<div class="note" id="comPairAsk">Gerät mit Code <b>'+comEsc(COM.pairCode)+'</b> mit deinem Konto anmelden? Nur bestätigen, wenn genau dieser Code gerade auf deinem eigenen TV/PC angezeigt wird. <button id="comPairOk" class="go">Bestätigen</button> <button id="comPairNo">Abbrechen</button></div>';
-  h+='<div class="row"><button id="comSync" class="go">↻ Fahrten hochladen</button><button id="comRefresh">Aktualisieren</button>'+(u.admin?'<button id="comInvite">＋ Einladung (QR)</button>':'')+'</div>';
+  h+='<div class="row"><button id="comSync" class="go">↻ Fahrten hochladen</button><button id="comRefresh">Aktualisieren</button>'+(u.admin?'<button id="comInvite">＋ Einladung (QR)</button><button id="comAdmin">🔒 Verwaltung</button>':'')+'</div>';
   h+='<div class="row"><span>Gerät anmelden (Code vom TV):</span><input id="comPairIn" maxlength="8" placeholder="CODE" style="font-size:1.2rem;padding:.4rem;width:9rem;text-transform:uppercase"><button id="comPairApprove">Bestätigen</button></div>';
   if(COM.invite)h+='<div class="qrwrap" id="comInvBox"><canvas id="comInvQr"></canvas><div class="qrtxt"><p>Einladung: Mit der Handy-Kamera scannen, Namen eingeben, fertig.</p><p>Code: <b>'+comEsc(COM.invite.code)+'</b></p><p class="qrurl">'+comEsc(COM.invite.link)+'</p></div></div>';
+  if(COM.adm&&u.admin)h+=comAdminHtml();
   if(COM.msg)h+='<p class="note">'+comEsc(COM.msg)+'</p>';
   h+='<h2>Rangliste <button data-comper="week" class="'+(COM.period==='week'?'go':'')+'">Woche</button> <button data-comper="month" class="'+(COM.period==='month'?'go':'')+'">Monat</button></h2>';
   h+=COM.board?'<table class="comtab"><tr><th>#</th><th>Name</th><th>Fahrten</th><th>km</th><th>Zeit</th><th>Hm</th><th>TSS</th></tr>'+COM.board.rows.map(function(r,i){return '<tr'+(u.id===r.user_id?' style="color:#ff8a1f;font-weight:700"':'')+'><td>'+(i+1)+'</td><td>'+comEsc(r.name)+'</td><td>'+r.rides+'</td><td>'+(r.dist/1000).toFixed(1)+'</td><td>'+fmtT(r.t)+'</td><td>'+r.elev+'</td><td>'+r.tss+'</td></tr>'}).join('')+'</table>':'<p class="mut">Lade …</p>';
@@ -2238,8 +2259,11 @@ document.addEventListener('click',function(e){var b=e.target.closest('button');i
  if(id==='comPairNo'){COM.pairCode=null;comRender();return}
  if(id==='comSrvNo'){COM.srvAsk=null;COM.joinCode=null;COM.pairCode=null;comRender();return}
  if(id==='comJoin'){comJoin();return}
+ if(id==='comAdmin'){comAdminLoad();return}
+ if(id==='comAdmClose'){COM.adm=null;comRender();return}
+ if(b.dataset.adm){var k=b.dataset.adm,bid=+b.dataset.id,q={user:['Dieses Mitglied samt Fahrten entfernen?','/api/admin/remove'],dev:['Dieses Gerät abmelden?','/api/admin/remove-device'],inv:['Diese Einladung widerrufen?','/api/admin/revoke']}[k];if(!q||!confirm(q[0]))return;comApi(q[1],{body:{id:bid}}).then(function(){toast('Erledigt');comAdminLoad()},function(e){toast(e.message,4000)});return}
  if(id==='comPairBtn'){comPairStart();return}
- if(id==='comPairApprove'||id==='comPairOk'){comPairApprove();return}
+ if(id==='comPairApprove'||id==='comPairOk'){comPairApprove(false);return}
  if(id==='comSync'){comSync(true).then(function(){COM.feed=null;comLoad()});return}
  if(id==='comRefresh'){COM.feed=null;comLoad();return}
  if(id==='comLogout'){comLogout();return}

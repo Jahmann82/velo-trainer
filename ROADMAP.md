@@ -1,4 +1,4 @@
-# Velo-Trainer – Roadmap
+# IndoorWatt – Roadmap
 
 Stand 15.12.2026 (nach v0.14). Grundsatz: zuerst Stabilität mit echter Hardware, dann wenige, gut gemachte Funktionen.
 

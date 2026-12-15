@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Velo-Trainer – Ubuntu-PC am TV einrichten (Kiosk-Autostart, Bildschirm bleibt an, optional ANT+-Stick)
+# IndoorWatt – Ubuntu-PC am TV einrichten (Kiosk-Autostart, Bildschirm bleibt an, optional ANT+-Stick)
 #
 #   curl -fsSL https://jahmann82.github.io/velo-trainer/install-tv-pc.sh | bash
 #   curl -fsSL https://jahmann82.github.io/velo-trainer/install-tv-pc.sh | bash -s -- --ant
@@ -11,7 +11,7 @@
 #   --dry-run        nur anzeigen, was passieren würde (ändert nichts)
 #   --url URL        andere App-Adresse (Standard: GitHub Pages, mit ?tv=1)
 #   --browser CMD    Browser fest vorgeben (Standard: google-chrome, sonst chromium)
-#   --no-autostart   kein Start beim Anmelden (nur Menü-Eintrag «Velo-Trainer TV»)
+#   --no-autostart   kein Start beim Anmelden (nur Menü-Eintrag «IndoorWatt TV»)
 #   --no-power       Bildschirmschoner/Energiesparen nicht ändern
 #   --root DIR       Test: alle Systempfade (/etc …) unter DIR (für Trockenlauf im Ordner)
 #   -h, --help       diese Hilfe
@@ -28,7 +28,7 @@ ANT=0; UNINSTALL=0; DRY=0; AUTOSTART=1; POWER=1; ROOT=""
 
 usage() {
   cat <<'EOF'
-Velo-Trainer – Ubuntu-PC am TV einrichten
+IndoorWatt – Ubuntu-PC am TV einrichten
   install-tv-pc.sh [--ant] [--uninstall] [--dry-run] [--url URL] [--browser CMD]
                    [--no-autostart] [--no-power] [--root DIR]
   --ant          udev-Regel für ANT+-USB-Stick (braucht sudo, wird angekündigt)
@@ -116,7 +116,7 @@ find_browser() {
 }
 
 uninstall() {
-  say "Velo-Trainer TV entfernen …"
+  say "IndoorWatt TV entfernen …"
   del "$DESK_AUTO"; del "$DESK_APP"; del "$LAUNCHER"
   if [ -f "$GS_BAK" ]; then
     if gs_ok; then
@@ -142,7 +142,7 @@ install_launcher() {
   # Kiosk mit dem normalen Chrome-Profil: Fahrten, Pedale und Einstellungen sind dieselben wie im normalen Chrome.
   put "$LAUNCHER" 755 <<EOF
 #!/usr/bin/env bash
-# Velo-Trainer TV-Start (von install-tv-pc.sh erzeugt; entfernen: install-tv-pc.sh --uninstall)
+# IndoorWatt TV-Start (von install-tv-pc.sh erzeugt; entfernen: install-tv-pc.sh --uninstall)
 URL="\${1:-$URL}"
 # Bildschirm nicht abschalten (X11; unter GNOME regeln das die gsettings)
 if [ -n "\${DISPLAY:-}" ] && command -v xset >/dev/null 2>&1; then xset s off s noblank -dpms 2>/dev/null || true; fi
@@ -155,8 +155,8 @@ EOF
   local desk
   desk="[Desktop Entry]
 Type=Application
-Name=Velo-Trainer TV
-Comment=Velo-Trainer im Vollbild für den Fernseher (Beenden: Alt+F4)
+Name=IndoorWatt TV
+Comment=IndoorWatt im Vollbild für den Fernseher (Beenden: Alt+F4)
 Exec=$LAUNCHER
 Icon=$BROWSER
 Terminal=false
@@ -192,7 +192,7 @@ install_power() {
 
 install_ant() {
   local rule tmp
-  rule='# Velo-Trainer: ANT+-USB-Stick (Garmin/Dynastream) für Chrome/WebUSB freigeben
+  rule='# IndoorWatt: ANT+-USB-Stick (Garmin/Dynastream) für Chrome/WebUSB freigeben
 SUBSYSTEM=="usb", ATTRS{idVendor}=="0fcf", ATTRS{idProduct}=="1008", MODE="0666", TAG+="uaccess"
 SUBSYSTEM=="usb", ATTRS{idVendor}=="0fcf", ATTRS{idProduct}=="1009", MODE="0666", TAG+="uaccess"
 # Linux-Seriell-Treiber vom Stick lösen, damit der Browser ihn öffnen kann
@@ -213,14 +213,14 @@ if [ -n "$ROOT" ]; then say "Testmodus: Systempfade unter $ROOT"; fi
 
 if [ "$UNINSTALL" = 1 ]; then uninstall; exit 0; fi
 
-say "Velo-Trainer am TV-PC einrichten …"
+say "IndoorWatt am TV-PC einrichten …"
 find_browser
 ok "Browser: $BROWSER"
 say "Start-Script und Menü-Eintrag:"; install_launcher
 say "Bildschirm bleibt an:"; install_power
 if [ "$ANT" = 1 ]; then say "ANT+-USB-Stick:"; install_ant; else skip "ANT+-Stick: übersprungen (mit --ant einrichten)"; fi
 case ":$PATH:" in *":$BIN:"*) ;; *) skip "Hinweis: $BIN ist nicht im PATH – egal, der Autostart nutzt den vollen Pfad." ;; esac
-AUTO_TXT="beim nächsten Anmelden automatisch"; [ "$AUTOSTART" = 1 ] || AUTO_TXT="Autostart ausgeschaltet – Menü «Velo-Trainer TV»"
+AUTO_TXT="beim nächsten Anmelden automatisch"; [ "$AUTOSTART" = 1 ] || AUTO_TXT="Autostart ausgeschaltet – Menü «IndoorWatt TV»"
 
 cat <<EOF
 

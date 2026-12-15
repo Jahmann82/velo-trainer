@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Velo-Trainer Community-Server – Node.js ohne externe Abhängigkeiten (node:sqlite, Node >= 22.13 / 24)
-// Start: node server.js   |  Admin: node server.js invite | users | remove <id> | backup [datei]
+// IndoorWatt Community-Server – Node.js ohne externe Abhängigkeiten (node:sqlite, Node >= 22.13 / 24)
+// Start: node server.js   |  Admin (im Container): node server.js create-invite [--admin] [--max-uses N] [--hours H]
+//   | invites | revoke-invite <id>|--all | users | remove <id> | devices | remove-device <id> | audit [n] | backup [datei]
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
@@ -27,6 +28,9 @@ db.exec("CREATE TABLE IF NOT EXISTS invites(id INTEGER PRIMARY KEY AUTOINCREMENT
 db.exec("CREATE TABLE IF NOT EXISTS pairings(id INTEGER PRIMARY KEY AUTOINCREMENT, code_hash TEXT UNIQUE NOT NULL, secret_hash TEXT NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL, user_id INTEGER, token TEXT, label TEXT, claimed INTEGER DEFAULT 0);");
 try { db.exec('ALTER TABLE pairings ADD COLUMN token_hash TEXT'); } catch (e) { /* Spalte existiert schon */ }
 db.exec('UPDATE pairings SET token=NULL WHERE token IS NOT NULL');
+for (const c of ["max_uses INTEGER DEFAULT 1", "uses INTEGER DEFAULT 0", "role TEXT DEFAULT 'member'", "revoked INTEGER DEFAULT 0", "created_by TEXT"]) { try { db.exec('ALTER TABLE invites ADD COLUMN ' + c); } catch (e) { /* existiert */ } }
+db.exec("UPDATE invites SET uses=1 WHERE used_by IS NOT NULL AND COALESCE(uses,0)=0");
+db.exec("CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, actor TEXT, action TEXT NOT NULL, detail TEXT, ip TEXT);");
 db.exec("CREATE TABLE IF NOT EXISTS rides(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, client_id TEXT NOT NULL, date INTEGER NOT NULL, route TEXT, mode TEXT, t INTEGER, dist INTEGER, elev INTEGER, avg_p INTEGER, np INTEGER, tss INTEGER, avg_hr INTEGER, uploaded INTEGER NOT NULL, UNIQUE(user_id, client_id));");
 db.exec("CREATE INDEX IF NOT EXISTS rides_date ON rides(date);");
 
@@ -35,6 +39,18 @@ const rnd = (n = 32) => crypto.randomBytes(n).toString('base64url');
 const code8 = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (const b of crypto.randomBytes(8)) s += a[b % a.length]; return s; };
 const now = () => Date.now();
 const TOKFILE = path.join(DATA_DIR, 'admin-token.txt');
+function audit(actor, action, detail, ip) { try { db.prepare('INSERT INTO audit(ts,actor,action,detail,ip) VALUES(?,?,?,?,?)').run(now(), String(actor || ''), action, detail == null ? '' : String(detail).slice(0, 300), String(ip || '')); db.prepare('DELETE FROM audit WHERE id <= (SELECT MAX(id) FROM audit) - 5000').run(); } catch (e) { /* Audit darf nie den Betrieb stoppen */ } }
+function countUsers() { return db.prepare('SELECT COUNT(*) n FROM users').get().n; }
+function createInvite(o) {
+  const role = o.role === 'admin' ? 'admin' : 'member';
+  const maxUses = Math.max(1, Math.min(MAX_USERS, Math.floor(+o.maxUses || 1)));
+  const ttl = o.hours > 0 ? o.hours * 3600e3 : INVITE_TTL;
+  const code = code8(), exp = now() + ttl;
+  db.prepare('INSERT INTO invites(code_hash,created,expires,max_uses,uses,role,revoked,created_by) VALUES(?,?,?,?,0,?,0,?)').run(sha(code), now(), exp, maxUses, role, String(o.by || ''));
+  audit(o.by, 'invite-create', role + ' max ' + maxUses + ' bis ' + new Date(exp).toISOString(), o.ip);
+  return { code, expires: exp, role, maxUses };
+}
+function inviteLink(base, code) { const srv = PUBLIC_URL || base; const u = new URL(SERVE_APP && srv ? srv + '/' : APP_URL); u.searchParams.set('join', code); if (srv) u.searchParams.set('srv', srv); return u.toString(); }
 
 function adminToken() {
   if (db.prepare("SELECT v FROM meta WHERE k='admin_hash'").get()) return null;
@@ -53,12 +69,21 @@ if (cmd && cmd !== 'serve') {
       console.log('Backup: ' + dst); process.exit(0);
     }
     const base = process.env.CLI_URL || ('http://127.0.0.1:' + PORT);
-    const admin = process.env.ADMIN_TOKEN || (fs.existsSync(TOKFILE) ? fs.readFileSync(TOKFILE, 'utf8').trim() : '');
-    const call = async (p, body) => { const r = await fetch(base + p, { method: body ? 'POST' : 'GET', headers: { 'Authorization': 'Bearer ' + admin, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }); const j = await r.json().catch(() => ({})); if (!r.ok) { console.error('Fehler', r.status, j.error || ''); process.exit(1); } return j; };
-    if (cmd === 'invite') { const j = await call('/api/admin/invite', {}); console.log('Einladungscode: ' + j.code + '\nGültig bis: ' + new Date(j.expires).toLocaleString('de-CH') + '\nLink (QR-Inhalt): ' + j.link); }
-    else if (cmd === 'users') { const j = await call('/api/admin/users'); console.log(j.users.map(u => u.id + '\t' + u.name + '\tGeräte: ' + u.devices + '\tFahrten: ' + u.rides).join('\n') || 'Keine Nutzer'); console.log('Plätze: ' + j.users.length + '/' + j.max); }
-    else if (cmd === 'remove') { await call('/api/admin/remove', { id: +process.argv[3] }); console.log('Nutzer entfernt'); }
-    else console.log('Befehle: serve | invite | users | remove <id> | backup [datei]');
+    const A = process.argv.slice(3), flag = f => A.includes(f), opt = (f, d) => { const k = A.indexOf(f); return k >= 0 && A[k + 1] !== undefined ? A[k + 1] : d; };
+    const fmt = t => new Date(t).toLocaleString('de-CH', { timeZone: process.env.TZ || 'Europe/Zurich' });
+    if (cmd === 'create-invite' || cmd === 'invite') {
+      if (countUsers() >= MAX_USERS) { console.error('Alle ' + MAX_USERS + ' Plätze sind belegt'); process.exit(1); }
+      const j = createInvite({ role: flag('--admin') ? 'admin' : 'member', maxUses: +opt('--max-uses', 1), hours: +opt('--hours', 0), by: 'cli' });
+      console.log((j.role === 'admin' ? 'ADMIN-Einladung' : 'Einladung') + ': ' + j.code + '\nNutzungen: ' + j.maxUses + '\nGültig bis: ' + fmt(j.expires) + '\nLink (QR-Inhalt): ' + inviteLink(opt('--url', ''), j.code));
+    }
+    else if (cmd === 'invites') { const l = db.prepare('SELECT id,created,expires,uses,max_uses,role,revoked FROM invites ORDER BY id').all(); console.log(l.map(i => i.id + '\t' + i.role + '\t' + i.uses + '/' + i.max_uses + '\t' + (i.revoked ? 'widerrufen' : i.expires < now() ? 'abgelaufen' : i.uses >= i.max_uses ? 'verbraucht' : 'OFFEN bis ' + fmt(i.expires))).join('\n') || 'Keine Einladungen'); }
+    else if (cmd === 'revoke-invite') { const r = flag('--all') ? db.prepare('UPDATE invites SET revoked=1 WHERE revoked=0 AND uses<max_uses').run() : db.prepare('UPDATE invites SET revoked=1 WHERE id=?').run(+A[0]); audit('cli', 'invite-revoke', flag('--all') ? 'alle offenen' : 'id ' + A[0]); console.log('Widerrufen: ' + r.changes); }
+    else if (cmd === 'users') { const l = db.prepare('SELECT u.id,u.name,u.admin,(SELECT COUNT(*) FROM devices d WHERE d.user_id=u.id) devices,(SELECT COUNT(*) FROM rides r WHERE r.user_id=u.id) rides FROM users u ORDER BY u.id').all(); console.log(l.map(u => u.id + '\t' + u.name + (u.admin ? ' (Admin)' : '') + '\tGeräte: ' + u.devices + '\tFahrten: ' + u.rides).join('\n') || 'Keine Nutzer'); console.log('Plätze: ' + l.length + '/' + MAX_USERS); }
+    else if (cmd === 'remove') { const r = db.prepare('DELETE FROM users WHERE id=?').run(+A[0]); audit('cli', 'user-remove', 'id ' + A[0]); console.log(r.changes ? 'Nutzer entfernt' : 'Nicht gefunden'); }
+    else if (cmd === 'devices') { console.log(db.prepare('SELECT d.id,u.name,d.label,d.created,d.last_seen FROM devices d JOIN users u ON u.id=d.user_id ORDER BY d.id').all().map(d => d.id + '\t' + d.name + '\t' + (d.label || '') + '\tzuletzt ' + fmt(d.last_seen || d.created)).join('\n') || 'Keine Geräte'); }
+    else if (cmd === 'remove-device') { const r = db.prepare('DELETE FROM devices WHERE id=?').run(+A[0]); audit('cli', 'device-remove', 'id ' + A[0]); console.log(r.changes ? 'Gerät entfernt' : 'Nicht gefunden'); }
+    else if (cmd === 'audit') { console.log(db.prepare('SELECT * FROM (SELECT ts,actor,action,detail FROM audit ORDER BY id DESC LIMIT ?) ORDER BY ts').all(+A[0] || 30).map(a => fmt(a.ts) + '\t' + a.actor + '\t' + a.action + '\t' + a.detail).join('\n') || 'Leer'); }
+    else console.log('Befehle: serve | create-invite [--admin] [--max-uses N] [--hours H] [--url URL] | invites | revoke-invite <id>|--all | users | remove <id> | devices | remove-device <id> | audit [n] | backup [datei]');
     process.exit(0);
   })();
 } else {
@@ -68,7 +93,7 @@ if (cmd && cmd !== 'serve') {
 function main() {
 const fresh = adminToken();
 const RL = new Map();
-function limited(ip, key, max, win) { const k = ip + '|' + key, t = now(); let a = (RL.get(k) || []).filter(x => t - x < win); if (a.length >= max) { RL.set(k, a); return true; } a.push(t); RL.set(k, a); return false; }
+function limited(ip, key, max, win, peek) { const k = ip + '|' + key, t = now(); let a = (RL.get(k) || []).filter(x => t - x < win); if (a.length >= max) { RL.set(k, a); return true; } if (!peek) a.push(t); RL.set(k, a); return false; }
 setInterval(() => { const t = now(); for (const [k, a] of RL) if (!a.length || t - a[a.length - 1] > 3600e3) RL.delete(k); db.prepare('DELETE FROM pairings WHERE expires < ?').run(t - 3600e3); }, 600e3).unref();
 
 function send(res, status, obj) { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(obj)); }
@@ -81,10 +106,13 @@ function cors(req, res) {
 function body(req, max = 20000) { return new Promise((ok, bad) => { if (+(req.headers['content-length'] || 0) > max) { req.resume(); return bad(new Error('zu gross')); } let n = 0, over = false; const a = []; req.on('data', c => { if (over) return; n += c.length; if (n > max) { over = true; a.length = 0; bad(new Error('zu gross')); } else a.push(c); }); req.on('end', () => { if (over) return; try { ok(a.length ? JSON.parse(Buffer.concat(a).toString('utf8')) : {}); } catch (e) { bad(new Error('JSON ungültig')); } }); req.on('error', bad); }); }
 function bearer(req) { const h = req.headers.authorization || ''; return h.startsWith('Bearer ') ? h.slice(7).trim() : ''; }
 function device(req) { const t = bearer(req); if (!t) return null; const d = db.prepare('SELECT d.id did, u.* FROM devices d JOIN users u ON u.id=d.user_id WHERE d.token_hash=?').get(sha(t)); if (d) db.prepare('UPDATE devices SET last_seen=? WHERE id=?').run(now(), d.did); return d || null; }
-function isAdmin(req) { const t = bearer(req); const h = db.prepare("SELECT v FROM meta WHERE k='admin_hash'").get(); return !!(t && h && crypto.timingSafeEqual(Buffer.from(sha(t)), Buffer.from(h.v))); }
+function isLocal(req) { const a = req.socket.remoteAddress || ''; if (!(a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1')) return false; return !['x-forwarded-for', 'x-forwarded-proto', 'x-forwarded-host', 'forwarded', 'x-real-ip', 'via', 'cf-connecting-ip'].some(h => req.headers[h] !== undefined); }
+function isAdminToken(req) { if (!isLocal(req)) return false; const t = bearer(req); const h = db.prepare("SELECT v FROM meta WHERE k='admin_hash'").get(); return !!(t && h && crypto.timingSafeEqual(Buffer.from(sha(t)), Buffer.from(h.v))); }
+const eqHash = (a, b) => typeof a === 'string' && typeof b === 'string' && a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+const onlyKeys = (b, keys) => b && typeof b === 'object' && !Array.isArray(b) && Object.keys(b).every(k => keys.includes(k));
 const clean = (s, n) => String(s == null ? '' : s).replace(/[<>&"'\\\u0000-\u001f]/g, '').trim().slice(0, n);
 function newDevice(uid, label, tokenHash) { const tok = tokenHash ? null : rnd(32); db.prepare('INSERT INTO devices(user_id,token_hash,label,created,last_seen) VALUES(?,?,?,?,?)').run(uid, tokenHash || sha(tok), clean(label, 40), now(), now()); return tok; }
-function userCount() { return db.prepare('SELECT COUNT(*) n FROM users').get().n; }
+const userCount = countUsers;
 function serverUrlFor(req) { if (PUBLIC_URL) return PUBLIC_URL; const proto = (TRUST_PROXY && req.headers['x-forwarded-proto']) || 'http'; return proto + '://' + req.headers.host; }
 function appLink(req, params) { const u = new URL(SERVE_APP ? serverUrlFor(req) + '/' : APP_URL); for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v); return u.toString(); }
 
@@ -105,56 +133,88 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
     if (limited(ip, 'all', 600, 60e3)) return send(res, 429, { error: 'Zu viele Anfragen' });
 
-    if (p === '/api/health') return send(res, 200, { ok: true, app: 'velo-trainer-community', users: userCount(), max: MAX_USERS, serveApp: SERVE_APP });
+    if (p === '/api/health') return send(res, 200, { ok: true, app: 'indoorwatt-community', users: userCount(), max: MAX_USERS, serveApp: SERVE_APP });
 
     if (p.startsWith('/api/admin/')) {
-      if (limited(ip, 'admin', 30, 60e3)) return send(res, 429, { error: 'Zu viele Versuche' });
-      const du = device(req);
-      if (!isAdmin(req) && !(du && du.admin)) return send(res, 401, { error: 'Nur für den Admin' });
+      if (limited(ip, 'adminfail', 10, 3600e3, true)) return send(res, 429, { error: 'Zu viele Fehlversuche' });
+      if (limited(ip, 'admin', 20, 60e3)) return send(res, 429, { error: 'Zu viele Versuche' });
+      const du = device(req), local = isAdminToken(req);
+      if (!(du && du.admin) && !local) { limited(ip, 'adminfail', 10, 3600e3); audit(du ? 'user:' + du.id : 'anon', 'admin-denied', req.method + ' ' + p, ip); return send(res, 403, { error: 'Nur für den Admin' }); }
+      const actor = du && du.admin ? 'user:' + du.id + '/dev:' + du.did : 'local-token';
       if (p === '/api/admin/invite' && req.method === 'POST') {
+        const b = await body(req);
+        if (!onlyKeys(b, ['maxUses', 'role'])) return send(res, 403, { error: 'Unzulässige Felder' });
+        if (b.role !== undefined && b.role !== 'member' && !(b.role === 'admin' && local)) { audit(actor, 'admin-denied', 'Admin-Einladung per HTTP', ip); return send(res, 403, { error: 'Admin-Einladungen nur lokal (CLI im Container)' }); }
         if (userCount() >= MAX_USERS) return send(res, 409, { error: 'Alle ' + MAX_USERS + ' Plätze sind belegt' });
-        const code = code8(); const exp = now() + INVITE_TTL;
-        db.prepare('INSERT INTO invites(code_hash,created,expires) VALUES(?,?,?)').run(sha(code), now(), exp);
-        return send(res, 200, { code, expires: exp, link: appLink(req, { join: code, srv: serverUrlFor(req) }) });
+        const j = createInvite({ role: b.role, maxUses: b.maxUses, by: actor, ip });
+        return send(res, 200, { code: j.code, expires: j.expires, maxUses: j.maxUses, role: j.role, link: appLink(req, { join: j.code, srv: serverUrlFor(req) }) });
       }
-      if (p === '/api/admin/users') { const users = db.prepare('SELECT u.id,u.name,u.created,u.admin,(SELECT COUNT(*) FROM devices d WHERE d.user_id=u.id) devices,(SELECT COUNT(*) FROM rides r WHERE r.user_id=u.id) rides FROM users u ORDER BY u.id').all(); return send(res, 200, { users, max: MAX_USERS }); }
-      if (p === '/api/admin/remove' && req.method === 'POST') { const b = await body(req); const r = db.prepare('DELETE FROM users WHERE id=?').run(+b.id); return send(res, 200, { ok: r.changes > 0 }); }
+      if (p === '/api/admin/users') { const users = db.prepare('SELECT u.id,u.name,u.created,u.admin,(SELECT COUNT(*) FROM devices d WHERE d.user_id=u.id) devices,(SELECT COUNT(*) FROM rides r WHERE r.user_id=u.id) rides FROM users u ORDER BY u.id').all(); return send(res, 200, { users, max: MAX_USERS, me: du ? du.id : null }); }
+      if (p === '/api/admin/invites') return send(res, 200, { invites: db.prepare('SELECT id,created,expires,uses,max_uses,role,revoked FROM invites WHERE revoked=0 AND uses<max_uses AND expires>? ORDER BY id').all(now()) });
+      if (p === '/api/admin/devices') return send(res, 200, { devices: db.prepare('SELECT d.id,d.user_id,u.name,d.label,d.created,d.last_seen FROM devices d JOIN users u ON u.id=d.user_id ORDER BY d.id').all(), me: du ? du.did : null });
+      if (p === '/api/admin/audit') return send(res, 200, { audit: db.prepare('SELECT ts,actor,action,detail FROM audit ORDER BY id DESC LIMIT 50').all() });
+      if (req.method === 'POST' && ['/api/admin/remove', '/api/admin/remove-device', '/api/admin/revoke'].includes(p)) {
+        const b = await body(req); const id = Math.floor(+b.id);
+        if (p === '/api/admin/revoke') { const r = b.all === true ? db.prepare('UPDATE invites SET revoked=1 WHERE revoked=0 AND uses<max_uses').run() : db.prepare('UPDATE invites SET revoked=1 WHERE id=?').run(id); audit(actor, 'invite-revoke', b.all === true ? 'alle offenen' : 'id ' + id, ip); return send(res, 200, { ok: true, revoked: r.changes }); }
+        if (p === '/api/admin/remove') {
+          if (du && id === du.id) return send(res, 400, { error: 'Du kannst dich nicht selbst entfernen' });
+          const t = db.prepare('SELECT admin FROM users WHERE id=?').get(id);
+          if (t && t.admin && db.prepare('SELECT COUNT(*) n FROM users WHERE admin=1').get().n <= 1) return send(res, 400, { error: 'Der letzte Admin kann nicht entfernt werden' });
+          const r = db.prepare('DELETE FROM users WHERE id=?').run(id); audit(actor, 'user-remove', 'id ' + id, ip); return send(res, 200, { ok: r.changes > 0 });
+        }
+        if (du && id === du.did) return send(res, 400, { error: 'Dieses Gerät meldest du über «Abmelden» ab' });
+        const r = db.prepare('DELETE FROM devices WHERE id=?').run(id); audit(actor, 'device-remove', 'id ' + id, ip); return send(res, 200, { ok: r.changes > 0 });
+      }
       return send(res, 404, { error: 'Unbekannt' });
     }
 
     if (p === '/api/join' && req.method === 'POST') {
-      if (limited(ip, 'join', 10, 10 * 60e3)) return send(res, 429, { error: 'Zu viele Versuche, bitte später nochmals' });
-      const b = await body(req); const code = clean(b.code, 20).toUpperCase(); const name = clean(b.name, 24);
+      if (limited('*', 'joinall', 60, 3600e3)) return send(res, 429, { error: 'Zu viele Versuche, bitte später nochmals' });
+      if (limited(ip, 'joinfail', 5, 15 * 60e3, true) || limited(ip, 'join', 10, 15 * 60e3)) return send(res, 429, { error: 'Zu viele Versuche, bitte später nochmals' });
+      const fail = (st, msg) => { limited(ip, 'joinfail', 5, 15 * 60e3); return send(res, st, { error: msg }); };
+      const b = await body(req);
+      if (!onlyKeys(b, ['code', 'name', 'label'])) { audit('anon', 'join-denied', 'unzulässige Felder', ip); return fail(403, 'Unzulässige Felder'); }
+      const code = String(b.code == null ? '' : b.code).trim().toUpperCase(); const name = clean(b.name, 24);
+      if (!/^[A-Z2-9]{8}$/.test(code)) return fail(403, 'Beitritt nur mit gültiger Einladung');
       if (!name) return send(res, 400, { error: 'Bitte einen Namen eingeben' });
-      const inv = db.prepare('SELECT * FROM invites WHERE code_hash=?').get(sha(code));
-      if (!inv || inv.used_by || inv.expires < now()) return send(res, 400, { error: 'Einladung ungültig oder abgelaufen' });
-      if (userCount() >= MAX_USERS) return send(res, 409, { error: 'Die Community ist voll (' + MAX_USERS + ' Nutzer)' });
-      const admin = userCount() === 0 ? 1 : 0;
-      const uid = Number(db.prepare('INSERT INTO users(name,created,admin) VALUES(?,?,?)').run(name, now(), admin).lastInsertRowid);
-      db.prepare('UPDATE invites SET used_by=?, used_at=? WHERE id=?').run(uid, now(), inv.id);
-      return send(res, 200, { token: newDevice(uid, b.label), user: { id: uid, name, admin: !!admin } });
+      let out;
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const inv = db.prepare('SELECT * FROM invites WHERE code_hash=?').get(sha(code));
+        if (!inv || inv.revoked || inv.expires < now() || (inv.uses || 0) >= (inv.max_uses || 1)) { db.exec('ROLLBACK'); return fail(403, 'Einladung ungültig, abgelaufen oder schon benutzt'); }
+        if (userCount() >= MAX_USERS) { db.exec('ROLLBACK'); return send(res, 409, { error: 'Die Community ist voll (' + MAX_USERS + ' Nutzer)' }); }
+        const admin = inv.role === 'admin' ? 1 : 0;
+        const uid = Number(db.prepare('INSERT INTO users(name,created,admin) VALUES(?,?,?)').run(name, now(), admin).lastInsertRowid);
+        db.prepare('UPDATE invites SET uses=COALESCE(uses,0)+1, used_by=COALESCE(used_by,?), used_at=? WHERE id=?').run(uid, now(), inv.id);
+        out = { token: newDevice(uid, b.label), user: { id: uid, name, admin: !!admin } };
+        db.exec('COMMIT');
+        audit('user:' + uid, admin ? 'join-admin' : 'join', 'Einladung ' + inv.id, ip);
+      } catch (e) { try { db.exec('ROLLBACK'); } catch (e2) { /* schon zu */ } throw e; }
+      return send(res, 200, out);
     }
 
     if (p === '/api/pair/start' && req.method === 'POST') {
-      if (limited(ip, 'pair', 20, 10 * 60e3)) return send(res, 429, { error: 'Zu viele Versuche' });
+      if (limited(ip, 'pair', 10, 10 * 60e3)) return send(res, 429, { error: 'Zu viele Versuche' });
       const b = await body(req); const code = code8(), secret = rnd(24);
       const tvTok = String(b.token || ''); if (!/^[A-Za-z0-9_-]{32,128}$/.test(tvTok)) return send(res, 400, { error: 'Geräte-Token fehlt (App aktualisieren)' });
       db.prepare('INSERT INTO pairings(code_hash,secret_hash,created,expires,label,token_hash) VALUES(?,?,?,?,?,?)').run(sha(code), sha(secret), now(), now() + PAIR_TTL, clean(b.label, 40), sha(tvTok));
       return send(res, 200, { code, secret, expires: now() + PAIR_TTL, link: appLink(req, { pair: code, srv: serverUrlFor(req) }) });
     }
     if (p === '/api/pair/approve' && req.method === 'POST') {
-      if (limited(ip, 'approve', 15, 10 * 60e3)) return send(res, 429, { error: 'Zu viele Versuche' });
+      if (limited(ip, 'approve', 10, 10 * 60e3)) return send(res, 429, { error: 'Zu viele Versuche' });
       const u = device(req); if (!u) return send(res, 401, { error: 'Nicht angemeldet' });
       const b = await body(req); const pr = db.prepare('SELECT * FROM pairings WHERE code_hash=?').get(sha(clean(b.code, 20).toUpperCase()));
       if (!pr || pr.expires < now() || pr.user_id) return send(res, 400, { error: 'Code ungültig, abgelaufen oder schon benutzt' });
       if (!pr.token_hash || db.prepare('SELECT 1 FROM devices WHERE token_hash=?').get(pr.token_hash)) return send(res, 400, { error: 'Code ungültig, abgelaufen oder schon benutzt' });
+      if (u.admin && b.confirmAdmin !== true) return send(res, 409, { error: 'Achtung: Das neue Gerät bekommt Admin-Rechte. Bitte ausdrücklich bestätigen.', needAdminConfirm: true });
       newDevice(u.id, pr.label || 'TV', pr.token_hash); db.prepare('UPDATE pairings SET user_id=? WHERE id=?').run(u.id, pr.id);
+      audit('user:' + u.id + '/dev:' + u.did, u.admin ? 'pair-admin-device' : 'pair-device', pr.label || 'TV', ip);
       return send(res, 200, { ok: true, name: u.name, label: pr.label });
     }
     if (p === '/api/pair/poll' && req.method === 'POST') {
       if (limited(ip, 'poll', 300, 5 * 60e3)) return send(res, 429, { error: 'Zu viele Anfragen' });
       const b = await body(req); const pr = db.prepare('SELECT * FROM pairings WHERE code_hash=?').get(sha(clean(b.code, 20).toUpperCase()));
-      if (!pr || pr.secret_hash !== sha(String(b.secret || ''))) return send(res, 404, { error: 'Unbekannt' });
+      if (!pr || !eqHash(pr.secret_hash, sha(String(b.secret || '')))) return send(res, 404, { error: 'Unbekannt' });
       if (!pr.user_id) return send(res, 200, { status: pr.expires < now() ? 'expired' : 'pending' });
       if (pr.claimed) return send(res, 200, { status: 'claimed' });
       const usr = db.prepare('SELECT id,name,admin FROM users WHERE id=?').get(pr.user_id);
@@ -167,7 +227,7 @@ const server = http.createServer(async (req, res) => {
     if (!u) return send(res, 401, { error: 'Nicht angemeldet' });
 
     if (p === '/api/logout' && req.method === 'POST') { db.prepare('DELETE FROM devices WHERE id=?').run(u.did); return send(res, 200, { ok: true }); }
-    if (p === '/api/name' && req.method === 'POST') { const b = await body(req); const n = clean(b.name, 24); if (!n) return send(res, 400, { error: 'Name fehlt' }); db.prepare('UPDATE users SET name=? WHERE id=?').run(n, u.id); return send(res, 200, { ok: true, name: n }); }
+    if (p === '/api/name' && req.method === 'POST') { const b = await body(req); if (!onlyKeys(b, ['name'])) { audit('user:' + u.id, 'role-escalation-denied', '/api/name', ip); return send(res, 403, { error: 'Unzulässige Felder' }); } const n = clean(b.name, 24); if (!n) return send(res, 400, { error: 'Name fehlt' }); db.prepare('UPDATE users SET name=? WHERE id=?').run(n, u.id); return send(res, 200, { ok: true, name: n }); }
 
     if (p === '/api/rides' && req.method === 'POST') {
       if (limited('u' + u.id, 'rides', 120, 3600e3)) return send(res, 429, { error: 'Zu viele Uploads' });
@@ -204,7 +264,7 @@ const server = http.createServer(async (req, res) => {
   } catch (e) { if (e && e.message === 'zu gross') { res.setHeader('Connection', 'close'); return send(res, 413, { error: 'Anfrage zu gross' }); } return send(res, 400, { error: 'Ungültige Anfrage' }); }
 });
 server.listen(PORT, process.env.HOST || '0.0.0.0', () => {
-  console.log('Velo-Trainer Community-Server auf Port ' + PORT + (SERVE_APP ? ' (liefert auch die App aus)' : ''));
+  console.log('IndoorWatt Community-Server auf Port ' + PORT + (SERVE_APP ? ' (liefert auch die App aus)' : ''));
   if (fresh) console.log('Admin-Token neu erzeugt und gespeichert in ' + TOKFILE);
 });
 }

@@ -1,4 +1,17 @@
-# Changelog – Velo-Trainer
+# Changelog – IndoorWatt
+
+## v0.14.3 – 15.12.2026 (Sicherheit Community-Server)
+- Beitritt nur noch mit gültigem, nicht widerrufenem, nicht abgelaufenem Einladungscode (Standard: 1 Nutzung, optional max_uses). Ohne oder mit falschem Code: 403. Kein offener Beitritt, auch nicht bei leerer Datenbank.
+- Admin-Rolle nur noch über eine ausdrückliche Admin-Einladung (CLI im Container: node server/server.js create-invite --admin). «Wer zuerst beitritt, wird Admin» entfällt.
+- Admin-Token (admin-token.txt) gilt nur noch lokal: 127.0.0.1 ohne Proxy-Header. Über die öffentliche Adresse: 403. CLI-Befehle arbeiten direkt auf der Datenbank.
+- Admin-Endpunkte nur mit Admin-Gerät. Admin-Einladungen per HTTP gesperrt, unbekannte Felder (z. B. role/admin bei Beitritt oder Namensänderung) ergeben 403.
+- Neues Gerät für einen Admin: Bestätigung am angemeldeten Admin-Gerät mit Warnhinweis (confirmAdmin).
+- Strengere Limits: Beitritt 5 Fehlversuche/15 min pro IP und 60/h gesamt, Pairing 10/10 min, Admin 20/min und 10 Fehlversuche/h. Pairing-Geheimnis konstant-zeitlich verglichen.
+- Audit-Log in der Datenbank (Einladungen, Widerruf, Entfernen, Admin-Geräte, abgelehnte Admin-Zugriffe). CLI: audit.
+- Admin-Verwaltung in der App: Mitglieder entfernen, Geräte abmelden, offene Einladungen widerrufen. Sich selbst bzw. den letzten Admin entfernen ist gesperrt.
+- Assistent «Erste Fahrt» jetzt in 5 Schritten: Pedale und Pulsgurt getrennt. Der Weiter-Knopf folgt live dem Status: verbunden → «Weiter» (hervorgehoben), beim Verbinden mit Statusanzeige, sonst «Ohne Pedale weiter» bzw. «Ohne Pulsgurt weiter». Zurück-Knopf und «Schritt x von 5».
+- Neuer Name: «IndoorWatt» statt «Velo-Trainer» (Titel, App-Name, Startbild, Diagnose-Protokoll, FIT- und Export-Dateinamen, TV-Menüeintrag, Server-Name «indoorwatt-community»). Unverändert, damit nichts verloren geht: gespeicherte Daten (vt.*), Repo und Pages-Adresse, Docker-Volume, Ordner auf dem Server, Installationspfade am TV-PC. Alte Offline-Caches werden beim Update aufgeräumt.
+- Neue Tests tests/run-test-v143.js (Server) und tests/run-test-v143ui.js (Assistent). Cache 0.14.3, Versionsanzeige v0.14.3.
 
 ## v0.14.2 – 15.12.2026 (Sensoren, Protokoll, Hochformat-Handy)
 - Behoben: Garmin Rally liess sich nach «Trennen» nicht mehr erneut verbinden. Nach dem Trennen wird das Gerät jetzt gemerkt: «Verbinden» verbindet es ohne neue Geräteauswahl. Nach einem Fehlschlag öffnet «Verbinden» die Geräteauswahl. Verspätete Trenn-Ereignisse werden ignoriert, Verbindungsaufbauten laufen nicht mehr parallel, nach dem Trennen wartet die App kurz (Android). Ein hängender Zustand wird beim Tippen auf «Verbinden» zurückgesetzt. Gilt für alle Bluetooth-Sensoren. Notifications und Listener werden beim Trennen aufgeräumt.

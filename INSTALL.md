@@ -1,4 +1,4 @@
-# Velo-Trainer installieren
+# IndoorWatt installieren
 
 Link: **https://jahmann82.github.io/velo-trainer/**
 
@@ -20,7 +20,7 @@ curl -fsSL https://jahmann82.github.io/velo-trainer/install-tv-pc.sh | bash -s -
 ~~~
 Das Script:
 - startet die App beim Anmelden im Vollbild (Kiosk, TV-Modus), Beenden mit **Alt+F4**
-- legt im Menü «Velo-Trainer TV» an
+- legt im Menü «IndoorWatt TV» an
 - schaltet Bildschirmschoner, Sperre und Energiesparen aus (alte Werte werden gesichert)
 - setzt das Chrome-Flag für Web Bluetooth
 

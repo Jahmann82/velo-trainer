@@ -1,6 +1,6 @@
 {
-  "name": "Velo-Trainer",
-  "short_name": "Velo-Trainer",
+  "name": "IndoorWatt",
+  "short_name": "IndoorWatt",
   "description": "Indoor-Velo-Training mit virtuellen Routen, Bots und Garmin-Pedalen",
   "start_url": "./",
   "scope": "./",

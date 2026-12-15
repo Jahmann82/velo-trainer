@@ -1,4 +1,4 @@
-# Velo-Trainer Community-Server
+# IndoorWatt Community-Server
 
 Kleiner Server für die Mini-Community (höchstens 5 Nutzer). Er speichert nur Zusammenfassungen der Fahrten (Datum, Route, Zeit, Distanz, Höhenmeter, Watt, TSS), keine Sekundendaten.
 Node.js ohne externe Abhängigkeiten (eingebautes `node:sqlite`), Daten in einer SQLite-Datei im Volume.
@@ -90,3 +90,12 @@ Tunnel-Lösungen auf dem Home-PC (Tailscale Funnel, Cloudflare Tunnel) wären te
 
 ## Später: gemeinsames Fahren
 Noch nicht gebaut. Vorgesehen: ein Endpunkt für den aktuellen Stand (Route, Distanz) mit kurzer Gültigkeit und Abruf im Sekundentakt oder Server-Sent Events. Die Anmeldung und Geräte-Tokens bleiben gleich.
+
+## Installation auf dem Infomaniak VPS Lite (15.12.2026)
+- Server: Ubuntu 26.04, Docker Engine aus dem offiziellen Docker-Repo (inkl. Compose-Plugin), unattended-upgrades aktiv.
+- Firewall auf dem VPS: `ufw` erlaubt nur 22, 80 und 443.
+- Dateien liegen in `~/velo-trainer` (nur Dockerfile, Compose, App-Dateien und `server/`). `.env`: `DOMAIN=indoorwatt.jahmann.ch`, `PUBLIC_URL=https://indoorwatt.jahmann.ch`, `SERVE_APP=1`, `BIND=127.0.0.1`, `TRUST_PROXY=1`, `TZ=Europe/Zurich`, Rechte 600.
+- Start: `docker compose --profile vps up -d --build` (beide Container mit `restart: unless-stopped`).
+- Einladung: `docker compose exec community node /app/server/server.js invite`. Admin-Token: `/var/lib/docker/volumes/velo-trainer_community-data/_data/admin-token.txt`.
+- Backup: Cron täglich 03:15 Uhr Serverzeit (der VPS läuft auf UTC, also 04:15 Uhr Zürcher Zeit im Winter), `./server/backup.sh`, die letzten 14 Sicherungen bleiben in `~/velo-trainer/backup`.
+- Wichtig: Im Infomaniak Manager muss die Firewall des VPS eingehend TCP 80 und 443 erlauben, sonst kann Let's Encrypt kein Zertifikat ausstellen.
