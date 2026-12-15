@@ -4,6 +4,7 @@ COPY server/server.js /app/server/server.js
 COPY index.html sw.js manifest.json INSTALL.md README.md CHANGELOG.md /app/
 COPY icons /app/icons
 ENV DATA_DIR=/data PORT=8787 APP_DIR=/app
+RUN mkdir -p /data && chown node:node /data
 VOLUME /data
 EXPOSE 8787
 USER node
