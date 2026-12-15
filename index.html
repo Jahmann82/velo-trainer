@@ -164,7 +164,7 @@ body.tv #stats canvas{height:calc(50vh - 12rem)}
  <div class="home">
   <div class="left">
    <h1>Velo<span class="acc">·</span>Trainer</h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.12</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.13</b></p>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big go" id="homePlanNext" style="display:none"></button>
    <button class="big" data-bt="cp" id="homeCp">🚲 Garmin-Pedale verbinden</button>
@@ -834,7 +834,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 
 
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.12';
+var VERSION='v0.13';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -2096,17 +2096,19 @@ function comSync(manual){var c=comCfg();if(!comOn())return Promise.resolve(null)
 var _endRide12=endRide;endRide=function(keep){var had=!!R;var r=_endRide12.apply(this,arguments);if(had&&keep&&comOn())setTimeout(function(){comSync(false)},300);return r};
 /* URL-Parameter: ?join=CODE&srv=URL (Einladung) bzw. ?pair=CODE&srv=URL (TV-Anmeldung bestätigen) */
 function comHandleUrl(){var join=Q.get('join'),pair=Q.get('pair'),srv=Q.get('srv');if(!join&&!pair&&!srv)return;
- if(srv){var c=comCfg();c.url=comNormUrl(srv);comSave(c)}
+ if(srv){var c=comCfg(),nu=comNormUrl(srv);if(c.token&&c.url&&nu!==c.url)COM.srvAsk=nu;else if(nu!==c.url){c.url=nu;delete c.token;delete c.user;c.sent={};comSave(c)}}
  try{history.replaceState(null,'',location.pathname+(Q.get('tv')?'?tv=1':''))}catch(e){}
  if(join){COM.joinCode=String(join).toUpperCase().slice(0,20);show('community');return}
  if(pair){COM.pairCode=String(pair).toUpperCase().slice(0,20);show('community');return}}
 function comJoin(){var n=($('#comName')||{}).value||'',code=(($('#comCode')||{}).value||COM.joinCode||'').trim();if(!n.trim()){toast('Bitte einen Namen eingeben');return}
  comApi('/api/join',{method:'POST',noAuth:true,body:{code:code,name:n,label:navigator.userAgent.indexOf('Android')>=0?'Handy':'Browser'}}).then(function(j){var c=comCfg();c.token=j.token;c.user=j.user;c.sent={};comSave(c);COM.joinCode=null;toast('Willkommen, '+j.user.name+'!');comSync(false).then(comRender);comRender()},function(e){toast(e.message,4000)})}
-function comPairStart(){comApi('/api/pair/start',{method:'POST',noAuth:true,body:{label:'TV/PC'}}).then(function(j){COM.pair=j;comRender();clearInterval(COM.pairT);
-  COM.pairT=setInterval(function(){comApi('/api/pair/poll',{method:'POST',noAuth:true,body:{code:j.code,secret:j.secret}}).then(function(p){if(p.status==='ok'){clearInterval(COM.pairT);var c=comCfg();c.token=p.token;c.user=p.user;c.sent={};comSave(c);COM.pair=null;toast('Angemeldet als '+p.user.name);comSync(false).then(comRender);comRender()}else if(p.status==='expired'||p.status==='claimed'){clearInterval(COM.pairT);COM.pair=null;COM.msg='Code abgelaufen – bitte neu starten';comRender()}},function(){})},2000)},function(e){toast(e.message,4000)})}
+function comPairStart(){var tok=comNewToken();comApi('/api/pair/start',{method:'POST',noAuth:true,body:{label:'TV/PC',token:tok}}).then(function(j){j.tok=tok;COM.pair=j;comRender();clearInterval(COM.pairT);
+  COM.pairT=setInterval(function(){comApi('/api/pair/poll',{method:'POST',noAuth:true,body:{code:j.code,secret:j.secret}}).then(function(p){if(p.status==='ok'){clearInterval(COM.pairT);var c=comCfg();c.token=j.tok;c.user=p.user;c.sent={};comSave(c);COM.pair=null;toast('Angemeldet als '+p.user.name);comSync(false).then(comRender);comRender()}else if(p.status==='expired'||p.status==='claimed'){clearInterval(COM.pairT);COM.pair=null;COM.msg='Code abgelaufen – bitte neu starten';comRender()}},function(){})},2000)},function(e){toast(e.message,4000)})}
 function comPairApprove(){var code=(($('#comPairIn')||{}).value||COM.pairCode||'').trim();comApi('/api/pair/approve',{body:{code:code}}).then(function(){COM.pairCode=null;COM.msg='✓ Bestätigt – das andere Gerät ist jetzt angemeldet.';toast('Gerät angemeldet');comRender()},function(e){toast(e.message,4000)})}
 function comLogout(){var c=comCfg();comApi('/api/logout',{method:'POST'}).catch(function(){});delete c.token;delete c.user;comSave(c);comRender()}
 function comFmtD(m){return (m/1000).toFixed(1)+' km'}
+function comSetUrl(u){var c=comCfg();u=comNormUrl(u);if(u!==c.url){delete c.token;delete c.user;c.sent={};COM.feed=null;COM.board=null}if(u)c.url=u;else delete c.url;comSave(c)}
+function comNewToken(){var b=new Uint8Array(32);crypto.getRandomValues(b);return btoa(String.fromCharCode.apply(null,b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function comRender(){var el=$('#comBody');if(!el)return;var c=comCfg(),h='';
  if(!c.url){h='<p>Die Community ist optional. Trag die Adresse deines Community-Servers ein oder scanne einen Einladungs-QR-Code. Ohne Server bleibt alles wie bisher offline.</p><div class="row"><input id="comUrl" placeholder="https://…" style="font-size:1.1rem;padding:.4rem;width:20rem"><button id="comUrlSave" class="go">Speichern</button></div>'}
  else if(COM.joinCode||(!c.token&&COM.joinCode)){h=comJoinHtml(c)}
@@ -2129,6 +2131,7 @@ function comRender(){var el=$('#comBody');if(!el)return;var c=comCfg(),h='';
   h+='<h2>Feed</h2>';
   h+=COM.feed?(COM.feed.rides.length?COM.feed.rides.map(function(r){return '<div class="comfeed"><b>'+comEsc(r.name)+'</b> · '+new Date(r.date).toLocaleString('de-CH',{dateStyle:'short',timeStyle:'short'})+' · '+comEsc(r.route||'')+'<br>'+comFmtD(r.dist)+' · '+fmtT(r.t)+' · '+r.elev+' Hm · Ø '+r.avg_p+' W'+(r.np?' · NP '+r.np+' W':'')+'</div>'}).join(''):'<p class="mut">Noch keine Fahrten.</p>'):'<p class="mut">Lade …</p>';
   h+='<div class="row" style="margin-top:1rem"><button id="comLogout">Auf diesem Gerät abmelden</button></div>'}
+ if(COM.srvAsk)h='<div class="note" id="comSrvAsk">Der Link verweist auf einen anderen Server: <b>'+comEsc(COM.srvAsk)+'</b><br>Nur wechseln, wenn du diesem Server vertraust. Du wirst hier abgemeldet. <button id="comSrvYes" class="go">Wechseln</button> <button id="comSrvNo">Nein</button></div>'+h;
  el.innerHTML=h;
  if(COM.pair&&$('#comQr'))try{QRC.draw($('#comQr'),COM.pair.link)}catch(e){}
  if(COM.invite&&$('#comInvQr'))try{QRC.draw($('#comInvQr'),COM.invite.link)}catch(e){}
@@ -2137,8 +2140,10 @@ function comJoinHtml(c){return '<div class="row"><input id="comCode" maxlength="
 function comLoad(){if(!comOn())return;Promise.all([comApi('/api/feed'),comApi('/api/leaderboard?period='+COM.period)]).then(function(a){COM.feed=a[0];COM.board=a[1];var c=comCfg();c.err='';comSave(c);if(curScreen==='community')comRender()},function(e){if(e.status===401){var c=comCfg();delete c.token;comSave(c)}COM.msg=e.message;if(curScreen==='community'){COM.feed={rides:[]};COM.board={rows:[]};comRender();COM.feed=null;COM.board=null}})}
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var id=b.id;
  if(id==='toCom'){COM.feed=null;COM.msg='';show('community');return}
- if(id==='comUrlSave'){var c=comCfg();c.url=comNormUrl($('#comUrl').value);comSave(c);comRender();return}
- if(id==='comUrlClear'){var c2=comCfg();delete c2.url;comSave(c2);comRender();return}
+ if(id==='comUrlSave'){comSetUrl($('#comUrl').value);comRender();return}
+ if(id==='comUrlClear'){comSetUrl('');comRender();return}
+ if(id==='comSrvYes'){comSetUrl(COM.srvAsk);COM.srvAsk=null;comRender();return}
+ if(id==='comSrvNo'){COM.srvAsk=null;COM.joinCode=null;COM.pairCode=null;comRender();return}
  if(id==='comJoin'){comJoin();return}
  if(id==='comPairBtn'){comPairStart();return}
  if(id==='comPairApprove'||id==='comPairOk'){comPairApprove();return}

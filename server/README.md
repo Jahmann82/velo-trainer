@@ -1,0 +1,92 @@
+# Velo-Trainer Community-Server
+
+Kleiner Server für die Mini-Community (höchstens 5 Nutzer). Er speichert nur Zusammenfassungen der Fahrten (Datum, Route, Zeit, Distanz, Höhenmeter, Watt, TSS), keine Sekundendaten.
+Node.js ohne externe Abhängigkeiten (eingebautes \`node:sqlite\`), Daten in einer SQLite-Datei im Volume.
+
+Die App selbst bleibt auf GitHub Pages: https://jahmann82.github.io/velo-trainer/
+Der Community-Teil wird erst aktiv, wenn in der App eine Server-Adresse eingetragen ist (oder per Einladungs-/Pairing-Link übernommen wird). Ohne Server läuft alles wie bisher offline.
+
+## Lokal starten (Test)
+
+Hinweis: Auf der Build-Box gab es kein Docker. Getestet wurde der Server dort direkt mit Node.js 24 (inkl. Ende-zu-Ende-Tests in headless Chrome); die Compose-Datei ist syntaktisch geprüft, aber nicht mit Docker gestartet.
+
+Mit Docker (empfohlen):
+~~~
+cp .env.example .env        # optional, Standardwerte reichen lokal
+docker compose up -d
+~~~
+Dann im Browser: http://localhost:8787 (der Server liefert die App gleich mit aus).
+
+Ohne Docker (Node.js 24):
+~~~
+SERVE_APP=1 DATA_DIR=./server/data node server/server.js
+~~~
+
+## Admin: Einladungen und Nutzer
+Beim ersten Start erzeugt der Server ein Admin-Token und speichert es in \`admin-token.txt\` im Datenordner (im Container: Volume \`community-data\`, Datei nur für den Besitzer lesbar).
+~~~
+docker compose exec community node /app/server/server.js invite    # Einladungscode + Link (QR-Inhalt)
+docker compose exec community node /app/server/server.js users     # Nutzer, Geräte, Fahrten
+docker compose exec community node /app/server/server.js remove 3  # Nutzer inkl. Fahrten löschen
+~~~
+Der Link aus \`invite\` lässt sich in der App als QR zeigen (Community → «＋ Einladung (QR)», nur als Admin). Die erste Person, die beitritt, wird Admin.
+
+## Ablauf für Nutzer
+1. **Beitreten (Handy):** Einladungs-QR mit der Kamera scannen → App öffnet sich mit Server und Code → nur den Namen eingeben → «Beitreten». Das Gerät bekommt ein langlebiges Geräte-Token.
+2. **TV/PC anmelden:** Dort Community öffnen → «QR-Code zum Anmelden zeigen». Mit dem angemeldeten Handy scannen → «Bestätigen». Alternativ den angezeigten Code im Handy unter Community → «Gerät anmelden» eintippen. Der Code gilt 5 Minuten und nur einmal.
+3. **Fahrten:** werden nach dem Speichern automatisch hochgeladen, zusätzlich über «↻ Fahrten hochladen». Mehrfaches Hochladen erzeugt keine Duplikate.
+4. **Ansehen:** Feed (neueste Fahrten aller) und Rangliste Woche/Monat nach Distanz.
+
+Kein Live-Fahren. Die Datenstruktur (Nutzer, Geräte, Fahrten mit Zeitstempel) ist so angelegt, dass später Live-Status oder gemeinsame Fahrten ergänzt werden können.
+
+## Sicherheit
+- Geräte-Tokens, Einladungs- und Pairing-Codes werden nur als SHA-256-Hash gespeichert. Beim Pairing erzeugt der TV sein Token selbst; der Server kennt nur den Hash.
+- Ein angemeldetes Gerät folgt keinem Link auf einen anderen Server ohne Rückfrage (sonst könnte ein präparierter QR-Code das Token abgreifen).
+- Pairing: Der TV kennt zusätzlich ein Geheimnis; nur er kann das neue Token abholen.
+- Rate-Limits pro IP (Beitritt, Pairing, Admin) und pro Nutzer (Uploads). Die IP aus X-Forwarded-For gilt nur mit TRUST_PROXY=1 (hinter Caddy, Port 8787 nur auf 127.0.0.1).
+- CORS nur für https://jahmann82.github.io, localhost und den eigenen Origin (Modus «Server liefert App mit aus»).
+- Eingaben werden bereinigt und in der App escaped ausgegeben.
+- Keine Secrets im Repo: Token entstehen erst beim Start im Daten-Volume.
+- Abmelden löscht nur das Token dieses Geräts.
+
+## Backup
+~~~
+./server/backup.sh            # legt ./backup/community-JJJJMMTT-HHMMSS.db an
+~~~
+Wiederherstellen: \`docker compose down\`, Backup-Datei als \`community.db\` ins Volume kopieren, \`docker compose up -d\`.
+
+## Hosting: lokal testen, später kleiner VPS
+
+**Wichtig:** Die App auf GitHub Pages läuft über https. Ein Browser blockiert von dort Aufrufe an einen http-Server (Mixed Content). Der Server braucht deshalb https, oder die App wird vom Server selbst geladen.
+
+**Empfehlung**
+1. **Jetzt lokal testen:** \`docker compose up -d\` auf einem Rechner im Heimnetz, App vom Server laden: http://<rechner>:8787. So gibt es kein Mixed-Content-Problem. Andere ausserhalb des Heimnetzes erreichen den Home-PC aber nicht.
+2. **Für die Community mit mehreren Personen: kleiner gemieteter VPS.** Derselbe Stack läuft ohne Umbau dort, mit Caddy für automatisches HTTPS:
+   - Domain (oder Subdomain) per DNS-A-Record auf die IP des VPS zeigen lassen.
+   - Docker installieren, Repo holen, \`.env\` aus \`.env.example\` mit \`DOMAIN=\` und \`PUBLIC_URL=https://<domain>\` anlegen, dazu \`BIND=127.0.0.1\`, damit Port 8787 nicht direkt offen ist.
+   - \`docker compose --profile vps up -d\`
+   - In der App die Server-Adresse https://<domain> eintragen oder per Einladungs-QR übernehmen. Die App kann weiter von GitHub Pages kommen.
+
+**Kosten (geprüft am 15.12.2026 auf den Anbieterseiten, vor dem Kauf nochmals prüfen)**
+- **Infomaniak VPS Lite (Schweiz, Genf):** ab CHF 2.70 pro Monat für 1 vCPU, 2 GB RAM, 20 GB. Der Preis gilt bei jährlicher Bindung und wird als Einmalbetrag für 12 Monate bezahlt. Quelle: https://www.infomaniak.com/de/hosting/vps-lite
+- **Hetzner Cloud CX23 (Deutschland/Finnland):** 5.99 € pro Monat zzgl. MwSt. (2 vCPU, 4 GB RAM, 40 GB, 20 TB Traffic), stundengenau abgerechnet, jederzeit kündbar. Am 15.12. war der Tarif auf der Seite teils als «not available» markiert (Verfügbarkeit je Standort). Quelle: https://www.hetzner.com/cloud/cost-optimized/
+- Dazu eine Domain oder Subdomain, deren A-Record auf den VPS zeigt (für das HTTPS-Zertifikat von Caddy). Quelle: https://caddyserver.com/docs/automatic-https
+
+**Empfehlung:** Infomaniak VPS Lite, wenn die Daten in der Schweiz liegen sollen und 12 Monate Bindung okay sind; Hetzner CX23, wenn du monatlich flexibel bleiben willst. Docker installieren nach https://docs.docker.com/engine/install/ubuntu/
+
+**Schritte auf dem VPS (Ubuntu)**
+~~~
+# 1. Docker installieren (Anleitung oben), dann:
+git clone https://github.com/Jahmann82/velo-trainer.git && cd velo-trainer
+cp .env.example .env     # DOMAIN, PUBLIC_URL setzen, BIND=127.0.0.1 und TRUST_PROXY=1 aktivieren
+docker compose --profile vps up -d
+docker compose exec community node /app/server/server.js invite   # erste Einladung (du wirst Admin)
+~~~
+Danach den Einladungslink als QR auf dem Handy öffnen (oder in der App unter Community die Adresse eintragen).
+
+Für 5 Nutzer reicht der kleinste Tarif locker.
+
+Tunnel-Lösungen auf dem Home-PC (Tailscale Funnel, Cloudflare Tunnel) wären technisch möglich, sind aber nicht der Hauptweg, weil der Home-PC dann dauerhaft laufen und gepflegt werden muss.
+
+## Später: gemeinsames Fahren
+Noch nicht gebaut. Vorgesehen: ein Endpunkt für den aktuellen Stand (Route, Distanz) mit kurzer Gültigkeit und Abruf im Sekundentakt oder Server-Sent Events. Die Anmeldung und Geräte-Tokens bleiben gleich.

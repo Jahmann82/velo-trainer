@@ -1,16 +1,20 @@
 # Changelog – Velo-Trainer
 
+## v0.13 – 15.12.2026 (Community II)
+- Anmeldung am TV/PC per QR-Code: Der TV zeigt einen QR, das angemeldete Handy scannt und bestätigt (Device-Pairing). Alternativ Code eintippen.
+- Server kann die App selbst ausliefern (SERVE_APP=1), dann gibt es nur einen Origin und kein Mixed-Content-Problem.
+- Sicherer Pairing-Ablauf: Der TV erzeugt sein Geräte-Token selbst und schickt es beim Start mit; der Server speichert nur den Hash. Damit liegt nie ein Token im Klartext in der Datenbank (bisher kurz bis zur Abholung).
+- Schutz vor fremden Links: Öffnet ein angemeldetes Gerät einen Einladungs- oder Pairing-Link mit einer anderen Server-Adresse, fragt die App zuerst nach und schickt das Token nicht an den fremden Server. Wer die Server-Adresse ändert, wird abgemeldet.
+- Server-Härtung: X-Forwarded-For nur mit TRUST_PROXY=1 (sonst liessen sich Rate-Limits umgehen), zu grosse Anfragen sauber mit 413, ungültige Zahlen in Feed/Rangliste abgefangen, Zeitzone Europe/Zurich für die Ranglisten (Compose).
+- Neuer Test tests/run-test-v13s.js (Sicherheit), Testlauf aller Tests mit tests/run-all.sh.
+- Cache 0.13.0.
+
 ## v0.12 – 15.12.2026 (Community I)
 - Optionaler Community-Server unter server/ (Node.js ohne externe Abhängigkeiten, SQLite), Docker-Compose mit einer Datei, optionaler Caddy für HTTPS auf einem VPS, Backup-Skript.
 - Beitritt per Einladungs-QR (Link mit Code und Server-Adresse), nur Name eingeben, Gerät bekommt ein langlebiges Token. Höchstens 5 Nutzer.
 - Community-Seite: Fahrten hochladen (automatisch nach der Fahrt, idempotent), Feed, Wochen- und Monatsrangliste. Admin kann Einladungs-QR in der App erzeugen.
 - Ohne Server-Adresse läuft alles wie bisher offline. Lokale Fahrten bleiben unverändert.
 - Cache 0.12.0, Versionsanzeige v0.12.
-
-## v0.13 – 15.12.2026 (Community II)
-- Anmeldung am TV/PC per QR-Code: Der TV zeigt einen QR, das angemeldete Handy scannt und bestätigt (Device-Pairing). Alternativ Code eintippen.
-- Server kann die App selbst ausliefern (SERVE_APP=1), dann gibt es nur einen Origin und kein Mixed-Content-Problem.
-- Cache 0.13.0.
 
 ## v0.11 – 15.12.2026 (Grafik-Details II, Stabilität)
 - WebGL-Kontextverlust (z. B. nach Standby am TV oder Handy): Die Fahrt läuft in 2D weiter, nach der Wiederherstellung wird 3D automatisch neu aufgebaut (bisher blieb es dauerhaft bei 2D).

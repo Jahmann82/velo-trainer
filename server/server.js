@@ -15,6 +15,7 @@ const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/+$/, '');
 const ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://jahmann82.github.io,http://localhost:8765,http://localhost:8080,http://127.0.0.1:8765,http://127.0.0.1:8080').split(',').map(s => s.trim()).filter(Boolean);
 const INVITE_TTL = +(process.env.INVITE_TTL_H || 72) * 3600e3;
 const PAIR_TTL = 5 * 60e3;
+const TRUST_PROXY = /^(1|true|yes)$/i.test(process.env.TRUST_PROXY || '');
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 const db = new DatabaseSync(path.join(DATA_DIR, 'community.db'));
@@ -24,6 +25,8 @@ db.exec("CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY AUTOINCREMENT, 
 db.exec("CREATE TABLE IF NOT EXISTS devices(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, token_hash TEXT UNIQUE NOT NULL, label TEXT, created INTEGER NOT NULL, last_seen INTEGER);");
 db.exec("CREATE TABLE IF NOT EXISTS invites(id INTEGER PRIMARY KEY AUTOINCREMENT, code_hash TEXT UNIQUE NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL, used_by INTEGER, used_at INTEGER);");
 db.exec("CREATE TABLE IF NOT EXISTS pairings(id INTEGER PRIMARY KEY AUTOINCREMENT, code_hash TEXT UNIQUE NOT NULL, secret_hash TEXT NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL, user_id INTEGER, token TEXT, label TEXT, claimed INTEGER DEFAULT 0);");
+try { db.exec('ALTER TABLE pairings ADD COLUMN token_hash TEXT'); } catch (e) { /* Spalte existiert schon */ }
+db.exec('UPDATE pairings SET token=NULL WHERE token IS NOT NULL');
 db.exec("CREATE TABLE IF NOT EXISTS rides(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, client_id TEXT NOT NULL, date INTEGER NOT NULL, route TEXT, mode TEXT, t INTEGER, dist INTEGER, elev INTEGER, avg_p INTEGER, np INTEGER, tss INTEGER, avg_hr INTEGER, uploaded INTEGER NOT NULL, UNIQUE(user_id, client_id));");
 db.exec("CREATE INDEX IF NOT EXISTS rides_date ON rides(date);");
 
@@ -75,14 +78,14 @@ function cors(req, res) {
   if (o === 'http://' + host || o === 'https://' + host || ORIGINS.includes(o)) { res.setHeader('Access-Control-Allow-Origin', o); res.setHeader('Vary', 'Origin'); res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type'); res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS'); res.setHeader('Access-Control-Max-Age', '600'); return true; }
   return false;
 }
-function body(req, max = 20000) { return new Promise((ok, bad) => { let n = 0; const a = []; req.on('data', c => { n += c.length; if (n > max) { bad(new Error('zu gross')); req.destroy(); } else a.push(c); }); req.on('end', () => { try { ok(a.length ? JSON.parse(Buffer.concat(a).toString('utf8')) : {}); } catch (e) { bad(new Error('JSON ungültig')); } }); req.on('error', bad); }); }
+function body(req, max = 20000) { return new Promise((ok, bad) => { if (+(req.headers['content-length'] || 0) > max) { req.resume(); return bad(new Error('zu gross')); } let n = 0, over = false; const a = []; req.on('data', c => { if (over) return; n += c.length; if (n > max) { over = true; a.length = 0; bad(new Error('zu gross')); } else a.push(c); }); req.on('end', () => { if (over) return; try { ok(a.length ? JSON.parse(Buffer.concat(a).toString('utf8')) : {}); } catch (e) { bad(new Error('JSON ungültig')); } }); req.on('error', bad); }); }
 function bearer(req) { const h = req.headers.authorization || ''; return h.startsWith('Bearer ') ? h.slice(7).trim() : ''; }
 function device(req) { const t = bearer(req); if (!t) return null; const d = db.prepare('SELECT d.id did, u.* FROM devices d JOIN users u ON u.id=d.user_id WHERE d.token_hash=?').get(sha(t)); if (d) db.prepare('UPDATE devices SET last_seen=? WHERE id=?').run(now(), d.did); return d || null; }
 function isAdmin(req) { const t = bearer(req); const h = db.prepare("SELECT v FROM meta WHERE k='admin_hash'").get(); return !!(t && h && crypto.timingSafeEqual(Buffer.from(sha(t)), Buffer.from(h.v))); }
 const clean = (s, n) => String(s == null ? '' : s).replace(/[<>&"'\\\u0000-\u001f]/g, '').trim().slice(0, n);
-function newDevice(uid, label) { const tok = rnd(32); db.prepare('INSERT INTO devices(user_id,token_hash,label,created,last_seen) VALUES(?,?,?,?,?)').run(uid, sha(tok), clean(label, 40), now(), now()); return tok; }
+function newDevice(uid, label, tokenHash) { const tok = tokenHash ? null : rnd(32); db.prepare('INSERT INTO devices(user_id,token_hash,label,created,last_seen) VALUES(?,?,?,?,?)').run(uid, tokenHash || sha(tok), clean(label, 40), now(), now()); return tok; }
 function userCount() { return db.prepare('SELECT COUNT(*) n FROM users').get().n; }
-function serverUrlFor(req) { if (PUBLIC_URL) return PUBLIC_URL; const proto = req.headers['x-forwarded-proto'] || 'http'; return proto + '://' + req.headers.host; }
+function serverUrlFor(req) { if (PUBLIC_URL) return PUBLIC_URL; const proto = (TRUST_PROXY && req.headers['x-forwarded-proto']) || 'http'; return proto + '://' + req.headers.host; }
 function appLink(req, params) { const u = new URL(SERVE_APP ? serverUrlFor(req) + '/' : APP_URL); for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v); return u.toString(); }
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.md': 'text/markdown; charset=utf-8', '.sh': 'text/plain; charset=utf-8' };
@@ -94,7 +97,7 @@ function serveStatic(req, res, p) {
 }
 
 const server = http.createServer(async (req, res) => {
-  const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').toString().split(',')[0].trim();
+  const ip = ((TRUST_PROXY && req.headers['x-forwarded-for']) || req.socket.remoteAddress || '').toString().split(',')[0].trim();
   const url = new URL(req.url, 'http://x'); const p = url.pathname;
   try {
     if (!p.startsWith('/api/')) { if (SERVE_APP && req.method === 'GET') return serveStatic(req, res, p); res.writeHead(404); return res.end('Nicht gefunden'); }
@@ -135,7 +138,8 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/pair/start' && req.method === 'POST') {
       if (limited(ip, 'pair', 20, 10 * 60e3)) return send(res, 429, { error: 'Zu viele Versuche' });
       const b = await body(req); const code = code8(), secret = rnd(24);
-      db.prepare('INSERT INTO pairings(code_hash,secret_hash,created,expires,label) VALUES(?,?,?,?,?)').run(sha(code), sha(secret), now(), now() + PAIR_TTL, clean(b.label, 40));
+      const tvTok = String(b.token || ''); if (!/^[A-Za-z0-9_-]{32,128}$/.test(tvTok)) return send(res, 400, { error: 'Geräte-Token fehlt (App aktualisieren)' });
+      db.prepare('INSERT INTO pairings(code_hash,secret_hash,created,expires,label,token_hash) VALUES(?,?,?,?,?,?)').run(sha(code), sha(secret), now(), now() + PAIR_TTL, clean(b.label, 40), sha(tvTok));
       return send(res, 200, { code, secret, expires: now() + PAIR_TTL, link: appLink(req, { pair: code, srv: serverUrlFor(req) }) });
     }
     if (p === '/api/pair/approve' && req.method === 'POST') {
@@ -143,7 +147,8 @@ const server = http.createServer(async (req, res) => {
       const u = device(req); if (!u) return send(res, 401, { error: 'Nicht angemeldet' });
       const b = await body(req); const pr = db.prepare('SELECT * FROM pairings WHERE code_hash=?').get(sha(clean(b.code, 20).toUpperCase()));
       if (!pr || pr.expires < now() || pr.user_id) return send(res, 400, { error: 'Code ungültig, abgelaufen oder schon benutzt' });
-      db.prepare('UPDATE pairings SET user_id=?, token=? WHERE id=?').run(u.id, newDevice(u.id, pr.label || 'TV'), pr.id);
+      if (!pr.token_hash || db.prepare('SELECT 1 FROM devices WHERE token_hash=?').get(pr.token_hash)) return send(res, 400, { error: 'Code ungültig, abgelaufen oder schon benutzt' });
+      newDevice(u.id, pr.label || 'TV', pr.token_hash); db.prepare('UPDATE pairings SET user_id=? WHERE id=?').run(u.id, pr.id);
       return send(res, 200, { ok: true, name: u.name, label: pr.label });
     }
     if (p === '/api/pair/poll' && req.method === 'POST') {
@@ -153,8 +158,8 @@ const server = http.createServer(async (req, res) => {
       if (!pr.user_id) return send(res, 200, { status: pr.expires < now() ? 'expired' : 'pending' });
       if (pr.claimed) return send(res, 200, { status: 'claimed' });
       const usr = db.prepare('SELECT id,name,admin FROM users WHERE id=?').get(pr.user_id);
-      db.prepare('UPDATE pairings SET claimed=1, token=NULL WHERE id=?').run(pr.id);
-      return send(res, 200, { status: 'ok', token: pr.token, user: { id: usr.id, name: usr.name, admin: !!usr.admin } });
+      db.prepare('UPDATE pairings SET claimed=1 WHERE id=?').run(pr.id);
+      return send(res, 200, { status: 'ok', user: { id: usr.id, name: usr.name, admin: !!usr.admin } });
     }
 
     const u = device(req);
@@ -181,12 +186,12 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { added, dup, bad });
     }
     if (p === '/api/feed') {
-      const lim = Math.min(100, +(url.searchParams.get('limit') || 30));
+      const lim = Math.max(1, Math.min(100, Math.floor(+(url.searchParams.get('limit')) || 30)));
       return send(res, 200, { rides: db.prepare('SELECT r.id, r.user_id, u.name, r.date, r.route, r.mode, r.t, r.dist, r.elev, r.avg_p, r.np, r.tss FROM rides r JOIN users u ON u.id=r.user_id ORDER BY r.date DESC LIMIT ?').all(lim) });
     }
     if (p === '/api/leaderboard') {
       const per = url.searchParams.get('period') === 'month' ? 'month' : 'week';
-      const ref = new Date(+(url.searchParams.get('at') || now()));
+      const atq = +(url.searchParams.get('at') || now()); const ref = new Date(Number.isFinite(atq) ? atq : now());
       let start;
       if (per === 'month') start = new Date(ref.getFullYear(), ref.getMonth(), 1);
       else { start = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate()); start.setDate(start.getDate() - (start.getDay() + 6) % 7); }
@@ -196,7 +201,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/api/members') return send(res, 200, { users: db.prepare('SELECT id,name FROM users ORDER BY name').all(), max: MAX_USERS });
     return send(res, 404, { error: 'Unbekannt' });
-  } catch (e) { return send(res, 400, { error: e && e.message === 'zu gross' ? 'Anfrage zu gross' : 'Ungültige Anfrage' }); }
+  } catch (e) { if (e && e.message === 'zu gross') { res.setHeader('Connection', 'close'); return send(res, 413, { error: 'Anfrage zu gross' }); } return send(res, 400, { error: 'Ungültige Anfrage' }); }
 });
 server.listen(PORT, process.env.HOST || '0.0.0.0', () => {
   console.log('Velo-Trainer Community-Server auf Port ' + PORT + (SERVE_APP ? ' (liefert auch die App aus)' : ''));
