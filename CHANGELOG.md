@@ -1,5 +1,13 @@
 # Changelog – IndoorWatt
 
+## v0.15.0 – 16.12.2026 (Grafik Runde 1: 3D-Ruckeln, realistischere Darstellung)
+- Behoben: 3D «flackerte» bzw. ruckelte. Ursache: Die Physik (Position) wird nur alle 100 ms neu berechnet, gezeichnet wird mit bis zu 60 fps – die Welt sprang dadurch nur 10×/s weiter. Für die Anzeige wird die Position jetzt zwischen den Physikschritten mit der aktuellen Geschwindigkeit weitergerechnet (auch Mitfahrer, Trittfrequenz; gilt auch für 2D). Messung 412×891: Bildunterschiede zwischen Frames jetzt gleichmässig statt Spitzen bei jedem Physikschritt. Im Stillstand war das Bild schon vorher stabil (kein Z-Fighting, 24-Bit-Tiefe).
+- Zusätzlich für die Tiefenstabilität: Nahebene 0.3 → 0.7 m, Mittellinie und Randlinien näher an der Fahrbahn (0.012/0.014 m statt 0.025/0.02 m).
+- 3D realistischer: prozedurale Texturen im Shader (Wiese mit grossen und feinen Flecken, Asphalt mit feiner Körnung, Erde), leichtes Tonemapping, Strassenstreifen dezenter. Textur in Weltkoordinaten, damit sie nicht mitwandert; bei Qualität «Niedrig» bzw. tiefster Auto-Stufe aus.
+- Bäume: Fichten mit gezackten, unregelmässigen Astkränzen, Laubbäume mit Krone aus mehreren Ballen, mehr Farbabstufung. Die einfachen Kegel-/Rauten-Bäume aus den Streckenstücken entfallen, wenn Instancing verfügbar ist.
+- 2D erwachsener: Wiese entsättigt und ruhiger, stärkere Luftperspektive zum Horizont, bunte Randstreifen durch dezente Bankettfarbe ersetzt.
+- Cache 0.15.0, Versionsanzeige v0.15.0.
+
 ## v0.14.3 – 15.12.2026 (Sicherheit Community-Server)
 - Beitritt nur noch mit gültigem, nicht widerrufenem, nicht abgelaufenem Einladungscode (Standard: 1 Nutzung, optional max_uses). Ohne oder mit falschem Code: 403. Kein offener Beitritt, auch nicht bei leerer Datenbank.
 - Admin-Rolle nur noch über eine ausdrückliche Admin-Einladung (CLI im Container: node server/server.js create-invite --admin). «Wer zuerst beitritt, wird Admin» entfällt.
