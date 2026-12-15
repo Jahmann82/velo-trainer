@@ -1,6 +1,6 @@
 // Velo-Trainer Service Worker – Offline-Cache mit Versionsnamen
-const VERSION = '0.14.1';
-const BUILD = '20261215-112112';
+const VERSION = '0.14.2';
+const BUILD = '20261215-220730';
 const CACHE = 'velo-trainer-' + VERSION + '-' + BUILD;
 const ASSETS = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))); });

@@ -1,5 +1,14 @@
 # Changelog – Velo-Trainer
 
+## v0.14.2 – 15.12.2026 (Sensoren, Protokoll, Hochformat-Handy)
+- Behoben: Garmin Rally liess sich nach «Trennen» nicht mehr erneut verbinden. Nach dem Trennen wird das Gerät jetzt gemerkt: «Verbinden» verbindet es ohne neue Geräteauswahl. Nach einem Fehlschlag öffnet «Verbinden» die Geräteauswahl. Verspätete Trenn-Ereignisse werden ignoriert, Verbindungsaufbauten laufen nicht mehr parallel, nach dem Trennen wartet die App kurz (Android). Ein hängender Zustand wird beim Tippen auf «Verbinden» zurückgesetzt. Gilt für alle Bluetooth-Sensoren. Notifications und Listener werden beim Trennen aufgeräumt.
+- Behoben: ANT+-Stick blieb nach einem Fehler auf «Trennen» stehen; jetzt geht «Verbinden» wieder.
+- Fehler beim Verbinden stehen im Protokoll in klaren Worten.
+- Behoben: «Protokoll kopieren» in der Sensor-Diagnose. Zwischenablage, sonst Textfeld mit execCommand, sonst wird der Text markiert. Das Protokoll ist markierbar und wird nicht mehr jede halbe Sekunde neu geschrieben. Ergebnis als Hinweis.
+- Hochformat-Handy (bis 500 px breit): zwei kompakte Wertezeilen (Watt, Puls, Kadenz, Zeit; darunter Distanz, Tempo, Steigung, Höhe klein), Workout-Anzeige klein oben darunter, Hinweis kurz («▲ Mehr Druck +56 W»), Fahrerliste eingeklappt (antippen zum Öffnen), 2D-Horizont tiefer, damit Fahrer und Strasse in der freien Mitte liegen. Safe Areas berücksichtigt. TV und Querformat unverändert.
+- Neuer Test tests/run-test-v142.js, Screenshot tests/shots/v142-portrait-412x891.png.
+- Cache 0.14.2, Versionsanzeige v0.14.2.
+
 ## v0.14.1 – 15.12.2026 (Review-Nachtrag)
 - Pairing-Bestätigung am Handy mit Warnhinweis («nur bestätigen, wenn genau dieser Code auf deinem eigenen TV/PC steht») und «Abbrechen». Grund: Ein fremder Pairing-Link könnte sonst ein fremdes Gerät mit deinem Konto verbinden.
 - Solange die Rückfrage zu einem fremden Server offen ist, wird keine Pairing-Bestätigung angezeigt.
