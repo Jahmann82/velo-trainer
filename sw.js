@@ -1,6 +1,6 @@
 // IndoorWatt Service Worker – Offline-Cache mit Versionsnamen
 const VERSION = '0.14.3';
-const BUILD = '20261215-235431';
+const BUILD = '20261215-235835';
 const CACHE = 'indoorwatt-' + VERSION + '-' + BUILD;
 const ASSETS = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))); });
