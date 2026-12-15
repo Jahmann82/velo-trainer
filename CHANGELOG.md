@@ -1,0 +1,112 @@
+# Changelog – Velo-Trainer
+
+## v0.9.1 – 15.12.2026 (ANT+-Schlüssel nicht im Repo)
+- Der öffentliche ANT+-Netzwerkschlüssel ist aus dem Code entfernt (ANT_NETWORK_KEY = null).
+- ANT+: Ohne Schlüssel zeigt die Sensoren-Seite einen Hinweis. Eintragen unter Sensoren → 🔬 Diagnose; der Schlüssel wird nur lokal auf dem Gerät gespeichert. Den Schlüssel erhalten ANT+-Mitglieder bzw. Lizenznehmer von Garmin/Dynastream (ANT+ Alliance). Bluetooth-Sensoren wie die Garmin-Pedale brauchen ihn nicht.
+- Cache 0.9.1, Versionsanzeige v0.9.1.
+
+## v0.9 – 15.12.2026 (Installation ganz einfach)
+**Neu**
+- install-tv-pc.sh: TV-PC in einem Befehl (Kiosk-Autostart ?tv=1, Bildschirm bleibt an, Bluetooth-Flag, optional ANT+-udev-Regel mit angekündigtem sudo), idempotent, --dry-run, --uninstall. shellcheck sauber.
+- «📱 Aufs Handy»: QR-Code der App-URL, eingebetteter QR-Generator (offline, Byte-Modus, Fehlerkorrektur M, bis Version 10).
+- «⬇ App installieren» über beforeinstallprompt, sonst Hinweis passend zum Gerät.
+- INSTALL.md (Handy, TV-PC, Updates). deploy.sh legt INSTALL.md und install-tv-pc.sh mit auf die Seite (curl-Link).
+- Startseite etwas kompakter (13 Knöpfe passen auf 1080p und TV-Modus).
+- Cache 0.9.0, Versionsanzeige v0.9.
+
+## v0.8 – 15.12.2026 (Statistik, Audio, FTP-Vorschlag)
+**Neu**
+- Statistik-Seite: Power-Kurve (5 s–60 min, gesamt/6 Wochen), FTP-Verlauf, Trainingslast CTL/ATL/TSB aus TSS, Wochensummen, Pulszonen. Eigenes Canvas-Charting, TV (eine Seite, D-Pad) und Handy.
+- Audio: WebAudio-Töne (Countdown 3-2-1, Ziel-Watt zu tief/hoch mit Hysterese, Segment, Bestzeit, Abzeichen), Lautstärke 0–10, einzeln abschaltbar; Sprachansagen Deutsch (speechSynthesis, bevorzugt Schweizer Stimme).
+- Auto-FTP-Vorschlag nach der Fahrt (beste 20 min × 95 %), nie automatisch übernommen; «Nein danke» wird gemerkt. FTP-Änderungen werden mit Quelle protokolliert.
+- 60-min-Bestwert pro Fahrt; Verlauf bis 500 Fahrten.
+- Cache 0.8.0, Versionsanzeige v0.8.
+
+## v0.7 – 15.12.2026 (Härtung)
+**Neu**
+- Assistent «Erste Fahrt» (Browser-Check, Pedale, Gewicht/FTP, Probefahrt 10 min), überspringbar und jederzeit wieder aufrufbar.
+- Export/Import aller Daten als JSON (Verlauf wird beim Import zusammengeführt), Speicheranzeige, Warnung ab 80 %, Sicherungs-Erinnerung, dauerhafter Speicher angefragt.
+- Auto-Pause bei Sensor-Abbruch mit Warnung und automatischem Weiterfahren.
+- Auto-Qualität auch für 2D; Einstellung heisst jetzt «Grafik-Qualität (2D und 3D)».
+
+**Leistung**
+- 2D: Strassen-Segmente werden pro Farbe gesammelt gezeichnet (statt rund 1500 Einzel-Füllungen und 300 Clip-Bereichen pro Bild), Hintergrund (Himmel, Sonne, Wolken, Berge) zwischengespeichert, Clipping nur noch, wo eine Kuppe etwas verdeckt.
+
+**Behoben (Review)**
+- Speichern schlug bei vollem Speicher still fehl → Fahrt konnte verloren gehen. Jetzt: alte Sekundendaten opfern, sonst deutliche Warnung.
+- Im Hintergrund lief die Fahrzeit nur halb oder gar nicht weiter (Timer-Drosselung) → wird bis 2 min nachgerechnet, sonst Pause.
+- Kein Hinweis bei Sensor-Abbruch, Workout zählte Nullen → Auto-Pause.
+- «Verlauf löschen», «Fahrt löschen», «Verwerfen» ohne Rückfrage → 2× drücken.
+- «Verlauf löschen» liess die Sekundendaten liegen (Speicherfresser) → werden mitgelöscht.
+- Sehr lange Fahrten: Maximum über Math.max.apply konnte bei sehr vielen Werten abbrechen → Schleife.
+- Kamera-Neigung: bei voller Neigung schwarze Ecken → Zoom passend zur Neigung.
+- Feine helle Querlinien zwischen Strassen-Segmenten entfernt.
+- Auto-Qualität (3D) stieg bei 60 Hz nie wieder hoch → mit Gedächtnis gegen Pendeln korrigiert.
+- Cache 0.7.0, Versionsanzeige v0.7.
+
+## v0.6 (M6) – 15.12.2026
+**Neu**
+- **3D-Ansicht (optional, umschaltbar):** eigenes schlankes WebGL ohne externe Bibliotheken/CDN. Strasse als Band mit Höhenprofil und Kurven, Gelände und Berge je Thema, Wasser an Meer/See, Himmel/Nebel/Dunkelheit je Tageszeit und Wetter, Regen und Sterne, Bäume/Häuser/Felsen/Startbogen. Bots und Ghost als Fahrer-Figuren, Namen über den Köpfen. Verfolgerkamera, alternativ «hoch hinten» (C). Umschalten mit V oder 🧊.
+- **Qualität Auto/Niedrig/Hoch** mit fps-Messung; Auto senkt Auflösung, Sichtweite und Deko stufenweise. Ohne WebGL oder bei Kontextverlust automatisch 2D.
+- **TV-Modus** (Einstellung oder ?tv=1): Overscan-Rand, grössere HUD-Schrift, kräftiger Fokusrahmen; alle Menüs per D-Pad erreichbar (automatisch geprüft), Zurück-Taste überall, Play/Pause pausiert.
+- **Wake Lock vollständig:** nach Sichtbarkeitswechsel neu angefordert, Status in der Diagnose.
+- README: Anleitung Ubuntu-PC am TV (Kiosk, Autostart, kein Bildschirmschoner) und Handy → TV (Smart View/Chromecast).
+- Cache 0.6.0, Versionsanzeige v0.6 (M6).
+
+**Behoben**
+- Fokus-Wiederherstellung in Diagnose/Sensoren konnte bei bestimmten IDs einen Fehler werfen (jetzt getElementById).
+
+## v0.5 (M5) – 15.12.2026
+**Neu**
+- **GPX-Import** echter Strecken mit geglättetem Höhenprofil, Steigung, Distanz und Höhenmetern. Gespeichert in der Routenliste, mit Bots, Ghost, Bestenliste, automatischem KOM und Zielsprint. A→B-Strecken enden im Ziel (Countdown-Hinweise), Rundkurse laufen in Runden. Importe lassen sich löschen.
+- **2 echte Schweizer Strecken:** Gotthardpass Andermatt–Airolo (26 km, 680 Hm) und Meiringen–Spiez entlang Brienzer- und Thunersee (47 km). Strecke: Veloland Schweiz (ASTRA/SchweizMobil, opendata.swiss), Höhen © swisstopo. GPX-Dateien in routes/.
+- **Erfolge:** 24 Abzeichen (Distanz, Höhenmeter, Bestzeiten, Workouts, Serien, echte Strecken, Pläne …), dezente Einblendung nach der Fahrt, Übersicht mit Fortschritt.
+- **Trainingspläne:** FTP-Aufbau 6 Wochen, Grundlage 4 Wochen, Wiedereinstieg 3 Wochen. Kalender, nächste Einheit mit einem Tipp (auch auf dem Startbildschirm), Fortschritt aus dem Verlauf (km, h, TSS pro Woche).
+- **ANT+-Schlüssel** als eine Konstante (ANT_NETWORK_KEY) ganz oben im Script; auf null gesetzt kann man ihn in der Diagnose eingeben.
+- Startbildschirm neu geordnet (zwei Spalten), Cache 0.5.0, Versionsanzeige v0.5 (M5).
+
+## v0.4 (M4) – 15.12.2026
+**Neu**
+- **Sensor-Diagnose** (Sensoren → 🔬 Diagnose): Werte, Paketrate, Rohdaten (hex), Batterie (0x180F), Hersteller/Modell/Firmware, Signalstärke, Anzahl neue Verbindungen, Fähigkeiten des Browsers (Bluetooth, getDevices, watchAdvertisements, WebUSB, Wake Lock, installiert) und ein Protokoll zum Kopieren.
+- **Geräte merken und automatisch verbinden** nach dem Neuladen (getDevices, watchAdvertisements, wo vorhanden). Bei Abbruch: mehrere Versuche, danach Warten auf das Funksignal. Klarer Hinweis samt Chrome-Flag, wenn der Browser das nicht kann. «Trennen» vergisst das Gerät.
+- **Speedsensor** (CSC, Radumdrehungen) als eigener Sensor, Radumfang einstellbar; geschätzte Leistung aus dem Tempo, wenn kein Powermeter da ist.
+- **ANT+ über USB-Stick** (WebUSB, Garmin/Dynastream): Powermeter (Leistung, Kadenz, Balance) und Puls, wird ebenfalls gemerkt.
+- **Smart-Trainer:** Modus Steigung (Sim) oder Widerstand fix, liest die Trainer-Fähigkeiten (FTMS Feature, Widerstandsbereich), Testknöpfe in der Diagnose; Tempo vom Trainer wird gelesen.
+- **deploy.sh --build-only:** baut pages-repo/ und velo-trainer-pages.zip zum Hochladen, ohne GitHub-Login.
+- Service-Worker-Cache auf 0.4.0, Versionsanzeige v0.4 (M4).
+
+**Getestet** mit simulierten Bluetooth-Geräten und simuliertem ANT+-Stick im Headless-Chrome (Verbinden, Abbruch, Auto-Verbinden nach Neuladen, Fallback ohne getDevices). Echte Hardware steht noch aus.
+
+## v0.3 (M3) – 14.12.2026
+**Neu**
+- **3 neue Routen** (jetzt 5): Waldrunde Tannengrund (10 km, kurze, giftige Wellen), Seeufer Lago Azzurro (16 km flach mit steiler Rampe), Canyon Rossa (24 km, lange Anstiege). Jede hat eigene Landschaft, eigenen Hintergrund und eigene Segmente (Sprints und KOMs).
+- **Tageszeit:** Auto (nach Uhrzeit), Morgen, Tag, Abend, Nacht mit Sternen und Mond. **Wetter:** Klar, Wolkig, Regen (animiert), Nebel, Zufall. Auswahl im Setup, während der Fahrt mit den Tasten **T** und **W**.
+- **Grafik:** Kurven mit Überhöhung (Banking) und Kamera-Neigung in Kurven. Ist ein PC dafür zu langsam (unter ca. 50 fps), schaltet sich die Neigung automatisch ab. Neue Objekte: Laubbäume, Segelboote, Kakteen, rote Felsen, Büsche.
+- **Bot-Gruppen:** Bots fahren an Hinterräder heran, nutzen den Windschatten und bilden Gruppen. Starke Bots greifen an (häufiger am Berg) und sind danach müde. Anzeige «⚡ Name greift an!» und «GRUPPE n» bzw. «SOLO». Bis zu 10 Bots.
+- **Ghost:** Deine beste Fahrt pro Route (höchstes Ø-Tempo, ab 5 min) fährt halbtransparent mit, mit Abstand in der Fahrerliste. Lässt sich in den Einstellungen ausschalten.
+- **Start-Countdown** 3-2-1-LOS mit Tönen.
+- **Bestenlisten:** Top 10 pro Route für Runden und jedes Segment, Platzierung direkt nach dem Ziel. Neuer Bildschirm «🏆 Bestenliste» (im Verlauf).
+- Versionsanzeige v0.3 (M3).
+- **App (PWA):** installierbar auf Handy und PC (manifest.json, Icons 192/512, Vollbild). Service Worker mit versioniertem Offline-Cache; bei neuer Version Banner «Neue Version verfügbar – Neu laden».
+- **Touch:** alle Knöpfe antippbar, Touch-Leiste in der Fahrt (Pause, ＋/−, Runde, Wetter, Vollbild), Anzeige passt sich an Handy quer und hoch an.
+- **deploy.sh:** veröffentlicht neue Versionen mit einem Befehl auf GitHub Pages.
+
+**Leistung:** Gemessen in Headless-Chrome ohne GPU, 1920×1080, Nacht + Regen, 10 Bots: 60 fps (95 % der Frames ≤ 17 ms). Ohne GPU kostet die Kamera-Neigung Leistung (ca. 40 fps). Darum schaltet der Leistungswächter sie dort ab.
+
+## v0.2 (M2) – 14.12.2026
+**Neu**
+- **Eigene Workouts:** Editor mit Fernbedienung (Schritte Konstant/Rampe, Dauer und % FTP mit −/+, Intervall-Block, Name, Speichern/Löschen). Eigene Workouts erscheinen im Ziel-Watt-Training.
+- **Import:** Zwift .zwo (Warmup, Cooldown, Ramp, SteadyState, IntervalsT, FreeRide, MaxEffort, Kadenz), .erg (Watt, mit FTP aus der Datei) und .mrc (Prozent).
+- **FTP-Rampentest:** 5 min einfahren, dann jede Minute mehr Watt. Der Test endet automatisch, wenn du 10 s unter 60 % der Vorgabe liegst. Neue FTP = 75 % der besten Minute, Knopf «FTP übernehmen». Warnung, wenn der Test auffällig früh endet.
+- **FIT-Export** (Garmin-FIT-Aktivität, «Virtuelle Fahrt»): Sekundendaten mit Leistung, Puls, Kadenz, Tempo, Distanz, Höhe und Pedal-Balance, dazu Runden und eine Zusammenfassung (NP, TSS, FTP). Zum Hochladen von Hand in Garmin Connect oder Strava.
+- **Verlauf mit Detailansicht:** Diagramm (Leistung nach Zonen, Puls, Höhe), Kennzahlen, beste 5 s, 1 min, 5 min und 20 min, Zonen, Runden, Segmente, FIT-Export, Löschen.
+- **Zeit in Zonen** (6 Leistungs-, 5 Pulszonen) in der Zusammenfassung und im Detail.
+- **Runden:** automatisch pro Routenrunde, manuell mit Taste **L**.
+- **Segmente mit Bestzeiten:** Sprint Leuchtturm und Dünen-Hügel (Küste), KOM Silberhorn (Alpenpass). Anzeige während der Fahrt, 🏆 bei neuer Bestzeit.
+- **Pedal-Balance** L/R von den Garmin-Pedalen im HUD, im Mittel pro Fahrt und im FIT.
+- Versionsanzeige v0.2 (M2) auf dem Startbildschirm.
+
+**Technik:** Sekundendaten der letzten 15 Fahrten liegen im Browser (localStorage). Die Zusammenfassungen von bis zu 50 Fahrten bleiben erhalten.
+
+## v0.1 (M1) – 14.12.2026
+- MVP: Garmin-Pedale (Cycling Power), Pulsgurt, optional Smart-Trainer (FTMS), Simulator; Physik mit Windschatten; Routen Küstenrunde Seewind und Alpenpass Silberhorn in Pseudo-3D; 5 Bots; Freie Fahrt, Ziel-Watt- und Kadenz-Training mit Schalt-Hinweisen; TV-Bedienung; Zusammenfassung und Verlauf.
