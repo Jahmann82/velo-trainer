@@ -163,7 +163,7 @@ body.tv #stats canvas{height:calc(50vh - 12rem)}
  <div class="home">
   <div class="left">
    <h1>Velo<span class="acc">·</span>Trainer</h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.10</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.11</b></p>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big go" id="homePlanNext" style="display:none"></button>
    <button class="big" data-bt="cp" id="homeCp">🚲 Garmin-Pedale verbinden</button>
@@ -830,7 +830,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 
 
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.10';
+var VERSION='v0.11';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -1452,6 +1452,7 @@ function glInit(){if(G.ok!==null)return G.ok;G.ok=false;try{var c=document.creat
  G.u={};['uM','uVP','uTint','uFog','uFogR','uFogMax','uA','uDark'].forEach(function(n){G.u[n]=gl.getUniformLocation(p,n)});G.aP=gl.getAttribLocation(p,'aP');G.aC=gl.getAttribLocation(p,'aC');
  gl.enableVertexAttribArray(G.aP);gl.enableVertexAttribArray(G.aC);G.gl=gl;G.cv=c;
  c.addEventListener('webglcontextlost',function(e){e.preventDefault();G.fail=true;dlog('3D: WebGL-Kontext verloren – 2D');glShow(false)});
+ c.addEventListener('webglcontextrestored',function(){G.ok=null;G.fail=false;G.chunks={};G.ring=null;G.key='';G.skyP=undefined;G.i11=undefined;G.i11r=null;G.crank=null;G.prog=null;if(glInit()){dlog('3D: WebGL-Kontext wiederhergestellt')}else{G.fail=true;dlog('3D: Wiederherstellung fehlgeschlagen – 2D')}});
  G.rider=mkBuf(riderMesh());G.leg=mkBuf(legMesh());G.sky=gl.createBuffer();G.ring=null;
  var dbg=gl.getExtension('WEBGL_debug_renderer_info');G.renderer=dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);dlog('3D bereit: '+G.renderer);G.ok=true}catch(e){console.warn('3D',e);dlog('3D-Fehler: '+(e&&e.message));G.ok=false}return G.ok}
 function mkBuf(A){var gl=G.gl,b=gl.createBuffer(),f=new Float32Array(A);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,f,gl.STATIC_DRAW);return {b:b,n:f.length/7}}

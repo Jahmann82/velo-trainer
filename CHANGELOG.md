@@ -1,5 +1,12 @@
 # Changelog – Velo-Trainer
 
+## v0.11 – 15.12.2026 (Grafik-Details II, Stabilität)
+- WebGL-Kontextverlust (z. B. nach Standby am TV oder Handy): Die Fahrt läuft in 2D weiter, nach der Wiederherstellung wird 3D automatisch neu aufgebaut (bisher blieb es dauerhaft bei 2D).
+- Behoben: Der neue Himmel-Shader liess einen WebGL-Fehler (INVALID_OPERATION) zurück, weil die Attribute des Hauptshaders beim Zeichnen des Himmels aktiv blieben.
+- Vegetation per Instancing wird nur im sichtbaren Bereich um den Fahrer hochgeladen (weniger Speicher und Zeichenaufwand).
+- Neuer Test tests/run-test-v10.js (alle Routen, Wetter, LOD, Animation, Fallback ohne Instancing) und tests/run-test-v11.js (Kontextverlust).
+- Cache 0.11.0, Versionsanzeige v0.11.
+
 ## v0.10 – 15.12.2026 (Grafik-Details I)
 - Gelände neben der Strasse mit Hügeln und Mulden aus einem wiederholbaren Rauschen in Weltkoordinaten, Sonnenlicht über Flächennormalen (dezent, ohne Streifen), abgedunkelte Bankette (Ambient Occlusion).
 - Strasse mit weissen Randlinien und leichter Asphaltkörnung; Bergkulisse aus drei gestaffelten Ketten mit Schneegrenze.
