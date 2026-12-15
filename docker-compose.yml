@@ -1,0 +1,38 @@
+# Velo-Trainer Community
+# Lokal testen:          docker compose up -d
+# Auf einem VPS mit HTTPS: docker compose --profile vps up -d   (vorher .env mit DOMAIN=... anlegen)
+services:
+  community:
+    build: .
+    image: velo-trainer-community
+    restart: unless-stopped
+    environment:
+      PORT: "8787"
+      DATA_DIR: /data
+      SERVE_APP: ${SERVE_APP:-1}
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://jahmann82.github.io,http://localhost:8765,http://localhost:8080}
+    volumes:
+      - community-data:/data
+    ports:
+      - "${BIND:-0.0.0.0}:${HTTP_PORT:-8787}:8787"
+
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["vps"]
+    restart: unless-stopped
+    depends_on: [community]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./server/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  community-data:
+  caddy-data:
+  caddy-config:

@@ -1,5 +1,17 @@
 # Changelog – Velo-Trainer
 
+## v0.12 – 15.12.2026 (Community I)
+- Optionaler Community-Server unter server/ (Node.js ohne externe Abhängigkeiten, SQLite), Docker-Compose mit einer Datei, optionaler Caddy für HTTPS auf einem VPS, Backup-Skript.
+- Beitritt per Einladungs-QR (Link mit Code und Server-Adresse), nur Name eingeben, Gerät bekommt ein langlebiges Token. Höchstens 5 Nutzer.
+- Community-Seite: Fahrten hochladen (automatisch nach der Fahrt, idempotent), Feed, Wochen- und Monatsrangliste. Admin kann Einladungs-QR in der App erzeugen.
+- Ohne Server-Adresse läuft alles wie bisher offline. Lokale Fahrten bleiben unverändert.
+- Cache 0.12.0, Versionsanzeige v0.12.
+
+## v0.13 – 15.12.2026 (Community II)
+- Anmeldung am TV/PC per QR-Code: Der TV zeigt einen QR, das angemeldete Handy scannt und bestätigt (Device-Pairing). Alternativ Code eintippen.
+- Server kann die App selbst ausliefern (SERVE_APP=1), dann gibt es nur einen Origin und kein Mixed-Content-Problem.
+- Cache 0.13.0.
+
 ## v0.11 – 15.12.2026 (Grafik-Details II, Stabilität)
 - WebGL-Kontextverlust (z. B. nach Standby am TV oder Handy): Die Fahrt läuft in 2D weiter, nach der Wiederherstellung wird 3D automatisch neu aufgebaut (bisher blieb es dauerhaft bei 2D).
 - Behoben: Der neue Himmel-Shader liess einen WebGL-Fehler (INVALID_OPERATION) zurück, weil die Attribute des Hauptshaders beim Zeichnen des Himmels aktiv blieben.

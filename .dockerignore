@@ -1,0 +1,7 @@
+**/data
+**/*.db
+pages-repo
+tests
+screens-*.png
+*.zip
+.git
