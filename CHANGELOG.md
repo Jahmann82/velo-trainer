@@ -1,5 +1,14 @@
 # Changelog – Velo-Trainer
 
+## v0.10 – 15.12.2026 (Grafik-Details I)
+- Gelände neben der Strasse mit Hügeln und Mulden aus einem wiederholbaren Rauschen in Weltkoordinaten, Sonnenlicht über Flächennormalen (dezent, ohne Streifen), abgedunkelte Bankette (Ambient Occlusion).
+- Strasse mit weissen Randlinien und leichter Asphaltkörnung; Bergkulisse aus drei gestaffelten Ketten mit Schneegrenze.
+- Himmel mit eigenem Shader: Verlauf, Sonne je Tageszeit, ziehende Wolken, Dunst am Horizont. Fällt der Shader aus, bleibt der bisherige Himmel.
+- Bäume, Büsche, Grasbüschel, Felsen und Zäune per Instancing (ANGLE_instanced_arrays), nur in der Nähe der Fahrerposition gezeichnet (LOD). Ohne Instancing bleibt die bisherige Darstellung.
+- Weiche Schattenflecken unter Bäumen, Felsen und Fahrern.
+- Fahrer: Kurbel und Pedale drehen mit der Kadenz, Beine folgen per Zweigelenk-Berechnung dem Pedal.
+- Cache 0.10.0, Versionsanzeige v0.10.
+
 ## v0.9.1 – 15.12.2026 (ANT+-Schlüssel nicht im Repo)
 - Der öffentliche ANT+-Netzwerkschlüssel ist aus dem Code entfernt (ANT_NETWORK_KEY = null).
 - ANT+: Ohne Schlüssel zeigt die Sensoren-Seite einen Hinweis. Eintragen unter Sensoren → 🔬 Diagnose; der Schlüssel wird nur lokal auf dem Gerät gespeichert. Den Schlüssel erhalten ANT+-Mitglieder bzw. Lizenznehmer von Garmin/Dynastream (ANT+ Alliance). Bluetooth-Sensoren wie die Garmin-Pedale brauchen ihn nicht.
