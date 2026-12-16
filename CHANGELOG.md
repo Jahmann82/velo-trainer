@@ -1,5 +1,12 @@
 # Changelog – IndoorWatt
 
+## v0.15.2 – 16.12.2026 (Fahrer runder und dynamischer)
+- 3D-Fahrer: Körper aus Kapseln und Ellipsoiden statt Quadern – runde Hüfte, schmalere Taille, runde Schultern, Arme mit runden Gelenken, runder Helm, runde Räder mit Felge. Beine (Ober-/Unterschenkel) ebenfalls rund.
+- 2D-Fahrer: rundere Silhouette mit schmalerer Taille, runden Schultern, rundem Helm mit Glanz, runden Knien und Rad mit Felge; etwas grösser dargestellt.
+- Dynamik (3D und 2D): Fahrer neigt sich in Kurven in die Kurve (abhängig von Kurvenradius und Tempo, max. ca. 24°), Oberkörper wippt leicht im Tritttakt (Kadenz), bei hoher Leistung etwas tiefere Haltung. Alle Übergänge weich geglättet.
+- Interpolation der Anzeige aus v0.15.0/v0.15.1 unverändert.
+- Cache 0.15.2, Versionsanzeige v0.15.2.
+
 ## v0.15.1 – 16.12.2026 (Grafik Runde 2: 2D erwachsener, 3D-Fahrer und -Häuser)
 - 2D: Himmel mit sanftem Verlauf, weichem Sonnenschein und flachen, weichen Wolkenschleiern statt Comic-Formen. Bergketten in 3–4 Schichten mit Dunst zum Fuss (Luftperspektive), Schnee nur als zarter Anflug, Dunstband am Horizont. Ruhigere Himmelsfarben.
 - 2D: Tannen aus 6 feinen, zweifarbig schattierten Stufen, Häuser mit Dachüberstand, Fenstern mit Läden, Tür und Kamin, Wand- und Dachfarbe je Haus verschieden; Chalets ebenso. Keine dicken Umrisse.
