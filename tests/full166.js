@@ -1,0 +1,10 @@
+const { launch, sleep } = require('./lib-cdp');const fs=require('fs');
+(async()=>{const b=await launch(9495);await b.size(412,891,2,true);
+const u='http://localhost:8765/index.html?wiz=0&v3d=1';
+await b.nav(u);await b.ev("localStorage.clear();true");await b.nav(u);await sleep(800);
+console.log(await b.ev("document.body.dataset.scr+' '+!!document.getElementById('demoBtn')"));
+await b.ev("document.getElementById('demoBtn').click();true");await sleep(7000);
+console.log(await b.ev("document.body.dataset.scr+' paused='+(R&&R.paused)"));
+await b.shot('../research/v166/full3d.png');
+console.log(b.errors.slice(0,3));
+b.close();process.exit(0)})().catch(e=>{console.error(e);process.exit(1)});

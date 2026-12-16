@@ -1,0 +1,28 @@
+
+#updBar{position:fixed;left:50%;bottom:1rem;transform:translateX(-50%);background:#1d3b6e;border:.15rem solid #3ea6ff;border-radius:1rem;padding:.6rem 1rem;display:none;align-items:center;gap:1rem;z-index:60;font-size:1.2rem}
+#updBar.show{display:flex}
+body[data-scr=ride] #updBar{display:none}
+#touchbar{position:absolute;left:50%;transform:translateX(-50%);bottom:10.5rem;display:none;flex-direction:row;gap:.8rem;z-index:5}
+body.touch #touchbar{display:flex}
+#touchbar button{width:4.6rem;height:4.6rem;min-height:44px;min-width:44px;font-size:2rem;padding:0;border-radius:50%;background:rgba(22,33,58,.8)}
+body.touch button{min-height:40px}
+@media (orientation:portrait){
+ html{font-size:clamp(8px,2.6vw,30px)}
+ html body .screen{padding:1.2rem}
+ html body .home{flex-direction:column;gap:.5rem}
+ html body button.big{min-width:0;width:100%}
+ html body .srow{grid-template-columns:1fr auto;gap:.5rem}html body .srow .v{display:none}
+ html body .step{grid-template-columns:1fr 3.5rem 8rem 3.5rem}
+ html body .sum{grid-template-columns:repeat(2,1fr)}
+ html body .topbar{flex-wrap:wrap;gap:.4rem;justify-content:center;top:.5rem}
+ html body .tile{min-width:6.6rem;padding:.3rem .5rem}html body .tile .val{font-size:2.3rem}html body .tile.main .val{font-size:3rem}
+ html body #hWo{top:19rem;left:.6rem;width:calc(100% - 1.2rem)}
+ html body #hBots{top:auto;bottom:9.5rem;right:.6rem;width:16rem;font-size:1rem}
+ html body #mini{display:none}
+ html body #prof{left:.6rem;width:calc(100% - 1.2rem);height:6.5rem;bottom:.8rem}
+ html body #hCue{top:17rem;font-size:1.8rem}html body #hDraft{top:16rem}
+ html body #hSim{bottom:8rem;left:.6rem;font-size:.9rem;max-width:50%}
+ html body #hSeg{bottom:12rem;left:.6rem}
+ html body #touchbar{bottom:28%}
+ html body .overlay .card{min-width:0;width:90%}
+}

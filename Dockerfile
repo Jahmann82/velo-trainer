@@ -3,6 +3,7 @@ WORKDIR /app
 COPY server/server.js /app/server/server.js
 COPY index.html sw.js manifest.json INSTALL.md README.md CHANGELOG.md /app/
 COPY icons /app/icons
+COPY vendor /app/vendor
 ENV DATA_DIR=/data PORT=8787 APP_DIR=/app
 RUN mkdir -p /data && chown node:node /data
 VOLUME /data

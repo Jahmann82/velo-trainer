@@ -1,5 +1,57 @@
 # Changelog – IndoorWatt
 
+## v0.16.6 – 16.12.2026 (Landschaft mit Struktur, Soll/Ist-Watt, Segmentbalken)
+- Kamera wie in der Zwift-Vorlage: 2D 3.8 m hinter dem Fahrer auf 1.7 m Höhe, 3D 4.2 m dahinter auf 1.9 m, mittig. Räder bleiben echte Räder in Fahrtrichtung.
+- Behoben: In 2D verschwand der eigene Fahrer mit der näheren Kamera zeitweise, weil nahe Strassenstücke (unter 0.8 m vor der Kamera) samt Fahrer übersprungen wurden. Der Fahrer wird dort jetzt immer gezeichnet.
+- Landschaft: 2D mit Asphalt-Körnung, Grasflecken, Grasbüscheln und Bäumen am Rand; 3D mit kräftigerer Asphalt- und Grasstruktur im Shader (ohne zusätzliche Zeichenaufrufe). Die Kurvenglättung aus v0.16.5 bleibt.
+- Hinweis «Kamera-Neigung aus – für flüssige 60 fps»: erscheint nur kurz (ca. 2.5 s), stand aber mitten im Bild und verdeckte in 3D den Fahrer. Er steht jetzt oben unter der Datenleiste und ist kleiner.
+- Ziel-Watt-Training: Soll-Watt und Ist-Watt gross nebeneinander; Ist-Wert grün im Zielbereich, sonst gelb/rot.
+- Segmentbalken: läuft ab bis zum nächsten Segment, mit Restzeit als Zahl und Name des nächsten Segments. Ohne Workout (z. B. freie Fahrt, Demo) nicht sichtbar.
+- Windschatten- und Watt-Hinweise liegen im Workout unterhalb des Fahrers, damit sie Soll/Ist nicht verdecken.
+- Vorgemerkt für die nächste Runde: leuchtendes Tor wie in Zwift.
+
+## v0.16.5 – 16.12.2026 (Räder in einer Linie, Kurven ohne Ruckeln, runder)
+- 2D: Vorder- und Hinterrad stehen jetzt in einer Linie wie bei einem echten Velo von hinten. Die Ansicht ist leicht erhöht, darum schaut das Vorderrad etwas höher zwischen den Beinen über dem Hinterrad hervor. Kein seitlich versetztes Rad und kein blauer Querrahmen mehr; Gabel und Sattelrohr senkrecht in derselben Linie.
+- 3D: Die Verfolgerkamera steht wieder mittig hinter dem Fahrer (vorher 1.7 m seitlich) und etwas höher (3.1 m statt 2.5 m). Beide Räder liegen sichtbar in einer Linie, der Fahrer ist wieder in der Bildmitte.
+- Behoben: In Kurven ruckelte das Bild. Ursache: Die 2D-Strasse wurde in 5-m-Stücken gebaut und die Krümmung des aktuellen Stücks immer ganz statt anteilig gerechnet. Alle 5 m (bei 25 km/h ca. alle 0.7 s) sprang dadurch die ganze Strasse samt Fahrern und Häusern seitlich – im Test bis 1.3 m in 40 m Entfernung, jetzt höchstens 0.1 m Knick und kein Sprung mehr. Die Blickrichtung (Hintergrund, Berge) wird jetzt zwischen den Stücken interpoliert statt in Stufen nachgeführt.
+- 2D-Qualität: Die automatische Qualitätsanpassung wechselt viel seltener (erst nach 2.5 s statt 1.5 s Langsamkeit, Hochstufen frühestens nach 15 s, eine zu langsame Stufe wird 10 min gemieden). Jeder Wechsel ändert die Canvas-Grösse und erzeugt einen Hänger. Die tiefste Stufe ist nicht mehr so grob (72 % statt 50 % Auflösung), das Bild wirkt weniger eckig.
+- Runder: 2D-Fahrer mit weichen Schultern, runden Schulterkappen, Knien und leicht gerundeten Waden. 3D-Räder und Körper mit deutlich mehr Segmenten.
+- Landschaft 2D: ruhigere Asphalt- und Randstreifen (weniger Streifenmuster), weisse Randlinien. Farbmischung des Seitenstreifens korrigiert (wurde vorher ungültig berechnet).
+- Unverändert: Fahrer bleibt aufrecht, nur die Beine bewegen sich; Demo-Ende ohne Speicherfrage; Bluetooth, Wiederverbinden, ANT+ und Protokoll (53 Funktionen identisch mit v0.16.4).
+
+## v0.16.4 – 16.12.2026 (2D: zwei Räder klar sichtbar)
+- 2D: Das Vorderrad ist jetzt schräg versetzt hinter dem Hinterrad sichtbar, klar radförmig (Reifen, helle Felge, Speichen) und über einen blauen Rahmen mit dem Hinterrad verbunden. Fahrer und Velo bleiben eine zusammenhängende Figur wie bisher: Der Fahrer sitzt auf dem Sattel, die Beine gehen zu den Pedalen, der Rahmen liegt unter dem Fahrer. Vorher war das Vorderrad nur ein schmaler grauer Streifen neben dem Hinterrad.
+- Fahrer bleibt aufrecht, nur die Beine bewegen sich, kein Pendeln nach links und rechts (unverändert aus v0.16.3).
+- 3D unverändert: Durch die seitliche Kamera sind beide Räder klar sichtbar.
+- Bluetooth, Wiederverbinden, ANT+ und Protokoll unverändert.
+
+## v0.16.3 – 16.12.2026 (flüssigere Fahrt, weniger Pendeln, Demo ohne Speicherfrage)
+- Behoben: Die Welt bewegte sich beim Fahren ruckelig. Ursache: Die Anzeige rechnete die Position zwischen den Physikschritten zwar weiter, nahm dafür aber den Zeitpunkt, an dem das Bild gerade berechnet wurde. Dieser Zeitpunkt schwankt gegenüber dem Bildschirmtakt (das Bild wird zum Bildschirmzeitpunkt angezeigt), dadurch sprang die Welt von Bild zu Bild unterschiedlich weit (teilweise auf das Dreifache bzw. unter die Hälfte). Ausserdem blieb die Bewegung nach 150 ms ohne Physikschritt stehen. Neu richtet sich die Anzeige nach dem Bildschirmzeitpunkt jedes Bildes (requestAnimationFrame), die Weiterrechnung läuft bis 300 ms, und die Bildschirmzeit läuft nie rückwärts. Messung headless 412×891, Demo: Schwankung der angezeigten Geschwindigkeit von Bild zu Bild (Variationskoeffizient) 2D ca. 0.28–0.31 → ca. 0.008, 3D ca. 0.34–0.39 → ca. 0.007, keine Rücksprünge und kein Stillstand mehr. In 2D folgen Kamerarichtung und -neigung jetzt zeitbasiert statt pro Bild. Hinweis: Headless-Werte sagen nichts über die Bildrate auf dem Handy.
+- 3D: Die Verfolgerkamera steht jetzt leicht seitlich (1.7 m), dadurch sind Hinterrad und Vorderrad beide sichtbar. Vorher lag das Vorderrad genau hinter dem Hinterrad, das Rad sah aus wie ein Einrad.
+- 2D: Neben dem Hinterrad ist jetzt ein leicht versetztes Vorderrad mit Gabel gezeichnet, damit auch hier zwei Räder zu sehen sind.
+- Fahrer bleibt auf Geraden gerade: Das Pendeln von Oberkörper und Fahrer nach links und rechts ist ganz entfernt (0 statt 0.035 rad in v0.16.2). Nur Beine, Kurbel und Pedale bewegen sich, der Oberkörper bleibt ruhig. Die Kurvenneigung ist dezenter (halb so stark, höchstens 0.2 statt 0.42 rad).
+- Demo-Modus: Die Speicherfrage kam aus dem Pausenmenü («Beenden & speichern» / «Verwerfen»), das der Pausenknopf der Demo-Leiste und die Zurück-Taste öffnen. Im Demo-Modus zeigt das Pausenmenü dort nur noch «✖ Demo beenden», das direkt zum Start zurückführt. Auch «Verwerfen» fragt in der Demo nicht mehr nach. Gespeichert wird eine Demo nie. Bei echten Fahrten bleibt das Pausenmenü mit Speichern und der Nachfrage beim Verwerfen unverändert.
+- Bluetooth, Wiederverbinden, ANT+ und Protokoll unverändert.
+
+## v0.16.2 – 16.12.2026 (Geräusche und Hintergrundmusik)
+- Fahrgeräusche, komplett per Web Audio im Browser erzeugt (keine Audiodateien, nichts von fremden Servern, keine Lizenzfragen): Fahrtwind abhängig vom Tempo, Rollgeräusch der Reifen, leises Kettenrauschen und leise Klicks im Takt der Kadenz.
+- Umgebung passend zur Strecke: Meeresrauschen mit Wellen an der Küste, leiseres Wasser am See, sonst dezente Vogelstimmen.
+- Hintergrundmusik: ruhige, warme Instrumentalschleife (Flächen-Akkorde Cmaj7–Am7–Fmaj7–G6, Bass, sanfte Zupftöne, leichtes Echo), 76 bpm.
+- Ton startet erst mit dem Start der Fahrt oder der Demo (Tippen). Einstellungen: Fahrgeräusche und Hintergrundmusik je ein/aus mit eigener Lautstärke, gemerkt unter vt.audio.
+- Stummschalt-Knopf während der Fahrt unten links, über der Bedienleiste; im Hochformat weder über dem Fahrer noch über den Daten.
+- Pause, Ende und App im Hintergrund blenden den Ton aus. Funktioniert auch im Demo-Modus.
+- Bluetooth, ANT+, Protokoll, Community, Assistent, Demo und Layout sonst unverändert.
+
+
+## v0.16.0 – 16.12.2026 (3D-Grafik läuft jetzt mit Three.js)
+- 3D-Ansicht auf Three.js (r187, MIT) umgestellt. Three.js liegt fest im Projekt (vendor/three.module.min.js, kein CDN), ist im Offline-Cache und wird von GitHub Pages und vom Server (VPS/Docker) ausgeliefert.
+- Three.js übernimmt WebGL-Kontext, Puffer, Shader-Programme, Zeichenreihenfolge, Grösse und den Neuaufbau nach Verlust des Grafikkontexts. Welt, Strecken, Fahrer (rund, Kurvenneigung, Tritttakt), Himmel, Nebel, Texturen und die Interpolation gegen das 10-Hz-Ruckeln sind unverändert übernommen.
+- Neu sichtbar: weiche Schatten unter den Fahrern (vorher wegen falscher Anzahl nicht gezeichnet).
+- Three.js wird erst geladen, wenn 3D gebraucht wird. Lädt es nicht oder fehlt WebGL2, bleibt die App bei 2D.
+- Grundlage für die nächsten Schritte (Ton/Musik, später echte 3D-Modelle und Licht/Schatten von Three.js).
+- Unverändert: Bluetooth (Pedale, Pulsgurt, Wiederverbinden, gemerktes Gerät), ANT+, Protokoll kopieren, Community, Assistent, Hochformat, Simulator.
+- Cache 0.16.0, Versionsanzeige v0.16.0.
+
 ## v0.15.2 – 16.12.2026 (Fahrer runder und dynamischer)
 - 3D-Fahrer: Körper aus Kapseln und Ellipsoiden statt Quadern – runde Hüfte, schmalere Taille, runde Schultern, Arme mit runden Gelenken, runder Helm, runde Räder mit Felge. Beine (Ober-/Unterschenkel) ebenfalls rund.
 - 2D-Fahrer: rundere Silhouette mit schmalerer Taille, runden Schultern, rundem Helm mit Glanz, runden Knien und Rad mit Felge; etwas grösser dargestellt.

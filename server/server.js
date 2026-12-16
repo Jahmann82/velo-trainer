@@ -117,7 +117,7 @@ function serverUrlFor(req) { if (PUBLIC_URL) return PUBLIC_URL; const proto = (T
 function appLink(req, params) { const u = new URL(SERVE_APP ? serverUrlFor(req) + '/' : APP_URL); for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v); return u.toString(); }
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.md': 'text/markdown; charset=utf-8', '.sh': 'text/plain; charset=utf-8' };
-const STATIC = new Set(['index.html', 'sw.js', 'manifest.json', 'INSTALL.md', 'README.md', 'CHANGELOG.md', 'icons/icon-192.png', 'icons/icon-512.png']);
+const STATIC = new Set(['index.html', 'sw.js', 'manifest.json', 'INSTALL.md', 'README.md', 'CHANGELOG.md', 'icons/icon-192.png', 'icons/icon-512.png', 'vendor/three.module.min.js']);
 function serveStatic(req, res, p) {
   let f = decodeURIComponent(p); if (f === '/' || f === '') f = '/index.html'; f = f.replace(/^\//, '');
   if (!STATIC.has(f)) { res.writeHead(404); return res.end('Nicht gefunden'); }

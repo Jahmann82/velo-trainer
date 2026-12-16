@@ -1,0 +1,12 @@
+.hgrid{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.hgrid button.big{min-width:0;width:auto;margin:0}
+.phead{font-size:1.3rem;margin:.4rem 0 .8rem}.pbar,.bp{display:block;height:.6rem;background:rgba(255,255,255,.12);border-radius:.3rem;overflow:hidden;margin-top:.4rem}.pbar i,.bp i{display:block;height:100%;background:#3ddc84}
+.cal{display:grid;grid-template-columns:5.5rem repeat(7,1fr) 9rem;gap:.35rem;margin-top:1rem;align-items:stretch}
+.cal .ch{text-align:center;color:var(--mut,#9aa7bd);font-size:1rem}.cal .cl{font-weight:700;font-size:1.1rem}.cal .cl small,.cal .c small,.cal .cs small{display:block;font-weight:400;font-size:.85rem;color:#9aa7bd}
+.cal .c{min-height:4.6rem;font-size:1rem;padding:.35rem .45rem;border-radius:.6rem;background:var(--panel);text-align:left;line-height:1.2;margin:0;min-width:0;white-space:normal}
+.cal .c.done{background:#1d4d33}.cal .c.miss{background:#4d2626}.cal .c.today{outline:.2rem solid #ff8a1f}.cal .c.empty{opacity:.35}.cal .cs{font-size:1.05rem}
+.btop{display:flex;flex-wrap:wrap;gap:.8rem;margin:.6rem 0 1rem}.btop div{background:var(--panel);border-radius:.8rem;padding:.5rem 1rem}.btop small{display:block;color:#9aa7bd}.btop b{font-size:1.5rem}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:.7rem}
+.badge{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:.15rem;padding:.7rem .9rem;border-radius:1rem;background:var(--panel);opacity:.5;margin:0;min-width:0;white-space:normal}.badge.got{opacity:1;border:.12rem solid #ffc83d}.badge .bi{font-size:2rem}.badge small{color:#9aa7bd;font-size:.9rem}.badge .bp{width:100%}
+#achPop{position:fixed;top:1rem;right:1rem;display:flex;gap:.7rem;align-items:center;background:rgba(22,33,58,.95);border:.12rem solid #ffc83d;border-radius:1rem;padding:.6rem 1rem;font-size:1.2rem;z-index:70;transform:translateY(-160%);transition:transform .4s;pointer-events:none}#achPop.show{transform:none}
+.sumach{margin:.4rem 0;font-size:1.25rem;color:#ffc83d}
+@media (orientation:portrait){html body .cal{grid-template-columns:3.2rem repeat(7,1fr)}html body .cal .cw{display:none}html body .cal .c{font-size:.8rem;min-height:5.5rem;padding:.25rem}html body .hgrid{grid-template-columns:1fr 1fr}}
