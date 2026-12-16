@@ -6,9 +6,9 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
 (async () => {
   const src = fs.readFileSync(__dirname + '/../index.html', 'utf8');
   if (PAGE === 'index.html') {
-    ok(/VERSION='v0\.16\.5'/.test(src), 'Version v0.16.5');
-    ok(/VERSION = '0\.16\.5'/.test(fs.readFileSync(__dirname + '/../sw.js', 'utf8')), 'sw.js 0.16.5');
-    ok(/v0\.16\.5<\/b>/.test(src), 'Startseite zeigt v0.16.5');
+    ok(/VERSION='v0\.16\.[56]'/.test(src), 'Version v0.16.5');
+    ok(/VERSION = '0\.16\.[56]'/.test(fs.readFileSync(__dirname + '/../sw.js', 'utf8')), 'sw.js 0.16.5');
+    ok(/v0\.16\.[56]<\/b>/.test(src), 'Startseite zeigt v0.16.5');
     ok(/var CAMSIDE163=0;/.test(src), '3D: Kamera mittig hinter dem Fahrer (kein seitlicher Versatz)');
     ok(!/var fx=\.24\*k/.test(src), '2D: kein seitlich versetztes Vorderrad mehr');
     ok(/var ROCK163=0;/.test(src), 'Fahrer pendelt nicht (v0.16.3 bleibt)');
