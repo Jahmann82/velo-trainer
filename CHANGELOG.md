@@ -1,5 +1,14 @@
 # Changelog – IndoorWatt
 
+## v0.16.8 – 16.12.2026 (Lenker vor dem Fahrer, Helm als Helmschale, 2D/3D-Knopf in der Demo)
+- 2D: Der Lenker wurde als dunkler Bügel über den unteren Rücken gezeichnet, mit den Händen an den Enden. Dadurch sass der Fahrer scheinbar rückwärts. Der Lenker wird jetzt vor dem Oberkörper gezeichnet und liegt damit vor dem Fahrer in Fahrtrichtung, vom Rücken verdeckt. Die Arme führen nach vorne zum Lenker, die Hände sind von hinten verdeckt.
+- 2D-Helm: Vorher eine flache Scheibe über einem grossen sichtbaren Kopf. Jetzt eine runde, glatte Helmschale, die den Kopf bis zum Kragen umschliesst, mit zwei angedeuteten Lüftungsschlitzen.
+- 3D: Der Fahrer sitzt richtig herum, der Lenker liegt vor ihm (per Seitenansicht geprüft). Der Helm war eine weisse Kugel mit kleinem Anhängsel hinten und einem in Trikotfarbe getönten Grat oben, der als Fleck auf dem Helm erschien. Jetzt eine glatte, längliche Helmschale ohne Fleck.
+- Gilt für den eigenen Fahrer und die Bots.
+- Demo: Die Demo-Leiste hat neu einen 2D/3D-Knopf 🧊, gleiches Symbol und gleiche Funktion wie in der normalen Fahrt. Er ist am Handy im Hoch- und Querformat und auf dem TV sichtbar und antippbar und verdeckt die Demo-Regler nicht. Knopf in der normalen Fahrt, Einstellung «Ansicht» und Taste V bleiben.
+- Normale Fahrt auf TV und Desktop ohne Touch: Dort fehlte die Touchbar und damit der 2D/3D-Knopf. Neu gibt es links über dem Ton-Knopf einen sichtbaren 🧊-Knopf mit gleicher Funktion. Er verdeckt keine Anzeigen. Am Handy bleibt der Knopf in der Touchbar; in der Demo wird nur der Knopf der Demo-Leiste gezeigt.
+- Unverändert: Bluetooth, ANT+, Wiederverbinden, Protokoll, 2D als Standard, Räder in einer Linie wie in v0.16.7, Bäume hinter den Fahrern, Soll/Ist, Fahrerliste.
+
 ## v0.16.7 – 16.12.2026 (Bäume hinter den Fahrern, Soll/Ist auch im Kadenz-Training, Fahrerliste am Handy)
 - 2D: Die neue Landschaft aus v0.16.6 (Asphalt-Körnung, Gras, Bäume am Rand) wurde nach den Fahrern gezeichnet und lag dadurch über ihnen, besonders in Kurven. Sie wird jetzt vor Sprites und Fahrern gezeichnet. Fahrer liegen immer vor Bäumen, Büschen und Hintergrund.
 - 3D: Nach der Welt wird der Tiefenpuffer geleert, danach werden die Fahrer gezeichnet. Bäume oder Gelände näher an der Kamera können die Fahrer nicht mehr überdecken. Die Fahrer verdecken sich untereinander weiterhin richtig.

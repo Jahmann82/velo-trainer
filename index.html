@@ -222,6 +222,12 @@ body.demo #pause #demoQuit{display:block}
  html body:not(.tv) #demoBar input[type=range]{width:6.2rem}
  html body:not(.tv) #demoBar button{width:2.6rem;height:2.6rem;font-size:1.1rem}
 }
+/* v0.16.8: 2D/3D-Knopf in der normalen Fahrt auf TV und Desktop ohne Touch (dort fehlt die Touchbar). Gleiches Symbol und gleiche Funktion wie in der Touchbar. Am Handy bleibt der Knopf in der Touchbar. */
+#desk3d{position:absolute;left:calc(.5rem + env(safe-area-inset-left,0px));bottom:14.4rem;display:none;align-items:center;justify-content:center;width:3rem;height:3rem;min-width:44px;min-height:44px;padding:0;border-radius:50%;font-size:1.35rem;background:rgba(14,22,40,.72);z-index:6}
+body[data-scr=ride]:not(.touch):not(.demo) #desk3d{display:flex}
+@media (orientation:portrait){html body #desk3d{bottom:calc(28% + 9rem)}}
+/* v0.16.8: 2D/3D-Knopf in der Demo-Leiste, gleiches Symbol und gleiche Funktion wie in der normalen Fahrt */
+#demoBar #demo3d{flex:0 0 auto}
 </style>
 
 <style>
@@ -262,7 +268,7 @@ body.wo166 #hDraft{top:auto;bottom:calc(9.6rem + env(safe-area-inset-bottom,0px)
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.7</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.8</b></p>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big go" id="homePlanNext" style="display:none"></button>
    <button class="big" data-bt="cp" id="homeCp">🚲 Garmin-Pedale verbinden</button>
@@ -433,7 +439,8 @@ body.wo166 #hDraft{top:auto;bottom:calc(9.6rem + env(safe-area-inset-bottom,0px)
  <div class="hud" id="hSim"></div>
  <canvas class="hud" id="prof"></canvas>
  <canvas class="hud" id="mini"></canvas>
- <div id="demoBar" role="group" aria-label="Demo-Steuerung"><span class="dl">DEMO</span><input type="range" id="demoSpd" min="10" max="50" step="1" value="25" aria-label="Tempo"><span class="dk" id="demoKmh">25 km/h</span><button id="demoPause" aria-label="Pause">⏸</button><button id="demoEnd" aria-label="Demo beenden">✕</button></div>
+ <div id="demoBar" role="group" aria-label="Demo-Steuerung"><span class="dl">DEMO</span><input type="range" id="demoSpd" min="10" max="50" step="1" value="25" aria-label="Tempo"><span class="dk" id="demoKmh">25 km/h</span><button id="demoPause" aria-label="Pause">⏸</button><button id="demoEnd" aria-label="Demo beenden">✕</button><button id="demo3d" data-tc="v3d" aria-label="2D/3D" title="2D/3D umschalten">🧊</button></div>
+<button id="desk3d" data-tc="v3d" type="button" aria-label="2D/3D" title="2D/3D umschalten">🧊</button>
 <button id="sndBtn" type="button" aria-label="Ton stumm/an" title="Ton stumm/an">🔊</button>
  <div class="overlay" id="pause"><div class="card">
   <h1 style="font-size:2.4rem">Pause</h1>
@@ -865,19 +872,28 @@ function rider(x,X,Y,k,col,ph,name,me,dn){
  x.fillStyle='#2b2e34';x.beginPath();x.arc(0,-.32*k,Math.max(1.5,.035*k),0,7);x.fill();
  /* Oberkörper: wippt im Tritttakt, bei hoher Leistung etwas tiefer */
  x.save();x.translate(dn.rock*1.2*k,(dn.bob+dn.low*.05)*k);x.rotate(dn.rock*.6);
+ x.strokeStyle='#222';x.lineWidth=Math.max(1.5,.035*k);x.beginPath();x.moveTo(-.24*k,-1.12*k);x.quadraticCurveTo(0,-1.17*k,.24*k,-1.12*k);x.stroke(); /* v0.16.8: Lenker vor dem Fahrer */
  x.fillStyle='#16181d';x.beginPath();x.ellipse(0,hipY,.19*k,.12*k,0,0,7);x.fill();
  x.fillStyle=col;x.beginPath();x.moveTo(-.14*k,hipY-.06*k);
  x.bezierCurveTo(-.16*k,hipY-.2*k,-.25*k,-1.2*k,-.245*k,-1.33*k);x.bezierCurveTo(-.245*k,-1.43*k,-.16*k,-1.455*k,0,-1.455*k);
  x.bezierCurveTo(.16*k,-1.455*k,.245*k,-1.43*k,.245*k,-1.33*k);x.bezierCurveTo(.25*k,-1.2*k,.16*k,hipY-.2*k,.14*k,hipY-.06*k);
  x.quadraticCurveTo(0,hipY+.02*k,-.14*k,hipY-.06*k);x.fill();
  x.fillStyle='rgba(255,255,255,.18)';x.beginPath();x.ellipse(-.07*k,-1.25*k,.05*k,.14*k,.15,0,7);x.fill();
- [-1,1].forEach(function(sd){x.strokeStyle=col;x.lineWidth=Math.max(2,.1*k);x.beginPath();x.moveTo(sd*.21*k,-1.35*k);x.quadraticCurveTo(sd*.26*k,-1.2*k,sd*.22*k,-1.03*k);x.stroke();
-  x.fillStyle=col;x.beginPath();x.arc(sd*.205*k,-1.35*k,.06*k,0,7);x.fill();
-  x.fillStyle='#1a1a1a';x.beginPath();x.arc(sd*.22*k,-1.01*k,.04*k,0,7);x.fill()}); /* v0.16.5: runde Schultern */
- x.strokeStyle='#222';x.lineWidth=Math.max(1.5,.035*k);x.beginPath();x.moveTo(-.26*k,-.99*k);x.quadraticCurveTo(0,-1.04*k,.26*k,-.99*k);x.stroke();
- x.fillStyle='#e8c6a0';x.beginPath();x.ellipse(0,-1.47*k,.085*k,.095*k,0,0,7);x.fill();
- x.fillStyle=me?'#ff8a1f':'#f2f2f2';x.beginPath();x.ellipse(0,-1.52*k,.14*k,.115*k,0,Math.PI,0);x.quadraticCurveTo(.1*k,-1.46*k,0,-1.45*k);x.quadraticCurveTo(-.1*k,-1.46*k,-.14*k,-1.52*k);x.fill();
- x.fillStyle='rgba(255,255,255,.35)';x.beginPath();x.ellipse(-.05*k,-1.57*k,.04*k,.025*k,-.3,0,7);x.fill();
+ /* v0.16.8: Lenker liegt vor dem Fahrer (weiter weg von der Kamera) und wird vor dem Oberkörper gezeichnet,
+    damit der Rücken ihn verdeckt. Vorher lag er als dunkler Bügel über dem unteren Rücken – der Fahrer sass scheinbar rückwärts. */
+ [-1,1].forEach(function(sd){x.strokeStyle=col;x.lineWidth=Math.max(2,.1*k);x.beginPath();x.moveTo(sd*.21*k,-1.35*k);x.quadraticCurveTo(sd*.275*k,-1.22*k,sd*.25*k,-1.1*k);x.stroke();
+  x.fillStyle=col;x.beginPath();x.arc(sd*.205*k,-1.35*k,.06*k,0,7);x.fill()}); /* v0.16.5: runde Schultern; v0.16.8: Arme gehen nach vorne, Hände am Lenker vor dem Körper verdeckt */
+ /* v0.16.8: Hals nur schmal, Kopf vom Helm bedeckt */
+ x.fillStyle='#d9b48c';x.beginPath();x.ellipse(0,-1.44*k,.065*k,.045*k,0,0,7);x.fill(); /* Nacken im Schatten */
+ /* v0.16.8: Rennrad-Helm von hinten – runde, glatte Schale, die den Kopf bis zum Nacken umschliesst (vorher flache Scheibe über sichtbarem Kopf) */
+ var hc=me?'#ff8a1f':'#f2f2f2',hd=me?'#d96a0c':'#c9ccd1';
+ x.fillStyle=hc;x.beginPath();x.moveTo(-.125*k,-1.49*k);
+ x.bezierCurveTo(-.135*k,-1.62*k,-.08*k,-1.675*k,0,-1.675*k);x.bezierCurveTo(.08*k,-1.675*k,.135*k,-1.62*k,.125*k,-1.49*k);
+ x.quadraticCurveTo(.105*k,-1.41*k,0,-1.405*k);x.quadraticCurveTo(-.105*k,-1.41*k,-.125*k,-1.49*k);x.fill();
+ x.fillStyle=hd;x.beginPath();x.moveTo(-.118*k,-1.47*k);x.quadraticCurveTo(0,-1.405*k,.118*k,-1.47*k);x.quadraticCurveTo(0,-1.435*k,-.118*k,-1.47*k);x.fill(); /* unterer Helmrand, reicht bis zum Kragen */
+ x.strokeStyle=me?'rgba(150,70,0,.28)':'rgba(90,95,105,.28)';x.lineWidth=Math.max(1,.012*k);
+ [-.04,.04].forEach(function(vx){x.beginPath();x.moveTo(vx*k,-1.64*k);x.quadraticCurveTo(vx*1.4*k,-1.58*k,vx*1.5*k,-1.51*k);x.stroke()}); /* Lüftungsschlitze */
+ x.fillStyle='rgba(255,255,255,.35)';x.beginPath();x.ellipse(-.045*k,-1.625*k,.035*k,.022*k,-.3,0,7);x.fill();
  x.restore();x.restore();
  if(k>22&&name){x.font='bold '+Math.round(clamp(k*.2,12,30))+'px sans-serif';x.textAlign='center';var tw=x.measureText(name).width;x.fillStyle='rgba(0,0,0,.55)';x.fillRect(X-tw/2-6,Y-1.95*k-k*.22,tw+12,k*.27);x.fillStyle='#fff';x.fillText(name,X,Y-1.95*k);x.textAlign='left'}}
 var DRAW=300;var RD165={x40:null,s:0}; /* v0.16.5: Mess-Hilfe für Tests (seitliche Strassenlage in 40 m) */
@@ -1082,7 +1098,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 
 
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.7';
+var VERSION='v0.16.8';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -1851,10 +1867,10 @@ function riderMesh(){var A=[],dk=[.11,.11,.13],mt=[.72,.74,.78],sk=[.91,.78,.63]
   cap152(A,[sd*.215,1.41,.34],[sd*.24,1.2,.47],.048,.04,[.9,.9,.9],1,10);
   cap152(A,[sd*.24,1.2,.47],[sd*.205,1.0,.51],.038,.032,sk,0,10);
   ell152(A,[sd*.2,.985,.52],.045,.035,.055,gl,0,8)});
- cap152(A,[0,1.45,.37],[0,1.52,.43],.045,.042,sk,0,8);
- ell152(A,[0,1.585,.46],.105,.085,.135,wh,0,14);
- ell152(A,[0,1.55,.37],.075,.05,.045,wh,0,10);
- cap152(A,[0,1.665,.35],[0,1.672,.57],.02,.02,[.9,.9,.9],1,6,false);
+ cap152(A,[0,1.44,.36],[0,1.5,.41],.045,.042,sk,0,8);
+ /* v0.16.8: Rennrad-Helm als längliche, glatte Schale, die den Hinterkopf bis zum Nacken umschliesst.
+    Vorher: weisse Kugel mit kleinem Anhängsel hinten und einem in Trikotfarbe getönten Grat oben (Fleck auf dem Helm). */
+ ell152(A,[0,1.57,.44],.11,.105,.155,wh,0,18);
  return A}
 function legMesh(){var A=[];return A}
 /* Gelände je Thema */
