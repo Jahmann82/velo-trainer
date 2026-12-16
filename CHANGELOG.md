@@ -1,5 +1,14 @@
 # Changelog – IndoorWatt
 
+## v0.15.1 – 16.12.2026 (Grafik Runde 2: 2D erwachsener, 3D-Fahrer und -Häuser)
+- 2D: Himmel mit sanftem Verlauf, weichem Sonnenschein und flachen, weichen Wolkenschleiern statt Comic-Formen. Bergketten in 3–4 Schichten mit Dunst zum Fuss (Luftperspektive), Schnee nur als zarter Anflug, Dunstband am Horizont. Ruhigere Himmelsfarben.
+- 2D: Tannen aus 6 feinen, zweifarbig schattierten Stufen, Häuser mit Dachüberstand, Fenstern mit Läden, Tür und Kamin, Wand- und Dachfarbe je Haus verschieden; Chalets ebenso. Keine dicken Umrisse.
+- 3D-Fahrer neu: Trikot in der Fahrerfarbe mit Schattierung und Streifen, dunkle Hose, Arme mit Ärmeln, Unterarmen und Handschuhen, Nacken, Helm mit Streifen in Trikotfarbe. Beine treten weiter. Textur wird beim Fahrer ausgeschaltet.
+- 3D-Häuser: Satteldach mit Überstand, Fenster mit Läden, Tür, Kamin, mehrere Wand- und Dachfarben, ein oder zwei Stockwerke.
+- 3D-Himmel: Horizont-Dunst in der Nebelfarbe, damit Himmel und ferne Landschaft ineinander übergehen.
+- Stabilität: Beim Wiederaufnehmen nach «Pause» springt die Anzeige nicht mehr (Zeitbasis der Interpolation wird zurückgesetzt, in der Pause wird nicht extrapoliert). Neuer Test tests/run-test-v151.js: Rundenende, Pause/Weiter, Tempowechsel, 2D und 3D – Position läuft nie rückwärts, Kamera springt nicht.
+- Cache 0.15.1, Versionsanzeige v0.15.1.
+
 ## v0.15.0 – 16.12.2026 (Grafik Runde 1: 3D-Ruckeln, realistischere Darstellung)
 - Behoben: 3D «flackerte» bzw. ruckelte. Ursache: Die Physik (Position) wird nur alle 100 ms neu berechnet, gezeichnet wird mit bis zu 60 fps – die Welt sprang dadurch nur 10×/s weiter. Für die Anzeige wird die Position jetzt zwischen den Physikschritten mit der aktuellen Geschwindigkeit weitergerechnet (auch Mitfahrer, Trittfrequenz; gilt auch für 2D). Messung 412×891: Bildunterschiede zwischen Frames jetzt gleichmässig statt Spitzen bei jedem Physikschritt. Im Stillstand war das Bild schon vorher stabil (kein Z-Fighting, 24-Bit-Tiefe).
 - Zusätzlich für die Tiefenstabilität: Nahebene 0.3 → 0.7 m, Mittellinie und Randlinien näher an der Fahrbahn (0.012/0.014 m statt 0.025/0.02 m).
