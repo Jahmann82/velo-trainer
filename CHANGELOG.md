@@ -1,5 +1,12 @@
 # Changelog – IndoorWatt
 
+## v0.16.7 – 16.12.2026 (Bäume hinter den Fahrern, Soll/Ist auch im Kadenz-Training, Fahrerliste am Handy)
+- 2D: Die neue Landschaft aus v0.16.6 (Asphalt-Körnung, Gras, Bäume am Rand) wurde nach den Fahrern gezeichnet und lag dadurch über ihnen, besonders in Kurven. Sie wird jetzt vor Sprites und Fahrern gezeichnet. Fahrer liegen immer vor Bäumen, Büschen und Hintergrund.
+- 3D: Nach der Welt wird der Tiefenpuffer geleert, danach werden die Fahrer gezeichnet. Bäume oder Gelände näher an der Kamera können die Fahrer nicht mehr überdecken. Die Fahrer verdecken sich untereinander weiterhin richtig.
+- Soll/Ist-Watt: Im Ziel-Watt-Training (auch FTP-Test) war die Anzeige auf dem Handy sichtbar. Im Kadenz-Training fehlte sie; dort erscheinen jetzt Soll (Richtwert-Watt) und Ist gross nebeneinander, das Kadenz-Ziel bleibt stehen. Freie Fahrt und Demo haben keine Wattvorgabe und bleiben ohne Anzeige.
+- Fahrerliste «FAHRER · GRUPPE …»: Sie war nicht verschwunden, aber im Hochformat am Handy auf die eigene Zeile eingeklappt, und Antippen öffnete sie nicht, weil alle HUD-Felder `pointer-events:none` haben. Die Liste nimmt Antippen jetzt an, und im Hochformat ist sie zu Beginn der Fahrt aufgeklappt.
+- Unverändert: Bluetooth, ANT+, Wiederverbinden, Protokoll, 2D als Standard, Räder wie in v0.16.6.
+
 ## v0.16.6 – 16.12.2026 (Landschaft mit Struktur, Soll/Ist-Watt, Segmentbalken)
 - Kamera wie in der Zwift-Vorlage: 2D 3.8 m hinter dem Fahrer auf 1.7 m Höhe, 3D 4.2 m dahinter auf 1.9 m, mittig. Räder bleiben echte Räder in Fahrtrichtung.
 - Behoben: In 2D verschwand der eigene Fahrer mit der näheren Kamera zeitweise, weil nahe Strassenstücke (unter 0.8 m vor der Kamera) samt Fahrer übersprungen wurden. Der Fahrer wird dort jetzt immer gezeichnet.

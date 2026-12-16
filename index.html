@@ -92,6 +92,8 @@ body.touch button{min-height:40px}
 #ride{padding:0;overflow:hidden;background:#000}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;transform-origin:50% 60%;will-change:transform}
 .hud{position:absolute;pointer-events:none}
+/* v0.16.7: Fahrerliste antippenbar (vorher pointer-events:none, Liste liess sich am Handy nicht öffnen) */
+#hBots{pointer-events:auto;cursor:pointer}
 .topbar{top:1rem;left:1.2rem;right:1.2rem;display:flex;justify-content:space-between;align-items:flex-start;gap:1rem}
 .grp{display:flex;gap:.7rem}
 .tile{background:var(--panel);border-radius:1rem;padding:.45rem 1rem .5rem;min-width:8.2rem;text-align:center;border-bottom:.35rem solid transparent}
@@ -231,6 +233,7 @@ body.demo #pause #demoQuit{display:block}
 #woSI .sv{font-size:3.2rem;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
 #woSI .sv small{font-size:1.1rem;font-weight:600;margin-left:.15rem;color:var(--mut)}
 #hWo.erg #woSI{display:flex}
+#hWo.si #woSI{display:flex} /* v0.16.7 */
 #hWo.erg #woTarget{display:none}
 #woSeg{display:none;margin:.2rem 0 .25rem}
 #hWo.seg #woSeg{display:block}
@@ -259,7 +262,7 @@ body.wo166 #hDraft{top:auto;bottom:calc(9.6rem + env(safe-area-inset-bottom,0px)
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.6</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.7</b></p>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big go" id="homePlanNext" style="display:none"></button>
    <button class="big" data-bt="cp" id="homeCp">🚲 Garmin-Pedale verbinden</button>
@@ -911,6 +914,9 @@ function render(){
  for(var b=0;b<R.bots.length;b++){var o=R.bots[b],z=mod(o.dist-R.dist,L);if(z>L/2)z-=L;riders.push({z:z+camBack,lane:o.lane,col:o.col,ph:o.ph,name:o.name})}
  riders.push({z:camBack,lane:.35,col:'#ff8a1f',ph:R.ph,name:'',me:true});if(R.ghost){var gz=mod(ghostDist()-R.dist,L);if(gz>L/2)gz-=L;riders.push({z:gz+camBack,lane:-.7,col:'#bff4ff',ph:R.ph,name:'Ghost',ghost:true})}
  DYN152.dt2=dynDt152();
+  /* v0.16.7: Landschaft (Körnung, Gras, Bäume) vor den Sprites und Fahrern zeichnen – vorher lag land166 nach
+     der Tiefenschleife, dadurch lagen Bäume über den Fahrern (z. B. in Kurven). */
+  land166(x,P,r,frac,hz,camY,half,D,W,H,th,fogc);
  riders.sort(function(a,b){return b.z-a.z});var ri=0;
  for(n=DRAW-1;n>=0;n--){var p=P[n];if(!p)continue;if(p.z1<.8){ /* v0.16.6: Segment selbst nicht zeichnen, aber Fahrer darin schon */
    while(ri<riders.length&&riders[ri].z>=p.z1){var rd0=riders[ri++];if(rd0.z>(n+1-frac)*SEG+SEG||rd0.z<.8)continue;var t0=(rd0.z-p.z1)/SEG,wx0=p.x1+(p.x2-p.x1)*t0+rd0.lane,wy0=p.y1+(p.y2-p.y1)*t0,k0=D/rd0.z*half;
@@ -921,7 +927,6 @@ function render(){
    for(var q=0;q<sp.length;q++){var so=sp[q];SPR[so.t](x,half+(p.x1+so.x)*sc,hz+(camY-p.y1)*sc,sc,so)}if(cl)x.restore()}
   while(ri<riders.length&&riders[ri].z>=p.z1){var rd=riders[ri++];if(rd.z>(n+1-frac)*SEG+SEG||rd.z<.8)continue;var t=(rd.z-p.z1)/SEG,wx=p.x1+(p.x2-p.x1)*t+rd.lane,wy=p.y1+(p.y2-p.y1)*t,k=D/rd.z*half;
    var cl2=hz+(camY-wy)*k+.1*k>p.clip;if(cl2){x.save();x.beginPath();x.rect(0,0,W,p.clip);x.clip()}if(rd.ghost)x.globalAlpha=.45;rider(x,half+wx*k,hz+(camY-wy)*k,k,rd.col,rd.ph,rd.name,rd.me,dyn152(rd.name||(rd.me?'me':'x'),R.dist+(rd.z-camBack),rd.me?(R.v||0):speed152(rd),rd.me?(R.p3||0):power152(rd),rd.ph,DYN152.dt2||.016));x.globalAlpha=1;if(cl2)x.restore()}}
-  land166(x,P,r,frac,hz,camY,half,D,W,H,th,fogc);
   envOverlay(x,W,H);
   // Profil + Karte // Profil + Karte
  var pc=$('#prof'),px=pc.getContext('2d');px.clearRect(0,0,pc.width,pc.height);px.drawImage(R.prof.img,0,0);
@@ -970,10 +975,12 @@ function cue(dir,d){var el=$('#hCue'),now=performance.now();if(R&&R.wo&&R.wo.t<5
  if(dir>0)el.innerHTML='▲ Mehr Druck +'+Math.round(-d)+' W<div style="font-size:1.1rem;font-weight:600">schwerer schalten oder schneller treten</div>';else if(dir<0)el.innerHTML='▼ Weniger −'+Math.round(d)+' W<div style="font-size:1.1rem;font-weight:600">leichter schalten oder lockerer treten</div>';
  if(dir&&now-cueS.since>3000&&now-cueS.lastBeep>8000){cueS.lastBeep=now;if(S.cues)sfx(dir>0?'up':'down')}}
 function woHud166(w,p3){var box=$('#hWo'),erg=R.cfg.mode==='erg',steps=w.def.steps||[];
- box.classList.toggle('erg',erg);var hasSeg=steps.length>1;box.classList.toggle('seg',hasSeg&&!w.done);
- if(erg){var ist=Math.round(p3);if(w.done){$('#woSoll').innerHTML='–';$('#woIst').innerHTML=ist+'<small>W</small>'}
+ var tgS=erg?null:curTarget(),si=erg||(R.cfg.mode==='cad'&&!!tgS&&tgS.p>0); /* v0.16.7: Soll/Ist auch im Kadenz-Training (Soll = Richtwert-Watt) */
+ box.classList.toggle('erg',erg);box.classList.toggle('si',si);var hasSeg=steps.length>1;box.classList.toggle('seg',hasSeg&&!w.done);
+ if(si){var ist=Math.round(p3);if(w.done){$('#woSoll').innerHTML='–';$('#woIst').innerHTML=ist+'<small>W</small>'}
   else{var tg=curTarget(),soll=Math.round(tg.p),tol=Math.max(10,soll*.1),dd=Math.abs(p3-soll),col=dd<=tol?'#3ddc84':dd<=tol*2?'#ffc83d':'#ff5a5a';
-   $('#woSoll').innerHTML=soll+'<small>W</small>';$('#woIst').innerHTML=ist+'<small>W</small>';$('#woIst').style.color=col;$('#woSI').children[1].style.borderBottomColor=col}}
+   $('#woSoll').innerHTML=soll+'<small>W</small>';$('#woIst').innerHTML=ist+'<small>W</small>';$('#woIst').style.color=col;$('#woSI').children[1].style.borderBottomColor=col}
+  if(!erg){var sollC=Math.round(tgS.p),tolC=Math.max(10,sollC*.1),ddC=Math.abs(p3-sollC),colC=ddC<=tolC?'#3ddc84':ddC<=tolC*2?'#ffc83d':'#ff5a5a';$('#woSoll').innerHTML=sollC+'<small>W</small>';$('#woIst').innerHTML=Math.round(p3)+'<small>W</small>';$('#woIst').style.color=colC;$('#woSI').children[1].style.borderBottomColor=colC}}
  if(hasSeg&&!w.done){var st=steps[w.i],rem=Math.max(0,st.d-w.t),last=w.i>=steps.length-1,nx=last?null:steps[w.i+1];
   $('#woSegL').textContent=last?'bis Ende des Workouts':'bis «'+nx.l+'»';
   $('#woSegT').textContent=fmtT(rem);$('#woSegF').style.width=(clamp(rem/st.d,0,1)*100).toFixed(1)+'%'} }
@@ -1015,6 +1022,8 @@ function rideKey(e,back){var k=e.key;
  if(k==='ArrowLeft'||k==='ArrowRight'){e.preventDefault();if(sim.on)sim.cad=clamp(sim.cad+(k==='ArrowRight'?5:-5),0,180);updHUD();return}
  if(k==='t'||k==='T'){cycleEnv('tod');return}if(k==='w'||k==='W'){cycleEnv('wx');return}if(k==='l'||k==='L'){newLap('manuell');return}if(k==='a'||k==='A'){if(sim.on){sim.auto=!sim.auto;toast('Auto-Fahrer '+(sim.auto?'ein':'aus'),1200)}}}
 document.addEventListener('click',function(e){var hb=e.target.closest('#hBots');if(hb&&portraitPhone()){hb.classList.toggle('open');return}} ,true);
+/* v0.16.7: Hochformat-Handy: Fahrerliste zu Beginn der Fahrt aufgeklappt, damit alle Fahrer sichtbar sind */
+var _startRide167=startRide;startRide=function(cfg){var r=_startRide167.apply(this,arguments);if(portraitPhone())$('#hBots').classList.add('open');return r};
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var a=b.dataset.act;
  if(a==='setup'||a==='sensors'||a==='settings'||a==='history'||a==='editor'||a==='boards'){if(a==='editor')ED.cur=null;show(a)}
  else if(a==='back'){goBack()}else if(a==='home'){show('home')}else if(a==='fs')toggleFS();
@@ -1073,7 +1082,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 
 
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.6';
+var VERSION='v0.16.7';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -1949,6 +1958,9 @@ function render3d(){var r=R.route,th=envTheme(r.theme),now=performance.now(),dt=
  if(G.i11&&G.spr11k!=='1'){G.spr11k='1';T3.later=Object.keys(G.chunks).map(function(k){return G.chunks[k].buf});G.chunks={}}
  var riders0=R.bots.map(function(b){return{d:b.dist,lane:b.lane}});riders0.push({d:R.dist,lane:ln});
  try{drawInst11(VP,cam,fog,FR,dark,now,riders0)}catch(e){console.error('inst',e);G.i11=null}
+  /* v0.16.7: Welt zuerst zeichnen, dann Tiefenpuffer leeren und die Fahrer darüber – so können Bäume, Büsche
+     oder Gelände neben der Strasse, die näher an der Kamera sind, die Fahrer nie überdecken. */
+  t3Flush(fog);G.R.autoClear=false;G.R.clearDepth();t3Begin();
  /* Fahrer */
  DYN152.dt=dynDt152();var riders=R.bots.map(function(b){return{d:b.dist,lane:b.lane,col:b.col,ph:b.ph,name:b.name}});riders.push({d:R.dist,lane:ln,col:'#ff8a1f',ph:R.ph,me:true});
  var tags=[];function drawR(o,alpha){var sd=sdist(r,o.d);if(Math.hypot(sd.p[0]-cam[0],sd.p[2]-cam[2])>FR[1])return;var pos=[sd.p[0]+sd.r[0]*o.lane-cam[0],sd.p[1]-cam[1],sd.p[2]+sd.r[2]*o.lane-cam[2]],yaw=Math.atan2(sd.d[0],sd.d[2]),pit=-Math.atan2(sd.d[1],Math.hypot(sd.d[0],sd.d[2])||1);
@@ -1959,7 +1971,7 @@ function render3d(){var r=R.route,th=envTheme(r.theme),now=performance.now(),dt=
   if(o.name&&!o.me){var cp=mXV(VP,[pos[0],pos[1]+2,pos[2]]);if(cp[3]>.5&&cp[3]<90)tags.push({x:(cp[0]/cp[3]*.5+.5),y:(.5-cp[1]/cp[3]*.5),n:o.name,c:o.col,a:alpha})}}
  U.uTex=0;riders.forEach(function(o){drawR(o,1)});
  if(R.ghost){U.uA=.45;drawR({d:ghostDist(),lane:-.7,col:'#bff4ff',ph:R.ph,name:'Ghost'},.6);U.uA=1}
- t3Flush(fog);
+  t3Flush(fog);G.R.autoClear=true;
  /* 2D-Überlagerung: Namen, Regen, Sterne */
  var Wc=cv.width,Hc=cv.height,x=cx;x.clearRect(0,0,Wc,Hc);if(ENV.tod==='nacht'&&ENV.wx==='klar')stars(x,Wc,Hc*.3);
  x.font='600 '+Math.round(Hc*.018)+'px system-ui,sans-serif';x.textAlign='center';tags.forEach(function(t){if(t.x<0||t.x>1||t.y<0||t.y>1)return;x.globalAlpha=t.a;x.fillStyle='rgba(0,0,0,.45)';var w=x.measureText(t.n).width+Hc*.012;x.fillRect(t.x*Wc-w/2,t.y*Hc-Hc*.022,w,Hc*.028);x.fillStyle=t.c;x.fillText(t.n,t.x*Wc,t.y*Hc);x.globalAlpha=1});
