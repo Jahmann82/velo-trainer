@@ -1,5 +1,17 @@
 # Changelog – IndoorWatt
 
+## v0.16.21 – 19.12.2026 (Leistungs- & Puls-Zonen-Auswertung Z1–Z6 / Z1–Z5)
+- **Präzise Zonen-Erfassung während der Fahrt (`R.pZones`, `R.hZones`):**
+  - Sekundengenaue Erfassung der realen Zeit in den 6 Watt-Zonen (`Z1–Z6`, konsistent zu `pZone` / `S.ftp`) und 5 Puls-Zonen (`Z1–Z5`, konsistent zu `hZone` / `S.maxhr`) direkt im Fahrttick – strikt nur bei aktiver Fahrt (nicht während manueller Pause oder Auto-Pause).
+  - Saubere Rundung per Grösster-Rest-Verfahren (`roundZones`), sodass die Summen auch bei kurzen Fahrten exakt zur aktiven Fahrzeit bzw. den aktiven Pulssamples passen (keine `NaN`, keine Division durch 0).
+- **Fahrtende-Übersicht (`#summary`):**
+  - Klare, kompakte, handyfreundliche Karte **«Leistungszonen»** (`#pZoneCard`) mit `Z1 Erholung` bis `Z6 Anaerob`, farbigem Fortschrittsbalken, Zeit (`m:ss` / `h:mm:ss`) und Prozentanteil (`%`).
+  - Darunter (nur bei Pulsdaten > 0 s) die ebenso saubere Karte **«Puls-Zonen»** (`#hZoneCard`) mit `Z1 Erholung` bis `Z5 Maximum`, farbigem Balken, Zeit und Prozentanteil – ohne Überlauf im Hochformat (`390×844`).
+- **Verlauf & Fahrt-Detailansicht (`vt.rides` / `#detail`):**
+  - Speichert `pZones` und `hZones` (zusätzlich zu `zones`) direkt im Ride-Objekt und zeigt beide Zonen-Karten auch in der Fahrt-Detailansicht im Verlauf.
+  - Volle Abwärtskompatibilität für ältere Fahrten ohne `pZones`/`hZones` (automatische Berechnung aus vorhandenen Sekundendaten oder sauberes Ausblenden ohne Fehler).
+- Unverändert: Bluetooth, ANT+ (`ANT_NETWORK_KEY=null`), Wiederverbinden, Protokoll, 2D als Standard, Demo-Modus, Räder in einer Linie, 2D/3D-Schalter sowie alle v0.16.8–v0.16.20-Features.
+
 ## v0.16.20 – 19.12.2026 (3D-Bodenschatten, nahtlose 3D-Schultern & wählbares Pro-Team-Kit)
 - **3D-Bodenschatten auf dem Asphalt (`G.rShadowAmb` / `G.rShadowCore`):**
   - Zweistufiger, weicher Oval-Schatten (breiter Umgebungsschatten + dunkler Reifen-Kontaktschatten knapp über der Strassenebene, ohne Z-Fighting) unter dem eigenen Fahrer und allen Bots – verankert die 3D-Fahrer sauber auf dem Asphalt und passt sich der Tageszeit an.
