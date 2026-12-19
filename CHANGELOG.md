@@ -1,5 +1,19 @@
 # Changelog – IndoorWatt
 
+## v0.16.19 – 19.12.2026 (Pro-Politur: Fahrer-Anatomie, 3D-Knie-Kinematik, Wiegetritt, Aero-Tuck & 3D-Radrotation)
+- **2D-Fahrer & Rennrad weiter verfeinert:**
+  - Sauberer Aero-Trikotkragen und natürlich schattierter Nacken-Übergang zwischen Helm und Schultern.
+  - Natürlichere, schulterbreite Rennrad-Armhaltung (Oberarme nach aussen-vorne, Unterarme sauber nach vorne auf die Bremsgriffe bzw. im Aero-Tuck in die Unterlenker-Bögen).
+  - Harter Oval-Glanzfleck entfernt; ersetzt durch weiche, organische Stoff- und Muskel-Schattierung, dezente Querfalten über den 3 Rückentaschen und abgerundeten elastischen Trikotsaum mit Gripper-Rand.
+  - Geschwungene Gastrocnemius-Waden (breitere obere Wade → schlanke Achillessehne) und saubere Kurbel-/Ketten-Darstellung ohne groben Diagonalstrich über die Nabe.
+  - **Dynamische Haltungswechsel (weich interpoliert):** Wiegetritt ab `>= 6 %` Steigung oder `>= 125 % FTP` (angehobene Hüfte, sichtbarer Sattel, dezentes Rahmen-Pendeln im Tritttakt) und Aero-Tuck ab `>= 38 km/h` oder im Windschatten (tieferer Oberkörper & Helm, engere Ellbogen, Hände in den Drops).
+- **3D-Fahrer & Rennrad (Three.js) grundlegend korrigiert & geglättet:**
+  - **3D-Bein-Kinematik repariert (`mRX(-ta)` / `mRX(-sa)`):** Oberschenkel und Unterschenkel treffen sich jetzt mathematisch exakt am Knie statt nach hinten wegzudrehen – keine flachen Knie-Kappen und keine abstehenden Bot-Beine mehr. Runde hautfarbene Knie-Gelenkkugel schliesst das Gelenk lückenlos.
+  - Glattere Torso-, Schulter-, Kragen-, Nacken- und Helm-Geometrie mit mehr Radialsegmenten.
+  - **Echte 3D-Laufrad-Rotation:** Vorder- und Hinterrad (`G.wheel3d` mit 50-mm-Carbon-Felge, Felgen-Akzenten & 12 Speichen) drehen sich exakt mit der Fahrgeschwindigkeit (`o.d / 0.336`).
+  - Wiegetritt (angehobene Hüfte + leichtes Rahmen-Wiegen) und Aero-Tuck (flacherer, vorgeneigter Oberkörper) auch in 3D aktiv.
+- Unverändert: Bluetooth, ANT+ (`ANT_NETWORK_KEY=null`), Wiederverbinden, Protokoll, 2D als Standard, Demo-Modus, Räder in einer Linie, 2D/3D-Schalter sowie alle v0.16.8–v0.16.18-Features.
+
 ## v0.16.18 – 19.12.2026 (Pro-Upgrade der 2D- & 3D-Fahrer- und Rennrad-Grafik)
 - **2D-Fahrer & Carbon-Aero-Rennrad auf Pro-Niveau überarbeitet:**
   - Mehrschichtiger, tageszeitabhängiger Bodenschatten unter Reifen und Fahrer.
