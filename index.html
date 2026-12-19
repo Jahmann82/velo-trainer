@@ -261,6 +261,22 @@ body.wo166 #hDraft{top:auto;bottom:calc(9.6rem + env(safe-area-inset-bottom,0px)
  html body:not(.tv) #hWo.seg #woBar{height:.9rem}
 }
 @media (orientation:landscape){ #woSI .sv{font-size:2.8rem} }
+/* v0.16.11: Intervall-Vorschau & Segment-Ankündigung */
+#hNext{left:50%;top:9.6rem;transform:translateX(-50%);display:none;align-items:center;gap:.45rem;padding:.45rem 1.15rem;border-radius:1rem;background:rgba(10,16,28,.88);border:.16rem solid #ffc83d;box-shadow:0 .25rem 1rem rgba(0,0,0,.45);font-size:1.35rem;font-weight:800;line-height:1.2;white-space:nowrap;max-width:min(36rem,calc(100vw - 2rem));overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;z-index:8;text-shadow:0 .1rem .3rem rgba(0,0,0,.7)}
+#hNext.show{display:flex}
+#hNext.wo-up{border-color:#ff8a1f;color:#fff}#hNext.wo-up .hn-hint{color:#ff9f43}
+#hNext.wo-down{border-color:#3ea6ff;color:#fff}#hNext.wo-down .hn-hint{color:#7cc8ff}
+#hNext.wo-hold{border-color:#3ddc84;color:#fff}#hNext.wo-hold .hn-hint{color:#3ddc84}
+#hNext.wo-end{border-color:#ffc83d;color:#ffe699}
+#hNext.seg-sprint{border-color:#3ddc84;color:#d9ffe9}
+#hNext.seg-kom{border-color:#ff5a2f;color:#ffe1d6}
+body.wo166 #hNext{max-width:min(32rem,calc(100vw - 47rem))}
+body.hn1611:not(.wo166) #hDraft{top:13.2rem}
+body.tv #hNext{font-size:1.65rem;padding:.55rem 1.4rem}
+@media (orientation:portrait) and (max-width:500px){
+ html body:not(.tv) #hNext{top:calc(9.8rem + env(safe-area-inset-top,0px));font-size:1.12rem;padding:.35rem .75rem;max-width:calc(100vw - .8rem);border-radius:.8rem}
+ html body:not(.tv).hn1611:not(.wo166) #hDraft{top:calc(13.2rem + env(safe-area-inset-top,0px))}
+}
 </style>
 </head>
 <body>
@@ -270,7 +286,7 @@ body.wo166 #hDraft{top:auto;bottom:calc(9.6rem + env(safe-area-inset-bottom,0px)
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.10</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.11</b></p>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big go" id="homePlanNext" style="display:none"></button>
    <button class="big" data-bt="cp" id="homeCp">🚲 Garmin-Pedale verbinden</button>
@@ -434,6 +450,7 @@ body.wo166 #hDraft{top:auto;bottom:calc(9.6rem + env(safe-area-inset-bottom,0px)
  </div>
  <div class="hud" id="hBots" title="Antippen: Liste auf/zu"></div>
  <div class="hud" id="hCue"></div>
+ <div class="hud" id="hNext" aria-live="polite"></div>
  <div class="hud" id="hSeg"></div>
  <div class="hud" id="hCount"></div>
  <div id="touchbar"><button data-tc="pause" aria-label="Pause">⏸</button><button data-tc="plus" aria-label="Mehr">＋</button><button data-tc="minus" aria-label="Weniger">−</button><button data-tc="lap" aria-label="Runde">⏱</button><button data-tc="wx" aria-label="Wetter">🌦</button><button data-tc="v3d" aria-label="2D/3D" aria-pressed="false">🧊</button><button data-tc="fs" aria-label="Vollbild">⛶</button></div>
@@ -702,7 +719,7 @@ function rideStep(h){
 function woStep(h,P,C){var w=R.wo;if(!w||w.done)return;var st=w.def.steps[w.i];w.t+=h;w.el+=h;
  var tg=curTarget();
  var P3=R.p3!=null?R.p3:P;if(w.t>5){var ok=R.cfg.mode==='erg'?Math.abs(P3-tg.p)<=Math.max(10,tg.p*.1):(C>=tg.c[0]-2&&C<=tg.c[1]+2);w.n+=h;if(ok)w.ok+=h}
- var sec=Math.ceil(st.d-w.t);if(sec<=3&&sec>=1&&sec!==w.beeped){w.beeped=sec;beep(660,.08)}
+ var sec=Math.ceil(st.d-w.t);if(sec<=3&&sec>=1&&sec!==w.beeped){w.beeped=sec;if(!(typeof AU!=='undefined'&&AU.mute))beep(660,.08)}
  if(w.t>=st.d){w.i++;w.t=0;w.beeped=0;
   if(w.i>=w.def.steps.length){w.done=true;beep(990,.4);toast('Workout geschafft! 🎉 Weiter in freier Fahrt',3500)}
   else{beep(990,.18);var n=curTarget();toast(n.label+(n.c?' · '+n.c[0]+'–'+n.c[1]+' U/min':(n.p?' · '+n.p+' W':'')))}}}
@@ -1039,7 +1056,7 @@ function quad(x,x1,y1,w1,x2,y2,w2,c,t1,t2){t1=t1||0;t2=t2||0;x.fillStyle=c;x.beg
 
 /* ---------- HUD ---------- */
 function setTile(id,col){$(id).style.borderBottomColor=col}
-function updHUD(){if(!R)return;m2HUD();
+function updHUD(){if(!R)return;m2HUD();updNext1611();
  var p3=R.pw.length?R.pw.reduce(function(a,b){return a+b},0)/R.pw.length:0,c=cur('cad').v,h=cur('hr').v;
  var pz=pZone(p3);$('#hPow').textContent=Math.round(p3);$('#hPowZ').textContent='Z'+pz[0]+' · '+(p3/S.weight).toFixed(1)+' W/kg'+(curBal()!=null?' · L'+curBal()+'/R'+(100-curBal()):'');setTile('#tPow',pz[1]);
  $('#hCad').textContent=Math.round(c);
@@ -1181,7 +1198,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 
 
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.10';
+var VERSION='v0.16.11';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -1277,6 +1294,68 @@ function m2Step(h,P,C,H){var L=R.route.len,s=R.s,ps=R.prevS;R.prevS=s;
   if(R.fail>=10){w.done=true;beep(440,.5);setTimeout(function(){if(R&&!R.ended)endRide(true)},50)}}
  if(R.cfg.ftp&&w&&w.done&&!R.ended&&!R.fail){setTimeout(function(){if(R&&!R.ended)endRide(true)},50);R.fail=99}}
 function m2HUD(){var e=$('#hSeg');if(!e)return;var c=R.segCur;if(c){e.style.display='block';e.innerHTML='<b>'+(c.g.k==='Berg'?'⛰ ':'⚡ ')+c.g.n+'</b><br>'+(c.left/1000).toFixed(2)+' km · '+fmtT(c.t)+(c.best?' · Best '+fmtT(c.best):'')}else e.style.display='none'}
+/* v0.16.11: Intervall-Vorschau (<=15 s) & Segment-Ankündigung (15-250 m) */
+function updNext1611(){
+ var el=$('#hNext');if(!el)return;
+ if(!R||R.ended){el.className='hud';el.innerHTML='';el.style.top='';document.body.classList.remove('hn1611');return}
+ var w=R.wo,shown=false,cls='',htm='';
+ if(w&&!w.done&&w.def&&w.def.steps&&w.def.steps[w.i]){
+  var st=w.def.steps[w.i],rem=st.d-w.t;
+  if(rem>0&&rem<=15){
+   var sec=Math.max(1,Math.ceil(rem)),nx=w.def.steps[w.i+1]||null;
+   if(!nx){
+    cls='wo-end';
+    htm='Gleich in '+sec+' s: Workout fertig 🏁';
+   }else{
+    var curTg=curTarget(),curW=curTg.p||(st.p!=null?stepW(st):0),nxW=nx.p!=null?stepW(nx):0;
+    if(R.cfg.mode==='cad'&&nx.c){
+     var curC=st.c?(st.c[0]+st.c[1])/2:0,nxC=(nx.c[0]+nx.c[1])/2,dc=nxC-curC,dw=nxW-curW;
+     var cadTxt=nx.c[0]===nx.c[1]?nx.c[0]+' U/min':nx.c[0]+'–'+nx.c[1]+' U/min';
+     var hint='halten';cls='wo-hold';
+     if(dc>=5){hint='leichter ↓';cls='wo-down'}
+     else if(dc<=-5){hint='schwerer ↑';cls='wo-up'}
+     else if(dw>=10){hint='Widerstand ↑';cls='wo-up'}
+     else if(dw<=-10){hint='Widerstand ↓';cls='wo-down'}
+     htm='Gleich in '+sec+' s: '+cadTxt+' · <span class="hn-hint">'+hint+'</span>'+(nxW?' · '+nxW+' W':'');
+    }else{
+     var dw2=nxW-curW,hint2='halten';cls='wo-hold';
+     if(dw2>=10){hint2='Widerstand ↑';cls='wo-up'}
+     else if(dw2<=-10){hint2='Widerstand ↓';cls='wo-down'}
+     htm='Gleich in '+sec+' s: '+nxW+' W · <span class="hn-hint">'+hint2+'</span>';
+    }
+   }
+   shown=true;
+  }
+ }else if(!(R.cfg&&R.cfg.demo)&&!R.segCur&&R.route){
+  var segs=(typeof SEGS!=='undefined'&&SEGS[R.route.id])||[],L=R.route.len,loop=!R.route.gpx||R.route.loop;
+  var bestG=null,bestD=1e9;
+  for(var i=0;i<segs.length;i++){
+   var g=segs[i];if(R.segOn&&R.segOn[g.n])continue;
+   var da=loop?mod(g.a-R.s,L):(g.a-R.dist);
+   if(da>=15&&da<=250&&da<bestD){bestD=da;bestG=g}
+  }
+  if(bestG){
+   var isKom=bestG.k==='Berg',nm=bestG.n;
+   if(isKom)nm=(nm.slice(0,3).toUpperCase()==='KOM')?nm:'KOM '+nm;
+   else nm=/sprint/i.test(nm)?nm:'Sprint '+nm;
+   cls=isKom?'seg-kom':'seg-sprint';
+   htm=(isKom?'⛰ ':'⚡ ')+nm+' in '+Math.round(bestD)+' m';
+   shown=true;
+  }
+ }
+ if(shown){
+  el.className='hud show '+cls;
+  if(el.innerHTML!==htm)el.innerHTML=htm;
+  document.body.classList.add('hn1611');
+  if(window.innerWidth<=500&&window.innerHeight>window.innerWidth&&!document.body.classList.contains('tv')&&document.body.classList.contains('wo166')){
+   var wb=$('#hWo');
+   el.style.top=(wb&&wb.offsetHeight)?(wb.offsetTop+wb.offsetHeight+6)+'px':'';
+  }else el.style.top='';
+ }else{
+  el.className='hud';el.innerHTML='';el.style.top='';
+  document.body.classList.remove('hn1611');
+ }
+}
 /* --- Zonen, Bestwerte --- */
 var PZN=['Z1 Erholung','Z2 Grundlage','Z3 Tempo','Z4 Schwelle','Z5 VO2max','Z6 Anaerob'],PZC=['#8a96a8','#3ea6ff','#3ddc84','#ffc83d','#ff8a1f','#ff4d5e'],HZN=['Z1','Z2','Z3','Z4','Z5'],HZC=['#8a96a8','#3ea6ff','#3ddc84','#ffc83d','#ff4d5e'];
 function zones(sm,ftp,maxhr){var p=[0,0,0,0,0,0],h=[0,0,0,0,0];sm.forEach(function(x){var r=x[0]/ftp,z=r<.55?0:r<.76?1:r<.91?2:r<1.06?3:r<1.21?4:5;p[z]++;if(x[1]>0){var q=x[1]/maxhr;h[q<.6?0:q<.7?1:q<.8?2:q<.9?3:4]++}});return{p:p,h:h}}
@@ -2294,7 +2373,7 @@ if(S.vol==null)S.vol=6;if(S.cues==null)S.cues=1;if(S.voice==null)S.voice=0;if(S.
 (function(){var i=-1;for(var k=0;k<SETS.length;k++)if(SETS[k].k==='sound')i=k;var add=[{k:'vol',l:'Lautstärke (0 = stumm)',u:'',min:0,max:10,st:1},{k:'cues',l:'Ton bei Ziel-Watt zu tief/hoch',opts:['aus','ein']},{k:'voice',l:'Sprachansagen (Deutsch)',opts:['aus','ein']}];
  if(i<0){SETS.push({k:'sound',l:'Töne',opts:['aus','ein']});i=SETS.length-1}SETS.splice.apply(SETS,[i+1,0].concat(add))})();
 var AUD={log:[],say:[]};
-function acGet(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
+function acGet(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended'){var p=AC.resume();if(p&&p.catch)p.catch(function(){})}return AC}catch(e){return null}}
 function tone(f,d,dl){var ac=acGet();if(!ac)return;try{var t0=ac.currentTime+(dl||0),o=ac.createOscillator(),g=ac.createGain(),v=clamp(S.vol/10,0,1)*.14;o.type='sine';o.frequency.setValueAtTime(f,t0);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(Math.max(v,.0002),t0+.012);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(ac.destination);o.start(t0);o.stop(t0+d+.03)}catch(e){}}
 function aOn(){return !!(S.sound&&S.vol>0)}
 beep=function(f,d){AUD.log.push({f:f,on:aOn()});if(!aOn())return;tone(f||880,Math.max(.06,d||.12))};

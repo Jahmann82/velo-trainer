@@ -1,5 +1,14 @@
 # Changelog – IndoorWatt
 
+## v0.16.11 – 19.12.2026 (Intervall-Vorschau mit Widerstands-Hinweis & Segment-Ankündigung)
+- Workout Intervall-Vorschau (ab 15 s vor Wechsel): Ein kompakter, gut lesbarer Hinweis oben in der Mitte kündigt das nächste Intervall an, ohne Fahrer, Soll/Ist-Watt oder Fahrerliste zu verdecken (Handy hoch, Handy quer und TV).
+  - Bei Ziel-Watt-Workouts: nächstes Ziel-Watt und direkter Handlungs-Hinweis für manuelle Widerstandsregelung («Widerstand ↑» ab +10 W, «Widerstand ↓» ab −10 W, sonst «halten»).
+  - Bei Kadenz-Workouts: nächste Ziel-Kadenz, Gang-/Widerstands-Hinweis («leichter ↓» / «schwerer ↑») und Richtwert-Watt.
+  - Beim letzten Intervall: «Gleich in X s: Workout fertig 🏁».
+  - Dezenter 3-2-1-Countdown-Ton bei 3, 2 und 1 s vor dem Wechsel (nur bei eingeschaltetem und nicht stummgeschaltetem Ton, einmal pro Sekunde, abgesichert gegen gesperrten AudioContext).
+- Segment-Ankündigung in freier Fahrt: 15–250 m vor dem nächsten Sprint- oder KOM-Starttor erscheint oben eine klare Vorwarnung («⚡ Sprint … in … m» in Grün, «⛰ KOM … in … m» in Orange/Rot). Sobald das Segment startet oder passiert ist, blendet sie sauber aus; bei aktivem Workout oder in der Demo überlagert sie nichts.
+- Unverändert: Bluetooth, ANT+ (`ANT_NETWORK_KEY=null`), Wiederverbinden, Protokoll, 2D als Standard, Demo-Modus, Räder in einer Linie, Fahrer/Helm (v0.16.8), Umgebungs-Fallbacks (v0.16.9) sowie leuchtende Tore und 3D-HUD (v0.16.10).
+
 ## v0.16.10 – 19.12.2026 (Leuchtendes Zwift-Tor in 2D & 3D, 3D-HUD-Feinschliff)
 - Leuchtendes Zwift-Tor in 2D und 3D: Über die gesamte Strasse spannt sich jetzt ein modernes, leuchtendes Portal mit zwei seitlichen Pfeilern, hellem Querbalken, halbtransparentem Lichtvorhang und leuchtender Bodenlinie. Typ-Farben machen sofort klar, was kommt: Grün für Sprint, Rot/Orange für Berg/KOM, Cyan/Weiss für Ziel/Runde und Gelb/Orange für das Ende des laufenden Workout-Intervalls.
 - Schon aus bis zu 250 m Entfernung sichtbar, sodass man im Training gezielt auf Sprints, KOMs, Rundenziele und Intervallgrenzen zufahren kann. Ohne Tor in Sicht entsteht kein zusätzlicher Zeichen-Overhead.
