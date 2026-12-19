@@ -1,5 +1,11 @@
 # Changelog – IndoorWatt
 
+## v0.16.9 – 19.12.2026 (3D-Schwarzbild und 2D-Farbfehler bei ungültiger Umgebung behoben)
+- 3D-Schwarzbild behoben: Bei unbekannten Tageszeit-Werten in `ENV.tod` (z. B. aus ungültigem `localStorage` oder Skript-Aufrufen) fehlte in `render3d()` ein Fallback für `dark`. Dadurch wurde `uDark` im WebGL-Shader zu `NaN` und Strasse, Gelände, Häuser sowie Fahrer blieben pechschwarz (nur Himmel und Namen waren sichtbar). `resolveEnv()` prüft Tageszeit und Wetter jetzt strikt gegen die gültigen Werte, und `render3d()` nutzt sichere Fallbacks.
+- 2D-Untergrund behoben: Bei unbekannten Wetter-Werten in `ENV.wx` fehlten in `envTheme()` Fallbacks für `fogMax` und `fogPow`, wodurch `mix()` ungültige `rgb(NaN,...)`-Farben lieferte und die 2D-Strasse vom Meerblau überdeckt wurde. `envTheme()`, `mix()` und `mixHex()` sind jetzt gegen `NaN` abgesichert.
+- 2D/3D-Umschaltung: Beim Wechsel auf 3D werden Kamera-Glättung (`G.cam`) und Frame-Zeitstempel (`G.last`) sauber zurückgesetzt.
+- Unverändert: Bluetooth, ANT+ (`ANT_NETWORK_KEY=null`), Wiederverbinden, Protokoll, 2D als Standard, Demo-Modus und 2D/3D-Knöpfe.
+
 ## v0.16.8 – 16.12.2026 (Lenker vor dem Fahrer, Helm als Helmschale, 2D/3D-Knopf in der Demo)
 - 2D: Der Lenker wurde als dunkler Bügel über den unteren Rücken gezeichnet, mit den Händen an den Enden. Dadurch sass der Fahrer scheinbar rückwärts. Der Lenker wird jetzt vor dem Oberkörper gezeichnet und liegt damit vor dem Fahrer in Fahrtrichtung, vom Rücken verdeckt. Die Arme führen nach vorne zum Lenker, die Hände sind von hinten verdeckt.
 - 2D-Helm: Vorher eine flache Scheibe über einem grossen sichtbaren Kopf. Jetzt eine runde, glatte Helmschale, die den Kopf bis zum Kragen umschliesst, mit zwei angedeuteten Lüftungsschlitzen.
