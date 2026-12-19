@@ -1,5 +1,15 @@
 # Changelog – IndoorWatt
 
+## v0.16.17 – 19.12.2026 (Auto-Pause bei Trittstopp & 1-Tipp-Schnellstart «↻ Letzte Fahrt»)
+- Auto-Pause bei Trittstopp (`S.autoPause`):
+  - Neue Einstellung «Auto-Pause» (`Aus` / `5 s` / `10 s`, Standard `5 s`, defensiv validiert und dauerhaft gespeichert).
+  - Sobald während einer normalen Fahrt (nach dem ersten Tritt oder ab 3 s Fahrzeit) weder Leistung noch Kadenz anliegen (`P <= 0 && cad <= 0`), pausiert die Fahrt nach Ablauf der eingestellten Zeit automatisch, ohne das grosse Pause-Menü zu öffnen: Fahrzeit, Workout-Timer, Distanz, Samples und Durchschnitte bleiben sauber eingefroren.
+  - Oben in `#hNext` erscheint mit höchster Priorität das pulsierende Banner «⏸ Auto-Pause · Weiter treten zum Fortsetzen»; sobald wieder getreten wird (`P >= 15` oder `cad >= 20`), laufen Fahrt und Workout sofort und nahtlos ohne einzigen Tipp weiter. Manuelle Pause behält jederzeit Vorrang; in der Demo und bei `Aus` bleibt Auto-Pause inaktiv.
+- 1-Tipp-Schnellstart «↻ Letzte Fahrt» (`#homeRepeat`) auf der Startseite:
+  - Speichert beim Start jeder normalen Fahrt (nicht in der Demo) Route, Modus, Workout, Tageszeit und Wetter defensiv unter `vt_last_cfg_v1`.
+  - Zeigt direkt unter «▶ Fahrt starten» einen kompakten Button «↻ Nochmal: <Route> · <Workout/Freie Fahrt>» (sauber mit Ellipsis auf Desktop und Handy), der mit einem Tipp exakt diese Konfiguration lädt und sofort startet. Gelöschte eigene Workouts oder Routen werden defensiv erkannt und sauber ausgeblendet.
+- Unverändert: Bluetooth, ANT+ (`ANT_NETWORK_KEY=null`), Wiederverbinden, Protokoll, 2D als Standard, Demo-Modus, Räder in einer Linie, Fahrer/Helm (v0.16.8), Umgebungs-Fallbacks (v0.16.9), leuchtende Tore & 3D-HUD (v0.16.10), Intervall-Vorschau & Segment-Ankündigung (v0.16.11), Intervall-Feedback & Skip (v0.16.12), Touch-Intensität & Intervall-Auswertung (v0.16.13), Workout-Baukasten (v0.16.14), Watt-Glättung & Trink-Erinnerung (v0.16.15) sowie 1-Tipp-Runde & Wochen-Fortschritt (v0.16.16).
+
 ## v0.16.16 – 19.12.2026 (1-Tipp-Runde mit Runden-Feedback & Wochen-Fortschritt)
 - 1-Tipp-Runde (Lap) mit 4-s-Runden-Feedback:
   - Die «ZEIT»-Kachel im HUD (`#tTime`) ist während einer normalen Fahrt (nicht in der Demo und nicht während des Countdowns) direkt antippbar und startet mit 3-s-Prellschutz eine neue Runde; die Rundenanzeige zählt manuelle und Strecken-Runden sauber hoch.
