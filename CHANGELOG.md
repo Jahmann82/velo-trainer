@@ -1,5 +1,10 @@
 # Changelog – IndoorWatt
 
+## v0.16.12 – 19.12.2026 (Intervall-Feedback & Skip-Steuerung im Workout)
+- Intervall-Feedback direkt nach jedem abgeschlossenen Workout-Intervall: Erfasst während jedes Blocks die Ist-Werte (Ø Watt, bei Kadenz-Workouts zusätzlich Ø Kadenz, sowie % der Zeit im Zielbereich für genau diesen Block) und blendet nach dem Wechsel für 4 s eine kompakte Auswertung oben im HUD ein (z. B. «✓ Einfahren · Ø 142 W · 94 % im Ziel», Grün ab 80 %, Gelb 50–79 %, Orange unter 50 %). Bei kurzen Folgeintervallen hat die 15-s-Vorschau automatisch Vorrang.
+- Intervall überspringen im Workout: Neuer Button «⏭ Intervall überspringen» im Pause-Menü (nur während eines aktiven Workouts sichtbar, nicht in freier Fahrt, Demo oder nach Abschluss) sowie Tastenkürzel `N` (ausserhalb von Eingabefeldern). Ein Tipp springt sauber zum nächsten Intervall, schliesst das Pause-Menü direkt, aktualisiert Balken/Zeit/Soll-Watt sofort und zeigt für 2,5 s «⏭ Intervall übersprungen» statt einer falschen Wertung. Beim letzten Intervall wird das Workout sauber abgeschlossen und die Fahrt läuft in freier Fahrt weiter.
+- Unverändert: Bluetooth, ANT+ (`ANT_NETWORK_KEY=null`), Wiederverbinden, Protokoll, 2D als Standard, Demo-Modus, Räder in einer Linie, Fahrer/Helm (v0.16.8), Umgebungs-Fallbacks (v0.16.9), leuchtende Tore & 3D-HUD (v0.16.10) sowie Intervall-Vorschau & Segment-Ankündigung (v0.16.11).
+
 ## v0.16.11 – 19.12.2026 (Intervall-Vorschau mit Widerstands-Hinweis & Segment-Ankündigung)
 - Workout Intervall-Vorschau (ab 15 s vor Wechsel): Ein kompakter, gut lesbarer Hinweis oben in der Mitte kündigt das nächste Intervall an, ohne Fahrer, Soll/Ist-Watt oder Fahrerliste zu verdecken (Handy hoch, Handy quer und TV).
   - Bei Ziel-Watt-Workouts: nächstes Ziel-Watt und direkter Handlungs-Hinweis für manuelle Widerstandsregelung («Widerstand ↑» ab +10 W, «Widerstand ↓» ab −10 W, sonst «halten»).
