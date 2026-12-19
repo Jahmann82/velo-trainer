@@ -386,6 +386,40 @@ body.tv #hNext{font-size:1.65rem;padding:.55rem 1.4rem}
  .zc-tag{min-width:1.9rem;padding:.08rem .3rem;font-size:.8rem}
  .zc-bar{height:.72rem}
 }
+/* v0.16.22: Statistik Leistungszonen-Bilanz & Polarisations-Check (#statZoneCard) */
+#statZoneCard{margin:.55rem 0 .8rem}
+#statZoneCard .sz-top{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:.6rem}
+#statZoneCard .sz-title{display:flex;flex-direction:column;gap:.12rem;min-width:0}
+#statZoneCard .sz-title h2{margin:0;font-size:1.35rem;color:#eef3ff}
+#statZoneCard .sz-tabs{display:inline-flex;gap:.45rem;flex-wrap:nowrap}
+#statZoneCard .sz-tab{min-height:40px;padding:.38rem .85rem;border-radius:999px;font-size:.98rem;font-weight:700;background:#16213a;border:.12rem solid var(--line);color:var(--mut);touch-action:manipulation;white-space:nowrap}
+#statZoneCard .sz-tab.sel{background:#22406e;border-color:var(--blue);color:#eef3ff}
+#statZoneCard .sz-tab.sel::before{content:""}
+#statZoneCard .sz-empty{margin:.2rem 0 .1rem;font-size:1rem;color:var(--mut)}
+.sz-pol{margin:.15rem 0 .75rem;padding:.65rem .8rem;border-radius:.8rem;background:rgba(255,255,255,.035);border:.08rem solid rgba(159,178,210,.16)}
+.sz-pol-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;margin-bottom:.45rem}
+.sz-pol-lbl{font-size:.96rem;font-weight:700;color:#dfe6f3}
+.sz-pol-badge{display:inline-block;padding:.16rem .6rem;border-radius:999px;font-size:.88rem;font-weight:700;white-space:nowrap}
+.sz-pol-good{background:rgba(61,220,132,.18);color:#3ddc84;border:.08rem solid rgba(61,220,132,.48)}
+.sz-pol-warn{background:rgba(255,200,61,.18);color:#ffc83d;border:.08rem solid rgba(255,200,61,.48)}
+.sz-pol-hot{background:rgba(255,138,31,.2);color:#ff8a1f;border:.08rem solid rgba(255,138,31,.52)}
+.sz-pol-bal{background:rgba(62,166,255,.18);color:#60b8ff;border:.08rem solid rgba(62,166,255,.45)}
+.sz-pol-low{background:rgba(138,150,168,.16);color:#b7c3d6;border:.08rem solid rgba(138,150,168,.38)}
+.sz-pol-bar{display:flex;height:.88rem;border-radius:999px;overflow:hidden;background:#1a2540;gap:2px}
+.sz-pol-seg{height:100%;transition:width .25s ease}
+.sz-pol-seg.g{background:#3ea6ff}
+.sz-pol-seg.m{background:#3ddc84}
+.sz-pol-seg.h{background:#ff8a1f}
+.sz-pol-leg{display:flex;flex-wrap:wrap;gap:.35rem 1.1rem;margin-top:.45rem;font-size:.94rem;color:#dfe6f3;font-variant-numeric:tabular-nums}
+.sz-pol-item{display:inline-flex;align-items:center;gap:.36rem;white-space:nowrap}
+.sz-dot{width:.62rem;height:.62rem;border-radius:50%;display:inline-block;flex:0 0 auto}
+@media (orientation:portrait) and (max-width:500px){
+ #statZoneCard .sz-title h2{font-size:1.25rem}
+ #statZoneCard .sz-tab{min-height:40px;padding:.35rem .72rem;font-size:.92rem}
+ .sz-pol{padding:.55rem .65rem}
+ .sz-pol-leg{gap:.28rem .75rem;font-size:.88rem}
+ .sz-pol-badge{font-size:.84rem;padding:.14rem .5rem}
+}
 /* v0.16.14: Eigener Workout-Baukasten (+ Eigenes Workout) */
 .wo-item{position:relative;display:inline-flex;align-items:stretch}
 .wo-item .opt{padding-right:2.7rem}
@@ -445,7 +479,7 @@ body.tv #hNext{font-size:1.65rem;padding:.55rem 1.4rem}
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.21</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.22</b></p>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
    <button class="big go" id="homePlanNext" style="display:none"></button>
@@ -533,6 +567,7 @@ body.tv #hNext{font-size:1.65rem;padding:.55rem 1.4rem}
 <section id="stats" class="screen">
  <div class="row" style="align-items:center;justify-content:space-between;margin:0"><h1 style="margin:0">📊 Statistik</h1><button data-act="back">Zurück</button></div>
  <div id="stKpi" style="font-size:1.15rem;margin:.3rem 0"></div>
+ <div id="statZoneCard" class="card zc-card"></div>
  <div class="sgrid">
   <div class="sc"><h3>Power-Kurve (beste Leistung)</h3><canvas id="stPC"></canvas></div>
   <div class="sc"><h3>Trainingslast (letzte 90 Tage)</h3><canvas id="stLoad"></canvas></div>
@@ -1803,7 +1838,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 
 
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.21';
+var VERSION='v0.16.22';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -3300,15 +3335,74 @@ function chartHR(c,d){var g=cb(c),x=g.x,rows=[['6 Wochen',d.hr6],['Gesamt',d.hrA
  rows.forEach(function(r,ri){var tot=sum(r[1]),y=g.t+(ri+.5)*(g.b-g.t)/2-bh/2,px=g.l-g.fs*2+lw;x.fillStyle='#dfe6f3';x.fillText(r[0],g.fs*.4,y+bh/2);if(!tot){x.fillStyle='#8f9bb3';x.fillText('–',px,y+bh/2);return}
   var W0=g.r-px;r[1].forEach(function(v,i){var w=v/tot*W0;x.fillStyle=HZC[i];x.fillRect(px,y,w,bh);var pct=Math.round(v/tot*100);if(w>g.fs*2.2){x.fillStyle='#0b1020';x.textAlign='center';x.fillText(pct+'%',px+w/2,y+bh/2);x.textAlign='left'}px+=w})});
  var px=g.l-g.fs*2+lw;HZN.forEach(function(n,i){x.fillStyle=HZC[i];x.fillRect(px,g.b+g.fs*.45,g.fs*.8,g.fs*.8);x.fillStyle='#dfe6f3';x.fillText(n,px+g.fs,g.b+g.fs*.85);px+=g.fs*3.4})}
-var ST8={d:null};
+var ST8={d:null,zDays:7};
+function statZoneData(days,now){
+ days=days===28?28:7;now=now||new Date();
+ var nowMs=now.getTime(),cut=nowMs-days*864e5,rides=load('vt.rides',[]),z=[0,0,0,0,0,0],n=0;
+ rides.forEach(function(r){
+  if(!r||!r.date)return;
+  var t=new Date(r.date).getTime();
+  if(!isFinite(t)||t<cut||t>nowMs+864e5)return;
+  var pz=normZoneArr(r.pZones,6)||(r.zones&&normZoneArr(r.zones.p,6));
+  if(!pz)return;
+  var s=sum(pz);if(s<=0)return;
+  n++;for(var i=0;i<6;i++)z[i]+=pz[i];
+ });
+ var tot=sum(z);
+ var g=z[0]+z[1],m=z[2],hi=z[3]+z[4]+z[5];
+ var pcts=tot>0?roundZones([g,m,hi],100):[0,0,0];
+ var pol;
+ if(tot<600)pol={cls:'sz-pol-low',code:'low',txt:'Noch zu wenig Daten für Polarisations-Check'};
+ else if(pcts[0]>=75&&pcts[1]<=15)pol={cls:'sz-pol-good',code:'good',txt:'Gut polarisiert'};
+ else if(pcts[1]>=25)pol={cls:'sz-pol-warn',code:'warn',txt:'Viel Tempo (Z3)'};
+ else if(pcts[2]>=30)pol={cls:'sz-pol-hot',code:'hot',txt:'Stark intensiv'};
+ else pol={cls:'sz-pol-bal',code:'bal',txt:'Ausgewogen'};
+ return {days:days,n:n,z:z,tot:tot,g:g,m:m,h:hi,pcts:pcts,pol:pol};
+}
+function renderStatZones(now){
+ var el=$('#statZoneCard');if(!el)return;
+ var d=statZoneData(ST8.zDays,now);
+ var sub=(d.days===28?'Letzte 4 Wochen':'Letzte 7 Tage')+' · '+d.n+' '+(d.n===1?'Fahrt':'Fahrten')+(d.tot>0?' · '+fmtT(d.tot):'');
+ var html='<div class="sz-top">'
+  +'<div class="sz-title"><h2>Leistungszonen-Bilanz</h2><span class="zc-sub" id="szSub">'+sub+'</span></div>'
+  +'<div class="sz-tabs" role="group" aria-label="Zeitraum">'
+  +'<button type="button" class="sz-tab'+(d.days===7?' sel':'')+'" id="sz7" data-szdays="7" aria-pressed="'+(d.days===7)+'">7 Tage</button>'
+  +'<button type="button" class="sz-tab'+(d.days===28?' sel':'')+'" id="sz28" data-szdays="28" aria-pressed="'+(d.days===28)+'">4 Wochen</button>'
+  +'</div></div>';
+ if(d.tot<=0){
+  html+='<p class="sz-empty" id="szEmpty">Noch keine Watt-Zonen in diesem Zeitraum</p>';
+ }else{
+  var pG=d.pcts[0],pM=d.pcts[1],pH=d.pcts[2];
+  html+='<div class="sz-pol" id="szPol">'
+   +'<div class="sz-pol-head"><span class="sz-pol-lbl">Polarisations-Check</span><span class="sz-pol-badge '+d.pol.cls+'" id="szPolBadge" data-pol="'+d.pol.code+'">'+d.pol.txt+'</span></div>'
+   +'<div class="sz-pol-bar" aria-label="Verteilung Grundlage, Tempo, Intensiv">'
+   +(pG>0?'<div class="sz-pol-seg g" style="width:'+pG+'%"></div>':'')
+   +(pM>0?'<div class="sz-pol-seg m" style="width:'+pM+'%"></div>':'')
+   +(pH>0?'<div class="sz-pol-seg h" style="width:'+pH+'%"></div>':'')
+   +'</div>'
+   +'<div class="sz-pol-leg">'
+   +'<span class="sz-pol-item"><span class="sz-dot" style="background:#3ea6ff"></span>Grundlage (Z1–Z2) <b>'+pG+' %</b></span>'
+   +'<span class="sz-pol-item"><span class="sz-dot" style="background:#3ddc84"></span>Tempo (Z3) <b>'+pM+' %</b></span>'
+   +'<span class="sz-pol-item"><span class="sz-dot" style="background:#ff8a1f"></span>Intensiv (Z4–Z6) <b>'+pH+' %</b></span>'
+   +'</div></div>';
+  html+='<div class="zc-list">'+zoneHtml(d.z,PZN,PZC)+'</div>';
+ }
+ el.innerHTML=html;
+}
+document.addEventListener('click',function(e){
+ var b=e.target.closest&&e.target.closest('[data-szdays]');
+ if(!b)return;
+ ST8.zDays=+b.dataset.szdays===28?28:7;
+ renderStatZones();
+});
 function renderStats(){var d=ST8.d=statsData(),n=d.now,k=$('#stKpi');
  k.innerHTML='<b>Fitness (CTL) '+Math.round(n.ctl)+'</b> · <b>Ermüdung (ATL) '+Math.round(n.atl)+'</b> · <b>Form (TSB) '+(n.tsb>=0?'+':'')+Math.round(n.tsb)+'</b> → '+formTxt(n.tsb)+'<br>FTP '+S.ftp+' W ('+(S.ftp/S.weight).toFixed(1)+' W/kg) · letzte 6 Wochen: '+d.n6+' Fahrten, '+Math.round(d.km6)+' km, '+d.h6.toFixed(1)+' h · gesamt '+d.n+' Fahrten';
  var s=$('#stSug');if(d.sug&&d.sug>=S.ftp*1.03)s.innerHTML='<p>Schätzung aus bester 20 min der letzten 6 Wochen ('+d.pc6[3]+' W × 95 %): <b>'+d.sug+' W</b></p><button data-m2="setftp" data-ftp="'+d.sug+'" data-src="20-min" id="stFtpOk">✔ FTP '+d.sug+' W übernehmen</button>';
  else s.innerHTML='<p class="mut">Kein FTP-Vorschlag: '+(d.pc6[3]?'beste 20 min der letzten 6 Wochen × 95 % = '+d.sug+' W, nicht über deiner FTP.':'keine 20-min-Leistung in den letzten 6 Wochen.')+' Genauer: FTP-Rampentest.</p>';
- chartPC($('#stPC'),d);chartFTP($('#stFTP'),d);chartLoad($('#stLoad'),d);chartWeeks($('#stWeek'),d);chartHR($('#stHR'),d)}
+ renderStatZones();chartPC($('#stPC'),d);chartFTP($('#stFTP'),d);chartLoad($('#stLoad'),d);chartWeeks($('#stWeek'),d);chartHR($('#stHR'),d)}
 var _show8=show;show=function(id){_show8(id);if(id==='stats')renderStats();if(id==='summary'&&R8.sugFocus){R8.sugFocus=false;var f=$('#summary [data-act=home]');if(f)f.focus()}};
 addEventListener('resize',function(){if(curScreen==='stats')setTimeout(renderStats,60)});
-var V8API={statsData:statsData,cueHyst:cueHyst,CUEH:CUEH,AUD:AUD,sfx:sfx,say:say,ftpSuggest:ftpSuggest,ftpHist:ftpHist,renderStats:renderStats};
+var V8API={statsData:statsData,statZoneData:statZoneData,renderStatZones:renderStatZones,cueHyst:cueHyst,CUEH:CUEH,AUD:AUD,sfx:sfx,say:say,ftpSuggest:ftpSuggest,ftpHist:ftpHist,renderStats:renderStats};
 
 /* ========== v0.9 Installation: QR-Code (eingebettet, offline) & App installieren ========== */
 var QRC=(function(){

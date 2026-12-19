@@ -1,5 +1,15 @@
 # Changelog – IndoorWatt
 
+## v0.16.22 – 19.12.2026 (Statistik: Leistungszonen-Bilanz 7 Tage / 4 Wochen & Polarisations-Check)
+- **Leistungszonen-Bilanz in der Statistik (`#statZoneCard` in `#stats`):**
+  - Kompakte, handyfreundliche Karte direkt in der Statistik mit zwei Touch-Pills als Zeitraum-Umschalter: **«7 Tage»** (Standard) und **«4 Wochen»** (letzte 28 Tage).
+  - Summiert `pZones` (sowie abwärtskompatibel `zones.p`) aller Fahrten im gewählten Zeitraum und zeigt Gesamtzeit, Anzahl Fahrten sowie die vertraute `Z1–Z6`-Balkenansicht mit ruhigem Leerzustand ohne Daten.
+- **Polarisations-Check (3-Segment-Balken über den `Z1–Z6`-Zeilen):**
+  - Gruppiert die Watt-Zonen in **Grundlage (`Z1–Z2`)**, **Tempo (`Z3`)** und **Intensiv (`Z4–Z6`)** mit exakt auf 100 % gerundeten Anteilen und klarem 3-Segment-Balken.
+  - Sachliche Einschätzung ab 10 Minuten Trainingsdaten im Zeitraum: **«Gut polarisiert»** (`Grundlage >= 75 %` & `Tempo <= 15 %`), **«Viel Tempo (Z3)»** (`Tempo >= 25 %`), **«Stark intensiv»** (`Intensiv >= 30 %`) oder **«Ausgewogen»** (darunter «Noch zu wenig Daten für Polarisations-Check»).
+- **Mobil & Touch:** Alle Umschalter mit >= 40 px Touch-Höhe, auf Handy Hochformat (`390×844`) ohne horizontalen Überlauf.
+- Unverändert: Bluetooth, ANT+ (`ANT_NETWORK_KEY=null`), Wiederverbinden, Protokoll, 2D als Standard, Demo-Modus, Räder in einer Linie, 2D/3D-Schalter sowie alle v0.16.8–v0.16.21-Features.
+
 ## v0.16.21 – 19.12.2026 (Leistungs- & Puls-Zonen-Auswertung Z1–Z6 / Z1–Z5)
 - **Präzise Zonen-Erfassung während der Fahrt (`R.pZones`, `R.hZones`):**
   - Sekundengenaue Erfassung der realen Zeit in den 6 Watt-Zonen (`Z1–Z6`, konsistent zu `pZone` / `S.ftp`) und 5 Puls-Zonen (`Z1–Z5`, konsistent zu `hZone` / `S.maxhr`) direkt im Fahrttick – strikt nur bei aktiver Fahrt (nicht während manueller Pause oder Auto-Pause).
