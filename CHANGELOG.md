@@ -1,5 +1,15 @@
 # Changelog – IndoorWatt
 
+## v0.16.23 – 19.12.2026 (Live-Zonenbalken in der WATT-Kachel & Optionale Zielzone für freie Fahrt)
+- **Live-Zonenbalken (`#powZBar`) direkt in der WATT-Kachel (`#tPow`):**
+  - Dezenter, 5 px hoher mehrfarbiger `Z1–Z6`-Fortschrittsbalken am unteren Rand der WATT-Kachel (konsistente `PZC`-Farben), der live die Zonenverteilung der laufenden Fahrt anzeigt.
+  - Subzeile `#hPowZ` zeigt kompakt die bereits gesammelte Zeit in der aktuell gefahrenen Zone (z. B. `Z2 12:30 · 2.0 W/kg`), ohne Umbruch oder Überlauf am Handy (`390×844`). Das 1-Tipp-Glättungs-Umschalten (`3 s / 10 s / 1 s`) bleibt unverändert.
+- **Optionale Zielzone für freie Fahrt (`#hTz`, `#pauseTz`, Taste `Z`):**
+  - Nur bei freier Fahrt (`R.mode === 'free'`, bei Workouts automatisch ausgeblendet): umschaltbar zwischen **Aus** (Standard), **Z2 Grundlage** (`56–75 % FTP`), **Z3 Tempo** (`76–90 % FTP`) und **Z4 Schwelle** (`91–105 % FTP`).
+  - Umschaltbar über den neuen Button im Pause-Menü (`#pauseTz`) sowie direkt während der Fahrt per Taste `Z` (mit kurzem Toast).
+  - Kompakte Ziel-Pill `#hTz` unter der Topbar mit Live-Wattkorridor, Richtungs-Hinweis (`✓ im Ziel`, `↑ etwas mehr`, `↓ etwas ruhiger`) und aktiver Trefferquote in `%` (pausiert sauber bei manueller Pause & Auto-Pause).
+- Unverändert: Bluetooth, ANT+ (`ANT_NETWORK_KEY=null`), Wiederverbinden, Protokoll, 2D als Standard, Demo-Modus, Räder in einer Linie, 2D/3D-Schalter sowie alle v0.16.8–v0.16.22-Features.
+
 ## v0.16.22 – 19.12.2026 (Statistik: Leistungszonen-Bilanz 7 Tage / 4 Wochen & Polarisations-Check)
 - **Leistungszonen-Bilanz in der Statistik (`#statZoneCard` in `#stats`):**
   - Kompakte, handyfreundliche Karte direkt in der Statistik mit zwei Touch-Pills als Zeitraum-Umschalter: **«7 Tage»** (Standard) und **«4 Wochen»** (letzte 28 Tage).
