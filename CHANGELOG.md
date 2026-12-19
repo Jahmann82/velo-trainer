@@ -1,5 +1,15 @@
 # Changelog – IndoorWatt
 
+## v0.16.20 – 19.12.2026 (3D-Bodenschatten, nahtlose 3D-Schultern & wählbares Pro-Team-Kit)
+- **3D-Bodenschatten auf dem Asphalt (`G.rShadowAmb` / `G.rShadowCore`):**
+  - Zweistufiger, weicher Oval-Schatten (breiter Umgebungsschatten + dunkler Reifen-Kontaktschatten knapp über der Strassenebene, ohne Z-Fighting) unter dem eigenen Fahrer und allen Bots – verankert die 3D-Fahrer sauber auf dem Asphalt und passt sich der Tageszeit an.
+- **Nahtloser 3D-Schulter-/Deltoid-Übergang (`riderMesh`):**
+  - Abgesetzte äussere Schulterkugel entfernt; oberer Torso, Trapezius-Brücke zum Kragen, Deltoids und Oberarme fliessen jetzt organisch und ohne Stufe ineinander (Spieler & Bots).
+- **Wählbares Pro-Team-Kit (`S.kit`) in den Einstellungen (2D & 3D):**
+  - 5 kuratierte Pro-Kits als kompakte Farb-Pills oben in den Einstellungen (`#setRows`): **Orange Pro** (`#f97316`, Standard), **Swiss Red** (`#dc2626`), **Alpine Blue** (`#0284c7`), **Stealth Carbon** (`#334155` mit Silber-Glanz) und **Mint Aero** (`#10b981`).
+  - Dauerhaft gespeichert in `localStorage` (`vt.settings`, defensiv validiert) und sofort konsistent aktiv in 2D und 3D (Trikot, Helm-Mittelkamm, Socken-Akzent, Trinkflaschen-Band, Fahrerliste, Höhenprofil und Minimap).
+- Unverändert: Bluetooth, ANT+ (`ANT_NETWORK_KEY=null`), Wiederverbinden, Protokoll, 2D als Standard, Demo-Modus, Räder in einer Linie, 2D/3D-Schalter sowie alle v0.16.8–v0.16.19-Features.
+
 ## v0.16.19 – 19.12.2026 (Pro-Politur: Fahrer-Anatomie, 3D-Knie-Kinematik, Wiegetritt, Aero-Tuck & 3D-Radrotation)
 - **2D-Fahrer & Rennrad weiter verfeinert:**
   - Sauberer Aero-Trikotkragen und natürlich schattierter Nacken-Übergang zwischen Helm und Schultern.
