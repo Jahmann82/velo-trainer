@@ -203,3 +203,39 @@
 - Bäume, Büsche, Grasbüschel, Felsen und Zäune per Instancing (ANGLE_instanced_arrays), nur in der Nähe der Fahrerposition gezeichnet (LOD). Ohne Instancing bleibt die bisherige Darstellung.
 - Weiche Schattenflecken unter Bäumen, Felsen und Fahrern.
 - Fahrer: Kurbel und Pedale drehen mit der Kadenz, Beine folgen per Zweigelenk-Berechnung dem Pedal.
+- Cache 0.10.0, Versionsanzeige v0.10.
+
+## v0.9.1 – 15.12.2026 (ANT+-Schlüssel nicht im Repo)
+- Der öffentliche ANT+-Netzwerkschlüssel ist aus dem Code entfernt (ANT_NETWORK_KEY = null).
+- ANT+: Ohne Schlüssel zeigt die Sensoren-Seite einen Hinweis. Eintragen unter Sensoren → 🔬 Diagnose; der Schlüssel wird nur lokal auf dem Gerät gespeichert. Den Schlüssel erhalten ANT+-Mitglieder bzw. Lizenznehmer von Garmin/Dynastream (ANT+ Alliance). Bluetooth-Sensoren wie die Garmin-Pedale brauchen ihn nicht.
+- Cache 0.9.1, Versionsanzeige v0.9.1.
+
+## v0.9 – 15.12.2026 (Installation ganz einfach)
+**Neu**
+- install-tv-pc.sh: TV-PC in einem Befehl (Kiosk-Autostart ?tv=1, Bildschirm bleibt an, Bluetooth-Flag, optional ANT+-udev-Regel mit angekündigtem sudo), idempotent, --dry-run, --uninstall. shellcheck sauber.
+- «📱 Aufs Handy»: QR-Code der App-URL, eingebetteter QR-Generator (offline, Byte-Modus, Fehlerkorrektur M, bis Version 10).
+- «⬇ App installieren» über beforeinstallprompt, sonst Hinweis passend zum Gerät.
+- INSTALL.md (Handy, TV-PC, Updates). deploy.sh legt INSTALL.md und install-tv-pc.sh mit auf die Seite (curl-Link).
+- Startseite etwas kompakter (13 Knöpfe passen auf 1080p und TV-Modus).
+- Cache 0.9.0, Versionsanzeige v0.9.
+
+## v0.8 – 15.12.2026 (Statistik, Audio, FTP-Vorschlag)
+**Neu**
+- Statistik-Seite: Power-Kurve (5 s–60 min, gesamt/6 Wochen), FTP-Verlauf, Trainingslast CTL/ATL/TSB aus TSS, Wochensummen, Pulszonen. Eigenes Canvas-Charting, TV (eine Seite, D-Pad) und Handy.
+- Audio: WebAudio-Töne (Countdown 3-2-1, Ziel-Watt zu tief/hoch mit Hysterese, Segment, Bestzeit, Abzeichen), Lautstärke 0–10, einzeln abschaltbar; Sprachansagen Deutsch (speechSynthesis, bevorzugt Schweizer Stimme).
+- Auto-FTP-Vorschlag nach der Fahrt (beste 20 min × 95 %), nie automatisch übernommen; «Nein danke» wird gemerkt. FTP-Änderungen werden mit Quelle protokolliert.
+- 60-min-Bestwert pro Fahrt; Verlauf bis 500 Fahrten.
+- Cache 0.8.0, Versionsanzeige v0.8.
+
+## v0.7 – 15.12.2026 (Härtung)
+**Neu**
+- Assistent «Erste Fahrt» (Browser-Check, Pedale, Gewicht/FTP, Probefahrt 10 min), überspringbar und jederzeit wieder aufrufbar.
+- Export/Import aller Daten als JSON (Verlauf wird beim Import zusammengeführt), Speicheranzeige, Warnung ab 80 %, Sicherungs-Erinnerung, dauerhafter Speicher angefragt.
+- Auto-Pause bei Sensor-Abbruch mit Warnung und automatischem Weiterfahren.
+- Auto-Qualität auch für 2D; Einstellung heisst jetzt «Grafik-Qualität (2D und 3D)».
+
+**Leistung**
+- 2D: Strassen-Segmente werden pro Farbe gesammelt gezeichnet (statt rund 1500 Einzel-Füllungen und 300 Clip-Bereichen pro Bild), Hintergrund (Himmel, Sonne, Wolken, Berge) zwischengespeichert, Clipping nur noch, wo eine Kuppe etwas verdeckt.
+
+**Behoben (Review)**
+- Speichern schlug bei vollem Speicher still fehl → Fahrt konnte verloren gehen. Jetzt: alte Sekundendaten opfern, sonst deutliche Warnung.
