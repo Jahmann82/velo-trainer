@@ -1,5 +1,15 @@
 # Changelog – IndoorWatt
 
+## v0.16.16 – 19.12.2026 (1-Tipp-Runde mit Runden-Feedback & Wochen-Fortschritt)
+- 1-Tipp-Runde (Lap) mit 4-s-Runden-Feedback:
+  - Die «ZEIT»-Kachel im HUD (`#tTime`) ist während einer normalen Fahrt (nicht in der Demo und nicht während des Countdowns) direkt antippbar und startet mit 3-s-Prellschutz eine neue Runde; die Rundenanzeige zählt manuelle und Strecken-Runden sauber hoch.
+  - Neuer Button «🏁 Neue Runde» im Pause-Menü (`#pauseLap`, nur in normaler Fahrt sichtbar, nicht in der Demo), der dieselbe Runden-Funktion auslöst und das Pause-Menü direkt schliesst.
+  - Bei jeder manuellen Runde (Tipp auf `#tTime`, `#pauseLap`, Touch-Leiste oder Taste `L`) erscheint für 4 s oben in `#hNext` eine kompakte Auswertung der abgeschlossenen Runde (z. B. `🏁 Runde 1 · 5:00 · Ø 184 W · Ø 146 bpm`, Puls wird ohne Pulsgurt weggelassen). Die 15-s-Workout-Vorschau und das 4-s-Intervall-Feedback behalten Vorrang; Runden-Feedback steht vor der Trink-Erinnerung.
+- Wochen-Fortschritt auf der Startseite (`#weekCard`):
+  - Neue Einstellung «Wochenziel» (`S.weekGoalMin`, 1 h bis 15 h in 30-min-Schritten, Standard 3 h, defensiv validiert und dauerhaft gespeichert).
+  - Kompakte Karte «Diese Woche · Mo–So» auf der Startseite: zählt exakt die Fahrten der aktuellen Kalenderwoche (Montag 00:00 bis Sonntag 23:59 Ortszeit) mit Fahrtenzahl, Gesamtzeit, Distanz, TSS, Prozent-Badge und Fortschrittsbalken (grün mit «✓ Wochenziel erreicht!» ab 100 %; freundlicher Leerzustand bei 0 Fahrten).
+- Unverändert: Bluetooth, ANT+ (`ANT_NETWORK_KEY=null`), Wiederverbinden, Protokoll, 2D als Standard, Demo-Modus, Räder in einer Linie, Fahrer/Helm (v0.16.8), Umgebungs-Fallbacks (v0.16.9), leuchtende Tore & 3D-HUD (v0.16.10), Intervall-Vorschau & Segment-Ankündigung (v0.16.11), Intervall-Feedback & Skip (v0.16.12), Touch-Intensität & Intervall-Auswertung (v0.16.13), Workout-Baukasten (v0.16.14) sowie Watt-Glättung & Trink-Erinnerung (v0.16.15).
+
 ## v0.16.15 – 19.12.2026 (Umschaltbare Watt-Glättung 1 s / 3 s / 10 s & Trink-Erinnerung)
 - **Umschaltbare Watt-Glättung direkt im HUD & in den Einstellungen:** Die WATT-Kachel im HUD ist jetzt direkt antippbar und wechselt reihum zwischen `3 s` (Standard), `10 s` und `1 s` – sichtbar am kompakten Badge neben «Watt» (`3s` / `10s` / `1s`) und kurzem Toast. Auch per Taste `G` (ausserhalb von Eingabefeldern) oder in den Einstellungen unter «Watt-Glättung» umschaltbar und dauerhaft gespeichert. Die 1-s-Aufzeichnung (`R.samples`, FIT/TCX-Export, Bestwerte) bleibt unverfälscht.
 - **Trink-Erinnerung (Aus / 10 / 15 / 20 min):** In den Einstellungen konfigurierbar (Standard: `15 min`). Während normaler Fahrten (freie Fahrt & Workout, nicht in der Demo und nicht während Pause) erscheint zu jedem Intervall für ca. 5 s ein gut lesbares Cyan-Banner (`💧 Kurz trinken · 15 min`) mit sanftem Doppel-Tropfen-Ton (respektiert Stummschaltung). Intervall-Vorschau (15 s), Intervall-Feedback (4 s) und Segment-Ankündigungen haben immer Vorrang; die Trink-Erinnerung nutzt sauber den freien Slot innerhalb eines 15-s-Fensters ohne Überlappung.
