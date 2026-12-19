@@ -1,5 +1,16 @@
 # Changelog – IndoorWatt
 
+## v0.16.24 – 19.12.2026 (Zielzone im Freie-Fahrt-Setup, «↻ Nochmal» & Trefferquote am Fahrtende/Verlauf)
+- **Zielzonen-Vorauswahl im Freie-Fahrt-Setup (`#setup` / `#tzWrap`):**
+  - Kompakte, handyfreundliche Pill-Zeile **«Zielzone (optional)»**: `Ohne` (Standard), `Z2 Grundlage`, `Z3 Tempo`, `Z4 Schwelle` inkl. live berechnetem Watt-Korridor gemäss aktueller FTP (`S.ftp`).
+  - Touch-freundlich (`>= 46 px` Höhe, 2×2-Raster am Handy `390×844` ohne Überlauf). Beim Start der freien Fahrt ist die gewählte Zielzone sofort aktiv (`R.tz` gesetzt, `#hTz` sichtbar; bei Workouts weiterhin immer ausgeblendet).
+- **Mitmerken in «↻ Nochmal: …» (`#homeRepeat`):**
+  - Die gewählte Zielzone (`tz`) wird im Last-Ride-Config-Objekt mitgespeichert (auch wenn sie unterwegs per Pause-Menü oder Taste `Z` geändert wird) und kompakt im Button-Label angezeigt (z. B. `↻ Nochmal: Küstenrunde Seewind · Ziel Z2`).
+  - Ein Klick startet direkt wieder mit dieser Zielzone. Ältere gespeicherte Einträge ohne `tz` bleiben voll abwärtskompatibel (`Ohne`).
+- **Trefferquote am Fahrtende (`#summary`) & im Verlauf (`#detail`):**
+  - Freie Fahrten mit aktiver Zielzone speichern `tzSum` (`{ z, name, lo, hi, inSec, totSec, pct }`) direkt im Ride-Objekt (`vt.rides`).
+  - Am Fahrtende und in der Fahrt-Detailansicht erscheint die kompakte Status-Karte **«🎯 Zielzone …»** mit farbigem Trefferquote-Badge (grün `>= 80 %`, gelb `>= 60 %`, orange `< 60 %`), Zeit im Ziel (`m:ss` von `m:ss`) und Fortschrittsbalken. Volle Abwärtskompatibilität für Fahrten ohne `tzSum` und Workouts.
+
 ## v0.16.23 – 19.12.2026 (Live-Zonenbalken in der WATT-Kachel & Optionale Zielzone für freie Fahrt)
 - **Live-Zonenbalken (`#powZBar`) direkt in der WATT-Kachel (`#tPow`):**
   - Dezenter, 5 px hoher mehrfarbiger `Z1–Z6`-Fortschrittsbalken am unteren Rand der WATT-Kachel (konsistente `PZC`-Farben), der live die Zonenverteilung der laufenden Fahrt anzeigt.

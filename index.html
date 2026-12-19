@@ -309,7 +309,7 @@ body.wo166 #hDraft{top:auto;bottom:calc(9.6rem + env(safe-area-inset-bottom,0px)
 /* v0.16.17: Auto-Pause bei Trittstopp & 1-Tipp-Schnellstart */
 @keyframes apPulse{0%,100%{box-shadow:0 .25rem 1rem rgba(0,0,0,.45),0 0 0 0 rgba(255,176,46,.55)}50%{box-shadow:0 .25rem 1.1rem rgba(0,0,0,.55),0 0 0 .38rem rgba(255,176,46,0)}}
 #hNext.auto-pause{border-color:#ffb02e;background:rgba(28,18,6,.94);color:#ffe8b8;animation:apPulse 1.6s ease-in-out infinite}
-#homeRepeat{max-width:28rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:linear-gradient(135deg,#1d2d4e,#16233d);border:1px solid rgba(255,138,31,.48);color:#eef4ff;font-size:1.35rem;padding:.72rem 1.2rem}
+#homeRepeat{max-width:34rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:linear-gradient(135deg,#1d2d4e,#16233d);border:1px solid rgba(255,138,31,.48);color:#eef4ff;font-size:1.22rem;padding:.72rem 1.15rem}
 #homeRepeat:hover,#homeRepeat:focus-visible{border-color:#ff8a1f;background:linear-gradient(135deg,#253960,#1c2d4e)}
 @media (max-width:860px){#homeRepeat{max-width:100%;width:100%}}
 body.wo166 #hNext{max-width:min(32rem,calc(100vw - 47rem))}
@@ -439,6 +439,40 @@ body.tz1623.hn1611:not(.wo166) #hDraft{top:16.4rem}
  html body:not(.tv).hn1611:not(.wo166) #hTz{top:calc(18.2rem + env(safe-area-inset-top,0px))}
  html body:not(.tv).tz1623:not(.wo166) #hDraft{top:calc(18.2rem + env(safe-area-inset-top,0px))}
 }
+/* v0.16.24: Zielzone im Freie-Fahrt-Setup (#tzWrap) & Trefferquote-Karte (#tzSumCard) */
+#tzWrap{margin-top:.2rem}
+.tz-row{display:flex;flex-wrap:wrap;gap:.55rem;align-items:stretch}
+.tz-pill{display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:.12rem;min-height:46px;padding:.52rem .92rem;border-radius:.85rem;background:#162138;border:.12rem solid #2a3a56;color:#dbe6f8;font-size:1.05rem;font-weight:700;text-align:left;cursor:pointer;touch-action:manipulation;min-width:0;max-width:100%}
+.tz-pill:hover,.tz-pill:focus-visible{border-color:#ff8a1f;background:#1d2c4a}
+.tz-pill.sel{border-color:#ff8a1f;background:linear-gradient(135deg,#2b2018,#1d2945);color:#fff;box-shadow:0 0 0 .14rem rgba(255,138,31,.28)}
+.tz-pill.sel::before{content:none}
+.tz-pill-top{display:inline-flex;align-items:center;gap:.42rem;line-height:1.2}
+.tz-pill-dot{width:.68rem;height:.68rem;border-radius:50%;flex:0 0 auto;border:.08rem solid rgba(255,255,255,.45)}
+.tz-pill small{display:block;font-size:.86rem;font-weight:500;color:var(--mut);font-variant-numeric:tabular-nums;line-height:1.2}
+.tz-pill.sel small{color:#ffd8b0}
+.tz-sum-card{padding:.9rem 1.05rem;margin:.8rem 0;border-color:rgba(255,138,31,.38);min-width:0}
+.tz-sum-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:.42rem}
+.tz-sum-head h2{margin:0;font-size:1.28rem;color:#eef3ff;line-height:1.25}
+.tz-badge{display:inline-flex;align-items:center;padding:.2rem .62rem;border-radius:999px;font-size:.96rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tz-badge.tz-good{background:rgba(61,220,132,.18);color:#3ddc84;border:.08rem solid rgba(61,220,132,.48)}
+.tz-badge.tz-mid{background:rgba(255,200,61,.18);color:#ffc83d;border:.08rem solid rgba(255,200,61,.48)}
+.tz-badge.tz-low{background:rgba(255,138,31,.2);color:#ff9f43;border:.08rem solid rgba(255,138,31,.52)}
+.tz-sum-meta{font-size:.98rem;color:#c9d5ea;font-variant-numeric:tabular-nums;margin-bottom:.48rem}
+.tz-sum-meta b{color:#fff}
+.tz-sum-bar{height:.62rem;background:#1a2540;border-radius:999px;overflow:hidden}
+.tz-sum-fill{height:100%;border-radius:999px;transition:width .25s ease}
+.tz-sum-fill.tz-good{background:#3ddc84}
+.tz-sum-fill.tz-mid{background:#ffc83d}
+.tz-sum-fill.tz-low{background:#ff8a1f}
+@media (max-width:600px){
+ .tz-row{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;width:100%}
+ .tz-pill{width:100%;min-height:48px;padding:.5rem .68rem;font-size:.94rem}
+ .tz-pill small{font-size:.78rem}
+ .tz-sum-card{padding:.75rem .82rem}
+ .tz-sum-head h2{font-size:1.1rem}
+ .tz-badge{font-size:.86rem;padding:.16rem .52rem}
+ .tz-sum-meta{font-size:.88rem}
+}
 /* v0.16.14: Eigener Workout-Baukasten (+ Eigenes Workout) */
 .wo-item{position:relative;display:inline-flex;align-items:stretch}
 .wo-item .opt{padding-right:2.7rem}
@@ -498,7 +532,7 @@ body.tz1623.hn1611:not(.wo166) #hDraft{top:16.4rem}
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.23</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.24</b></p>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
    <button class="big go" id="homePlanNext" style="display:none"></button>
@@ -538,6 +572,7 @@ body.tz1623.hn1611:not(.wo166) #hDraft{top:16.4rem}
  <h2>Route</h2><div class="row" id="routeRow"></div>
  <h2>Tageszeit &amp; Wetter</h2><div class="row" id="envRow"></div>
  <div id="woWrap"><h2 id="woTitle">Workout</h2><div class="row" id="woRow"></div></div>
+ <div id="tzWrap"><h2>Zielzone (optional)</h2><div class="row tz-row" id="tzRow"></div></div>
  <h2></h2>
  <div class="row"><button class="go" data-act="start" style="font-size:1.7rem;padding:1rem 2.4rem">▶ Los geht's</button><button data-act="back">Zurück</button></div>
 </section>
@@ -797,14 +832,15 @@ var S=Object.assign({},DEF,load('vt.settings',{}));
 S.pwAvg=normPwAvg(S.pwAvg);S.drinkMin=normDrinkMin(S.drinkMin);S.autoPause=normAutoPause(S.autoPause);S.weekGoalMin=normWeekGoalMin(S.weekGoalMin);S.kit=normKit(S.kit);
 var LAST_CFG_KEY='vt_last_cfg_v1',VALID_MODES={free:1,erg:1,cad:1,ftp:1};
 function findWoExact(mode,id){if(!id)return null;var l=woList(mode);for(var i=0;i<l.length;i++)if(l[i].id===id)return l[i];return null}
-function buildLastCfgLabel(c){var rn=(ROUTES[c.route]&&ROUTES[c.route].name)||c.route;if(c.mode==='free')return rn+' · Freie Fahrt';if(c.mode==='ftp')return rn+' · FTP-Test';var w=findWoExact(c.mode,c.wo);return rn+' · '+(w?w.name:(c.mode==='cad'?'Kadenz-Training':'Workout'))}
-function saveLastCfg(cfg){if(!cfg||cfg.demo||cfg.plan)return;if(typeof cfg.wo==='string'&&cfg.wo.indexOf('plan:')===0)return;var mode=cfg.ftp?'ftp':(VALID_MODES[cfg.mode]?cfg.mode:'free');var route=(typeof cfg.route==='string'&&ROUTES[cfg.route])?cfg.route:'coast';var wo='';if(mode==='ftp'){wo='ramp'}else if(mode==='erg'||mode==='cad'){var w=findWoExact(mode,cfg.wo||(SEL.wo&&SEL.wo[mode]));if(!w)return;wo=w.id}var tod=(SEL.tod==='auto'||(typeof VALID_TOD!=='undefined'&&VALID_TOD[SEL.tod]))?SEL.tod:'auto';var wx=(SEL.wx==='zufall'||(typeof VALID_WX!=='undefined'&&VALID_WX[SEL.wx]))?SEL.wx:'klar';var rec={mode:mode,route:route,wo:wo,tod:tod,wx:wx,label:buildLastCfgLabel({mode:mode,route:route,wo:wo})};save(LAST_CFG_KEY,rec)}
-function loadLastCfg(){var c=load(LAST_CFG_KEY,null);if(!c||typeof c!=='object'||Array.isArray(c))return null;if(!VALID_MODES[c.mode])return null;if(typeof c.route!=='string'||!ROUTES[c.route])return null;var wo='';if(c.mode==='ftp'){wo='ramp'}else if(c.mode==='erg'||c.mode==='cad'){if(typeof c.wo!=='string'||!findWoExact(c.mode,c.wo))return null;wo=c.wo}var tod=(c.tod==='auto'||(typeof VALID_TOD!=='undefined'&&VALID_TOD[c.tod]))?c.tod:'auto';var wx=(c.wx==='zufall'||(typeof VALID_WX!=='undefined'&&VALID_WX[c.wx]))?c.wx:'klar';return{mode:c.mode,route:c.route,wo:wo,tod:tod,wx:wx,label:buildLastCfgLabel({mode:c.mode,route:c.route,wo:wo})}}
+function normFreeTz(z){z=+z;return (z===2||z===3||z===4)?z:0}
+function buildLastCfgLabel(c){var rn=(ROUTES[c.route]&&ROUTES[c.route].name)||c.route;if(c.mode==='free'){var tz=normFreeTz(c.tz);return tz?(rn+' · Ziel Z'+tz):(rn+' · Freie Fahrt')}if(c.mode==='ftp')return rn+' · FTP-Test';var w=findWoExact(c.mode,c.wo);return rn+' · '+(w?w.name:(c.mode==='cad'?'Kadenz-Training':'Workout'))}
+function saveLastCfg(cfg){if(!cfg||cfg.demo||cfg.plan)return;if(typeof cfg.wo==='string'&&cfg.wo.indexOf('plan:')===0)return;var mode=cfg.ftp?'ftp':(VALID_MODES[cfg.mode]?cfg.mode:'free');var route=(typeof cfg.route==='string'&&ROUTES[cfg.route])?cfg.route:'coast';var wo='';if(mode==='ftp'){wo='ramp'}else if(mode==='erg'||mode==='cad'){var w=findWoExact(mode,cfg.wo||(SEL.wo&&SEL.wo[mode]));if(!w)return;wo=w.id}var tz=mode==='free'?normFreeTz(cfg.tz):0;var tod=(SEL.tod==='auto'||(typeof VALID_TOD!=='undefined'&&VALID_TOD[SEL.tod]))?SEL.tod:'auto';var wx=(SEL.wx==='zufall'||(typeof VALID_WX!=='undefined'&&VALID_WX[SEL.wx]))?SEL.wx:'klar';var rec={mode:mode,route:route,wo:wo,tz:tz,tod:tod,wx:wx,label:buildLastCfgLabel({mode:mode,route:route,wo:wo,tz:tz})};save(LAST_CFG_KEY,rec)}
+function loadLastCfg(){var c=load(LAST_CFG_KEY,null);if(!c||typeof c!=='object'||Array.isArray(c))return null;if(!VALID_MODES[c.mode])return null;if(typeof c.route!=='string'||!ROUTES[c.route])return null;var wo='';if(c.mode==='ftp'){wo='ramp'}else if(c.mode==='erg'||c.mode==='cad'){if(typeof c.wo!=='string'||!findWoExact(c.mode,c.wo))return null;wo=c.wo}var tz=c.mode==='free'?normFreeTz(c.tz):0;var tod=(c.tod==='auto'||(typeof VALID_TOD!=='undefined'&&VALID_TOD[c.tod]))?c.tod:'auto';var wx=(c.wx==='zufall'||(typeof VALID_WX!=='undefined'&&VALID_WX[c.wx]))?c.wx:'klar';return{mode:c.mode,route:c.route,wo:wo,tz:tz,tod:tod,wx:wx,label:buildLastCfgLabel({mode:c.mode,route:c.route,wo:wo,tz:tz})}}
 function powAvg(sec){if(!R)return 0;sec=normPwAvg(sec!=null?sec:S.pwAvg);var b=R.pwBuf;if(b&&b.length){var cut=R.t-sec,sum=0,cnt=0;for(var i=b.length-1;i>=0;i--){if(b[i].t>cut||cnt===0){sum+=b[i].p;cnt++}else break}return cnt?sum/cnt:0}return R.pw&&R.pw.length?R.pw.reduce(function(a,b){return a+b},0)/R.pw.length:0}
 function syncPwAvgUI(){var v=normPwAvg(S.pwAvg),el=$('#tPow'),bg=$('#hPowAvg');if(bg)bg.textContent=v+'s';if(el){el.classList.toggle('avg-1',v===1);el.classList.toggle('avg-3',v===3);el.classList.toggle('avg-10',v===10)}}
 function cyclePwAvg(){var cur=normPwAvg(S.pwAvg);S.pwAvg=cur===3?10:(cur===10?1:3);saveS();syncPwAvgUI();if(R)updHUD();toast('Watt-Glättung: '+S.pwAvg+' s',1600);return S.pwAvg}
 function drinkBeep(){if(!S.sound||(typeof AU!=='undefined'&&AU.mute))return;beep(740,.07);setTimeout(function(){if(S.sound&&!(typeof AU!=='undefined'&&AU.mute))beep(988,.09)},110)}
-var SEL=Object.assign({mode:'free',route:'coast',wo:{erg:'ss',cad:'pyr'}},load('vt.sel',{}));
+var SEL=Object.assign({mode:'free',route:'coast',wo:{erg:'ss',cad:'pyr'},tz:0},load('vt.sel',{}));SEL.tz=normFreeTz(SEL.tz);
 function saveS(){save('vt.settings',S)}
 
 /* ---------- Werkzeuge ---------- */
@@ -994,7 +1030,7 @@ var R=null,tc={lastP:-1,lastG:-99,tP:0,tG:0};
 var BOTN=['Anna','Beat','Chiara','Dario','Elena','Fabio','Gian','Heidi','Ivo','Jana'],BOTC=['#e63946','#2a9df4','#ffd23f','#9b5de5','#06d6a0','#f15bb5','#ff9f1c','#8ecae6','#bc4749','#f4f1de'],LANES=[-1.9,1.7,-1.0,2.3,-2.6,1.0,-.3,2.8,-2.2,.4];
 function startRide(cfg){
  var route=ROUTES[cfg.route]||ROUTES.coast;
- R={cfg:cfg,mode:cfg.mode,route:route,s:0,dist:0,v:0,t:0,elevGain:0,lastElev:elevAt(route,0),samples:[],sAcc:0,pZones:[0,0,0,0,0,0],hZones:[0,0,0,0,0],tz:0,tzIn:0,tzTot:0,paused:false,autoPaused:false,idleSec:0,hasPedaled:false,ended:false,draft:0,ph:0,pw:[],pwBuf:[],drinkNext:S.drinkMin>0?S.drinkMin*60:0,drinkCue:null,int:1,head:headAt(route,0),bots:[]};
+ R={cfg:cfg,mode:cfg.mode,route:route,s:0,dist:0,v:0,t:0,elevGain:0,lastElev:elevAt(route,0),samples:[],sAcc:0,pZones:[0,0,0,0,0,0],hZones:[0,0,0,0,0],tz:(cfg.mode==='free'&&!cfg.demo)?normFreeTz(cfg.tz):0,tzIn:0,tzTot:0,paused:false,autoPaused:false,idleSec:0,hasPedaled:false,ended:false,draft:0,ph:0,pw:[],pwBuf:[],drinkNext:S.drinkMin>0?S.drinkMin*60:0,drinkCue:null,int:1,head:headAt(route,0),bots:[]};
  if(!cfg.demo)saveLastCfg(cfg);
  var lv=[[.55,.85],[.65,1.05],[.8,1.25]][S.botlvl]||[.65,1.05];
  for(var i=0;i<S.bots;i++){var f=S.bots>1?lv[0]+(lv[1]-lv[0])*i/(S.bots-1):(lv[0]+lv[1])/2;
@@ -1146,6 +1182,7 @@ function setFreeTz(z){
  if(!canFreeTz())return false;
  if(!FREE_TZ[z])z=0;
  R.tz=z;R.tzIn=0;R.tzTot=0;
+ if(R.cfg&&R.cfg.mode==='free'&&!R.cfg.demo){R.cfg.tz=z;saveLastCfg(R.cfg)}
  syncTzUI();
  var tb=tzBounds(z);
  toast(tb?('🎯 Zielzone: '+tb.d.name+' ('+tb.loW+'–'+tb.hiW+' W)'):'🎯 Zielzone: Aus',1800);
@@ -1201,7 +1238,17 @@ function endRide(keep){if(!R)return;$('#toast').classList.remove('show');R.ended
   }
   if(lg.length)woLog=lg;
  }
+ var tzSum=null;
+ if(R.cfg&&R.cfg.mode==='free'&&R.tz>0&&R.tzTot>0){
+  var tbEnd=tzBounds(R.tz);
+  if(tbEnd){
+   var tzTotSec=Math.max(1,Math.round(R.tzTot));
+   var tzInSec=clamp(Math.round(R.tzIn||0),0,tzTotSec);
+   tzSum={z:R.tz,name:tbEnd.d.name,lo:tbEnd.loW,hi:tbEnd.hiW,inSec:tzInSec,totSec:tzTotSec,pct:Math.round(tzInSec/tzTotSec*100)};
+  }
+ }
  var res={date:new Date().toISOString(),route:R.route.name,mode:R.cfg.mode,wo:R.wo?R.wo.def.name:'',t:Math.round(R.t),dist:Math.round(R.dist),avgSpd:R.t?R.dist/R.t*3.6:0,avgP:Math.round(avg(pw)),maxP:pw.length?amax(pw):0,np:Math.round(NP),avgHr:Math.round(avg(hr)),maxHr:hr.length?amax(hr):0,avgCad:Math.round(avg(cd)),elev:Math.round(R.elevGain),kj:Math.round(pw.reduce(function(x,y){return x+y},0)/1000),tss:Math.round(R.t*NP*IF/(S.ftp*3600)*100),cmp:R.wo&&R.wo.n?Math.round(R.wo.ok/R.wo.n*100):null,woDone:R.wo?R.wo.done:null,woLog:woLog,rank:rank,of:R.bots.length+1};
+ if(tzSum)res.tzSum=tzSum;
  m2Finish(res,sm);m3Finish(res,sm);var h=load('vt.rides',[]);h.unshift(res);save('vt.rides',h.slice(0,500));
  window.lastRide=res;renderSummary(res,pw);R=null;show('summary')}
 
@@ -1860,13 +1907,14 @@ var _startRide167=startRide;startRide=function(cfg){var r=_startRide167.apply(th
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.wobias!=null){e.stopPropagation();adjWoBias(+b.dataset.wobias);return}var a=b.dataset.act;
  if(a==='setup'||a==='sensors'||a==='settings'||a==='history'||a==='editor'||a==='boards'){if(a==='editor')ED.cur=null;show(a)}
  else if(a==='back'){goBack()}else if(a==='home'){show('home')}else if(a==='fs')toggleFS();
- else if(a==='start'){save('vt.sel',SEL);startRide(SEL.mode==='ftp'?{mode:'erg',route:SEL.route,wo:'ramp',ftp:true}:{mode:SEL.mode,route:SEL.route,wo:SEL.wo[SEL.mode]})}
- else if(b.id==='homeRepeat'){var lc=loadLastCfg();if(!lc){renderHomeRepeat();return}SEL.mode=lc.mode;SEL.route=lc.route;SEL.tod=lc.tod;SEL.wx=lc.wx;if(lc.mode==='erg'||lc.mode==='cad')SEL.wo[lc.mode]=lc.wo;save('vt.sel',SEL);startRide(lc.mode==='ftp'?{mode:'erg',route:lc.route,wo:'ramp',ftp:true}:{mode:lc.mode,route:lc.route,wo:lc.wo})}
+ else if(a==='start'){save('vt.sel',SEL);startRide(SEL.mode==='ftp'?{mode:'erg',route:SEL.route,wo:'ramp',ftp:true}:(SEL.mode==='free'?{mode:'free',route:SEL.route,tz:normFreeTz(SEL.tz)}:{mode:SEL.mode,route:SEL.route,wo:SEL.wo[SEL.mode]}))}
+ else if(b.id==='homeRepeat'){var lc=loadLastCfg();if(!lc){renderHomeRepeat();return}SEL.mode=lc.mode;SEL.route=lc.route;SEL.tod=lc.tod;SEL.wx=lc.wx;if(lc.mode==='erg'||lc.mode==='cad')SEL.wo[lc.mode]=lc.wo;if(lc.mode==='free')SEL.tz=normFreeTz(lc.tz);save('vt.sel',SEL);startRide(lc.mode==='ftp'?{mode:'erg',route:lc.route,wo:'ramp',ftp:true}:(lc.mode==='free'?{mode:'free',route:lc.route,tz:normFreeTz(lc.tz)}:{mode:lc.mode,route:lc.route,wo:lc.wo}))}
  else if(a==='resume')pause(false);else if(a==='lap'){if(canManualLap()){newLap('manuell');pause(false)}}else if(a==='freetz'){cycleFreeTz()}else if(a==='woskip')skipWoStep();else if(a==='endsave')endRide(true);else if(a==='enddiscard')endRide(false);
  else if(a==='clearhist'){Object.keys(localStorage).filter(function(k){return /^vt\.ride\./.test(k)}).forEach(function(k){localStorage.removeItem(k)});save('vt.rides',[]);toast('Verlauf gelöscht');if(curScreen==='settings')renderSettings()}
  else if(b.dataset.mode){SEL.mode=b.dataset.mode;renderSetup();$('[data-mode="'+SEL.mode+'"]').focus()}
  else if(b.dataset.route){SEL.route=b.dataset.route;renderSetup();$('[data-route="'+SEL.route+'"]').focus()}
  else if(b.dataset.wo){SEL.wo[SEL.mode]=b.dataset.wo;renderSetup();$('[data-wo="'+b.dataset.wo+'"]').focus()}
+ else if(b.dataset.tz!=null){SEL.tz=normFreeTz(b.dataset.tz);save('vt.sel',SEL);renderSetup();var tzb=$('[data-tz="'+SEL.tz+'"]');if(tzb)tzb.focus()}
  else if(b.dataset.bt){var kd=b.dataset.bt;if(BT[kd]&&(BT[kd].status==='Fehler'||BT[kd].status==='getrennt')){btPickAfterFail(kd)}else btConnect(kd)}
  else if(b.dataset.sim){simAct(b.dataset.sim);var id=b.id;renderSensors();if(id)$('#'+id).focus()}
  else if(b.dataset.kit){S.kit=normKit(b.dataset.kit);saveS();if(typeof G!=='undefined'&&G&&G.ok){G.rider=mkBuf(riderMesh())}renderSettings();var kb=$('[data-kit="'+S.kit+'"]');if(kb)kb.focus();if(R&&typeof render==='function')render()}
@@ -1885,12 +1933,26 @@ function weekStats(rides,nowMs){var rg=weekRange(nowMs),cnt=0,sec=0,dist=0,tss=0
 function renderHomeRepeat(){var b=$('#homeRepeat');if(!b)return;var c=loadLastCfg();if(!c){b.style.display='none';b.textContent='';b.title='';return}var txt='↻ Nochmal: '+c.label;b.textContent=txt;b.title=txt;b.style.display=''}
 function renderWeekCard(rides){var el=$('#weekCard');if(!el)return;var st=weekStats(rides||load('vt.rides',[]));el.classList.toggle('done',st.done);var badge=st.done?('✓ Wochenziel erreicht! ('+st.pct+' %)'):(st.pct+' % von '+fmtHM(st.goalMin));var meta=st.cnt===0?('Noch keine Fahrt diese Woche · Ziel: '+fmtHM(st.goalMin)):((st.cnt===1?'1 Fahrt':st.cnt+' Fahrten')+' · '+fmtHM(st.min)+' · '+st.distKm.toFixed(1)+' km'+(st.tss>0?' · '+st.tss+' TSS':''));el.innerHTML='<div class="wk-top"><span class="wk-title">Diese Woche · Mo–So</span><span class="wk-badge">'+badge+'</span></div><div class="wk-meta">'+meta+'</div><div class="wk-bar"><div class="wk-fill" style="width:'+Math.min(100,st.pct)+'%"></div></div>'}
 var MODES=[{id:'free',l:'Freie Fahrt',d:'Steigung wirkt aufs virtuelle Tempo'},{id:'erg',l:'Ziel-Watt-Training',d:'Intervalle: du hältst die Watt (Gang/Widerstand)'},{id:'cad',l:'Kadenz-Training',d:'Trittfrequenz-Bereiche halten'},{id:'ftp',l:'FTP-Test',d:'Rampentest, bestimmt deine FTP'}];
+function renderTzSetup(){
+ var wrap=$('#tzWrap'),row=$('#tzRow');if(!wrap||!row)return;
+ var showTz=SEL.mode==='free';
+ wrap.style.display=showTz?'block':'none';
+ if(!showTz)return;
+ var curTz=normFreeTz(SEL.tz);
+ row.innerHTML=FREE_TZ_ORD.map(function(z){
+  var sel=curTz===z;
+  if(!z)return '<button type="button" class="tz-pill'+(sel?' sel':'')+'" data-tz="0" id="tz-opt-0" aria-pressed="'+sel+'"><span class="tz-pill-top">Ohne</span><small>Frei ohne Vorgabe</small></button>';
+  var tb=tzBounds(z),dotCol=PZC[z-1]||'#ff8a1f';
+  return '<button type="button" class="tz-pill'+(sel?' sel':'')+'" data-tz="'+z+'" id="tz-opt-'+z+'" aria-pressed="'+sel+'"><span class="tz-pill-top"><span class="tz-pill-dot" style="background:'+dotCol+'"></span>'+tb.d.name+'</span><small>'+tb.loW+'–'+tb.hiW+' W</small></button>';
+ }).join('');
+}
 function renderSetup(){
  $('#modeRow').innerHTML=MODES.map(function(m){return '<button class="opt'+(SEL.mode===m.id?' sel':'')+'" data-mode="'+m.id+'">'+m.l+'<small>'+m.d+'</small></button>'}).join('');
  $('#routeRow').innerHTML=Object.keys(ROUTES).map(function(k){var r=ROUTES[k];return '<button class="opt'+(SEL.route===k?' sel':'')+'" data-route="'+k+'">'+r.name+'<small>'+r.desc+'</small></button>'}).join('');
  var l=SEL.mode==='erg'||SEL.mode==='cad'?woList(SEL.mode):null;$('#woWrap').style.display=l||SEL.mode==='ftp'?'block':'none';if(SEL.mode==='ftp'){$('#woTitle').textContent='FTP-Rampentest';$('#woRow').innerHTML='<p>5 min einfahren, dann jede Minute +'+Math.max(10,Math.round(S.ftp*.09/5)*5)+' W, bis du die Vorgabe nicht mehr halten kannst (10 s unter 60 %). Neue FTP = 75 % deiner besten Minute. Mit deinen Pedalen: Gang/Widerstand so wählen, dass du die Ziel-Watt triffst.</p>'}
  if(l){$('#woTitle').textContent=SEL.mode==='erg'?'Workout (Ziel-Watt in % deiner FTP '+S.ftp+' W)':'Kadenz-Workout';var cw=findWo(SEL.mode,SEL.wo[SEL.mode]).id;
-  $('#woRow').innerHTML=l.map(function(w){var badge=w.custom?'<span class="wo-badge">Eigenes</span>':'',mini=SEL.mode==='erg'?woMiniSvg(w):'',btn='<button type="button" class="opt'+(cw===w.id?' sel':'')+'" data-wo="'+esc(w.id)+'">'+esc(w.name)+badge+'<small>'+esc(w.desc)+'</small>'+mini+'</button>';return w.custom?'<div class="wo-item">'+btn+'<button type="button" class="wo-del" data-wodel="'+esc(w.id)+'" title="Eigenes Workout löschen" aria-label="Eigenes Workout löschen">✕</button></div>':btn}).join('')+(SEL.mode==='erg'?'<button type="button" class="opt" id="woNewBtn">+ Eigenes Workout<small>Intervalle oder Z2-Block zusammenstellen</small></button><button type="button" class="opt" data-act="editor">📂 Import / Editor<small>Import .zwo/.erg/.mrc · Schritte</small></button>':'')}}
+  $('#woRow').innerHTML=l.map(function(w){var badge=w.custom?'<span class="wo-badge">Eigenes</span>':'',mini=SEL.mode==='erg'?woMiniSvg(w):'',btn='<button type="button" class="opt'+(cw===w.id?' sel':'')+'" data-wo="'+esc(w.id)+'">'+esc(w.name)+badge+'<small>'+esc(w.desc)+'</small>'+mini+'</button>';return w.custom?'<div class="wo-item">'+btn+'<button type="button" class="wo-del" data-wodel="'+esc(w.id)+'" title="Eigenes Workout löschen" aria-label="Eigenes Workout löschen">✕</button></div>':btn}).join('')+(SEL.mode==='erg'?'<button type="button" class="opt" id="woNewBtn">+ Eigenes Workout<small>Intervalle oder Z2-Block zusammenstellen</small></button><button type="button" class="opt" data-act="editor">📂 Import / Editor<small>Import .zwo/.erg/.mrc · Schritte</small></button>':'')}
+ renderTzSetup()}
 function renderSensors(){
  $('#btNote').innerHTML=!window.isSecureContext?'<div class="note">Bluetooth braucht http://localhost oder https. Starte die App mit ./serve.sh und öffne http://localhost:8080.</div>':(!navigator.bluetooth?'<div class="note">Kein Web Bluetooth in diesem Browser. Unter Ubuntu: Chrome oder Chromium, ggf. chrome://flags → «Experimental Web Platform features» aktivieren (README).</div>':'');
  $('#sensorRows').innerHTML='<p>Für ein normales Indoor-Bike reichen die Garmin-Pedale (Leistung + Kadenz) und optional ein Pulsgurt. Ein Smart-Trainer ist nicht nötig.</p>'+Object.keys(SENS).map(function(k){var b=BT[k],st=b?b.status:'nicht verbunden',cls=b?(b.status==='verbunden'?'ok':'warn'):'';
@@ -1921,7 +1983,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 
 
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.23';
+var VERSION='v0.16.24';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -2264,9 +2326,24 @@ function woLogHtml(r){if(!r||!r.woLog||!r.woLog.length)return '';
  var sub=doneN+' '+(doneN===1?'Block':'Blöcke')+(skipN?' · '+skipN+' übersprungen':'');
  return '<div class="card" id="woEndCard"><div class="we-head"><h2>Workout-Intervalle</h2><span class="mut">'+sub+'</span></div><div class="we-list">'+rows+'</div></div>';
 }
+function tzSummaryHtml(r){
+ if(!r||!r.tzSum||typeof r.tzSum!=='object')return '';
+ var ts=r.tzSum,tot=Math.round(+ts.totSec||0);
+ if(!(tot>0))return '';
+ var inS=clamp(Math.round(+ts.inSec||0),0,tot);
+ var pct=ts.pct!=null&&isFinite(+ts.pct)?clamp(Math.round(+ts.pct),0,100):Math.round(inS/tot*100);
+ var cls=pct>=80?'tz-good':(pct>=60?'tz-mid':'tz-low');
+ var nm=ts.name||('Z'+(ts.z||''));
+ var rng=(ts.lo!=null&&ts.hi!=null)?(' ('+Math.round(ts.lo)+'–'+Math.round(ts.hi)+' W)'):'';
+ return '<div class="card tz-sum-card" id="tzSumCard" data-tz-sum="1">'
+  +'<div class="tz-sum-head"><h2>🎯 Zielzone '+esc(nm)+rng+'</h2><span class="tz-badge '+cls+'">'+pct+' % im Ziel</span></div>'
+  +'<div class="tz-sum-meta">Zeit im Ziel: <b>'+fmtT(inS)+'</b> von '+fmtT(tot)+'</div>'
+  +'<div class="tz-sum-bar"><div class="tz-sum-fill '+cls+'" style="width:'+pct+'%"></div></div>'
+  +'</div>';
+}
 function extrasHtml(r,d){var h='';
  if(r.ftpTest)h+='<div class="card" style="margin:.6rem 0;border-color:#ff8a1f"><div class="lab">FTP-Rampentest · bestes 1-min-Mittel '+r.best.p60+' W × 75 %</div><div class="v" style="font-size:2.6rem">Neue FTP: '+r.ftpNew+' W <span class="mut" style="font-size:1.2rem">(bisher '+r.ftpAt+' W · '+(r.ftpNew/S.weight).toFixed(2)+' W/kg)</span></div>'+(r.ftpNew<r.ftpAt*.8?'<p style="color:#ffc83d">⚠ Deutlich tiefer als bisher – Test vielleicht zu früh beendet. Nur übernehmen, wenn du wirklich am Limit warst.</p>':'')+'<button class="go" data-m2="setftp" data-ftp="'+r.ftpNew+'" id="setftp">✔ FTP übernehmen</button></div>';
- h+=zoneCardsHtml(r,d);
+ h+=tzSummaryHtml(r)+zoneCardsHtml(r,d);
  return h}
 function lapsHtml(r){var h='';if(r.laps&&r.laps.length)h+='<h2>Runden</h2><table><tr><th>#</th><th>Art</th><th>Zeit</th><th>km</th><th>Ø W</th><th>Max W</th><th>Ø Puls</th><th>Ø Kadenz</th></tr>'+r.laps.map(function(l){return '<tr><td>'+l.n+'</td><td>'+l.kind+'</td><td>'+fmtT(l.t)+'</td><td>'+(l.dist/1000).toFixed(2)+'</td><td>'+l.avgP+'</td><td>'+l.maxP+'</td><td>'+(l.avgHr||'–')+'</td><td>'+(l.avgCad||'–')+'</td></tr>'}).join('')+'</table>';
  if(r.segs&&r.segs.length)h+='<h2>Segmente</h2><table><tr><th>Segment</th><th>Zeit</th><th>Ø W</th><th>Bestzeit</th></tr>'+r.segs.map(function(s){return '<tr><td>'+s.n+'</td><td>'+fmtT(s.t)+(s.pb?' 🏆':'')+'</td><td>'+s.avgP+'</td><td>'+(s.prev?fmtT(s.prev):'–')+'</td></tr>'}).join('')+'</table>';return h}
@@ -2282,7 +2359,7 @@ function renderDetail(){var r=load('vt.rides',[]).filter(function(x){return x.id
   '<div class="sum">'+c.map(function(e){return '<div class="card"><div class="lab">'+e[0]+'</div><div class="v">'+e[1]+'</div></div>'}).join('')+'</div>'+
   (d?'<canvas id="detChart" style="width:100%;height:11rem;display:block;background:#111a2c;border-radius:1rem"></canvas>':'<p>Keine Sekundendaten (ältere Fahrt).</p>')+woLogHtml(r)+extrasHtml(Object.assign({},r,{ftpTest:false}),d)+lapsHtml(r);
  if(d)setTimeout(function(){drawRideChart($('#detChart'),d.s,r.ftpAt||S.ftp)},0)}
-function drawRideChart(c,sm,ftp){sizeC(c);var x=c.getContext('2d'),W=c.width,H=c.height,n=sm.length||1,mx=Math.max(ftp*1.5,amax(sm.map(function(s){return s[0]}).concat([1])));
+function drawRideChart(c,sm,ftp){if(!c)return;sizeC(c);var x=c.getContext('2d'),W=c.width,H=c.height,n=sm.length||1,mx=Math.max(ftp*1.5,amax(sm.map(function(s){return s[0]}).concat([1])));
  var el=sm.map(function(s){return s[5]}),emin=amin(el.concat([0])),emax=amax(el.concat([1]));
  x.fillStyle='rgba(160,170,190,.25)';x.beginPath();x.moveTo(0,H);sm.forEach(function(s,i){x.lineTo(i/n*W,H-(s[5]-emin)/Math.max(10,emax-emin)*H*.5)});x.lineTo(W,H);x.fill();
  for(var i=0;i<n;i++){var p=sm[i][0];x.fillStyle=pZone(p*S.ftp/ftp)[1];x.globalAlpha=.85;x.fillRect(i/n*W,H-p/mx*H,Math.max(1,W/n+.5),p/mx*H)}x.globalAlpha=1;
