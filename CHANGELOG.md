@@ -1,5 +1,10 @@
 # Changelog – IndoorWatt
 
+## v0.16.15 – 19.12.2026 (Umschaltbare Watt-Glättung 1 s / 3 s / 10 s & Trink-Erinnerung)
+- **Umschaltbare Watt-Glättung direkt im HUD & in den Einstellungen:** Die WATT-Kachel im HUD ist jetzt direkt antippbar und wechselt reihum zwischen `3 s` (Standard), `10 s` und `1 s` – sichtbar am kompakten Badge neben «Watt» (`3s` / `10s` / `1s`) und kurzem Toast. Auch per Taste `G` (ausserhalb von Eingabefeldern) oder in den Einstellungen unter «Watt-Glättung» umschaltbar und dauerhaft gespeichert. Die 1-s-Aufzeichnung (`R.samples`, FIT/TCX-Export, Bestwerte) bleibt unverfälscht.
+- **Trink-Erinnerung (Aus / 10 / 15 / 20 min):** In den Einstellungen konfigurierbar (Standard: `15 min`). Während normaler Fahrten (freie Fahrt & Workout, nicht in der Demo und nicht während Pause) erscheint zu jedem Intervall für ca. 5 s ein gut lesbares Cyan-Banner (`💧 Kurz trinken · 15 min`) mit sanftem Doppel-Tropfen-Ton (respektiert Stummschaltung). Intervall-Vorschau (15 s), Intervall-Feedback (4 s) und Segment-Ankündigungen haben immer Vorrang; die Trink-Erinnerung nutzt sauber den freien Slot innerhalb eines 15-s-Fensters ohne Überlappung.
+- Unverändert: Bluetooth, ANT+ (`ANT_NETWORK_KEY=null`), Wiederverbinden, Protokoll, 2D als Standard, Demo-Modus, Räder in einer Linie, Fahrer/Helm (v0.16.8), Umgebungs-Fallbacks (v0.16.9), leuchtende Tore & 3D-HUD (v0.16.10), Intervall-Vorschau & Segment-Ankündigung (v0.16.11), Intervall-Feedback & Skip (v0.16.12), Touch-Intensität & Intervall-Auswertung (v0.16.13) sowie Workout-Baukasten (v0.16.14).
+
 ## v0.16.14 – 19.12.2026 (Eigener Workout-Baukasten «+ Eigenes Workout»)
 - **Workout-Baukasten direkt in der Workout-Auswahl:** Über den neuen Knopf «+ Eigenes Workout» lassen sich eigene Intervall-Workouts (oder reine Z2-Blöcke mit 1 Intervall / 0 min Pause) direkt am Handy oder Desktop erstellen, speichern, sofort auswählen und wieder löschen.
 - **Konfigurierbare Blöcke & 1-Tipp-Vorlagen:** Name, Aufwärmen (0–20 min, Rampe 50–65 % FTP), Intervalle (1–12× Belastung 0.5–60 min bei 50–150 % FTP und Pause 0–15 min bei 40–85 % FTP; Pause entfällt nach dem letzten Intervall oder bei 0 min) und Ausfahren (0–20 min, Rampe 60–45 % FTP) sowie drei Schnell-Vorlagen («Z2 45 min», «4×4 VO2max», «3×10 Sweet Spot»).
@@ -198,39 +203,3 @@
 - Bäume, Büsche, Grasbüschel, Felsen und Zäune per Instancing (ANGLE_instanced_arrays), nur in der Nähe der Fahrerposition gezeichnet (LOD). Ohne Instancing bleibt die bisherige Darstellung.
 - Weiche Schattenflecken unter Bäumen, Felsen und Fahrern.
 - Fahrer: Kurbel und Pedale drehen mit der Kadenz, Beine folgen per Zweigelenk-Berechnung dem Pedal.
-- Cache 0.10.0, Versionsanzeige v0.10.
-
-## v0.9.1 – 15.12.2026 (ANT+-Schlüssel nicht im Repo)
-- Der öffentliche ANT+-Netzwerkschlüssel ist aus dem Code entfernt (ANT_NETWORK_KEY = null).
-- ANT+: Ohne Schlüssel zeigt die Sensoren-Seite einen Hinweis. Eintragen unter Sensoren → 🔬 Diagnose; der Schlüssel wird nur lokal auf dem Gerät gespeichert. Den Schlüssel erhalten ANT+-Mitglieder bzw. Lizenznehmer von Garmin/Dynastream (ANT+ Alliance). Bluetooth-Sensoren wie die Garmin-Pedale brauchen ihn nicht.
-- Cache 0.9.1, Versionsanzeige v0.9.1.
-
-## v0.9 – 15.12.2026 (Installation ganz einfach)
-**Neu**
-- install-tv-pc.sh: TV-PC in einem Befehl (Kiosk-Autostart ?tv=1, Bildschirm bleibt an, Bluetooth-Flag, optional ANT+-udev-Regel mit angekündigtem sudo), idempotent, --dry-run, --uninstall. shellcheck sauber.
-- «📱 Aufs Handy»: QR-Code der App-URL, eingebetteter QR-Generator (offline, Byte-Modus, Fehlerkorrektur M, bis Version 10).
-- «⬇ App installieren» über beforeinstallprompt, sonst Hinweis passend zum Gerät.
-- INSTALL.md (Handy, TV-PC, Updates). deploy.sh legt INSTALL.md und install-tv-pc.sh mit auf die Seite (curl-Link).
-- Startseite etwas kompakter (13 Knöpfe passen auf 1080p und TV-Modus).
-- Cache 0.9.0, Versionsanzeige v0.9.
-
-## v0.8 – 15.12.2026 (Statistik, Audio, FTP-Vorschlag)
-**Neu**
-- Statistik-Seite: Power-Kurve (5 s–60 min, gesamt/6 Wochen), FTP-Verlauf, Trainingslast CTL/ATL/TSB aus TSS, Wochensummen, Pulszonen. Eigenes Canvas-Charting, TV (eine Seite, D-Pad) und Handy.
-- Audio: WebAudio-Töne (Countdown 3-2-1, Ziel-Watt zu tief/hoch mit Hysterese, Segment, Bestzeit, Abzeichen), Lautstärke 0–10, einzeln abschaltbar; Sprachansagen Deutsch (speechSynthesis, bevorzugt Schweizer Stimme).
-- Auto-FTP-Vorschlag nach der Fahrt (beste 20 min × 95 %), nie automatisch übernommen; «Nein danke» wird gemerkt. FTP-Änderungen werden mit Quelle protokolliert.
-- 60-min-Bestwert pro Fahrt; Verlauf bis 500 Fahrten.
-- Cache 0.8.0, Versionsanzeige v0.8.
-
-## v0.7 – 15.12.2026 (Härtung)
-**Neu**
-- Assistent «Erste Fahrt» (Browser-Check, Pedale, Gewicht/FTP, Probefahrt 10 min), überspringbar und jederzeit wieder aufrufbar.
-- Export/Import aller Daten als JSON (Verlauf wird beim Import zusammengeführt), Speicheranzeige, Warnung ab 80 %, Sicherungs-Erinnerung, dauerhafter Speicher angefragt.
-- Auto-Pause bei Sensor-Abbruch mit Warnung und automatischem Weiterfahren.
-- Auto-Qualität auch für 2D; Einstellung heisst jetzt «Grafik-Qualität (2D und 3D)».
-
-**Leistung**
-- 2D: Strassen-Segmente werden pro Farbe gesammelt gezeichnet (statt rund 1500 Einzel-Füllungen und 300 Clip-Bereichen pro Bild), Hintergrund (Himmel, Sonne, Wolken, Berge) zwischengespeichert, Clipping nur noch, wo eine Kuppe etwas verdeckt.
-
-**Behoben (Review)**
-- Speichern schlug bei vollem Speicher still fehl → Fahrt konnte verloren gehen. Jetzt: alte Sekundendaten opfern, sonst deutliche Warnung.
