@@ -325,6 +325,56 @@ body.tv #hNext{font-size:1.65rem;padding:.55rem 1.4rem}
  #woEndCard .we-dur{display:none}
  #woEndCard .wb{min-width:5.8rem;font-size:.86rem}
 }
+/* v0.16.14: Eigener Workout-Baukasten (+ Eigenes Workout) */
+.wo-item{position:relative;display:inline-flex;align-items:stretch}
+.wo-item .opt{padding-right:2.7rem}
+.wo-badge{display:inline-block;margin-left:.45rem;padding:.08rem .42rem;border-radius:999px;font-size:.78rem;font-weight:700;vertical-align:middle;background:rgba(255,138,31,.2);color:#ff9f43;border:.08rem solid rgba(255,138,31,.5)}
+.wo-del{position:absolute;top:.45rem;right:.45rem;width:2rem;height:2rem;min-width:0;padding:0;border-radius:999px;background:rgba(255,77,94,.16);border:.08rem solid rgba(255,77,94,.45);color:#ff7b88;font-size:1rem;line-height:1;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation}
+.wo-del:hover,.wo-del:focus{background:rgba(255,77,94,.32);color:#fff;border-color:#ff4d5e}
+.wo-mini{display:block;width:100%;height:1.15rem;margin-top:.38rem;border-radius:.25rem;background:rgba(255,255,255,.04)}
+#woNewBtn{border-color:rgba(255,138,31,.7);background:rgba(168,81,11,.22)}
+#woNewBtn:hover,#woNewBtn:focus{background:rgba(168,81,11,.42);border-color:#ff8a1f}
+#woBuilder{display:none;position:fixed;inset:0;z-index:85;background:rgba(5,9,18,.84);align-items:center;justify-content:center;padding:1rem;overflow:hidden}
+#woBuilder.open{display:flex}
+.wb-box{width:100%;max-width:44rem;max-height:92vh;overflow-y:auto;overflow-x:hidden;background:#111a2c;border:.12rem solid var(--line);border-radius:1.1rem;padding:1.15rem 1.35rem;box-shadow:0 1.2rem 3.5rem rgba(0,0,0,.6);user-select:text}
+.wb-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-bottom:.65rem}
+.wb-head h2{margin:0;font-size:1.55rem;color:#eef3ff}
+.wb-x{width:2.3rem;height:2.3rem;padding:0;border-radius:999px;font-size:1.15rem;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.wb-presets{display:flex;flex-wrap:wrap;gap:.45rem;margin:0 0 .85rem}
+.wb-presets button{padding:.38rem .75rem;border-radius:999px;font-size:.98rem;background:#1a2846;border:.1rem solid #32476b;touch-action:manipulation}
+.wb-presets button:hover,.wb-presets button:focus{border-color:#ff8a1f;background:#26395f}
+.wb-grid{display:grid;grid-template-columns:1fr 1fr;gap:.65rem .85rem}
+.wb-f{display:flex;flex-direction:column;gap:.22rem;min-width:0}
+.wb-f.wb-full{grid-column:1 / -1}
+.wb-f label{font-size:.95rem;color:var(--mut);font-weight:600;display:flex;justify-content:space-between;gap:.4rem}
+.wb-f label span{color:#7f93b5;font-weight:400;font-size:.88rem}
+.wb-f input{width:100%;min-width:0;padding:.48rem .65rem;border-radius:.6rem;border:.1rem solid var(--line);background:#0c1322;color:#eef3ff;font:inherit;font-size:1.08rem;min-height:2.55rem}
+.wb-f input:focus{outline:none;border-color:#ff8a1f;box-shadow:0 0 0 .18rem rgba(255,138,31,.35)}
+.wb-prev{margin-top:.9rem;padding:.75rem .9rem;border-radius:.85rem;background:#0c1322;border:.1rem solid var(--line)}
+.wb-prev-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.35rem .8rem;font-size:1rem;margin-bottom:.45rem;font-variant-numeric:tabular-nums}
+.wb-prev-top b{color:#eef3ff}
+.wb-prev-watt{color:#ff9f43;font-weight:700}
+.wb-prev-tss{color:#3ddc84;font-weight:700}
+#wbBar{width:100%;height:4.6rem;display:block;border-radius:.45rem;background:rgba(255,255,255,.03)}
+.wb-acts{display:flex;flex-wrap:wrap;gap:.65rem;justify-content:flex-end;margin-top:.95rem}
+.wb-acts button{min-height:2.7rem;padding:.55rem 1.15rem;touch-action:manipulation}
+@media (orientation:portrait) and (max-width:500px){
+ #woBuilder{padding:.45rem}
+ .wb-box{padding:.9rem .85rem;max-height:94vh;border-radius:.9rem}
+ .wb-head h2{font-size:1.3rem}
+ .wb-presets button{font-size:14px;padding:.42rem .72rem;min-height:38px}
+ .wb-grid{grid-template-columns:1fr 1fr;gap:.55rem .55rem}
+ .wb-f label{font-size:13px;flex-direction:column;gap:.05rem}
+ .wb-f label span{font-size:11px}
+ .wb-f input{font-size:16px;min-height:42px;padding:.4rem .55rem}
+ .wb-prev{padding:.65rem .7rem}
+ .wb-prev-top{font-size:13.5px}
+ .wb-acts{justify-content:stretch}
+ .wb-acts button{flex:1 1 auto;font-size:15px;min-height:44px}
+ .wo-item{width:100%}
+ .wo-item .opt{width:100%;min-width:0}
+ .wo-del{width:34px;height:34px;font-size:16px}
+}
 </style>
 </head>
 <body>
@@ -334,7 +384,7 @@ body.tv #hNext{font-size:1.65rem;padding:.55rem 1.4rem}
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.13</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.14</b></p>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big go" id="homePlanNext" style="display:none"></button>
    <button class="big" data-bt="cp" id="homeCp">🚲 Garmin-Pedale verbinden</button>
@@ -533,6 +583,66 @@ body.tv #hNext{font-size:1.65rem;padding:.55rem 1.4rem}
   <p style="font-size:1rem">Während der Fahrt: ↑/↓ Watt (Simulator) bzw. Intensität (ERG) · ←/→ Kadenz (Simulator) · A Auto-Fahrer · L Runde · T Tageszeit · W Wetter · N Intervall überspringen · Esc Pause</p>
  </div></div>
 </section>
+
+<div id="woBuilder" role="dialog" aria-modal="true" aria-labelledby="wbTitle">
+ <div class="wb-box">
+  <div class="wb-head">
+   <h2 id="wbTitle">Eigenes Workout erstellen</h2>
+   <button type="button" class="wb-x" id="wbClose" aria-label="Schliessen">✕</button>
+  </div>
+  <div class="wb-presets" role="group" aria-label="Schnell-Vorlagen">
+   <button type="button" data-wbpreset="z2">Z2 45 min</button>
+   <button type="button" data-wbpreset="vo2">4×4 VO2max</button>
+   <button type="button" data-wbpreset="ss">3×10 Sweet Spot</button>
+  </div>
+  <div class="wb-grid">
+   <div class="wb-f wb-full">
+    <label for="wbName">Name</label>
+    <input id="wbName" type="text" maxlength="48" value="Mein Intervall" autocomplete="off">
+   </div>
+   <div class="wb-f">
+    <label for="wbWarm">Aufwärmen (min) <span>50–65 %</span></label>
+    <input id="wbWarm" type="number" min="0" max="20" step="1" value="5">
+   </div>
+   <div class="wb-f">
+    <label for="wbCool">Ausfahren (min) <span>60–45 %</span></label>
+    <input id="wbCool" type="number" min="0" max="20" step="1" value="5">
+   </div>
+   <div class="wb-f wb-full">
+    <label for="wbReps">Intervalle (Anzahl) <span>1–12</span></label>
+    <input id="wbReps" type="number" min="1" max="12" step="1" value="4">
+   </div>
+   <div class="wb-f">
+    <label for="wbWorkMin">Belastung Dauer (min) <span>0.5–60</span></label>
+    <input id="wbWorkMin" type="number" min="0.5" max="60" step="0.5" value="4">
+   </div>
+   <div class="wb-f">
+    <label for="wbWorkPct">Belastung (% FTP) <span>50–150</span></label>
+    <input id="wbWorkPct" type="number" min="50" max="150" step="1" value="95">
+   </div>
+   <div class="wb-f">
+    <label for="wbRestMin">Pause Dauer (min) <span>0–15</span></label>
+    <input id="wbRestMin" type="number" min="0" max="15" step="0.5" value="3">
+   </div>
+   <div class="wb-f">
+    <label for="wbRestPct">Pause (% FTP) <span>40–85</span></label>
+    <input id="wbRestPct" type="number" min="40" max="85" step="1" value="55">
+   </div>
+  </div>
+  <div class="wb-prev" id="wbPrev">
+   <div class="wb-prev-top">
+    <span>Gesamt: <b id="wbDur">35 min</b></span>
+    <span class="wb-prev-watt" id="wbWatt">Belastung: 209 W · Pause: 121 W</span>
+    <span class="wb-prev-tss" id="wbTss">~38 TSS</span>
+   </div>
+   <canvas id="wbBar"></canvas>
+  </div>
+  <div class="wb-acts">
+   <button type="button" id="wbCancel">Abbrechen</button>
+   <button type="button" class="go" id="wbSave">✔ Speichern &amp; wählen</button>
+  </div>
+ </div>
+</div>
 
 <div id="toast"></div>
 <div id="updBar"><span>Neue Version verfügbar</span><button id="updBtn" class="go">Neu laden</button></div>
@@ -1252,6 +1362,8 @@ function goBack(){if(curScreen==='ride'){if($('#pause').classList.contains('show
  if(curScreen==='diag'){show('sensors');return}if(curScreen==='detail'||curScreen==='boards'){show('history');return}if(curScreen==='editor'){if(ED.cur){ED.cur=null;renderEditor();focusFirst($('#editor'));return}show('setup');return}if(curScreen==='sensors'&&R&&!R.ended){show('ride');return}if(curScreen!=='home')show('home')}
 function toggleFS(){try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(function(){})}catch(e){}}
 document.addEventListener('keydown',function(e){var k=e.key,back=k==='Escape'||k==='Backspace'||k==='BrowserBack'||k==='GoBack'||e.keyCode===461||e.keyCode===10009;
+ var wbEl=$('#woBuilder');if(wbEl&&wbEl.classList.contains('open')){if(k==='Escape'){e.preventDefault();closeWoBuilder()}return}
+ var tg=(e.target&&e.target.tagName||'').toUpperCase();if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT')return;
  if(k==='f'||k==='F'){toggleFS();return}
  if(curScreen==='ride'&&R&&!$('#pause').classList.contains('show')){rideKey(e,back);return}
  if(back){e.preventDefault();goBack();return}
@@ -1294,7 +1406,7 @@ function renderSetup(){
  $('#routeRow').innerHTML=Object.keys(ROUTES).map(function(k){var r=ROUTES[k];return '<button class="opt'+(SEL.route===k?' sel':'')+'" data-route="'+k+'">'+r.name+'<small>'+r.desc+'</small></button>'}).join('');
  var l=SEL.mode==='erg'||SEL.mode==='cad'?woList(SEL.mode):null;$('#woWrap').style.display=l||SEL.mode==='ftp'?'block':'none';if(SEL.mode==='ftp'){$('#woTitle').textContent='FTP-Rampentest';$('#woRow').innerHTML='<p>5 min einfahren, dann jede Minute +'+Math.max(10,Math.round(S.ftp*.09/5)*5)+' W, bis du die Vorgabe nicht mehr halten kannst (10 s unter 60 %). Neue FTP = 75 % deiner besten Minute. Mit deinen Pedalen: Gang/Widerstand so wählen, dass du die Ziel-Watt triffst.</p>'}
  if(l){$('#woTitle').textContent=SEL.mode==='erg'?'Workout (Ziel-Watt in % deiner FTP '+S.ftp+' W)':'Kadenz-Workout';var cw=findWo(SEL.mode,SEL.wo[SEL.mode]).id;
-  $('#woRow').innerHTML=l.map(function(w){return '<button class="opt'+(cw===w.id?' sel':'')+'" data-wo="'+w.id+'">'+w.name+'<small>'+w.desc+'</small></button>'}).join('')+(SEL.mode==='erg'?'<button class="opt" data-act="editor">✎ Eigene Workouts<small>Erstellen · Import .zwo/.erg/.mrc</small></button>':'')}}
+  $('#woRow').innerHTML=l.map(function(w){var badge=w.custom?'<span class="wo-badge">Eigenes</span>':'',mini=SEL.mode==='erg'?woMiniSvg(w):'',btn='<button type="button" class="opt'+(cw===w.id?' sel':'')+'" data-wo="'+esc(w.id)+'">'+esc(w.name)+badge+'<small>'+esc(w.desc)+'</small>'+mini+'</button>';return w.custom?'<div class="wo-item">'+btn+'<button type="button" class="wo-del" data-wodel="'+esc(w.id)+'" title="Eigenes Workout löschen" aria-label="Eigenes Workout löschen">✕</button></div>':btn}).join('')+(SEL.mode==='erg'?'<button type="button" class="opt" id="woNewBtn">+ Eigenes Workout<small>Intervalle oder Z2-Block zusammenstellen</small></button><button type="button" class="opt" data-act="editor">📂 Import / Editor<small>Import .zwo/.erg/.mrc · Schritte</small></button>':'')}}
 function renderSensors(){
  $('#btNote').innerHTML=!window.isSecureContext?'<div class="note">Bluetooth braucht http://localhost oder https. Starte die App mit ./serve.sh und öffne http://localhost:8080.</div>':(!navigator.bluetooth?'<div class="note">Kein Web Bluetooth in diesem Browser. Unter Ubuntu: Chrome oder Chromium, ggf. chrome://flags → «Experimental Web Platform features» aktivieren (README).</div>':'');
  $('#sensorRows').innerHTML='<p>Für ein normales Indoor-Bike reichen die Garmin-Pedale (Leistung + Kadenz) und optional ein Pulsgurt. Ein Smart-Trainer ist nicht nötig.</p>'+Object.keys(SENS).map(function(k){var b=BT[k],st=b?b.status:'nicht verbunden',cls=b?(b.status==='verbunden'?'ok':'warn'):'';
@@ -1325,17 +1437,90 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 
 
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.13';
+var VERSION='v0.16.14';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
 function sum(a){var s=0;for(var i=0;i<a.length;i++)s+=a[i];return s}
 function avgNZ(a){var b=a.filter(function(x){return x>0});return b.length?sum(b)/b.length:0}
-/* --- eigene Workouts --- */
-function customWos(){return load('vt.wos',[]).map(function(w){w.desc=Math.round(woDur(w)/60)+' min · '+(w.src||'eigenes');w.custom=true;return w})}
+/* --- eigene Workouts (v0.16.14 Baukasten + Legacy-Import) --- */
+var CUSTOM_WO_KEY='vt_custom_wo_v1';
+var WO_PRESETS={
+ z2:{name:'Z2 45 min',warm:5,reps:1,workMin:35,workPct:70,restMin:0,restPct:55,cool:5},
+ vo2:{name:'4×4 VO2max',warm:8,reps:4,workMin:4,workPct:112,restMin:3,restPct:55,cool:5},
+ ss:{name:'3×10 Sweet Spot',warm:5,reps:3,workMin:10,workPct:90,restMin:3,restPct:55,cool:5}
+};
+function estWoTss(steps){var tss=0;(steps||[]).forEach(function(s){var d=+s.d||0;if(d<=0)return;var iv;if(Array.isArray(s.p)){var a=+s.p[0]||0,b=+s.p[1]||0;iv=(a*a+a*b+b*b)/3}else{var p=+s.p||0;iv=p*p}tss+=(d/3600)*iv*100});return Math.round(tss)}
+function woMiniSvg(w){var tot=woDur(w)||1,t0=0,out='<svg class="wo-mini" viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true">';
+ (w.steps||[]).forEach(function(s){var a=Array.isArray(s.p)?s.p[0]:s.p,b=Array.isArray(s.p)?s.p[1]:s.p,x0=(t0/tot*100),ww=Math.max(.5,(s.d/tot*100)-.4),y1=22-Math.min(20,Math.max(2,a/1.5*20)),y2=22-Math.min(20,Math.max(2,b/1.5*20)),col=pZone(Math.max(a,b)*S.ftp)[1];
+  out+='<polygon points="'+x0.toFixed(1)+',22 '+x0.toFixed(1)+','+y1.toFixed(1)+' '+(x0+ww).toFixed(1)+','+y2.toFixed(1)+' '+(x0+ww).toFixed(1)+',22" fill="'+col+'"/>';t0+=s.d});
+ return out+'</svg>'}
+function normBuilderCfg(c){c=c||{};
+ var nm=String(c.name==null?'':c.name).trim().slice(0,48)||'Mein Intervall';
+ var warm=clamp(Math.round((+c.warm||0)*2)/2,0,20);
+ var reps=clamp(Math.round(+c.reps||1),1,12);
+ var workMin=clamp(Math.round((+c.workMin||4)*2)/2,0.5,60);
+ var workPct=clamp(Math.round(+c.workPct||95),50,150);
+ var restMin=clamp(Math.round((+c.restMin||0)*2)/2,0,15);
+ var restPct=clamp(Math.round(+c.restPct||55),40,85);
+ var cool=clamp(Math.round((+c.cool||0)*2)/2,0,20);
+ return {name:nm,warm:warm,reps:reps,workMin:workMin,workPct:workPct,restMin:restMin,restPct:restPct,cool:cool}}
+function buildCustomWo(rawCfg,id){var c=normBuilderCfg(rawCfg),st=[];
+ if(c.warm>0)st.push({d:Math.round(c.warm*60),p:[.5,.65],l:'Aufwärmen'});
+ for(var i=0;i<c.reps;i++){
+  st.push({d:Math.round(c.workMin*60),p:c.workPct/100,l:c.reps>1?('Intervall '+(i+1)+'/'+c.reps):(c.workPct<=75?'Grundlage Z2':'Belastung')});
+  if(c.restMin>0&&i<c.reps-1)st.push({d:Math.round(c.restMin*60),p:c.restPct/100,l:'Pause'})}
+ if(c.cool>0)st.push({d:Math.round(c.cool*60),p:[.6,.45],l:'Ausfahren'});
+ if(!st.length)st.push({d:600,p:.7,l:'Belastung'});
+ var durMin=Math.round(woDur({steps:st})/60),tss=estWoTss(st);
+ var summary=c.reps>1?(c.reps+'×'+c.workMin+' min @ '+c.workPct+' %'):(c.workMin+' min @ '+c.workPct+' %');
+ return {id:id||('cw_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,5)),name:c.name,src:'eigenes',builder:true,custom:true,cfg:c,steps:st,desc:durMin+' min · '+summary+' · ~'+tss+' TSS'}}
+function validWoObj(w){if(!w||typeof w!=='object'||!w.id||!Array.isArray(w.steps)||!w.steps.length)return false;
+ for(var i=0;i<w.steps.length;i++){var s=w.steps[i];if(!s||typeof s.d!=='number'||s.d<=0)return false;
+  if(Array.isArray(s.p)){if(typeof s.p[0]!=='number'||typeof s.p[1]!=='number')return false}else if(typeof s.p!=='number')return false}
+ return true}
+function loadBuilderWos(){try{var raw=localStorage.getItem(CUSTOM_WO_KEY);if(!raw)return [];var arr=JSON.parse(raw);if(!Array.isArray(arr))return [];
+ return arr.filter(validWoObj).map(function(w){var durMin=Math.round(woDur(w)/60),tss=estWoTss(w.steps),desc=w.desc||(durMin+' min · ~'+tss+' TSS');return {id:String(w.id),name:String(w.name||'Mein Intervall').slice(0,48),src:'eigenes',builder:true,custom:true,cfg:w.cfg||null,steps:w.steps,desc:desc}})}catch(e){return []}}
+function saveBuilderWos(list){save(CUSTOM_WO_KEY,list.slice(0,40))}
+function customWos(){var bw=loadBuilderWos(),seen={};bw.forEach(function(w){seen[w.id]=1});
+ var leg=load('vt.wos',[]).filter(function(w){return validWoObj(w)&&!seen[w.id]}).map(function(w){w.desc=Math.round(woDur(w)/60)+' min · '+(w.src||'eigenes');w.custom=true;return w});
+ return bw.concat(leg)}
 function woList(mode){return (WORKOUTS[mode]||[]).concat(mode==='erg'?customWos():[])}
 function saveWo(w){var l=load('vt.wos',[]).filter(function(x){return x.id!==w.id});l.unshift({id:w.id,name:w.name,src:w.src||'eigenes',steps:w.steps});save('vt.wos',l.slice(0,30))}
-function delWo(id){save('vt.wos',load('vt.wos',[]).filter(function(x){return x.id!==id}))}
+function delWo(id){saveBuilderWos(loadBuilderWos().filter(function(x){return x.id!==id}));save('vt.wos',load('vt.wos',[]).filter(function(x){return x.id!==id}))}
+function delCustomWo(id){if(!id)return;var isBuiltIn=(WORKOUTS.erg||[]).some(function(w){return w.id===id});if(isBuiltIn)return;
+ delWo(id);if(SEL.wo.erg===id){SEL.wo.erg=WORKOUTS.erg[0].id;save('vt.sel',SEL)}renderSetup();toast('Eigenes Workout gelöscht',1800)}
+function readBuilderInputs(){return {
+ name:$('#wbName').value,warm:$('#wbWarm').value,cool:$('#wbCool').value,
+ reps:$('#wbReps').value,workMin:$('#wbWorkMin').value,workPct:$('#wbWorkPct').value,
+ restMin:$('#wbRestMin').value,restPct:$('#wbRestPct').value
+}}
+function fillBuilderInputs(c){$('#wbName').value=c.name;$('#wbWarm').value=c.warm;$('#wbCool').value=c.cool;
+ $('#wbReps').value=c.reps;$('#wbWorkMin').value=c.workMin;$('#wbWorkPct').value=c.workPct;
+ $('#wbRestMin').value=c.restMin;$('#wbRestPct').value=c.restPct}
+function updateWoPreview(){var w=buildCustomWo(readBuilderInputs(),'preview'),c=w.cfg,totSec=woDur(w),totMin=Math.round(totSec/60);
+ var workW=Math.round(S.ftp*c.workPct/100),restW=Math.round(S.ftp*c.restPct/100),hasRest=c.reps>1&&c.restMin>0;
+ $('#wbDur').textContent=(totSec%60===0)?(totMin+' min'):fmtT(totSec);
+ $('#wbWatt').textContent='Belastung: '+workW+' W'+(hasRest?' · Pause: '+restW+' W':' · ohne Pause');
+ $('#wbTss').textContent='~'+estWoTss(w.steps)+' TSS';
+ var cv=$('#wbBar');if(cv)drawPlan(cv,w)}
+function openWoBuilder(){var el=$('#woBuilder');if(!el)return;
+ fillBuilderInputs({name:'Mein Intervall',warm:5,reps:4,workMin:4,workPct:95,restMin:3,restPct:55,cool:5});
+ el.classList.add('open');
+ requestAnimationFrame(function(){updateWoPreview();var nm=$('#wbName');if(nm)nm.focus()})}
+function closeWoBuilder(){var el=$('#woBuilder');if(el)el.classList.remove('open')}
+function saveWoBuilder(){var w=buildCustomWo(readBuilderInputs());var list=loadBuilderWos();list.unshift(w);saveBuilderWos(list);
+ SEL.mode='erg';SEL.wo.erg=w.id;save('vt.sel',SEL);closeWoBuilder();renderSetup();toast('Workout «'+w.name+'» gespeichert',2200)}
+document.addEventListener('click',function(e){
+ var del=e.target.closest('[data-wodel]');if(del){e.stopPropagation();delCustomWo(del.dataset.wodel);return}
+ var nb=e.target.closest('#woNewBtn');if(nb){e.stopPropagation();openWoBuilder();return}
+ var pr=e.target.closest('[data-wbpreset]');if(pr){var p=WO_PRESETS[pr.dataset.wbpreset];if(p){fillBuilderInputs(p);updateWoPreview()}return}
+ if(e.target.closest('#wbSave')){saveWoBuilder();return}
+ if(e.target.closest('#wbCancel')||e.target.closest('#wbClose')){closeWoBuilder();return}
+ if(e.target&&e.target.id==='woBuilder'){closeWoBuilder();return}
+});
+document.addEventListener('input',function(e){if(e.target&&e.target.closest('#woBuilder'))updateWoPreview()});
+document.addEventListener('change',function(e){if(e.target&&e.target.closest('#woBuilder'))updateWoPreview()});
 function RAMP(){var w0=Math.max(80,Math.round(S.ftp*.45/5)*5),inc=Math.max(10,Math.round(S.ftp*.09/5)*5),st=[{d:300,p:w0*.9/S.ftp,l:'Einfahren'}];
  for(var i=0;i<35;i++){var w=w0+i*inc;st.push({d:60,p:w/S.ftp,l:'Stufe '+(i+1)+' · '+w+' W'})}
  return {id:'ramp',name:'FTP-Rampentest',desc:'+'+inc+' W pro Minute bis zur Erschöpfung',steps:st}}
