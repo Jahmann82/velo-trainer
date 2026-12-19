@@ -1,5 +1,15 @@
 # Changelog – IndoorWatt
 
+## v0.16.18 – 19.12.2026 (Pro-Upgrade der 2D- & 3D-Fahrer- und Rennrad-Grafik)
+- **2D-Fahrer & Carbon-Aero-Rennrad auf Pro-Niveau überarbeitet:**
+  - Mehrschichtiger, tageszeitabhängiger Bodenschatten unter Reifen und Fahrer.
+  - Echtes 50-mm-Carbon-Aero-Rennrad (Räder strikt in einer Linie) mit abgesenkten V-Sattelstreben (Dropped Seatstays), Aero-Sattelstütze, konturiertem Rennradsattel, rotem Aero-Rücklicht (mit weichem Leuchtkranz bei Abend/Nacht), Trinkflasche im Rahmen, Kettenblatt, gestufter Silber-Kassette & Schaltwerk rechts, drehendem Speichen-/Felgenglanz sowie Drop-Bar-Lenker mit Bremsgriffen (Hoods) und Unterlenker-Bögen strikt vor dem Fahrer.
+  - Sportlich-anatomische Fahrer-Silhouette für eigenen Fahrer und alle Bots (mit automatischem Detail-LOD): definierte Waden (Gastrocnemius), hohe weisse Aero-Radsocken mit Abschlussbündchen, konturierte Rennradschuhe mit Carbon-Sohle & BOA-Punkt, Bib-Shorts mit Lycra-Verlauf & Beinabschluss-Gripper, V-geschnittenes Pro-Trikot mit 3D-Zylinder-Schattierung, Pro-Team-Streifen, 3 Rückentaschen, Aero-Kragen, Kurzarm-Ärmeln mit dunklem Bündchen, Unterarmen mit Radhandschuhen an den Bremsgriffen, Sportbrillen-Bügeln sowie einem modernen Aero-Rennradhelm mit dunklem EPS-Rand, Team-Mittelkamm, 4 Heck-Lüftungsschlitzen und Hinterkopf-Verstellrad.
+- **3D-Fahrer & Rennrad (Three.js) auf dasselbe Pro-Niveau angehoben:**
+  - 50-mm-Carbon-Aero-Laufräder mit 12 Speichen, Nabe, gestufter Kassette & Schaltwerk rechts, Carbon-Aero-Rahmen mit abgesenkten V-Sattelstreben, Trinkflasche, konturiertem Sattel mit rotem Rücklicht und Drop-Bar-Lenker mit Bremsgriffen (Räder strikt in einer Linie).
+  - Sportlicher 3D-Fahrer mit Bib-Shorts samt Beinabschluss-Gripper, definierter Wade, hohen weissen Aero-Radsocken, konturierten Rennradschuhen, Pro-Trikot mit Team-Streifen & 3 Rückentaschen, Ärmelbündchen, Handschuhen, Sportbrille und Aero-Helm mit EPS-Rand, Heck-Lüftungen & Verstellrad – komplett über gecachte Geometrien für flüssige 60 fps auch im Peloton.
+- Unverändert: Bluetooth, ANT+ (`ANT_NETWORK_KEY=null`), Wiederverbinden, Protokoll, 2D als Standard, Demo-Modus, Räder in einer Linie, 2D/3D-Schalter sowie alle v0.16.8–v0.16.17-Features.
+
 ## v0.16.17 – 19.12.2026 (Auto-Pause bei Trittstopp & 1-Tipp-Schnellstart «↻ Letzte Fahrt»)
 - Auto-Pause bei Trittstopp (`S.autoPause`):
   - Neue Einstellung «Auto-Pause» (`Aus` / `5 s` / `10 s`, Standard `5 s`, defensiv validiert und dauerhaft gespeichert).

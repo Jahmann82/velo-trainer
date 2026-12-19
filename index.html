@@ -413,7 +413,7 @@ body.tv #hNext{font-size:1.65rem;padding:.55rem 1.4rem}
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.17</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.18</b></p>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
    <button class="big go" id="homePlanNext" style="display:none"></button>
@@ -1171,56 +1171,279 @@ var SPR={
 function portraitPhone(){return !document.body.classList.contains('tv')&&innerWidth<=500&&innerHeight>innerWidth}
 function rider(x,X,Y,k,col,ph,name,me,dn){
  if(k<2)return;dn=dn||{lean:0,rock:0,bob:0,low:0};
- x.fillStyle='rgba(0,0,0,.28)';x.beginPath();x.ellipse(X,Y,.4*k,.07*k,0,0,7);x.fill();
+ var med=k>=24,hi=k>=56,tod=(typeof ENV!=='undefined'&&ENV.tod)||'tag',isNight=tod==='nacht',isDim=isNight||tod==='abend';
+ var cLit=mix(col,'#ffffff',.20),cSh=mix(col,'#080c16',.34),cMid=mix(col,'#080c16',.14);
+ /* v0.16.18: Mehrschichtiger, tageszeitabhängiger Bodenschatten */
+ x.fillStyle=isNight?'rgba(0,0,0,.15)':'rgba(0,0,0,.21)';x.beginPath();x.ellipse(X+.055*k,Y+.012*k,.46*k,.082*k,0,0,7);x.fill();
+ x.fillStyle=isNight?'rgba(0,0,0,.28)':'rgba(0,0,0,.42)';x.beginPath();x.ellipse(X,Y,.16*k,.036*k,0,0,7);x.fill();
+ if(med){x.fillStyle='rgba(0,0,0,.10)';x.beginPath();x.ellipse(X+.015*k,Y-.036*k,.21*k,.030*k,0,0,7);x.fill()}
  x.save();x.translate(X,Y);x.rotate(dn.lean);x.scale(1.18,1.18);
- /* v0.16.5: Vorderrad in derselben Spur wie das Hinterrad (x=0). Die Kamera sitzt leicht erhöht hinter dem Fahrer,
-    darum erscheint das 1 m weiter vorne liegende Vorderrad etwas höher und kleiner: Es schaut oben über dem Hinterrad
-    zwischen den Beinen hervor – wie bei einem echten Velo von hinten gesehen. Kein seitlicher Versatz. */
+ x.lineCap='round';x.lineJoin='round';
+ /* Vorderrad strikt in Linie (x=0), leicht erhöht in Verfolgerperspektive */
  var FWY=-.635*k,FWR=.292*k;
- x.lineCap='round';
- x.fillStyle='#141414';x.beginPath();x.ellipse(0,FWY,.04*k,FWR,0,0,7);x.fill();
- x.fillStyle='#8c9096';x.beginPath();x.ellipse(0,FWY,.018*k,FWR*.8,0,0,7);x.fill();
- /* Gabel und Steuerrohr: senkrecht über dem Vorderrad zum Lenker */
- x.strokeStyle='#2b2e34';x.lineWidth=Math.max(1.5,.032*k);x.beginPath();x.moveTo(0,FWY);x.lineTo(0,-1.0*k);x.stroke();
- /* Sattelrohr: senkrecht in Linie, vom Tretlager zum Sattel */
- x.strokeStyle='#1d2a3d';x.lineWidth=Math.max(2,.045*k);x.beginPath();x.moveTo(0,-.36*k);x.lineTo(0,-.9*k);x.stroke();
- /* Rad: runder Reifen als schmale Ellipse mit Felge */
- x.fillStyle='#151515';x.beginPath();x.ellipse(0,-.34*k,.046*k,.34*k,0,0,7);x.fill();
- x.fillStyle='#6a6d72';x.beginPath();x.ellipse(0,-.34*k,.02*k,.27*k,0,0,7);x.fill();
- x.strokeStyle='#3a3d42';x.lineWidth=Math.max(1,.025*k);x.beginPath();x.moveTo(0,-.62*k);x.lineTo(0,-.07*k);x.stroke();
- x.fillStyle='#d8dadd';x.beginPath();x.arc(0,-.34*k,.025*k,0,7);x.fill();
- var hipY=-.95*k,pcy=-.32*k,pr=.17*k;x.lineCap='round';x.lineJoin='round';
- for(var sg=-1;sg<=1;sg+=2){var a=ph+(sg>0?Math.PI:0),py=pcy+Math.cos(a)*pr,kx=sg*(.15+Math.max(0,-Math.cos(a))*.05)*k,ky=hipY+(py-hipY)*.45-.05*k;
-  x.strokeStyle='#1d1d22';x.lineWidth=Math.max(3,.15*k);x.beginPath();x.moveTo(sg*.08*k,hipY);x.lineTo(kx,ky);x.stroke();
-  x.strokeStyle='#e8c6a0';x.lineWidth=Math.max(2,.1*k);x.beginPath();x.moveTo(kx,ky);x.quadraticCurveTo(kx+sg*.035*k,(ky+py)/2,sg*.1*k,py);x.stroke(); /* v0.16.5: Wade leicht gerundet */
-  x.fillStyle='#1d1d22';x.beginPath();x.arc(kx,ky,Math.max(1.5,.075*k),0,7);x.fill();
-  x.fillStyle='#1a1a1a';x.beginPath();x.ellipse(sg*.1*k,py+.01*k,.075*k,.035*k,0,0,7);x.fill()}
- /* v0.16.5: Tretlager/Kurbelachse in der Mitte, kein seitlicher Rahmen mehr */
- x.fillStyle='#2b2e34';x.beginPath();x.arc(0,-.32*k,Math.max(1.5,.035*k),0,7);x.fill();
- /* Oberkörper: wippt im Tritttakt, bei hoher Leistung etwas tiefer */
- x.save();x.translate(dn.rock*1.2*k,(dn.bob+dn.low*.05)*k);x.rotate(dn.rock*.6);
- x.strokeStyle='#222';x.lineWidth=Math.max(1.5,.035*k);x.beginPath();x.moveTo(-.24*k,-1.12*k);x.quadraticCurveTo(0,-1.17*k,.24*k,-1.12*k);x.stroke(); /* v0.16.8: Lenker vor dem Fahrer */
- x.fillStyle='#16181d';x.beginPath();x.ellipse(0,hipY,.19*k,.12*k,0,0,7);x.fill();
- x.fillStyle=col;x.beginPath();x.moveTo(-.14*k,hipY-.06*k);
- x.bezierCurveTo(-.16*k,hipY-.2*k,-.25*k,-1.2*k,-.245*k,-1.33*k);x.bezierCurveTo(-.245*k,-1.43*k,-.16*k,-1.455*k,0,-1.455*k);
- x.bezierCurveTo(.16*k,-1.455*k,.245*k,-1.43*k,.245*k,-1.33*k);x.bezierCurveTo(.25*k,-1.2*k,.16*k,hipY-.2*k,.14*k,hipY-.06*k);
- x.quadraticCurveTo(0,hipY+.02*k,-.14*k,hipY-.06*k);x.fill();
- x.fillStyle='rgba(255,255,255,.18)';x.beginPath();x.ellipse(-.07*k,-1.25*k,.05*k,.14*k,.15,0,7);x.fill();
- /* v0.16.8: Lenker liegt vor dem Fahrer (weiter weg von der Kamera) und wird vor dem Oberkörper gezeichnet,
-    damit der Rücken ihn verdeckt. Vorher lag er als dunkler Bügel über dem unteren Rücken – der Fahrer sass scheinbar rückwärts. */
- [-1,1].forEach(function(sd){x.strokeStyle=col;x.lineWidth=Math.max(2,.1*k);x.beginPath();x.moveTo(sd*.21*k,-1.35*k);x.quadraticCurveTo(sd*.275*k,-1.22*k,sd*.25*k,-1.1*k);x.stroke();
-  x.fillStyle=col;x.beginPath();x.arc(sd*.205*k,-1.35*k,.06*k,0,7);x.fill()}); /* v0.16.5: runde Schultern; v0.16.8: Arme gehen nach vorne, Hände am Lenker vor dem Körper verdeckt */
- /* v0.16.8: Hals nur schmal, Kopf vom Helm bedeckt */
- x.fillStyle='#d9b48c';x.beginPath();x.ellipse(0,-1.44*k,.065*k,.045*k,0,0,7);x.fill(); /* Nacken im Schatten */
- /* v0.16.8: Rennrad-Helm von hinten – runde, glatte Schale, die den Kopf bis zum Nacken umschliesst (vorher flache Scheibe über sichtbarem Kopf) */
- var hc=me?'#ff8a1f':'#f2f2f2',hd=me?'#d96a0c':'#c9ccd1';
- x.fillStyle=hc;x.beginPath();x.moveTo(-.125*k,-1.49*k);
- x.bezierCurveTo(-.135*k,-1.62*k,-.08*k,-1.675*k,0,-1.675*k);x.bezierCurveTo(.08*k,-1.675*k,.135*k,-1.62*k,.125*k,-1.49*k);
- x.quadraticCurveTo(.105*k,-1.41*k,0,-1.405*k);x.quadraticCurveTo(-.105*k,-1.41*k,-.125*k,-1.49*k);x.fill();
- x.fillStyle=hd;x.beginPath();x.moveTo(-.118*k,-1.47*k);x.quadraticCurveTo(0,-1.405*k,.118*k,-1.47*k);x.quadraticCurveTo(0,-1.435*k,-.118*k,-1.47*k);x.fill(); /* unterer Helmrand, reicht bis zum Kragen */
- x.strokeStyle=me?'rgba(150,70,0,.28)':'rgba(90,95,105,.28)';x.lineWidth=Math.max(1,.012*k);
- [-.04,.04].forEach(function(vx){x.beginPath();x.moveTo(vx*k,-1.64*k);x.quadraticCurveTo(vx*1.4*k,-1.58*k,vx*1.5*k,-1.51*k);x.stroke()}); /* Lüftungsschlitze */
- x.fillStyle='rgba(255,255,255,.35)';x.beginPath();x.ellipse(-.045*k,-1.625*k,.035*k,.022*k,-.3,0,7);x.fill();
+ x.fillStyle='#101216';x.beginPath();x.ellipse(0,FWY,.039*k,FWR,0,0,7);x.fill();
+ x.fillStyle='#232934';x.beginPath();x.ellipse(0,FWY,.024*k,FWR*.86,0,0,7);x.fill();
+ if(med){
+  x.fillStyle='#556074';x.beginPath();x.ellipse(-.004*k,FWY,.009*k,FWR*.76,0,0,7);x.fill();
+  x.fillStyle='#0d1015';x.beginPath();x.ellipse(0,FWY,.008*k,FWR*.54,0,0,7);x.fill();
+ }
+ /* Aero-Gabel & Steuerrohr in Linie */
+ x.strokeStyle='#1b202a';x.lineWidth=Math.max(1.5,.034*k);x.beginPath();x.moveTo(0,FWY);x.lineTo(0,-1.02*k);x.stroke();
+ if(hi){x.strokeStyle='rgba(165,182,210,.26)';x.lineWidth=Math.max(.8,.009*k);x.beginPath();x.moveTo(-.008*k,FWY-.04*k);x.lineTo(-.008*k,-1.0*k);x.stroke()}
+ /* Drop-Bar-Lenker strikt VOR dem Fahrer (wird vom Rücken sauber verdeckt) */
+ var barY=-1.11*k;
+ x.strokeStyle='#171b22';x.lineWidth=Math.max(1.8,.030*k);x.beginPath();x.moveTo(-.252*k,barY);x.quadraticCurveTo(0,barY-.036*k,.252*k,barY);x.stroke();
+ if(med){
+  x.strokeStyle='rgba(195,210,235,.22)';x.lineWidth=Math.max(.8,.008*k);x.beginPath();x.moveTo(-.228*k,barY-.007*k);x.quadraticCurveTo(0,barY-.041*k,.228*k,barY-.007*k);x.stroke();
+  for(var bs=-1;bs<=1;bs+=2){
+   x.strokeStyle='#12161d';x.lineWidth=Math.max(1.5,.025*k);x.beginPath();x.moveTo(bs*.245*k,barY);x.quadraticCurveTo(bs*.278*k,barY+.055*k,bs*.252*k,barY+.116*k);x.stroke();
+   x.strokeStyle='#222833';x.lineWidth=Math.max(2,.032*k);x.beginPath();x.moveTo(bs*.244*k,barY+.002*k);x.lineTo(bs*.250*k,barY-.060*k);x.stroke();
+   x.fillStyle='#3b4454';x.beginPath();x.arc(bs*.250*k,barY-.060*k,Math.max(1.2,.016*k),0,7);x.fill();
+  }
+ }
+ /* Trinkflasche im Rahmenhalter */
+ if(med){
+  x.fillStyle='#cbd5e2';x.beginPath();x.roundRect(-.031*k,-.71*k,.062*k,.165*k,.017*k);x.fill();
+  x.fillStyle='rgba(15,20,30,.22)';x.fillRect(.005*k,-.70*k,.024*k,.15*k);
+  x.fillStyle=col;x.fillRect(-.030*k,-.645*k,.060*k,.032*k);
+  x.fillStyle='#1d232e';x.beginPath();x.roundRect(-.021*k,-.736*k,.042*k,.028*k,.008*k);x.fill();
+ }
+ /* Kettenblatt rechts */
+ if(med){
+  x.fillStyle='#232934';x.beginPath();x.ellipse(.045*k,-.32*k,.015*k,.094*k,0,0,7);x.fill();
+  x.strokeStyle='#808c9f';x.lineWidth=Math.max(.8,.009*k);x.beginPath();x.ellipse(.045*k,-.32*k,.014*k,.09*k,0,0,7);x.stroke();
+ }
+ /* Carbon-Aero-Rahmen: Sattelrohr, Aero-Sattelstütze, Kettenstreben & abgesenkte V-Sattelstreben */
+ x.strokeStyle='#171c25';x.lineWidth=Math.max(2,.045*k);x.beginPath();x.moveTo(0,-.33*k);x.lineTo(0,-.87*k);x.stroke();
+ if(hi){x.strokeStyle='rgba(160,178,208,.28)';x.lineWidth=Math.max(.8,.01*k);x.beginPath();x.moveTo(-.012*k,-.35*k);x.lineTo(-.012*k,-.86*k);x.stroke()}
+ x.strokeStyle='#222834';x.lineWidth=Math.max(1.6,.029*k);x.beginPath();x.moveTo(0,-.86*k);x.lineTo(0,-.96*k);x.stroke();
+ for(var st=-1;st<=1;st+=2){
+  x.strokeStyle='#191f2a';x.lineWidth=Math.max(1.2,.02*k);x.beginPath();x.moveTo(0,-.32*k);x.lineTo(st*.042*k,-.34*k);x.stroke();
+  x.strokeStyle='#1d232f';x.lineWidth=Math.max(1.3,.022*k);x.beginPath();x.moveTo(st*.045*k,-.34*k);x.lineTo(st*.013*k,-.74*k);x.stroke();
+  if(hi){x.strokeStyle='rgba(175,190,215,.22)';x.lineWidth=Math.max(.6,.007*k);x.beginPath();x.moveTo(st*.041*k,-.35*k);x.lineTo(st*.011*k,-.73*k);x.stroke()}
+ }
+ /* 50-mm-Carbon-Aero-Hinterrad (strikt in Linie x=0) */
+ x.fillStyle='#101216';x.beginPath();x.ellipse(0,-.34*k,.047*k,.34*k,0,0,7);x.fill();
+ if(hi){x.strokeStyle='rgba(120,132,150,.22)';x.lineWidth=Math.max(.8,.008*k);x.beginPath();x.ellipse(-.012*k,-.34*k,.031*k,.328*k,0,0,7);x.stroke()}
+ x.fillStyle='#1f2530';x.beginPath();x.ellipse(0,-.34*k,.030*k,.296*k,0,0,7);x.fill();
+ x.fillStyle='#4f5b70';x.beginPath();x.ellipse(-.006*k,-.34*k,.010*k,.276*k,0,0,7);x.fill();
+ x.fillStyle='#0d1015';x.beginPath();x.ellipse(0,-.34*k,.013*k,.212*k,0,0,7);x.fill();
+ if(med){
+  x.strokeStyle='rgba(215,228,248,.38)';x.lineWidth=Math.max(.8,.009*k);
+  for(var sp=0;sp<3;sp++){var sa=ph*2.2+sp*2.094,sy=-.34*k+Math.sin(sa)*.185*k,sy2=-.34*k+Math.sin(sa+.28)*.185*k;
+   x.beginPath();x.moveTo(-.004*k,sy);x.lineTo(.004*k,sy2);x.stroke()}
+  if(hi){
+   x.fillStyle='rgba(230,238,250,.48)';
+   for(var dc=0;dc<2;dc++){var da=ph*2.2+dc*Math.PI,dy=-.34*k+Math.sin(da)*.255*k;
+    x.beginPath();x.ellipse(-.012*k,dy,.006*k,.022*k,0,0,7);x.fill()}
+  }
+ }
+ /* Nabe, Kassette & Schaltwerk rechts */
+ x.fillStyle='#2a313d';x.beginPath();x.roundRect(-.042*k,-.358*k,.084*k,.036*k,.012*k);x.fill();
+ x.fillStyle='#c4cedc';x.beginPath();x.arc(0,-.34*k,Math.max(1.2,.017*k),0,7);x.fill();
+ if(med){
+  x.fillStyle='#7c8799';x.beginPath();x.ellipse(.030*k,-.34*k,.011*k,.064*k,0,0,7);x.fill();
+  x.fillStyle='#a6b1c2';x.beginPath();x.ellipse(.041*k,-.34*k,.010*k,.048*k,0,0,7);x.fill();
+  x.fillStyle='#606b7c';x.beginPath();x.ellipse(.050*k,-.34*k,.008*k,.032*k,0,0,7);x.fill();
+  if(hi){
+   x.strokeStyle='#181d26';x.lineWidth=Math.max(1.5,.018*k);x.beginPath();x.moveTo(.052*k,-.33*k);x.lineTo(.054*k,-.235*k);x.stroke();
+   x.fillStyle='#6f7b8e';x.beginPath();x.arc(.053*k,-.285*k,.011*k,0,7);x.arc(.054*k,-.24*k,.011*k,0,7);x.fill();
+  }
+ }
+ /* Konturierter Rennradsattel & deutlich sichtbares rotes Aero-Rücklicht an der Sattelstütze */
+ if(med){
+  x.strokeStyle='#6d788b';x.lineWidth=Math.max(1,.011*k);
+  x.beginPath();x.moveTo(-.028*k,-.935*k);x.lineTo(-.048*k,-.962*k);x.moveTo(.028*k,-.935*k);x.lineTo(.048*k,-.962*k);x.stroke();
+ }
+ x.fillStyle='#161a22';x.beginPath();x.moveTo(-.095*k,-.958*k);x.quadraticCurveTo(-.05*k,-.992*k,0,-.986*k);x.quadraticCurveTo(.05*k,-.992*k,.095*k,-.958*k);x.quadraticCurveTo(0,-.942*k,-.095*k,-.958*k);x.fill();
+ var rlY=-.822*k;
+ if(isDim||hi){
+  var rlR=isNight?.115*k:(isDim?.082*k:.046*k),rlA=isNight?.64:(isDim?.40:.18);
+  var rg=x.createRadialGradient(0,rlY,.004*k,0,rlY,rlR);rg.addColorStop(0,'rgba(255,48,48,'+rlA+')');rg.addColorStop(1,'rgba(255,20,20,0)');
+  x.fillStyle=rg;x.beginPath();x.arc(0,rlY,rlR,0,7);x.fill();
+ }
+ x.fillStyle='#ff2626';x.beginPath();x.roundRect(-.011*k,rlY-.026*k,.022*k,.052*k,.008*k);x.fill();
+ x.fillStyle='#ffc2b6';x.beginPath();x.roundRect(-.005*k,rlY-.015*k,.010*k,.030*k,.004*k);x.fill();
+ /* Anatomische Beine, weisse Aero-Radsocken & schlanke Pro-Rennradschuhe */
+ var hipY=-.95*k,pcy=-.32*k,pr=.17*k;
+ for(var sg=-1;sg<=1;sg+=2){
+  var a=ph+(sg>0?Math.PI:0),py=pcy+Math.cos(a)*pr;
+  var kx=sg*(.144+Math.max(0,-Math.cos(a))*.034)*k,ky=hipY+(py-hipY)*.47-.04*k;
+  var fx=sg*.102*k,fy=py-.018*k;
+  /* Kurbelarm */
+  x.strokeStyle='#242a34';x.lineWidth=Math.max(1.5,.022*k);x.beginPath();x.moveTo(0,-.32*k);x.lineTo(fx,py);x.stroke();
+  /* Organisch geformte Wade (Gastrocnemius-Kurve + Kniekehlen-Schatten) */
+  var calfOut=kx*.60+fx*.40+sg*.062*k,calfIn=kx*.62+fx*.38-sg*.038*k,calfY=ky*.65+fy*.35;
+  var skG=x.createLinearGradient(kx-.055*k,ky,kx+.055*k,ky);
+  skG.addColorStop(0,'#ecc49d');skG.addColorStop(.52,'#d5a276');skG.addColorStop(1,'#ab764e');
+  x.fillStyle=skG;x.beginPath();
+  x.moveTo(kx-sg*.043*k,ky-.012*k);
+  x.bezierCurveTo(calfIn,calfY-.03*k,calfIn+sg*.006*k,calfY+.07*k,fx-sg*.022*k,fy);
+  x.lineTo(fx+sg*.024*k,fy);
+  x.bezierCurveTo(calfOut-sg*.005*k,calfY+.07*k,calfOut,calfY-.03*k,kx+sg*.046*k,ky-.012*k);
+  x.closePath();x.fill();
+  if(hi){
+   /* Sanfte Kniekehlen-Kontur & Waden-Licht */
+   x.fillStyle='rgba(95,55,28,.16)';x.beginPath();x.ellipse(kx,ky+.006*k,.036*k,.012*k,0,0,7);x.fill();
+   x.fillStyle='rgba(255,240,220,.20)';x.beginPath();
+   x.ellipse(kx*.66+fx*.34+(sg<0?-.016:.006)*k,calfY,.013*k,Math.max(2,(fy-ky)*.21),sg*.08,0,7);x.fill();
+  }
+  /* Hohe weisse Aero-Radsocken */
+  var sTop=.50,sx0=kx+(fx-kx)*sTop,sy0=ky+(fy-ky)*sTop;
+  var sockG=x.createLinearGradient(sx0-.035*k,sy0,sx0+.035*k,sy0);
+  sockG.addColorStop(0,'#f8fafd');sockG.addColorStop(.6,'#e7edf5');sockG.addColorStop(1,'#c4cedd');
+  x.fillStyle=sockG;x.beginPath();
+  x.moveTo(sx0-sg*.031*k,sy0);x.lineTo(fx-sg*.023*k,fy+.006*k);
+  x.lineTo(fx+sg*.025*k,fy+.006*k);x.lineTo(sx0+sg*.037*k,sy0);x.closePath();x.fill();
+  if(med){
+   x.strokeStyle='#cfd8e6';x.lineWidth=Math.max(1,.010*k);x.beginPath();x.moveTo(sx0-sg*.032*k,sy0+.005*k);x.lineTo(sx0+sg*.037*k,sy0+.005*k);x.stroke();
+   if(hi){x.strokeStyle=col;x.lineWidth=Math.max(.8,.007*k);x.beginPath();x.moveTo(sx0-sg*.030*k,sy0+.019*k);x.lineTo(sx0+sg*.035*k,sy0+.019*k);x.stroke()}
+  }
+  /* Schlanker Pro-Rennradschuh (Heckansicht: schmale Fersenkappe, Carbon-Sohle, BOA-Punkt) */
+  x.fillStyle='#0a0c11';x.beginPath();x.roundRect(fx-.040*k,py+.015*k,.080*k,.017*k,.008*k);x.fill();
+  var shG=x.createLinearGradient(fx-.04*k,py,fx+.04*k,py);
+  shG.addColorStop(0,'#2b3240');shG.addColorStop(.55,'#191e27');shG.addColorStop(1,'#0e1117');
+  x.fillStyle=shG;x.beginPath();
+  x.moveTo(fx-.029*k,py-.026*k);x.quadraticCurveTo(fx,py-.032*k,fx+.029*k,py-.026*k);
+  x.quadraticCurveTo(fx+.042*k,py-.002*k,fx+.036*k,py+.020*k);
+  x.lineTo(fx-.036*k,py+.020*k);x.quadraticCurveTo(fx-.042*k,py-.002*k,fx-.029*k,py-.026*k);x.fill();
+  if(med){
+   /* Fersen-Akzent & BOA-Drehknopf */
+   x.fillStyle='#e8eef6';x.beginPath();x.roundRect(fx-.015*k,py-.018*k,.030*k,.026*k,.009*k);x.fill();
+   if(hi){
+    x.fillStyle=col;x.fillRect(fx-.005*k,py-.024*k,.010*k,.012*k);
+    x.fillStyle='#d2dce9';x.beginPath();x.arc(fx+sg*.037*k,py-.003*k,.009*k,0,7);x.fill();
+   }
+  }
+  /* Bib-Shorts Oberschenkel (Lycra-Verlauf + Beinabschluss-Gripper) */
+  var bibG=x.createLinearGradient(kx-.08*k,hipY,kx+.08*k,hipY);
+  bibG.addColorStop(0,'#2b313e');bibG.addColorStop(.5,'#171a22');bibG.addColorStop(1,'#0d0f14');
+  x.fillStyle=bibG;x.beginPath();
+  x.moveTo(sg*.015*k,hipY-.02*k);x.lineTo(sg*.172*k,hipY-.01*k);
+  x.quadraticCurveTo(kx+sg*.066*k,(hipY+ky)*.5,kx+sg*.054*k,ky-.018*k);
+  x.lineTo(kx-sg*.051*k,ky-.018*k);
+  x.quadraticCurveTo(kx-sg*.050*k,(hipY+ky)*.52,sg*.015*k,hipY+.04*k);x.closePath();x.fill();
+  if(med){
+   x.strokeStyle='#090b0f';x.lineWidth=Math.max(1.6,.022*k);x.beginPath();x.moveTo(kx-sg*.050*k,ky-.021*k);x.lineTo(kx+sg*.053*k,ky-.021*k);x.stroke();
+   if(hi){x.strokeStyle='rgba(255,255,255,.14)';x.lineWidth=Math.max(.7,.007*k);x.beginPath();x.moveTo(kx-sg*.048*k,ky-.031*k);x.lineTo(kx+sg*.051*k,ky-.031*k);x.stroke()}
+  }
+ }
+ /* Tretlager-Gehäuse */
+ x.fillStyle='#1d222c';x.beginPath();x.arc(0,-.32*k,Math.max(1.5,.029*k),0,7);x.fill();
+ /* Oberkörper (Hüfte/Bib, Pro-Trikot, Arme/Handschuhe, Nacken, Aero-Helm) */
+ x.save();x.translate(dn.rock*1.2*k,(dn.bob+dn.low*.045)*k);x.rotate(dn.rock*.6);
+ /* Natürliche Becken-/Bib-Shorts-Kontur */
+ var pelG=x.createLinearGradient(-.18*k,hipY,.18*k,hipY);
+ pelG.addColorStop(0,'#272d39');pelG.addColorStop(.5,'#151820');pelG.addColorStop(1,'#0c0e13');
+ x.fillStyle=pelG;x.beginPath();
+ x.moveTo(-.170*k,hipY-.02*k);x.quadraticCurveTo(-.180*k,hipY+.072*k,-.092*k,hipY+.092*k);
+ x.quadraticCurveTo(0,hipY+.106*k,.092*k,hipY+.092*k);x.quadraticCurveTo(.180*k,hipY+.072*k,.170*k,hipY-.02*k);
+ x.quadraticCurveTo(0,hipY-.072*k,-.170*k,hipY-.02*k);x.fill();
+ /* Unterarme & Handschuhe an den Bremsgriffen */
+ for(var as=-1;as<=1;as+=2){
+  var elX=as*.258*k,elY=-1.210*k,hnX=as*.244*k,hnY=barY-.022*k;
+  x.strokeStyle=as<0?'#e5ba90':'#c79468';x.lineWidth=Math.max(2,.060*k);
+  x.beginPath();x.moveTo(elX,elY);x.lineTo(hnX,hnY);x.stroke();
+  x.fillStyle='#181d26';x.beginPath();x.ellipse(hnX,hnY,.032*k,.040*k,as*.15,0,7);x.fill();
+  if(hi){x.fillStyle='#3b4456';x.beginPath();x.ellipse(hnX-as*.005*k,hnY-.008*k,.015*k,.013*k,0,0,7);x.fill()}
+ }
+ /* Kurzarm-Ärmel fliessend aus der Schulter + dunkles Aero-Bündchen */
+ for(var ss=-1;ss<=1;ss+=2){
+  var shX=ss*.195*k,shY=-1.355*k,slX=ss*.258*k,slY=-1.215*k;
+  x.strokeStyle=ss<0?cLit:cSh;x.lineWidth=Math.max(2.4,.088*k);
+  x.beginPath();x.moveTo(shX,shY);x.quadraticCurveTo(ss*.255*k,-1.305*k,slX,slY);x.stroke();
+  if(med){
+   x.strokeStyle='#151922';x.lineWidth=Math.max(1.5,.022*k);
+   x.beginPath();x.moveTo(slX-ss*.034*k,slY+.010*k);x.lineTo(slX+ss*.034*k,slY-.008*k);x.stroke();
+   if(hi){x.strokeStyle='rgba(255,255,255,.28)';x.lineWidth=Math.max(.6,.007*k);
+    x.beginPath();x.moveTo(slX-ss*.032*k,slY+.001*k);x.lineTo(slX+ss*.032*k,slY-.017*k);x.stroke()}
+  }
+ }
+ /* Pro-Rennradtrikot (sportlicher V-Schnitt mit 3D-Zylinder-Schattierung, nahtlos über die Schulter) */
+ var jG=x.createLinearGradient(-.23*k,-1.22*k,.23*k,-1.22*k);
+ jG.addColorStop(0,cLit);jG.addColorStop(.46,col);jG.addColorStop(1,cSh);
+ x.fillStyle=jG;x.beginPath();
+ x.moveTo(-.146*k,hipY-.038*k);
+ x.bezierCurveTo(-.166*k,hipY-.18*k,-.228*k,-1.22*k,-.226*k,-1.335*k);
+ x.bezierCurveTo(-.224*k,-1.412*k,-.146*k,-1.448*k,0,-1.448*k);
+ x.bezierCurveTo(.146*k,-1.448*k,.224*k,-1.412*k,.226*k,-1.335*k);
+ x.bezierCurveTo(.228*k,-1.22*k,.166*k,hipY-.18*k,.146*k,hipY-.038*k);
+ x.quadraticCurveTo(0,hipY+.028*k,-.146*k,hipY-.038*k);x.closePath();x.fill();
+ /* Rücken-Schattierung, Team-Streifen & 3 Rückentaschen */
+ if(med){
+  x.save();x.clip();
+  x.fillStyle='rgba(0,0,0,.08)';x.beginPath();x.ellipse(0,-1.24*k,.025*k,.16*k,0,0,7);x.fill();
+  x.fillStyle='rgba(255,255,255,.12)';x.beginPath();x.ellipse(-.082*k,-1.32*k,.054*k,.072*k,.22,0,7);x.fill();
+  x.fillStyle='rgba(12,18,28,.24)';x.fillRect(-.25*k,-1.305*k,.50*k,.052*k);
+  x.fillStyle='rgba(255,255,255,.55)';x.fillRect(-.25*k,-1.254*k,.50*k,.011*k);
+  var pkY=-1.102*k,pkB=hipY-.01*k;
+  x.fillStyle=cMid;x.beginPath();x.moveTo(-.152*k,pkY+.014*k);x.quadraticCurveTo(0,pkY-.014*k,.152*k,pkY+.014*k);x.lineTo(.152*k,pkB+.05*k);x.lineTo(-.152*k,pkB+.05*k);x.closePath();x.fill();
+  x.strokeStyle='rgba(0,0,0,.22)';x.lineWidth=Math.max(1,.013*k);x.beginPath();x.moveTo(-.152*k,pkY+.020*k);x.quadraticCurveTo(0,pkY-.008*k,.152*k,pkY+.020*k);x.stroke();
+  x.strokeStyle='rgba(255,255,255,.26)';x.lineWidth=Math.max(.8,.008*k);x.beginPath();x.moveTo(-.148*k,pkY+.011*k);x.quadraticCurveTo(0,pkY-.017*k,.148*k,pkY+.011*k);x.stroke();
+  if(hi){
+   x.strokeStyle='rgba(0,0,0,.17)';x.lineWidth=Math.max(.8,.008*k);
+   x.beginPath();x.moveTo(-.051*k,pkY+.004*k);x.lineTo(-.048*k,pkB+.02*k);x.moveTo(.051*k,pkY+.004*k);x.lineTo(.048*k,pkB+.02*k);x.stroke();
+   x.fillStyle='rgba(235,244,255,.80)';x.fillRect(-.018*k,hipY-.036*k,.036*k,.011*k);
+  }
+  /* Elastischer Saum-Abschluss */
+  x.strokeStyle='rgba(10,14,22,.32)';x.lineWidth=Math.max(1,.016*k);
+  x.beginPath();x.moveTo(-.15*k,hipY-.035*k);x.quadraticCurveTo(0,hipY+.025*k,.15*k,hipY-.035*k);x.stroke();
+  x.restore();
+ }
+ /* Feiner Aero-Kragen */
+ x.fillStyle='#161a24';x.beginPath();x.ellipse(0,-1.440*k,.084*k,.024*k,0,0,7);x.fill();
+ /* Nacken, Ohrenansatz & Sportbrillen-Bügel */
+ x.fillStyle='#cca076';x.beginPath();x.ellipse(0,-1.454*k,.054*k,.038*k,0,0,7);x.fill();
+ x.fillStyle='#a87a52';x.beginPath();x.ellipse(0,-1.470*k,.046*k,.020*k,0,0,7);x.fill();
+ if(med){
+  for(var es=-1;es<=1;es+=2){
+   x.fillStyle='#cfa176';x.beginPath();x.ellipse(es*.092*k,-1.474*k,.016*k,.022*k,0,0,7);x.fill();
+   x.strokeStyle='#141820';x.lineWidth=Math.max(1.2,.014*k);x.beginPath();x.moveTo(es*.092*k,-1.484*k);x.lineTo(es*.118*k,-1.476*k);x.stroke();
+   if(hi){x.fillStyle='#7dd3fc';x.beginPath();x.arc(es*.120*k,-1.476*k,.008*k,0,7);x.fill()}
+  }
+ }
+ /* Moderner skulpturaler Aero-Rennradhelm (S-Works Evade / Giro Eclipse Stil) */
+ x.fillStyle='#171c25';x.beginPath();
+ x.moveTo(-.120*k,-1.486*k);x.quadraticCurveTo(-.104*k,-1.408*k,0,-1.404*k);
+ x.quadraticCurveTo(.104*k,-1.408*k,.120*k,-1.486*k);x.quadraticCurveTo(0,-1.458*k,-.120*k,-1.486*k);x.fill();
+ var hmG=x.createLinearGradient(-.128*k,-1.64*k,.128*k,-1.48*k);
+ hmG.addColorStop(0,'#f8fafd');hmG.addColorStop(.52,'#e6ecf4');hmG.addColorStop(1,'#b4bfd1');
+ x.fillStyle=hmG;x.beginPath();
+ x.moveTo(-.128*k,-1.498*k);
+ x.bezierCurveTo(-.138*k,-1.612*k,-.082*k,-1.678*k,0,-1.680*k);
+ x.bezierCurveTo(.082*k,-1.678*k,.138*k,-1.612*k,.128*k,-1.498*k);
+ x.quadraticCurveTo(.092*k,-1.448*k,0,-1.444*k);
+ x.quadraticCurveTo(-.092*k,-1.448*k,-.128*k,-1.498*k);x.closePath();x.fill();
+ /* Teamfarbener Mittel-Aerokamm */
+ var crG=x.createLinearGradient(-.035*k,-1.678*k,.035*k,-1.46*k);
+ crG.addColorStop(0,cLit);crG.addColorStop(.55,col);crG.addColorStop(1,cSh);
+ x.fillStyle=crG;x.beginPath();
+ x.moveTo(-.026*k,-1.675*k);x.quadraticCurveTo(0,-1.682*k,.026*k,-1.675*k);
+ x.lineTo(.036*k,-1.464*k);x.quadraticCurveTo(0,-1.452*k,-.036*k,-1.464*k);x.closePath();x.fill();
+ /* Schlanke, aerodynamische Heck-Lüftungsschlitze (keine groben schwarzen Punkte) */
+ if(med){
+  x.fillStyle='#1b222e';
+  /* Zwei seitliche schräge Aero-Auslasskanäle + zwei feine Mittelschlitze */
+  for(var vs=-1;vs<=1;vs+=2){
+   x.beginPath();
+   x.moveTo(vs*.052*k,-1.522*k);x.lineTo(vs*.098*k,-1.510*k);
+   x.lineTo(vs*.092*k,-1.484*k);x.lineTo(vs*.048*k,-1.494*k);x.closePath();x.fill();
+   if(hi){
+    x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=Math.max(.6,.006*k);
+    x.beginPath();x.moveTo(vs*.052*k,-1.524*k);x.lineTo(vs*.098*k,-1.512*k);x.stroke();
+   }
+  }
+  x.beginPath();x.roundRect(-.026*k,-1.510*k,.052*k,.022*k,.007*k);x.fill();
+  if(hi){
+   /* Hinterkopf-Verstellrad & feine Riemen */
+   x.strokeStyle='#181d26';x.lineWidth=Math.max(1,.009*k);
+   x.beginPath();x.moveTo(-.082*k,-1.464*k);x.quadraticCurveTo(0,-1.418*k,.082*k,-1.464*k);x.stroke();
+   x.fillStyle='#242b38';x.beginPath();x.arc(0,-1.425*k,.015*k,0,7);x.fill();
+   x.fillStyle='#78859a';x.beginPath();x.arc(0,-1.425*k,.006*k,0,7);x.fill();
+  }
+ }
+ /* Glanzlicht auf der Helmschale */
+ x.fillStyle='rgba(255,255,255,.46)';x.beginPath();x.ellipse(-.056*k,-1.622*k,.032*k,.016*k,-.38,0,7);x.fill();
  x.restore();x.restore();
  if(k>22&&name){x.font='bold '+Math.round(clamp(k*.2,12,30))+'px sans-serif';x.textAlign='center';var tw=x.measureText(name).width;x.fillStyle='rgba(0,0,0,.55)';x.fillRect(X-tw/2-6,Y-1.95*k-k*.22,tw+12,k*.27);x.fillStyle='#fff';x.fillText(name,X,Y-1.95*k);x.textAlign='left'}}
 var DRAW=300;var RD165={x40:null,s:0}; /* v0.16.5: Mess-Hilfe für Tests (seitliche Strassenlage in 40 m) */
@@ -1513,7 +1736,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 
 
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.17';
+var VERSION='v0.16.18';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -2437,34 +2660,84 @@ function ell152(A,c,rx,ry,rz,col,t,N){/* Ellipsoid über Kapsel-Ringe entlang Y 
  function F(a,b){var n=[Math.cos(b)*Math.cos(a),Math.sin(b),Math.cos(b)*Math.sin(a)];return .66+.34*Math.max(0,n[0]*-.35+n[1]*.75+n[2]*-.56)}
  for(i=0;i<rings.length-1;i++)for(j=0;j<N;j++){var a0=j/N*2*Math.PI,a1=(j+1)/N*2*Math.PI,R0=rings[i],R1=rings[i+1],f=(F(a0,R0.b)+F(a1,R1.b))/2;
   qd(A,P(R0,a0),P(R0,a1),P(R1,a1),P(R1,a0),sh(col,f),t)}}
-function wheel152(A,z,col){var N=40,M=8,rt=.335,rp=.028,i,j;
- function P(a,b){var R=rt+rp*Math.cos(b);return {p:[rp*Math.sin(b), .34+R*Math.sin(a), z+R*Math.cos(a)],f:.62+.38*Math.max(0,Math.sin(b)*.6+Math.sin(a)*.5)}}
+function wheel152(A,z,col,isRear){var N=32,M=8,rt=.336,rp=.022,i,j;
+ function P(a,b){var R=rt+rp*Math.cos(b);return {p:[rp*Math.sin(b),.34+R*Math.sin(a),z+R*Math.cos(a)],f:.60+.40*Math.max(0,Math.sin(b)*.6+Math.sin(a)*.5)}}
  for(i=0;i<N;i++)for(j=0;j<M;j++){var a0=i/N*2*Math.PI,a1=(i+1)/N*2*Math.PI,b0=j/M*2*Math.PI,b1=(j+1)/M*2*Math.PI;
   var q0=P(a0,b0),q1=P(a1,b0),q2=P(a1,b1),q3=P(a0,b1);qd(A,q0.p,q1.p,q2.p,q3.p,sh(col,(q0.f+q2.f)/2))}
- /* Felge/Speichen als flache helle Scheibe */var rim=[.55,.57,.6];
- for(i=0;i<N;i++){var c0=i/N*2*Math.PI,c1=(i+1)/N*2*Math.PI,rr=rt-rp*.6;[-1,1].forEach(function(sd){var x0=sd*.006;tri(A,[x0,.34,z],[x0,.34+rr*Math.sin(c0),z+rr*Math.cos(c0)],[x0,.34+rr*Math.sin(c1),z+rr*Math.cos(c1)],sh(rim,sd>0?.9:.7))})}}
-function bike152(){var A=[],dk=[.11,.11,.13],mt=[.72,.74,.78],sk=[.91,.78,.63];
- [-.52,.52].forEach(function(z){wheel152(A,z,dk)});
- cap152(A,[0,.7,.02],[0,.7,.46],.03,.03,mt,0,8);cap152(A,[0,.36,-.02],[0,.98,.52],.03,.028,mt,0,8);cap152(A,[0,.36,-.02],[0,.98,-.2],.03,.03,mt,0,8);
- cap152(A,[0,.72,.0],[0,.36,-.02],.03,.03,mt,0,8);cap152(A,[-.24,.98,.5],[.24,.98,.5],.02,.02,dk,0,8);
- [-1,1].forEach(function(sd){cap152(A,[0,.98,.5],[sd*.23,.96,.46],.018,.018,dk,0,6)});
+ var rOut=rt-rp*.7,rIn=.255,rm=[.19,.22,.28];
+ for(i=0;i<N;i++){var c0=i/N*2*Math.PI,c1=(i+1)/N*2*Math.PI,s0=Math.sin(c0),k0=Math.cos(c0),s1=Math.sin(c1),k1=Math.cos(c1);
+  [-1,1].forEach(function(sd){var x0=sd*.013,x1=sd*.008,f=sd>0?.95:.75;
+   qd(A,[x0,.34+rOut*s0,z+rOut*k0],[x0,.34+rOut*s1,z+rOut*k1],[x1,.34+rIn*s1,z+rIn*k1],[x1,.34+rIn*s0,z+rIn*k0],sh(rm,f))})}
+ var spk=[.58,.62,.68];
+ for(i=0;i<12;i++){var sa=i/12*2*Math.PI;cap152(A,[0,.34,z],[0,.34+rIn*Math.sin(sa),z+rIn*Math.cos(sa)],.003,.003,spk,0,4,false)}
+ cap152(A,[-.044,.34,z],[.044,.34,z],.020,.020,[.25,.28,.34],0,8);
+ if(isRear){
+  var cs=[.68,.72,.78];
+  [[.024,.064],[.034,.050],[.043,.036]].forEach(function(cg){
+   for(i=0;i<14;i++){var ca0=i/14*2*Math.PI,ca1=(i+1)/14*2*Math.PI;
+    tri(A,[cg[0],.34,z],[cg[0],.34+cg[1]*Math.sin(ca0),z+cg[1]*Math.cos(ca0)],[cg[0],.34+cg[1]*Math.sin(ca1),z+cg[1]*Math.cos(ca1)],sh(cs,.95))}});
+  cap152(A,[.048,.34,z],[.050,.235,z-.02],.011,.010,[.16,.19,.24],0,6);
+ }}
+function bike152(){var A=[],dk=[.10,.11,.14],cb=[.16,.19,.25],cbH=[.34,.39,.48];
+ wheel152(A,-.52,dk,true);wheel152(A,.52,dk,false);
+ cap152(A,[0,.36,0],[0,.87,.43],.028,.026,cb,0,8);
+ cap152(A,[0,.84,-.15],[0,.90,.43],.024,.024,cb,0,8);
+ cap152(A,[0,.81,.44],[0,.94,.41],.024,.024,cbH,0,8);
+ [-1,1].forEach(function(sd){cap152(A,[sd*.034,.34,.52],[0,.74,.46],.015,.020,cb,0,6)});
+ cap152(A,[0,.36,0],[0,.85,-.16],.026,.024,cb,0,8);
+ cap152(A,[0,.85,-.16],[0,.96,-.20],.018,.017,cbH,0,6);
+ [-1,1].forEach(function(sd){
+  cap152(A,[sd*.042,.34,-.52],[sd*.016,.74,-.12],.011,.012,cb,0,6);
+  cap152(A,[sd*.042,.34,-.52],[sd*.030,.36,0],.012,.015,cb,0,6);
+ });
+ for(var i=0;i<16;i++){var a0=i/16*2*Math.PI,a1=(i+1)/16*2*Math.PI;
+  tri(A,[.044,.36,0],[.044,.36+.095*Math.sin(a0),.095*Math.cos(a0)],[.044,.36+.095*Math.sin(a1),.095*Math.cos(a1)],sh([.32,.36,.42],.9))}
+ cap152(A,[0,.50,.11],[0,.64,.22],.034,.033,[.82,.86,.91],0,8);
+ cap152(A,[0,.64,.22],[0,.68,.25],.022,.018,[.16,.19,.25],0,6);
+ ell152(A,[0,.985,-.19],.085,.024,.135,[.12,.14,.18],0,10);
+ boxB(A,[0,.905,-.218],[.011,0,0],[0,.028,0],[0,0,.010],[1.18,.14,.14],0);
+ cap152(A,[0,.94,.41],[0,.97,.50],.017,.017,dk,0,6);
+ cap152(A,[-.22,.97,.50],[.22,.97,.50],.016,.016,dk,0,8);
+ [-1,1].forEach(function(sd){
+  cap152(A,[sd*.22,.97,.50],[sd*.22,1.03,.57],.018,.016,[.22,.26,.32],0,6);
+  cap152(A,[sd*.22,.97,.50],[sd*.22,.86,.55],.015,.015,dk,0,6);
+  cap152(A,[sd*.22,.86,.55],[sd*.22,.84,.45],.015,.014,dk,0,6);
+ });
  return A}
-function riderMesh(){var A=[],dk=[.11,.11,.13],mt=[.72,.74,.78],sk=[.91,.78,.63];
- /* v0.15.2: Körper aus Kapseln/Ellipsoiden – runde Hüfte, schmalere Taille, runde Schultern, Arme und Helm */
- var nv=[.07,.08,.13],wh=[.95,.95,.97],gl=[.1,.1,.11];
- ell152(A,[0,1.0,-.2],.145,.1,.13,nv,0,12);
- cap152(A,[0,1.06,-.1],[0,1.2,.06],.135,.125,[.9,.9,.9],1,12);
- cap152(A,[0,1.2,.06],[0,1.36,.26],.128,.17,[.9,.9,.9],1,12);
- ell152(A,[0,1.4,.32],.2,.075,.085,[.9,.9,.9],1,12);
- cap152(A,[0,1.21,.06],[0,1.25,.11],.136,.131,[.58,.58,.58],1,12);
- [-1,1].forEach(function(sd){ell152(A,[sd*.2,1.41,.33],.055,.055,.06,[.9,.9,.9],1,10);
-  cap152(A,[sd*.215,1.41,.34],[sd*.24,1.2,.47],.048,.04,[.9,.9,.9],1,10);
-  cap152(A,[sd*.24,1.2,.47],[sd*.205,1.0,.51],.038,.032,sk,0,10);
-  ell152(A,[sd*.2,.985,.52],.045,.035,.055,gl,0,8)});
- cap152(A,[0,1.44,.36],[0,1.5,.41],.045,.042,sk,0,8);
- /* v0.16.8: Rennrad-Helm als längliche, glatte Schale, die den Hinterkopf bis zum Nacken umschliesst.
-    Vorher: weisse Kugel mit kleinem Anhängsel hinten und einem in Trikotfarbe getönten Grat oben (Fleck auf dem Helm). */
- ell152(A,[0,1.57,.44],.11,.105,.155,wh,0,18);
+function riderMesh(){var A=[],sk=[.89,.73,.57],nv=[.09,.10,.14],wh=[.95,.96,.98],gl=[.13,.15,.19];
+ /* v0.16.18 Politur: nahtlose Schultern, aussen sitzende 3 Rückentaschen & saubere Helm-Lüftungen ohne Z-Fighting */
+ ell152(A,[0,1.01,-.19],.142,.088,.125,nv,0,12);
+ cap152(A,[0,1.07,-.10],[0,1.21,.06],.126,.124,[.92,.92,.92],1,12);
+ cap152(A,[0,1.21,.06],[0,1.38,.25],.126,.165,[.94,.94,.94],1,12);
+ ell152(A,[0,1.40,.30],.198,.070,.085,[.94,.94,.94],1,12);
+ /* Pro-Team-Rückenstreifen sauber aussenliegend */
+ cap152(A,[0,1.25,.10],[0,1.29,.15],.148,.154,[.90,.92,.96],0,12,false);
+ /* 3 Rückentaschen sauber auf dem unteren Rücken (ohne Z-Fighting) */
+ [-.072,0,.072].forEach(function(px){
+  var pz=px===0?-.148:-.134;
+  ell152(A,[px,1.14,pz],.034,.056,.024,[.76,.76,.76],1,8);
+  boxB(A,[px,1.192,pz-.010],[.032,0,0],[0,.007,0],[0,0,.010],[.15,.18,.24],0);
+ });
+ /* Aero-Kragen */
+ ell152(A,[0,1.44,.34],.068,.024,.058,[.13,.15,.20],0,10);
+ /* Fliessende Schultern, Kurzarm-Ärmel, Aero-Bündchen, Unterarme & Handschuhe */
+ [-1,1].forEach(function(sd){
+  ell152(A,[sd*.184,1.402,.312],.056,.054,.060,[.94,.94,.94],1,10);
+  cap152(A,[sd*.195,1.400,.318],[sd*.238,1.23,.435],.046,.038,[.92,.92,.92],1,10);
+  cap152(A,[sd*.237,1.235,.432],[sd*.240,1.212,.445],.040,.039,[.11,.13,.17],0,8);
+  cap152(A,[sd*.239,1.21,.445],[sd*.218,1.025,.545],.035,.028,sk,0,10);
+  ell152(A,[sd*.218,1.015,.555],.038,.030,.048,gl,0,8);
+ });
+ /* Nacken, Kopfbasis & Sportbrille */
+ cap152(A,[0,1.44,.35],[0,1.52,.41],.042,.040,sk,0,8);
+ ell152(A,[0,1.54,.44],.080,.080,.092,sk,0,12);
+ boxB(A,[0,1.545,.525],[.078,0,0],[0,.022,0],[0,0,.022],[.08,.11,.18],0);
+ /* Moderner Aero-Rennradhelm: saubere Schale, Team-Mittelkamm, EPS-Rand, 3 Heck-Lüftungen & Verstellrad */
+ ell152(A,[0,1.585,.435],.112,.096,.158,wh,0,16);
+ ell152(A,[0,1.616,.435],.032,.080,.156,[.95,.95,.95],1,12);
+ ell152(A,[0,1.530,.418],.108,.040,.140,[.13,.15,.20],0,14);
+ [-.048,0,.048].forEach(function(vx){boxB(A,[vx,1.560,.282],[.015,0,0],[0,.016,0],[0,0,.012],[.11,.14,.20],0)});
+ ell152(A,[0,1.495,.320],.022,.016,.016,[.16,.19,.24],0,8);
  return A}
 function legMesh(){var A=[];return A}
 /* Gelände je Thema */
@@ -3160,17 +3433,29 @@ function drawInst11(VP,cam,fog,FR,dark,now,riders){var o=G.i11;if(!o)return;if(!
   if(dyn.length){inst11Set(o.dyn,new Float32Array(dyn));t3Push(o.dyn.geo,T3.mats.shadow,su)}}}
 
 
-/* v0.11 Fahrer: Kurbel + Pedale drehen mit der Kadenz (R.ph), Beine folgen dem Pedal */
-function crankMesh(){var A=[],dk=[.12,.12,.14],mt=[.7,.72,.75];[-1,1].forEach(function(sd){var z=sd*.175,y=-sd*.175;boxB(A,[sd*.075,(y)/2,z/2],[.012,0,0],[0,Math.abs(y)/2+.02,0],[0,0,Math.abs(z)/2+.02],mt)});boxB(A,[0,0,0],[.1,0,0],[0,.035,0],[0,0,.035],dk);return A}
-function pedalMesh(){var A=[];boxB(A,[0,0,0],[.05,0,0],[0,.015,0],[0,0,.045],[.2,.2,.22]);return A}
-function shinMesh(){var A=[],sk=[.91,.78,.63];cap152(A,[0,0,0],[0,-.42,0],.052,.04,sk,0,9);ell152(A,[0,-.44,.05],.05,.03,.11,[.1,.1,.1],0,8);return A}
-function thighMesh(){var A=[];cap152(A,[0,0,0],[0,-.44,0],.078,.06,[.13,.13,.15],0,9);return A}
+/* v0.16.18 Fahrer-Beine (Politur): sauberes Knie ohne vorstehende Scheibe, Lycra-Gripper, definierte Wade, weisse Aero-Socken & Rennradschuhe */
+function crankMesh(){var A=[],dk=[.13,.15,.20],mt=[.72,.76,.82];[-1,1].forEach(function(sd){var z=sd*.175,y=-sd*.175;boxB(A,[sd*.078,y/2,z/2],[.011,0,0],[0,Math.abs(y)/2+.018,0],[0,0,Math.abs(z)/2+.018],dk)});boxB(A,[0,0,0],[.095,0,0],[0,.032,0],[0,0,.032],mt);return A}
+function pedalMesh(){var A=[];boxB(A,[0,0,0],[.046,0,0],[0,.012,0],[0,0,.040],[.18,.20,.24]);return A}
+function shinMesh(){var A=[],sk=[.89,.73,.57],wh=[.95,.96,.98],shC=[.14,.16,.21],sl=[.07,.08,.10];
+ cap152(A,[0,.01,0],[0,-.14,-.010],.047,.053,sk,0,10);
+ cap152(A,[0,-.14,-.010],[0,-.25,-.003],.053,.040,sk,0,10);
+ cap152(A,[0,-.245,-.003],[0,-.265,-.001],.041,.041,[.82,.85,.90],0,10);
+ cap152(A,[0,-.26,-.001],[0,-.41,0],.040,.033,wh,0,10);
+ ell152(A,[0,-.452,.048],.045,.014,.110,sl,0,8);
+ ell152(A,[0,-.434,.046],.043,.027,.106,shC,0,10);
+ ell152(A,[0,-.432,-.028],.038,.023,.032,wh,0,8);
+ return A}
+function thighMesh(){var A=[],sk=[.89,.73,.57],ly=[.11,.13,.17],gr=[.06,.07,.10];
+ /* Bib-Shorts Oberschenkel + dunkler Gripper + nahtloser Knieansatz */
+ cap152(A,[0,0,0],[0,-.345,0],.078,.056,ly,0,10);
+ cap152(A,[0,-.340,0],[0,-.375,0],.057,.054,gr,0,10);
+ cap152(A,[0,-.375,0],[0,-.425,0],.049,.046,sk,0,10);
+ return A}
 var _legDrawDone=false;
 function drawRiderLegs11(M,ph){if(!G.crank){G.crank=mkBuf(crankMesh());G.pedal=mkBuf(pedalMesh());G.shin=mkBuf(shinMesh());G.thigh=mkBuf(thighMesh())}
  var bb=[0,.36,.0];
  [-1,1].forEach(function(sd){var a=ph+(sd<0?0:Math.PI),py=.36-.175*Math.cos(a),pz=.175*Math.sin(a);
   drawBuf(G.pedal,mMul(M,mT(sd*.13,py,pz)));
-  /* zweigelenkig: Hüfte -> Knie -> Pedal */
   var hip=[sd*.12,1.0,-.18],foot=[sd*.13,py+.03,pz],L1=.46,L2=.44;
   var dy=foot[1]-hip[1],dz=foot[2]-hip[2],d=Math.min(Math.hypot(dy,dz),L1+L2-.001)||.001;
   var base=Math.atan2(dz,-dy),ca=Math.acos(Math.max(-1,Math.min(1,(L1*L1+d*d-L2*L2)/(2*L1*d)))),kang=base+ca;
