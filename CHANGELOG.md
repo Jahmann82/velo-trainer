@@ -1,5 +1,11 @@
 # Changelog – IndoorWatt
 
+## v0.16.26 – 19.12.2026 (3D-Hüfte/Becken, ruhigere Bewegung & weicher Horizont)
+- **Anatomische 3D-Hüfte / Bib-Shorts:** Die Oberschenkel-Shorts hatten oben eine Halbkugel (Gelenkkugel), die seitlich aus dem kleinen Becken-Ellipsoid herausragte – daher die «modellartigen» runden Hüft-Klötze links und rechts. Neu beginnt der Oberschenkel oben schlank und flach im Becken und wird erst darunter wieder kräftiger; das Becken/Gesäss ist etwas breiter und tiefer, sodass die Oberschenkel-Ansätze vollständig darin liegen. Weicher Übergang vom Trikotsaum über das Gesäss in die Hosenbeine, ohne abstehende Kugeln – bei Hauptfahrer und allen Bots.
+- **Ruhigere Bewegung:** Das Wiegen im Wiegetritt wurde von 0.062 auf 0.025 (ca. 40 %) reduziert; im Sitzen bleibt das seitliche Pendeln wie bisher aus (ROCK163=0).
+- **Weicher tiefer Himmel / Horizont:** Die Horizont-Kulisse (ferne Hügel-/Dunstwand) hatte pro Segment abwechselnd helle und dunkle Facetten und eine harte Oberkante. Neu: 360 statt 120 Segmente, keine Wechselhelligkeit, geglättete Silhouette und ein eigener Shader, der die Kulisse nach oben stufenlos in die Horizont-Himmelsfarbe überblendet – keine vertikalen Streifen, keine harte Kante, in allen Tageszeiten/Wetterlagen und auf allen Routen.
+- Unverändert: Bluetooth, ANT+ (ANT_NETWORK_KEY=null), Wiederverbinden, Protokoll, 2D als Standard, Demo-Modus, Räder in einer Linie, 2D/3D-Schalter sowie alle v0.16.8–v0.16.25-Features.
+
 ## v0.16.25 – 19.12.2026 (Verlauf-Zielzonen-Badge & Dezentes Korridor-Audio-Feedback)
 - **Kompaktes Zielzonen-Badge in der Verlaufsliste (`#history` / `.hist-tz`):**
   - Gespeicherte freie Fahrten mit `tzSum` zeigen direkt in der Verlaufszeile ein farbcodiertes Badge `🎯 Z2 · 85 %` (grün `>= 80 %`, gelb `>= 60 %`, orange `< 60 %`).
