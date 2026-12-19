@@ -1,5 +1,13 @@
 # Changelog – IndoorWatt
 
+## v0.16.25 – 19.12.2026 (Verlauf-Zielzonen-Badge & Dezentes Korridor-Audio-Feedback)
+- **Kompaktes Zielzonen-Badge in der Verlaufsliste (`#history` / `.hist-tz`):**
+  - Gespeicherte freie Fahrten mit `tzSum` zeigen direkt in der Verlaufszeile ein farbcodiertes Badge `🎯 Z2 · 85 %` (grün `>= 80 %`, gelb `>= 60 %`, orange `< 60 %`).
+  - Gleichzeitig wurde die Verlaufszeile (`.hist-row`) responsiv fürs Handy (`390×844`) optimiert (kein horizontaler Überlauf). Ältere Fahrten ohne `tzSum` bleiben unverändert und werfen 0 Fehler.
+- **Dezentes Korridor-Audio-Feedback & optischer Hinweis bei freier Fahrt mit Zielzone:**
+  - Bei durchgehend `>= 10 s` ausserhalb des Zielkorridors (mit anliegender Leistung `P > 0`, nicht pausiert / nicht in Auto-Pause) erscheint ein kurzer, sanfter optischer Puls auf `#hTz` (`.tz-pulse`) plus — sofern Ton aktiviert ist — ein angenehmer, unterscheidbarer Doppelton (aufsteigend bei zu wenig Watt, absteigend bei zu viel Watt).
+  - Ein 20-Sekunden-Cooldown verhindert störendes Dauerpiepsen; bei Rückkehr in den Zielkorridor, Zielzonenwechsel oder Pause wird der Zähler (`R.tzOutSec`) sofort zurückgesetzt.
+
 ## v0.16.24 – 19.12.2026 (Zielzone im Freie-Fahrt-Setup, «↻ Nochmal» & Trefferquote am Fahrtende/Verlauf)
 - **Zielzonen-Vorauswahl im Freie-Fahrt-Setup (`#setup` / `#tzWrap`):**
   - Kompakte, handyfreundliche Pill-Zeile **«Zielzone (optional)»**: `Ohne` (Standard), `Z2 Grundlage`, `Z3 Tempo`, `Z4 Schwelle` inkl. live berechnetem Watt-Korridor gemäss aktueller FTP (`S.ftp`).
