@@ -1,5 +1,11 @@
 # Changelog – IndoorWatt
 
+## v0.16.34 – 20.12.2026 (Empfehlung für heute, Pause-Status, Workout-Favoriten & Handy-Toast)
+- **Startscreen-Empfehlung («Empfehlung für heute»):** Neue ruhige Karte `#homePick` auf `#home` wählt automatisch ein passendes Workout anhand der letzten 48 h (nach harter Einheit mit ≥ 50 TSS oder hohem Z4/Z5-Anteil: `Grundlage Z2`, sonst sinnvolle Rotation aus Klassikern) mit kurzem Grund, Mini-Zonenprofil, `~TSS` und 1-Tipp-`Starten`-Button.
+- **Pause-Menü mit kompaktem Fahrtstatus:** Neue Statuszeile `#pauseStats` direkt im Pause-Overlay zeigt `Gefahren XX:XX · Ø XXX W · XX TSS` (inkl. Puls falls aktiv) und im Workout zusätzlich `Abschnitt X/Y (Name) · Noch XX:XX · ★ X.X` – ohne Scrollen auf Desktop und Handy.
+- **Workout-Favoriten & `~kcal`-Vorschau:** Jede Workout-Karte in `#setup` hat einen dezenten Stern-Button (`.wo-fav-btn`, gespeichert in `vt.wofav`), der Favoriten stabil an den Anfang sortiert. Die Workout-Vorschau `#woPrev` ergänzt die geschätzte Energie (`~XXX kcal`).
+- **Handy-Portrait Toast-Position:** `#toast` positioniert sich im Handy-Portrait sauber unterhalb der kompletten oberen Kachelzeilen (freie Fahrt) bzw. unterhalb des Workout-Banners `#hWo` (Workout) – ohne Überlappung.
+
 ## v0.16.33 – 20.12.2026 (Kadenz-Ziel, Profil-Tooltip & Persönliche Bestwerte)
 - **Desktop-Abschnittsliste bereinigt:** `#woList` begrenzt ihre Höhe auf Desktop jetzt sauber oberhalb von `#hudFocusBtn` (mindestens 10 px Luft, keine Überlappung).
 - **Kadenz-Richtbereich in Workouts:** Alle 6 Standard-Workouts enthalten sinnvolle Kadenz-Ziele (`80–90`, `85–95`, `90–100` U/min). Während eines Workouts zeigt die KADENZ-Kachel ruhig `Ziel 85–95` mit dezentem grünem Akzent im Zielbereich und sanftem Amber bei >5 U/min Abweichung; in freier Fahrt bleibt `U/min` unverändert.
