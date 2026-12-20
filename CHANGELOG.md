@@ -1,5 +1,10 @@
 # Changelog – IndoorWatt
 
+## v0.16.32 – 20.12.2026 (Intervall-Bogen 2D/3D, 3-2-1 Countdown, Verlauf-Woche & Detail-Feinschliff)
+- **Zwift-Intervall-Bogen (2D & 3D) + 3-2-1 Countdown:** Im Workout-Modus erscheint ab 10 s vor Abschnittsende ein leuchtender Bogen über der Strasse in der Zonenfarbe des nächsten Abschnitts (mit Ziel-Label wie `202 W` bzw. `ZIEL` vor Trainingsende) und fährt sauber über den Fahrer hinweg. In den letzten 3 Sekunden pulsiert ein dezenter `3`/`2`/`1`-Badge neben der Restzeit im Workout-Banner, optional begleitet von 3 leisen WebAudio-Tönen (660/660/880 Hz).
+- **Kompakte Wochenzeile im Verlauf:** Über den Filter-Pills zeigt `#histWeekBar` die aktuelle Woche (Mo–So) mit Fahrzeit, TSS, gesammelten `★` und dezentem Wochenziel-Balken (bzw. «Diese Woche: noch keine Fahrt»).
+- **Fahrt-Detail & Handy-Feinschliff:** Fehlende Werte wie `NP` oder `Höhenmeter` erscheinen sauber als `–` statt `undefined`; Workout-Fahrten zeigen im Detail ihren `★`-Stand im Vergleich zum persönlichen Bestwert. Im Handy-Portrait sitzen die drei linken Buttons (`🧊`, `👁`, `🔊`) exakt gleichmässig übereinander, und der Nacht-Mond liegt frei im Himmel statt unter der `HÖHE`-Kachel.
+
 ## v0.16.31 – 20.12.2026 (Fokus-HUD, Verlauf-Filter & «↻ Nochmal fahren»)
 - **Fokus-HUD (👁 / Taste H):** Blendet Fahrerliste, Minimap und Abschnittsliste sanft aus; Top-Kacheln, Workout-Banner/Zielzone, Profil und die linken Buttons bleiben. Start immer «Normal». Linke Button-Säule sitzt jetzt frei über der Simulator-Leiste.
 - **Verlauf-Filter:** `Alle` · `Workouts` · `Zielzone` · `Freie Fahrt` (gemerkt), Leer-Meldung bei 0 Treffern, goldenes Sterne-Badge (`★ 4.5/16`) neben dem Zielzonen-Badge.
