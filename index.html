@@ -102,7 +102,7 @@ body.touch button{min-height:40px}
 .tile .sub{font-size:1rem;color:var(--mut)}
 .tile.main{min-width:11rem}.tile.main .val{font-size:4.6rem}
 .tile.sm .val{font-size:2.4rem}
-#hBots{top:9.6rem;right:1.2rem;width:19rem;background:var(--panel);border-radius:1rem;padding:.6rem .8rem;font-size:1.15rem}
+#hBots{top:10.5rem;right:1.2rem;width:19rem;background:var(--panel);border-radius:1rem;padding:.6rem .8rem;font-size:1.15rem}
 #hBots .b{display:grid;grid-template-columns:1rem 1fr 4.6rem 4.4rem;gap:.5rem;align-items:center;padding:.18rem 0;font-variant-numeric:tabular-nums}
 #hBots .b.me{color:var(--acc);font-weight:800}
 #hBots .dot{width:.8rem;height:.8rem;border-radius:50%}
@@ -1088,7 +1088,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.45</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.46</b></p>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
    <button class="big go" id="homePlanNext" style="display:none"></button>
@@ -1874,7 +1874,7 @@ function np(a){if(a.length<30){return a.length?a.reduce(function(x,y){return x+y
 function endRide(keep){if(!R)return;$('#toast').classList.remove('show');R.ended=true;pause(false);updTzHUD();if(BT.ftms&&BT.ftms.control)ftmsSetGrade(0);try{R.wl&&R.wl.release()}catch(e){}
  if(R.cfg.demo)keep=false; /* v0.16.1: Demo-Fahrten nie speichern */
  if(!keep){R=null;show('home');return}
- var sm=R.samples,pw=sm.map(function(x){return x[0]}),hr=sm.map(function(x){return x[1]}).filter(function(x){return x>0}),cd=sm.map(function(x){return x[2]}).filter(function(x){return x>0});
+ var sm=Array.isArray(R.samples)?R.samples:[],pw=sm.map(function(x){return Array.isArray(x)?+x[0]:+(x&&x.p)}).filter(function(v){return isFinite(v)&&v>=0}),hr=sm.map(function(x){return Array.isArray(x)?+x[1]:+(x&&x.hr)}).filter(function(v){return isFinite(v)&&v>0}),cd=sm.map(function(x){return Array.isArray(x)?+x[2]:+(x&&x.cad)}).filter(function(v){return isFinite(v)&&v>0});
  function avg(a){return a.length?a.reduce(function(x,y){return x+y},0)/a.length:0}
  var NP=np(pw),IF=NP/S.ftp,rank=1+R.bots.filter(function(b){return b.dist>R.dist}).length;
  var woLog=null;
@@ -2635,7 +2635,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 
 
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.45';
+var VERSION='v0.16.46';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}

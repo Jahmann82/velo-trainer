@@ -1,5 +1,10 @@
 # Changelog – IndoorWatt
 
+## v0.16.46 – 20.12.2026 (Cross-Screen- & Viewport-Audit, CH-Rechtschreibung & Feinschliff)
+- **Desktop-HUD-Abstand bereinigt (`#hBots`):** Die Fahrerliste rechts oben sitzt auf Desktop (`1280×720`) jetzt mit sauberem Abstand (`top: 10.5rem`) unter der Top-Leiste – 0 Überlappungen in 2D-Workout, 3D-Workout und freier Fahrt (Gotthardpass), ohne Einfluss auf Handy-Hoch- oder Querformat.
+- **Robuste Summary-Auswertung (`endRide`):** Defensives Sample-Parsing gegen fehlende oder nicht-numerische Messwerte verhindert `NaN`/`-Infinity` bei Ø/Max-Watt, NP, TSS und Arbeit auch in Randfällen.
+- **Vollständiges Cross-Screen- & Qualitäts-Audit:** Alle 10 Screens (`#home`, `#setup`, `#ride` 2D/3D/Gotthardpass Normal & Fokus, Pause 2D/3D, `#summary`, `#history`, `#detail`, `#stats`, `#settings`) auf `1280×720`, `390×844` und `844×390` verifiziert: 0 Überläufe, 0 HUD-Überlappungen, 0 `NaN`/`undefined`, 0 `ß` (100 % Schweizer Rechtschreibung), 0 JS-Fehler.
+
 ## v0.16.45 – 20.12.2026 (Fokus-HUD-Feinschliff, Verlauf-Summe & Suche, +5 min Ausfahren)
 - **Fokus-HUD (`#hudFocusBtn`, Taste `H`) komplett kollisionsfrei:** Blendet in Workout & freier Fahrt jetzt zusätzlich auch das lila KOM-Segment (`#hSeg`) sauber aus und ignoriert ausgeblendete Chips im Mobile-Layout (`lay1629`) – Top-Kacheln, `#hWo` / `#hTz` und `#prof` bleiben ruhig und ohne Überlappung auf `1280×720`, `390×844` und `844×390`.
 - **Verlauf mit Live-Summenzeile & dezenter Suche (`#history`):** Neue kompakte 1-Zeilen-Summe (`#histFilterSum`) direkt unter den Filter-Pills (z. B. `4 Fahrten · 3h 12m · 108 km · Ø 196 W`, bei 0 Treffern `Keine passenden Fahrten`). Ab `>= 5` gespeicherten Fahrten erscheint rechts in der Filterzeile das Suchfeld `#histSearch` (`Route oder Workout suchen…`, bei `< 5` Fahrten komplett unsichtbar) mit Live-Filterung in Kombination mit allen Filter-Pills.
