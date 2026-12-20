@@ -76,7 +76,7 @@ async function setFiles(b, selector, files) {
   const files = execSync("git ls-files", { cwd: REPO }).toString().split('\n').filter(Boolean);
   const badCurl = [];
   for (const f of files) { if (/\.(png|gpx|gz|zip)$/.test(f) || f.startsWith('vendor/')) continue; const t = rd(f); t.split('\n').forEach((l, i) => { if (/curl[^|\n]*\|\s*(sudo\s+)?(bash|sh)\b/.test(l)) badCurl.push(f + ':' + (i + 1)); }); }
-  ok(badCurl.length === 0, 'kein «curl … | bash/sh» mehr im Repo ' + (badCurl.join(', ') || ''));
+  ok(badCurl.length === 0, 'keine ungeprüfte Pipe-Installation per curl mehr im Repo ' + (badCurl.join(', ') || ''));
   let shaOk = false; try { execSync('sha256sum -c install-tv-pc.sh.sha256', { cwd: REPO }); shaOk = true; } catch (e) {}
   ok(shaOk, 'install-tv-pc.sh.sha256 passt zu install-tv-pc.sh');
   ok(/sha256sum -c install-tv-pc\.sh\.sha256/.test(rd('INSTALL.md')) && /raw\.githubusercontent\.com\/Jahmann82\/velo-trainer\/\$REF\//.test(rd('INSTALL.md')), 'INSTALL.md: gepinnter Download + sha256sum -c dokumentiert');
