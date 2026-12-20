@@ -1,5 +1,11 @@
 # Changelog – IndoorWatt
 
+## v0.16.29 – 20.12.2026 (UI-Entschlackung, einheitliche Workout-Karte & Workout-Vorschau)
+- **Ruhiger Intervallwechsel:** Kein redundanter Start-Toast mehr im Workout (auch nicht beim Skip) – stattdessen ein kurzer Zonen-Glow (0,8 s) am Workout-Banner. Der einzelne Feedback-Hinweis (`✓ Erholung · Ø 61 W · 0 % im Ziel · ☆`) sitzt sauber unter Banner bzw. Abschnitte-Chip, Windschatten-Badge am Handy darunter.
+- **Eine Karte «★ Workout-Abschnitte»** am Fahrtende und im Verlauf statt zwei: Kopf `★ X / Y · N Blöcke`, pro Abschnitt Stern, Name (inkl. «(teilw.)»), Dauer, Ziel → Ø, kurzer Balken und Badge «% im Ziel»; am Handy zweizeilig. Ältere Fahrten ohne Daten: keine Karte.
+- **Workout-Vorschau im Setup:** Mini-Block-Silhouetten auf allen Workout-Karten (Ziel-Watt, Kadenz, eigene); über «Los geht's» eine Vorschau-Karte mit grossem Blockprofil (Zonenfarben, Rampen, FTP-Linie), Dauer, geschätztem TSS (IF² × h × 100), Ø/Max-Ziel-Watt und Anzahl Blöcke; «Abschnitte anzeigen» klappt die Liste auf.
+- **Tests:** neuer `tests/run-test-v1629.js` (Desktop 1280×720, Handy 390×844).
+
 ## v0.16.28 – 20.12.2026 (Zwift-Workout-Blockprofil, Live-Watt-Linie & Intervall-Sterne)
 - **Zwift-Blockprofil unten (Standard im Workout):** alle Abschnitte proportional nach Dauer & Ziel-Watt (echte Rampen, skaliert mit Intensität 50–150 %), Zonenfarben Z1–Z6, aktueller Abschnitt hell mit weissem Rahmen, erledigter Bereich abgedunkelt, gestrichelte FTP-Linie, Fortschrittslinie und deine gefahrene Leistung als glatte weisse Live-Watt-Linie (pause-bewusst).
 - **1-Tipp-Umschalter `Workout | Strecke`** oben rechts im Profil (nur im Workout; freie Fahrt zeigt unverändert das Höhenprofil).
