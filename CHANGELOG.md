@@ -1,5 +1,10 @@
 # Changelog – IndoorWatt
 
+## v0.16.36 – 20.12.2026 (Abschnitt zurück, Workout-Builder & kompakte Pulszonen)
+- **Abschnitt neu starten / zurück (`⏮`) im Workout-Banner & Taste `B`:** Kompakter Button `#woPrevBtn` direkt neben `- 100 % +` und `⏭` im Workout-Banner (ohne Zeilenumbruch auf Desktop & Handy). Nach `> 5 s` im aktuellen Abschnitt startet er den Abschnitt sauber neu (inkl. Reset von Zeit & Trefferzähler für ehrliche Sterne); bei `≤ 5 s` springt er zum Anfang des vorherigen Abschnitts zurück. Auch per Taste `B` bedienbar.
+- **«+ Eigenes Workout»-Builder poliert:** 4 schnelle 1-Klick-Vorlagen (`4×4 VO2max`, `3×10 Sweet Spot`, `60 min Grundlage Z2`, `Pyramide 1-2-3-2-1`) plus Live-Blockprofil-Vorschau im selben Stil wie `#woPrev` inklusive `Dauer`, `~TSS` und `~kcal`.
+- **Kompakter Pulszonen-Balken (`Z1–Z5`) in Abschluss & Fahrt-Detail:** `#hZoneCard` direkt unter `#pZoneCard` zeigt neu denselben schlanken gestapelten Farbbalken plus Chips nur für tatsächlich gefahrene Pulszonen (`> 0 s`, mit Zeit & Prozent). Fahrten ohne Pulsdaten blenden den Bereich komplett aus.
+
 ## v0.16.35 – 20.12.2026 (Watt-Glättung, kompakte Zonen-Verteilung & Workout-Abschluss)
 - **Watt-Glättung (`3s / 10s / 1s`) verfeinert:** Tipp auf die WATT-Kachel (`#tPow`) oder Taste `G` schaltet zyklisch `3s → 10s → 1s → 3s` (gespeichert in `S.pwAvg`, synchron mit den Einstellungen). Der Zielkorridor-Zeiger im Workout-Banner nutzt jetzt auch bei `0 W` konsequent den aktiven Glättungswert ohne Rückfall auf 3 s.
 - **Kompakte Leistungszonen-Verteilung (`Z1–Z6`) in Abschluss & Fahrt-Detail:** `#pZoneCard` in `#summary` und `#detail` zeigt neu einen schlanken gestapelten Zonen-Balken in den Zonenfarben plus kompakte Chips nur für tatsächlich gefahrene Zonen (`> 0 s`, z. B. `Z2 18:00 (42 %)`). Ältere Fahrten ohne Zonendaten blenden die Karte sauber aus.
