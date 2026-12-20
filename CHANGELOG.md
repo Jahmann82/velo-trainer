@@ -1,5 +1,11 @@
 # Changelog – IndoorWatt
 
+## v0.16.30 – 20.12.2026 (6er Workout-Bibliothek, Sterne-Bestwert, ruhige System-Toasts & 3D-Hüfte)
+- **3 neue Zwift-Klassiker:** «Grundlage Z2» (45 min, 34 min bei 68 % FTP), «Schwelle 2×12» (42 min, 2 × 12 min bei 98 % FTP), «Over-Unders 3×9» (43 min, 92/105 % FTP). Bibliothek als 3×2-Raster (Desktop) bzw. 2×3 (Handy).
+- **★ Bestwert pro Workout:** Setup-Vorschau zeigt den persönlichen Bestwert (`Bestwert ★ X / Y`); am Fahrtende goldenes Badge «★ Neuer Bestwert», wenn übertroffen.
+- **Ruhige System-Toasts:** Während der Fahrt erscheinen Hinweise (z. B. «Kamera-Neigung aus – für flüssige 60 fps») unter den Top-Kacheln bzw. dem Workout-Banner, nie darüber.
+- **3D-Hüfte:** Becken ~14 % schmaler, Oberschenkel-Ansatz bündig – schlanke Silhouette ohne Gelenkkugeln.
+
 ## v0.16.29 – 20.12.2026 (UI-Entschlackung, einheitliche Workout-Karte & Workout-Vorschau)
 - **Ruhiger Intervallwechsel:** Kein redundanter Start-Toast mehr im Workout (auch nicht beim Skip) – stattdessen ein kurzer Zonen-Glow (0,8 s) am Workout-Banner. Der einzelne Feedback-Hinweis (`✓ Erholung · Ø 61 W · 0 % im Ziel · ☆`) sitzt sauber unter Banner bzw. Abschnitte-Chip, Windschatten-Badge am Handy darunter.
 - **Eine Karte «★ Workout-Abschnitte»** am Fahrtende und im Verlauf statt zwei: Kopf `★ X / Y · N Blöcke`, pro Abschnitt Stern, Name (inkl. «(teilw.)»), Dauer, Ziel → Ø, kurzer Balken und Badge «% im Ziel»; am Handy zweizeilig. Ältere Fahrten ohne Daten: keine Karte.
