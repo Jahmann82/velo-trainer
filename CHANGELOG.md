@@ -1,5 +1,10 @@
 # Changelog – IndoorWatt
 
+## v0.16.40 – 20.12.2026 (Handy-Querformat am Lenker, Sensor-Warnung & .zwo-Export)
+- **Handy-Querformat (`844×390` Landscape) komplett bereinigt:** Gezielte Media-Query `@media (orientation:landscape) and (max-height:500px)` ohne Einfluss auf Desktop oder Handy-Portrait. Kompakte Top-Kacheln, zentriertes Workout-Banner (`#hWo`) bzw. Zielzone + Anstieg-Streifen (`#hTz`/`#climbHud`), Abschnittsliste standardmässig als kompakter Chip (`#woListChip`) links unter den Kacheln, sauber gestapelte linke Button-Säule (`#hudFocusBtn`, `#desk3d`, `#sndBtn`) und kollisionsfreie KOM-Box (`#hSeg`) – 0 Überlappungen, volle Strassensicht in der Mitte.
+- **Ruhiger Sensor-Signal-Hinweis (`#sensWarn`):** Bei echten Fahrten (`!sim.on`) erscheint nach `> 8 s` ohne Paket eines zuvor aktiven Watt- oder Pulssensors ein dezenter klickbarer Hinweis-Chip (`⚠ Watt-Signal fehlt · Neu verbinden` bzw. Puls), der per 1 Tipp direkt neu verbindet oder den Sensor-Dialog öffnet. Im Simulator und bei aktivem Signal 100 % unsichtbar.
+- **`.zwo`-Kadenz-Import & 1-Klick `.zwo`-Export:** `parseZWO()` übernimmt `Cadence` / `CadenceLow` / `CadenceHigh` / `CadenceResting` direkt ins `cad: [min, max]`-Format für die `KADENZ`-Kachel. Neuer Button `⬇ .zwo exportieren` in der Workout-Vorschau (`#woPrev`) und im Workout-Editor (`#editor`) erzeugt sauberes, Zwift-kompatibles `.zwo`-XML mit verlustfreiem Re-Import.
+
 ## v0.16.39 – 20.12.2026 (KOM-Box & Toast kollisionsfrei, Detail-Chart-Fix & Runden-Tabelle)
 - **KOM-/Segment-Box (`#hSeg`) kollisionsfrei auf Desktop & Handy:** Liegt auf Desktop sauber rechts neben der linken Button-Säule (`left: 4.5rem; bottom: 12.4rem`, über Simulator-Leiste & Profil) und im Handy-Portrait sauber oberhalb der linken Buttons (`bottom: 32.5rem`) – 0 Überlappung mit `#sndBtn`, `#hudFocusBtn`, `#desk3d`, `#hSim`, `#hBots` oder `#climbHud`.
 - **Handy-Portrait `#toast` sauber unter `#climbHud`:** Bei aktivem Live-Anstieg-Streifen setzt `posToast1639()` (inkl. `body.climb-on`) den Toast dynamisch unterhalb von `#climbHud` – 0 Überlappung.

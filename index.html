@@ -417,6 +417,60 @@ html body #woEndCard .we-row.wu-row{grid-template-columns:minmax(0,1.4fr) auto a
  #detWoSegList .we-dur{display:none}
  #detWoSegList .ws-bar{grid-area:r;align-self:center;width:4rem}
 }
+
+/* v0.16.40: Handy-Querformat (844x390), Sensor-Signal-Hinweis (#sensWarn) & .zwo-Export */
+#sensWarn{position:absolute;left:50%;bottom:12.6rem;transform:translateX(-50%);display:none;align-items:center;gap:.4rem;padding:.38rem .9rem;border-radius:999px;background:rgba(44,26,8,.92);border:1px solid rgba(255,180,64,.6);color:#ffe4b5;font-size:.92rem;font-weight:700;cursor:pointer;pointer-events:auto;z-index:15;box-shadow:0 4px 16px rgba(0,0,0,.4);white-space:nowrap;max-width:calc(100vw - 1.6rem);overflow:hidden;text-overflow:ellipsis;touch-action:manipulation}
+#sensWarn.show{display:inline-flex}
+#sensWarn:hover,#sensWarn:focus-visible{background:rgba(62,36,10,.96);border-color:#ffc83d}
+@media (orientation:portrait) and (max-width:500px){
+ html body:not(.tv) #sensWarn{bottom:calc(13.2rem + env(safe-area-inset-bottom,0px));font-size:.82rem;padding:.3rem .72rem}
+}
+.wp-head-r{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;justify-content:flex-end}
+.wp-zwo{margin:0;padding:.24rem .62rem;min-height:30px;font-size:.82rem;font-weight:700;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);color:#dfe6f3;cursor:pointer}
+.wp-zwo:hover,.wp-zwo:focus-visible{background:rgba(255,138,31,.18);border-color:rgba(255,138,31,.65);color:#fff;transform:none}
+
+/* Handy-Querformat am Lenker (z. B. Galaxy S25 Edge 844x390): kompakt & 100 % kollisionsfrei */
+@media (orientation:landscape) and (max-height:500px){
+ html body:not(.tv) #ride .topbar{top:calc(4px + env(safe-area-inset-top,0px));left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));gap:6px}
+ html body:not(.tv) #ride .topbar .grp{gap:5px}
+ html body:not(.tv) #ride .topbar .tile{padding:3px 7px 4px;border-radius:8px;min-width:58px;border-bottom-width:2px}
+ html body:not(.tv) #ride .topbar .tile.main{min-width:96px}
+ html body:not(.tv) #ride .topbar .tile .lab{font-size:9px;letter-spacing:.03em}
+ html body:not(.tv) #ride .topbar .tile .val{font-size:20px;line-height:1.05}
+ html body:not(.tv) #ride .topbar .tile.main .val{font-size:25px;line-height:1.02}
+ html body:not(.tv) #ride .topbar .tile .sub{font-size:9px;margin-top:1px}
+ html body:not(.tv) #powZBar{height:3px;margin-top:2px}
+ html body:not(.tv) #hWo{top:calc(66px + env(safe-area-inset-top,0px))!important;left:50%!important;transform:translateX(-50%)!important;width:min(340px,calc(100vw - 380px))!important;padding:0!important}
+ html body:not(.tv) #zb1627{padding:4px 9px 5px;gap:2px;border-radius:10px}
+ html body:not(.tv) #zb1627 .zb-head{font-size:10px}
+ html body:not(.tv) #zb1627 .zb-tgt,html body:not(.tv) #zb1627 .zb-rem{font-size:15px}
+ html body:not(.tv) #zb1627 .zb-delta{font-size:10px;padding:1px 6px}
+ html body:not(.tv) #zb1627 .zb-gauge{height:7px}
+ html body:not(.tv) #zb1627 .zb-bar{height:3px}
+ html body:not(.tv) #zb1627 .zb-foot{font-size:10px;gap:4px}
+ html body:not(.tv) #zb1627 .zb-skip,html body:not(.tv) #woBias button{min-height:22px;height:22px;min-width:22px;padding:0 5px;font-size:11px}
+ html body:not(.tv) #woListChip{top:calc(68px + env(safe-area-inset-top,0px))!important;left:calc(8px + env(safe-area-inset-left,0px))!important;min-height:28px;padding:3px 9px;font-size:11px;z-index:6}
+ html body:not(.tv) #woList{top:calc(100px + env(safe-area-inset-top,0px))!important;left:calc(8px + env(safe-area-inset-left,0px))!important;width:220px!important;max-height:calc(100vh - 216px)!important;z-index:9}
+ html body:not(.tv) #woList .wl-head{padding:4px 8px;font-size:11px}
+ html body:not(.tv) #woList .wl-row{padding:3px 7px;font-size:11px}
+ html body:not(.tv) #hTz{top:calc(66px + env(safe-area-inset-top,0px))!important;padding:2px 10px;font-size:11px}
+ html body:not(.tv) #climbHud{width:min(310px,calc(100vw - 380px));padding:3px 8px 4px;gap:2px;border-radius:9px}
+ html body:not(.tv) #climbHud .ch-top{font-size:11px;gap:4px}
+ html body:not(.tv) #climbHud .ch-bar{height:13px}
+ html body:not(.tv) #hBots{top:calc(66px + env(safe-area-inset-top,0px))!important;right:calc(8px + env(safe-area-inset-right,0px))!important;width:162px;padding:4px 7px;font-size:10.5px;border-radius:9px}
+ html body:not(.tv) #hBots .b{padding:1px 0;gap:4px}
+ html body:not(.tv) #sndBtn,html body:not(.tv) #desk3d,html body:not(.tv) #hudFocusBtn{left:calc(8px + env(safe-area-inset-left,0px))!important;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;font-size:15px!important;padding:0!important}
+ html body:not(.tv) #sndBtn{bottom:calc(82px + env(safe-area-inset-bottom,0px))!important}
+ html body:not(.tv) #desk3d{bottom:calc(122px + env(safe-area-inset-bottom,0px))!important}
+ html body:not(.tv) #hudFocusBtn{bottom:calc(162px + env(safe-area-inset-bottom,0px))!important}
+ html body:not(.tv) #hSeg{left:calc(50px + env(safe-area-inset-left,0px))!important;bottom:calc(82px + env(safe-area-inset-bottom,0px))!important;padding:4px 9px!important;font-size:11px!important;line-height:1.2!important;border-radius:8px!important}
+ html body:not(.tv) #prof{left:calc(8px + env(safe-area-inset-left,0px))!important;bottom:calc(6px + env(safe-area-inset-bottom,0px))!important;height:48px!important;width:calc(100% - 166px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))!important}
+ html body:not(.tv) #profTg{bottom:calc(58px + env(safe-area-inset-bottom,0px))!important;right:calc(162px + env(safe-area-inset-right,0px))!important;padding:1px!important;font-size:10px!important}
+ html body:not(.tv) #mini{right:calc(8px + env(safe-area-inset-right,0px))!important;bottom:calc(6px + env(safe-area-inset-bottom,0px))!important;width:144px!important;height:82px!important}
+ html body:not(.tv) #hSim{left:calc(8px + env(safe-area-inset-left,0px))!important;bottom:calc(58px + env(safe-area-inset-bottom,0px))!important;font-size:10px!important;padding:2px 7px!important}
+ html body:not(.tv) #hDraft{bottom:calc(58px + env(safe-area-inset-bottom,0px))!important;top:auto!important;font-size:11px!important;padding:2px 9px!important}
+ html body:not(.tv) #sensWarn{bottom:calc(82px + env(safe-area-inset-bottom,0px));font-size:11.5px;padding:4px 11px}
+}
 </style>
 <style>
 /* v0.16.1 Demo-Modus */
@@ -932,7 +986,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.39</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.40</b></p>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
    <button class="big go" id="homePlanNext" style="display:none"></button>
@@ -1126,6 +1180,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="hud" id="hTz" aria-live="polite"></div>
  <div class="hud" id="climbHud" aria-live="polite"></div>
  <div class="hud" id="hSeg"></div>
+ <button type="button" class="hud" id="sensWarn" aria-live="polite" title="Antippen: Sensor neu verbinden"></button>
  <div class="hud" id="hCount"></div>
  <div id="touchbar"><button data-tc="pause" aria-label="Pause">⏸</button><button data-tc="plus" aria-label="Mehr">＋</button><button data-tc="minus" aria-label="Weniger">−</button><button data-tc="lap" aria-label="Runde">⏱</button><button data-tc="wx" aria-label="Wetter">🌦</button><button data-tc="v3d" aria-label="2D/3D" aria-pressed="false">🧊</button><button data-tc="fs" aria-label="Vollbild">⛶</button></div>
  <div class="hud" id="hDraft">💨 Windschatten</div>
@@ -2475,7 +2530,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 
 
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.39';
+var VERSION='v0.16.40';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -2574,14 +2629,19 @@ function RAMP(){var w0=Math.max(80,Math.round(S.ftp*.45/5)*5),inc=Math.max(10,Ma
 /* --- Import .zwo / .erg / .mrc --- */
 function num(v,d){var n=parseFloat(v);return isFinite(n)?n:d}
 function parseZWO(txt){var doc=new DOMParser().parseFromString(txt,'text/xml');if(doc.querySelector('parsererror'))throw new Error('XML ungültig');
- var nm=doc.querySelector('workout_file > name, name'),wk=doc.querySelector('workout');if(!wk)throw new Error('kein <workout>');var st=[];
- Array.prototype.forEach.call(wk.children,function(e){var t=e.tagName,a=function(k,d){return num(e.getAttribute(k),d)},d=a('Duration',0),cad=a('Cadence',0)||a('CadenceLow',0),c=cad?[cad-5,(a('CadenceHigh',0)||cad)+5]:null,s;
+ var nm=doc.querySelector('workout_file > name, name'),ds=doc.querySelector('workout_file > description, description'),wk=doc.querySelector('workout');if(!wk)throw new Error('kein <workout>');var st=[];
+ function cadRange(e){var a=function(k,d){return num(e.getAttribute(k),d)},lo=a('CadenceLow',0),hi=a('CadenceHigh',0),cad=a('Cadence',0);
+  if(lo>0&&hi>0)return [Math.round(Math.min(lo,hi)),Math.round(Math.max(lo,hi))];
+  if(cad>0)return [Math.max(40,Math.round(cad-5)),Math.min(140,Math.round(cad+5))];
+  if(lo>0)return [Math.round(lo),Math.min(140,Math.round(lo+10))];
+  return null}
+ Array.prototype.forEach.call(wk.children,function(e){var t=e.tagName,a=function(k,d){return num(e.getAttribute(k),d)},d=a('Duration',0),c=cadRange(e),s;
   if(t==='SteadyState'){s={d:d,p:a('Power',(a('PowerLow',.6)+a('PowerHigh',.6))/2),l:'Konstant'}}
   else if(t==='Warmup'||t==='Cooldown'||t==='Ramp'){s={d:d,p:[a('PowerLow',.5),a('PowerHigh',.7)],l:{Warmup:'Einfahren',Cooldown:'Ausfahren',Ramp:'Rampe'}[t]}}
-  else if(t==='IntervalsT'){var n=Math.max(1,a('Repeat',1));for(var i=0;i<n;i++){var on={d:a('OnDuration',60),p:a('OnPower',a('PowerOnHigh',1)),l:'Intervall '+(i+1)+'/'+n};if(c)on.c=c;st.push(on);st.push({d:a('OffDuration',60),p:a('OffPower',a('PowerOffLow',.5)),l:'Erholung'})}return}
+  else if(t==='IntervalsT'){var n=Math.max(1,a('Repeat',1)),cr=a('CadenceResting',0),offC=cr>0?[Math.max(40,Math.round(cr-5)),Math.min(140,Math.round(cr+5))]:null;for(var i=0;i<n;i++){var on={d:a('OnDuration',60),p:a('OnPower',a('PowerOnHigh',1)),l:'Intervall '+(i+1)+'/'+n};if(c){on.cad=c.slice();on.c=c.slice()}st.push(on);var off={d:a('OffDuration',60),p:a('OffPower',a('PowerOffLow',.5)),l:'Erholung'};if(offC){off.cad=offC.slice();off.c=offC.slice()}st.push(off)}return}
   else if(t==='FreeRide'){s={d:d,p:.55,l:'Frei fahren'}}else if(t==='MaxEffort'){s={d:d,p:1.3,l:'Vollgas'}}else return;
-  if(c)s.c=c;if(s.d>0)st.push(s)});
- return {name:nm?nm.textContent.trim():'',steps:st}}
+  if(c){s.cad=c.slice();s.c=c.slice()}if(s.d>0)st.push(s)});
+ return {name:nm?nm.textContent.trim():'',desc:ds?ds.textContent.trim():'',steps:st}}
 function parseERG(txt){var lines=txt.split(/\r?\n/),inData=false,pct=false,ftp=S.ftp,name='',pts=[];
  lines.forEach(function(L){var l=L.trim();if(!l)return;var u=l.toUpperCase();
   if(u.indexOf('[COURSE DATA]')===0){inData=true;return}if(u.indexOf('[END COURSE DATA]')===0){inData=false;return}
@@ -2607,7 +2667,7 @@ function renderEditor(){var h='';
     return '<div class="step" style="grid-template-columns:3rem 9rem 3.5rem 7rem 3.5rem 3.5rem 6rem 3.5rem 3.5rem 6rem 3.5rem 4rem"><span>'+(i+1)+'.</span>'+b('type',0,ramp?'Rampe':'Konstant')+
      b('d',-1,'−')+'<span class="val">'+fmtT(s.d)+'</span>'+b('d',1,'+')+b('p1',-1,'−')+'<span class="val">'+Math.round(p1*100)+' %</span>'+b('p1',1,'+')+
      (ramp?b('p2',-1,'−')+'<span class="val">'+Math.round(p2*100)+' %</span>'+b('p2',1,'+'):'<span></span><span></span><span></span>')+b('del',0,'✖')+'</div>'}).join('')+'</div>'+
-   '<div class="row" style="margin-top:.8rem"><button data-m2="st-add" id="ed-add">＋ Schritt</button><button data-m2="st-int" id="ed-int">＋ 4×(3 min 105 % / 2 min 55 %)</button><button data-m2="wo-name" id="ed-name">Name ändern</button><button class="go" data-m2="wo-save" id="ed-save">✔ Speichern</button><button data-m2="wo-del" id="ed-del">🗑 Löschen</button><button data-act="back">Zurück</button></div>'}
+   '<div class="row" style="margin-top:.8rem"><button data-m2="st-add" id="ed-add">＋ Schritt</button><button data-m2="st-int" id="ed-int">＋ 4×(3 min 105 % / 2 min 55 %)</button><button data-m2="wo-name" id="ed-name">Name ändern</button><button class="go" data-m2="wo-save" id="ed-save">✔ Speichern</button><button data-m2="wo-zwo" id="ed-zwo">⬇ .zwo exportieren</button><button data-m2="wo-del" id="ed-del">🗑 Löschen</button><button data-act="back">Zurück</button></div>'}
  $('#editor').innerHTML=h;if(ED.cur)setTimeout(function(){drawPlan($('#edBar'),ED.cur)},0)}
 function drawPlan(c,w){sizeC(c);var x=c.getContext('2d'),W=c.width,H=c.height,tot=woDur(w)||1,t0=0;x.clearRect(0,0,W,H);
  w.steps.forEach(function(s){var a=Array.isArray(s.p)?s.p[0]:s.p,b=Array.isArray(s.p)?s.p[1]:s.p,x0=t0/tot*W,ww=s.d/tot*W;x.fillStyle=pZone(Math.max(a,b)*S.ftp)[1];x.beginPath();x.moveTo(x0,H);x.lineTo(x0,H*(1-a/1.6));x.lineTo(x0+ww-1,H*(1-b/1.6));x.lineTo(x0+ww-1,H);x.fill();t0+=s.d})}
@@ -2627,6 +2687,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('button');i
  else if(a==='wo-name'){var n=prompt('Name des Workouts',ED.cur.name);if(n)ED.cur.name=n.slice(0,40)}
  else if(a==='wo-save'){ED.cur.steps.forEach(function(s){if(!s.l||s.l==='Schritt')s.l=Array.isArray(s.p)?'Rampe':(s.p>=.88?'Intervall':'Locker')});saveWo(ED.cur);SEL.wo.erg=ED.cur.id;save('vt.sel',SEL);toast('Gespeichert: '+ED.cur.name);ED.cur=null;keep=''}
  else if(a==='wo-del'){delWo(ED.cur.id);toast('Workout gelöscht');ED.cur=null;keep=''}
+ else if(a==='wo-zwo'){if(ED.cur&&typeof exportZWO==='function')exportZWO(ED.cur);return}
  else if(a==='hist'){DET.id=b.dataset.id;show('detail');return}
  else if(a==='fit'){exportFIT(DET.id);return}
  else if(a==='ride-del'){delRide(DET.id);show('history');return}
@@ -5901,6 +5962,197 @@ document.addEventListener('keydown',function(e){
  var tt=e.target&&e.target.closest&&e.target.closest('#tTime');
  if(tt&&curScreen==='ride'&&R){e.preventDefault();e.stopPropagation();newLap('manuell')}
 });
+
+/* v0.16.40: Handy-Querformat (844x390), Sensor-Warnung (#sensWarn) & .zwo-Export */
+function isMobLand1640(){
+ try{return matchMedia('(orientation:landscape) and (max-height:500px)').matches}catch(e){return false}
+}
+if(typeof zw1627Wide==='function'){
+ var _zw1627Wide1640=zw1627Wide;
+ zw1627Wide=function(){
+  if(isMobLand1640())return false;
+  return _zw1627Wide1640.apply(this,arguments);
+ };
+}
+if(typeof updZw1627==='function'){
+ var _updZw1640=updZw1627;
+ updZw1627=function(){
+  var r=_updZw1640.apply(this,arguments);
+  if(isMobLand1640()){
+   var chip=document.getElementById('woListChip'),list=document.getElementById('woList');
+   if(chip)chip.style.removeProperty('top');
+   if(list)list.style.removeProperty('top');
+  }
+  return r;
+ };
+}
+if(typeof toastPos1630==='function'){
+ var _toastPos1640=toastPos1630;
+ toastPos1630=function(){
+  var r=_toastPos1640.apply(this,arguments);
+  try{
+   var t=document.getElementById('toast');
+   if(!t||curScreen!=='ride')return r;
+   var y=0;
+   ['hWo','hTz','climbHud'].forEach(function(id){
+    var e=document.getElementById(id);if(!e)return;
+    var cs=getComputedStyle(e);if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)===0)return;
+    var rc=e.getBoundingClientRect();if(rc.width>0&&rc.height>0&&rc.top<innerHeight*.6)y=Math.max(y,rc.bottom);
+   });
+   if(y){
+    var curTop=parseFloat(t.style.top)||0;
+    if(y+6>curTop)t.style.setProperty('top',Math.round(y+6)+'px','important');
+   }
+  }catch(e){}
+  return r;
+ };
+}
+
+/* Ruhiger Sensor-Signal-Hinweis (#sensWarn) bei echten Sensoren (> 8 s kein Paket) */
+var SENS1640={STALE_MS:8000,seen:{power:null,hr:null}};
+function sensRealLatest1640(kind){
+ var best=0,bestSrc='';
+ var bucket=SRC&&SRC[kind];
+ if(bucket){
+  for(var k in bucket){
+   if(k==='sim'||k==='vpow')continue;
+   var e=bucket[k];
+   if(e&&typeof e.t==='number'&&e.t>best){best=e.t;bestSrc=k}
+  }
+ }
+ var s=SENS1640.seen[kind];
+ if(s&&typeof s.t==='number'&&s.t>best){best=s.t;bestSrc=s.src}
+ return best>0?{t:best,src:bestSrc}:null;
+}
+function hideSensWarn1640(){
+ var el=document.getElementById('sensWarn');
+ if(el&&el.classList.contains('show'))el.classList.remove('show');
+}
+function updSensWarn1640(nowOverride){
+ var el=document.getElementById('sensWarn');
+ if(!el)return;
+ if(curScreen!=='ride'||!R||R.ended||sim.on||(R.cfg&&R.cfg.demo)){hideSensWarn1640();return}
+ var now=typeof nowOverride==='number'?nowOverride:performance.now();
+ var p=sensRealLatest1640('power'),h=sensRealLatest1640('hr');
+ var pStale=!!(p&&(now-p.t)>SENS1640.STALE_MS);
+ var hStale=!!(h&&(now-h.t)>SENS1640.STALE_MS);
+ if(!pStale&&!hStale){hideSensWarn1640();return}
+ var txt=pStale&&hStale?'⚠ Watt- & Puls-Signal fehlt · Neu verbinden':(pStale?'⚠ Watt-Signal fehlt · Neu verbinden':'⚠ Puls-Signal fehlt · Neu verbinden');
+ if(el.textContent!==txt)el.textContent=txt;
+ el.setAttribute('data-stale',(pStale?'power':'')+(pStale&&hStale?',':'')+(hStale?'hr':''));
+ el.classList.add('show');
+}
+SENS1640.upd=updSensWarn1640;
+var _feed1640=feed;
+feed=function(kind,src,v){
+ var res=_feed1640.apply(this,arguments);
+ if(src&&src!=='sim'&&src!=='vpow'&&(kind==='power'||kind==='hr')){
+  SENS1640.seen[kind]={src:src,t:performance.now()};
+ }
+ return res;
+};
+var _startRide1640=startRide;
+startRide=function(){
+ var now=performance.now();
+ SENS1640.seen={power:null,hr:null};
+ ['power','hr'].forEach(function(kind){
+  var b=SRC&&SRC[kind];if(!b)return;
+  for(var k in b){
+   if(k==='sim'||k==='vpow')continue;
+   if(b[k]&&now-b[k].t<30000){SENS1640.seen[kind]={src:k,t:b[k].t};break}
+  }
+ });
+ return _startRide1640.apply(this,arguments);
+};
+var _updHUD1640=updHUD;
+updHUD=function(){
+ var res=_updHUD1640.apply(this,arguments);
+ try{updSensWarn1640()}catch(e){}
+ return res;
+};
+var _show1640=show;
+show=function(id){
+ var res=_show1640.apply(this,arguments);
+ if(id!=='ride')hideSensWarn1640();
+ return res;
+};
+document.addEventListener('click',function(e){
+ var btn=e.target&&e.target.closest&&e.target.closest('#sensWarn');
+ if(!btn)return;
+ e.preventDefault();e.stopPropagation();
+ var stale=(btn.getAttribute('data-stale')||'').split(',');
+ var tried=false;
+ if(typeof BT==='object'&&typeof reconnect==='function'){
+  if(stale.indexOf('power')>=0){
+   ['cp','ftms'].forEach(function(k){if(BT[k]&&BT[k].dev){BT[k].manual=false;reconnect(k);tried=true}});
+  }
+  if(stale.indexOf('hr')>=0&&BT.hrm&&BT.hrm.dev){BT.hrm.manual=false;reconnect('hrm');tried=true}
+ }
+ if(tried){toast('Verbinde Sensor neu …',2600)}
+ else{if(R&&!R.paused)R.paused=true;show('sensors')}
+});
+
+/* .zwo-Export (Zwift-kompatibles XML inkl. Warmup/SteadyState/Ramp/Cooldown & Cadence) */
+function xmlEsc1640(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function workoutToZWO(w){
+ if(!w||!Array.isArray(w.steps)||!w.steps.length)throw new Error('Workout hat keine Schritte');
+ var lines=['<?xml version="1.0" encoding="UTF-8"?>','<workout_file>','  <author>IndoorWatt</author>','  <name>'+xmlEsc1640(w.name||'IndoorWatt Workout')+'</name>','  <description>'+xmlEsc1640(w.desc||'Erstellt mit IndoorWatt')+'</description>','  <sportType>bike</sportType>','  <workout>'];
+ var n=w.steps.length;
+ w.steps.forEach(function(s,i){
+  var d=Math.max(5,Math.round(+s.d||60));
+  var cad=Array.isArray(s.cad)&&s.cad.length===2?s.cad:(Array.isArray(s.c)&&s.c.length===2?s.c:null);
+  var cadAttr=cad?(' Cadence="'+Math.round((cad[0]+cad[1])/2)+'" CadenceLow="'+Math.round(cad[0])+'" CadenceHigh="'+Math.round(cad[1])+'"'):'';
+  if(Array.isArray(s.p)){
+   var p1=clamp(+s.p[0]||.5,.1,3).toFixed(3),p2=clamp(+s.p[1]||.7,.1,3).toFixed(3);
+   var tag=(i===0&&+p2>+p1)?'Warmup':((i===n-1&&+p2<+p1)?'Cooldown':'Ramp');
+   lines.push('    <'+tag+' Duration="'+d+'" PowerLow="'+p1+'" PowerHigh="'+p2+'"'+cadAttr+'/>');
+  }else{
+   var pw=clamp(s.p!=null?+s.p:.6,.1,3).toFixed(3);
+   lines.push('    <SteadyState Duration="'+d+'" Power="'+pw+'"'+cadAttr+'/>');
+  }
+ });
+ lines.push('  </workout>','</workout_file>');
+ return lines.join('\n');
+}
+function exportZWO(w){
+ try{
+  var xml=workoutToZWO(w);
+  var slug=String((w&&w.name)||'workout').toLowerCase().replace(/[^a-z0-9äöü]+/g,'-').replace(/^-|-$/g,'')||'workout';
+  var blob=new Blob([xml],{type:'application/xml;charset=utf-8'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');
+  a.href=url;a.download=slug+'.zwo';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(function(){URL.revokeObjectURL(url)},1500);
+  toast('Exportiert: '+slug+'.zwo',2400);
+  return xml;
+ }catch(err){toast('Export fehlgeschlagen: '+(err&&err.message||err),3500);return null}
+}
+if(typeof prev1629==='function'){
+ var _prev1640=prev1629;
+ prev1629=function(){
+  var r=_prev1640.apply(this,arguments);
+  try{
+   var pv=document.getElementById('woPrev');
+   if(!pv||pv.style.display==='none')return r;
+   var hd=pv.querySelector('.wp-head');
+   if(hd&&!document.getElementById('wpZwoExport')){
+    var mut=hd.querySelector('.mut');
+    var btnHtml='<button type="button" class="wp-zwo" id="wpZwoExport" title="Workout als Zwift-.zwo herunterladen">⬇ .zwo exportieren</button>';
+    if(mut)mut.insertAdjacentHTML('afterend',btnHtml);else hd.insertAdjacentHTML('beforeend',btnHtml);
+   }
+  }catch(e){}
+  return r;
+ };
+}
+document.addEventListener('click',function(e){
+ var btn=e.target&&e.target.closest&&e.target.closest('#wpZwoExport');
+ if(!btn)return;
+ e.preventDefault();e.stopPropagation();
+ var w=findWo(SEL.mode,SEL.wo[SEL.mode]);
+ if(w)exportZWO(w);
+});
+
 </script>
 </body>
 </html>
