@@ -14,6 +14,9 @@ services:
       SERVE_APP: ${SERVE_APP:-1}
       PUBLIC_URL: ${PUBLIC_URL:-}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://jahmann82.github.io,http://localhost:8765,http://localhost:8080}
+      STRAVA_CLIENT_ID: ${STRAVA_CLIENT_ID:-}
+      STRAVA_CLIENT_SECRET: ${STRAVA_CLIENT_SECRET:-}
+      STRAVA_TOKEN_KEY: ${STRAVA_TOKEN_KEY:-}
     volumes:
       - community-data:/data
     ports:

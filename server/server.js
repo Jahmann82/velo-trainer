@@ -18,6 +18,15 @@ const INVITE_TTL = +(process.env.INVITE_TTL_H || 72) * 3600e3;
 const PAIR_TTL = 5 * 60e3;
 const TRUST_PROXY = /^(1|true|yes)$/i.test(process.env.TRUST_PROXY || '');
 
+// v0.16.48: Strava Multi-User OAuth & .fit-Upload (optional; ohne Keys gracefully deaktiviert)
+const STRAVA_CLIENT_ID = (process.env.STRAVA_CLIENT_ID || '').trim();
+const STRAVA_CLIENT_SECRET = (process.env.STRAVA_CLIENT_SECRET || '').trim();
+const STRAVA_API_BASE = (process.env.STRAVA_API_BASE || 'https://www.strava.com').replace(/\/+$/, '');
+const STRAVA_OAUTH_BASE = (process.env.STRAVA_OAUTH_BASE || 'https://www.strava.com').replace(/\/+$/, '');
+const STRAVA_CONFIGURED = !!(STRAVA_CLIENT_ID && STRAVA_CLIENT_SECRET);
+const STRAVA_STATE_TTL = 10 * 60e3;
+const STRAVA_POLL_MS = Math.max(0, Math.min(5000, +(process.env.STRAVA_POLL_MS ?? 1200)));
+
 fs.mkdirSync(DATA_DIR, { recursive: true });
 const db = new DatabaseSync(path.join(DATA_DIR, 'community.db'));
 db.exec("PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;");
@@ -33,12 +42,44 @@ db.exec("UPDATE invites SET uses=1 WHERE used_by IS NOT NULL AND COALESCE(uses,0
 db.exec("CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, actor TEXT, action TEXT NOT NULL, detail TEXT, ip TEXT);");
 db.exec("CREATE TABLE IF NOT EXISTS rides(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, client_id TEXT NOT NULL, date INTEGER NOT NULL, route TEXT, mode TEXT, t INTEGER, dist INTEGER, elev INTEGER, avg_p INTEGER, np INTEGER, tss INTEGER, avg_hr INTEGER, uploaded INTEGER NOT NULL, UNIQUE(user_id, client_id));");
 db.exec("CREATE INDEX IF NOT EXISTS rides_date ON rides(date);");
+db.exec("CREATE TABLE IF NOT EXISTS strava_tokens(user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, athlete_id TEXT NOT NULL, athlete_name TEXT, access_token_enc TEXT NOT NULL, refresh_token_enc TEXT NOT NULL, expires_at INTEGER NOT NULL, scope TEXT, auto_upload INTEGER NOT NULL DEFAULT 1, connected_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);");
+db.exec("CREATE TABLE IF NOT EXISTS strava_states(state_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL);");
+db.exec("CREATE TABLE IF NOT EXISTS strava_uploads(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, client_id TEXT NOT NULL, upload_id TEXT, activity_id TEXT, status TEXT NOT NULL, error TEXT, updated_at INTEGER NOT NULL, UNIQUE(user_id, client_id));");
 
 const sha = s => crypto.createHash('sha256').update(String(s)).digest('hex');
 const rnd = (n = 32) => crypto.randomBytes(n).toString('base64url');
 const code8 = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (const b of crypto.randomBytes(8)) s += a[b % a.length]; return s; };
 const now = () => Date.now();
 const TOKFILE = path.join(DATA_DIR, 'admin-token.txt');
+const STRAVA_KEYFILE = path.join(DATA_DIR, '.strava.key');
+let _stravaKey = null;
+function getStravaKey() {
+  if (_stravaKey) return _stravaKey;
+  const envKey = (process.env.STRAVA_TOKEN_KEY || '').trim();
+  if (/^[0-9a-fA-F]{64}$/.test(envKey)) { _stravaKey = Buffer.from(envKey, 'hex'); return _stravaKey; }
+  if (fs.existsSync(STRAVA_KEYFILE)) {
+    const raw = fs.readFileSync(STRAVA_KEYFILE, 'utf8').trim();
+    if (/^[0-9a-fA-F]{64}$/.test(raw)) { _stravaKey = Buffer.from(raw, 'hex'); return _stravaKey; }
+  }
+  const k = crypto.randomBytes(32);
+  fs.writeFileSync(STRAVA_KEYFILE, k.toString('hex') + '\n', { mode: 0o600 });
+  _stravaKey = k;
+  return _stravaKey;
+}
+function encToken(plain) {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', getStravaKey(), iv);
+  const ct = Buffer.concat([cipher.update(String(plain), 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return iv.toString('base64') + ':' + tag.toString('base64') + ':' + ct.toString('base64');
+}
+function decToken(enc) {
+  const parts = String(enc || '').split(':');
+  if (parts.length !== 3) throw new Error('Token-Format ungültig');
+  const dec = crypto.createDecipheriv('aes-256-gcm', getStravaKey(), Buffer.from(parts[0], 'base64'));
+  dec.setAuthTag(Buffer.from(parts[1], 'base64'));
+  return Buffer.concat([dec.update(Buffer.from(parts[2], 'base64')), dec.final()]).toString('utf8');
+}
 function audit(actor, action, detail, ip) { try { db.prepare('INSERT INTO audit(ts,actor,action,detail,ip) VALUES(?,?,?,?,?)').run(now(), String(actor || ''), action, detail == null ? '' : String(detail).slice(0, 300), String(ip || '')); db.prepare('DELETE FROM audit WHERE id <= (SELECT MAX(id) FROM audit) - 5000').run(); } catch (e) { /* Audit darf nie den Betrieb stoppen */ } }
 function countUsers() { return db.prepare('SELECT COUNT(*) n FROM users').get().n; }
 function createInvite(o) {
@@ -94,12 +135,13 @@ function main() {
 const fresh = adminToken();
 const RL = new Map();
 function limited(ip, key, max, win, peek) { const k = ip + '|' + key, t = now(); let a = (RL.get(k) || []).filter(x => t - x < win); if (a.length >= max) { RL.set(k, a); return true; } if (!peek) a.push(t); RL.set(k, a); return false; }
-setInterval(() => { const t = now(); for (const [k, a] of RL) if (!a.length || t - a[a.length - 1] > 3600e3) RL.delete(k); db.prepare('DELETE FROM pairings WHERE expires < ?').run(t - 3600e3); }, 600e3).unref();
+setInterval(() => { const t = now(); for (const [k, a] of RL) if (!a.length || t - a[a.length - 1] > 3600e3) RL.delete(k); db.prepare('DELETE FROM pairings WHERE expires < ?').run(t - 3600e3); db.prepare('DELETE FROM strava_states WHERE expires < ?').run(t); }, 600e3).unref();
 
 // v0.16.47: Sicherheits-Header für alle Antworten (App, API, 404)
 const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https: wss: http:; font-src 'self' data:; media-src 'self' blob: data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 const SEC_HEADERS = { 'Content-Security-Policy': CSP, 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(self), bluetooth=(self)' };
 function send(res, status, obj) { res.writeHead(status, Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, SEC_HEADERS)); res.end(JSON.stringify(obj)); }
+function redirect(res, loc) { res.writeHead(302, Object.assign({ Location: loc, 'Cache-Control': 'no-store' }, SEC_HEADERS)); res.end(); }
 function cors(req, res) {
   const o = req.headers.origin; if (!o) return true;
   const host = req.headers.host;
@@ -114,10 +156,61 @@ function isAdminToken(req) { if (!isLocal(req)) return false; const t = bearer(r
 const eqHash = (a, b) => typeof a === 'string' && typeof b === 'string' && a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
 const onlyKeys = (b, keys) => b && typeof b === 'object' && !Array.isArray(b) && Object.keys(b).every(k => keys.includes(k));
 const clean = (s, n) => String(s == null ? '' : s).replace(/[<>&"'\\\u0000-\u001f]/g, '').trim().slice(0, n);
+const cleanText = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f]/g, '').trim().slice(0, n);
 function newDevice(uid, label, tokenHash) { const tok = tokenHash ? null : rnd(32); db.prepare('INSERT INTO devices(user_id,token_hash,label,created,last_seen) VALUES(?,?,?,?,?)').run(uid, tokenHash || sha(tok), clean(label, 40), now(), now()); return tok; }
 const userCount = countUsers;
 function serverUrlFor(req) { if (PUBLIC_URL) return PUBLIC_URL; const proto = (TRUST_PROXY && req.headers['x-forwarded-proto']) || 'http'; return proto + '://' + req.headers.host; }
 function appLink(req, params) { const u = new URL(SERVE_APP ? serverUrlFor(req) + '/' : APP_URL); for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v); return u.toString(); }
+function stravaDest(req, status) { const u = new URL(SERVE_APP ? serverUrlFor(req) + '/' : APP_URL); u.searchParams.set('strava', status); u.hash = 'community'; return u.toString(); }
+const stravaActUrl = id => id ? 'https://www.strava.com/activities/' + encodeURIComponent(String(id)) : null;
+
+async function getValidStravaToken(userId) {
+  const row = db.prepare('SELECT access_token_enc, refresh_token_enc, expires_at FROM strava_tokens WHERE user_id=?').get(userId);
+  if (!row) return null;
+  const nowSec = Math.floor(now() / 1000);
+  if (row.expires_at > nowSec + 120) return decToken(row.access_token_enc);
+  const refreshTok = decToken(row.refresh_token_enc);
+  const r = await fetch(STRAVA_OAUTH_BASE + '/oauth/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ client_id: STRAVA_CLIENT_ID, client_secret: STRAVA_CLIENT_SECRET, grant_type: 'refresh_token', refresh_token: refreshTok }),
+    signal: AbortSignal.timeout(15000)
+  });
+  let j = null;
+  try { j = await r.json(); } catch (e) { j = null; }
+  if (!r.ok || !j || !j.access_token) {
+    const err = new Error('Strava-Token konnte nicht erneuert werden');
+    err.stravaStatus = r.status;
+    throw err;
+  }
+  const newAccessEnc = encToken(j.access_token);
+  const newRefreshEnc = encToken(j.refresh_token || refreshTok);
+  const newExp = Math.floor(+j.expires_at || (nowSec + 3600));
+  db.prepare('UPDATE strava_tokens SET access_token_enc=?, refresh_token_enc=?, expires_at=?, updated_at=? WHERE user_id=?').run(newAccessEnc, newRefreshEnc, newExp, now(), userId);
+  return j.access_token;
+}
+
+function interpretStravaUpload(up) {
+  const uploadId = up && (up.id_str || (up.id != null ? String(up.id) : null)) || null;
+  const activityId = up && (up.activity_id_str || (up.activity_id != null ? String(up.activity_id) : null)) || null;
+  const err = up && up.error ? String(up.error) : null;
+  const dupMatch = err && err.match(/duplicate of activity\s+(\d+)/i);
+  if (dupMatch) return { status: 'duplicate', uploadId, activityId: dupMatch[1], error: null };
+  if (activityId) return { status: 'ready', uploadId, activityId, error: null };
+  if (err) return { status: 'error', uploadId, activityId: null, error: err.slice(0, 200) };
+  return { status: 'processing', uploadId, activityId: null, error: null };
+}
+
+async function pollStravaUploadOnce(accessToken, uploadId) {
+  const r = await fetch(STRAVA_API_BASE + '/api/v3/uploads/' + encodeURIComponent(uploadId), {
+    headers: { Authorization: 'Bearer ' + accessToken },
+    signal: AbortSignal.timeout(15000)
+  });
+  let j = null;
+  try { j = await r.json(); } catch (e) { j = null; }
+  if (!j) return null;
+  return interpretStravaUpload(j);
+}
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.md': 'text/markdown; charset=utf-8', '.sh': 'text/plain; charset=utf-8' };
 const STATIC = new Set(['index.html', 'sw.js', 'manifest.json', 'INSTALL.md', 'README.md', 'CHANGELOG.md', 'icons/icon-192.png', 'icons/icon-512.png', 'vendor/three.module.min.js']);
@@ -137,6 +230,57 @@ const server = http.createServer(async (req, res) => {
     if (limited(ip, 'all', 600, 60e3)) return send(res, 429, { error: 'Zu viele Anfragen' });
 
     if (p === '/api/health') return send(res, 200, { ok: true, app: 'indoorwatt-community', users: userCount(), max: MAX_USERS, serveApp: SERVE_APP });
+
+    // v0.16.48: Strava OAuth Callback (Browser-Redirect von Strava; kein Bearer-Token, strikte One-Time-State-Prüfung)
+    if (p === '/api/strava/callback' && req.method === 'GET') {
+      if (limited(ip, 'strava-cb', 30, 600e3)) return redirect(res, stravaDest(req, 'error'));
+      const state = url.searchParams.get('state') || '';
+      const errParam = url.searchParams.get('error') || '';
+      const code = url.searchParams.get('code') || '';
+      if (!state || state.length < 16 || state.length > 128) return redirect(res, stravaDest(req, 'error'));
+      let stRow = null;
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const sh = sha(state);
+        stRow = db.prepare('SELECT user_id, expires FROM strava_states WHERE state_hash=?').get(sh);
+        if (stRow) db.prepare('DELETE FROM strava_states WHERE state_hash=?').run(sh);
+        db.exec('COMMIT');
+      } catch (e) { try { db.exec('ROLLBACK'); } catch (e2) { /* schon zu */ } throw e; }
+      if (!stRow || stRow.expires < now()) return redirect(res, stravaDest(req, 'error'));
+      if (errParam === 'access_denied') return redirect(res, stravaDest(req, 'cancelled'));
+      if (errParam || !code || !STRAVA_CONFIGURED) return redirect(res, stravaDest(req, 'error'));
+      try {
+        const tr = await fetch(STRAVA_OAUTH_BASE + '/oauth/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ client_id: STRAVA_CLIENT_ID, client_secret: STRAVA_CLIENT_SECRET, code, grant_type: 'authorization_code' }),
+          signal: AbortSignal.timeout(15000)
+        });
+        const tj = await tr.json();
+        if (!tr.ok || !tj || !tj.access_token || !tj.refresh_token) return redirect(res, stravaDest(req, 'error'));
+        const ath = tj.athlete || {};
+        const athleteId = String(ath.id || '');
+        const rawName = [ath.firstname, ath.lastname].filter(Boolean).join(' ') || ath.username || ('Athlet ' + athleteId);
+        const athleteName = cleanText(rawName, 80);
+        const expAt = Math.floor(+tj.expires_at || (Math.floor(now() / 1000) + 3600));
+        const scope = cleanText(url.searchParams.get('scope') || tj.scope || 'activity:write', 120);
+        const ts = now();
+        db.prepare(`INSERT INTO strava_tokens(user_id,athlete_id,athlete_name,access_token_enc,refresh_token_enc,expires_at,scope,auto_upload,connected_at,updated_at)
+          VALUES(?,?,?,?,?,?,?,1,?,?)
+          ON CONFLICT(user_id) DO UPDATE SET
+            athlete_id=excluded.athlete_id,
+            athlete_name=excluded.athlete_name,
+            access_token_enc=excluded.access_token_enc,
+            refresh_token_enc=excluded.refresh_token_enc,
+            expires_at=excluded.expires_at,
+            scope=excluded.scope,
+            updated_at=excluded.updated_at`).run(stRow.user_id, athleteId, athleteName, encToken(tj.access_token), encToken(tj.refresh_token), expAt, scope, ts, ts);
+        audit('user:' + stRow.user_id, 'strava-connect', 'athlete:' + athleteId, ip);
+        return redirect(res, stravaDest(req, 'connected'));
+      } catch (e) {
+        return redirect(res, stravaDest(req, 'error'));
+      }
+    }
 
     if (p.startsWith('/api/admin/')) {
       if (limited(ip, 'adminfail', 10, 3600e3, true)) return send(res, 429, { error: 'Zu viele Fehlversuche' });
@@ -228,6 +372,141 @@ const server = http.createServer(async (req, res) => {
     const u = device(req);
     if (p === '/api/me') { if (!u) return send(res, 401, { error: 'Nicht angemeldet' }); return send(res, 200, { user: { id: u.id, name: u.name, admin: !!u.admin }, devices: db.prepare('SELECT COUNT(*) n FROM devices WHERE user_id=?').get(u.id).n }); }
     if (!u) return send(res, 401, { error: 'Nicht angemeldet' });
+
+    // v0.16.48: Authentifizierte Strava-Endpunkte (pro Community-Nutzer getrennt)
+    if (p === '/api/strava/status' && req.method === 'GET') {
+      const row = db.prepare('SELECT athlete_id, athlete_name, auto_upload, connected_at FROM strava_tokens WHERE user_id=?').get(u.id);
+      return send(res, 200, {
+        configured: STRAVA_CONFIGURED,
+        connected: !!row,
+        athleteName: row ? row.athlete_name : null,
+        athleteId: row ? row.athlete_id : null,
+        autoUpload: row ? !!row.auto_upload : true,
+        connectedAt: row ? row.connected_at : null
+      });
+    }
+    if (p === '/api/strava/connect' && req.method === 'POST') {
+      if (limited('u' + u.id, 'strava-connect', 20, 600e3)) return send(res, 429, { error: 'Zu viele Anfragen' });
+      if (!STRAVA_CONFIGURED) return send(res, 503, { error: 'Strava ist auf diesem Server noch nicht eingerichtet' });
+      const state = rnd(32);
+      const exp = now() + STRAVA_STATE_TTL;
+      db.prepare('DELETE FROM strava_states WHERE expires < ?').run(now());
+      db.prepare('INSERT INTO strava_states(state_hash, user_id, expires) VALUES(?,?,?)').run(sha(state), u.id, exp);
+      const redirectUri = serverUrlFor(req) + '/api/strava/callback';
+      const authUrl = new URL(STRAVA_OAUTH_BASE + '/oauth/authorize');
+      authUrl.searchParams.set('client_id', STRAVA_CLIENT_ID);
+      authUrl.searchParams.set('response_type', 'code');
+      authUrl.searchParams.set('redirect_uri', redirectUri);
+      authUrl.searchParams.set('approval_prompt', 'auto');
+      authUrl.searchParams.set('scope', 'activity:write');
+      authUrl.searchParams.set('state', state);
+      return send(res, 200, { url: authUrl.toString() });
+    }
+    if (p === '/api/strava/settings' && req.method === 'POST') {
+      const b = await body(req);
+      if (!onlyKeys(b, ['autoUpload']) || typeof b.autoUpload !== 'boolean') return send(res, 400, { error: 'Ungültige Einstellung' });
+      const r = db.prepare('UPDATE strava_tokens SET auto_upload=?, updated_at=? WHERE user_id=?').run(b.autoUpload ? 1 : 0, now(), u.id);
+      if (!r.changes) return send(res, 404, { error: 'Nicht mit Strava verbunden' });
+      return send(res, 200, { ok: true, autoUpload: b.autoUpload });
+    }
+    if (p === '/api/strava/disconnect' && req.method === 'POST') {
+      const row = db.prepare('SELECT athlete_id, access_token_enc FROM strava_tokens WHERE user_id=?').get(u.id);
+      if (row && STRAVA_CONFIGURED) {
+        try {
+          const tok = decToken(row.access_token_enc);
+          await fetch(STRAVA_OAUTH_BASE + '/oauth/deauthorize', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'access_token=' + encodeURIComponent(tok),
+            signal: AbortSignal.timeout(5000)
+          });
+        } catch (e) { /* Best-Effort: lokales Trennen nicht blockieren */ }
+      }
+      db.prepare('DELETE FROM strava_tokens WHERE user_id=?').run(u.id);
+      db.prepare('DELETE FROM strava_states WHERE user_id=?').run(u.id);
+      audit('user:' + u.id, 'strava-disconnect', row ? 'athlete:' + row.athlete_id : '', ip);
+      return send(res, 200, { ok: true });
+    }
+    if (p === '/api/strava/upload' && req.method === 'POST') {
+      if (limited('u' + u.id, 'strava-upload', 30, 3600e3)) return send(res, 429, { error: 'Zu viele Strava-Uploads' });
+      if (!STRAVA_CONFIGURED) return send(res, 503, { error: 'Strava ist auf diesem Server noch nicht eingerichtet' });
+      const b = await body(req, 3 * 1024 * 1024);
+      if (!onlyKeys(b, ['clientId', 'fitBase64', 'name', 'description', 'trainer'])) return send(res, 400, { error: 'Unzulässige Felder' });
+      const clientId = clean(b.clientId, 64);
+      if (!clientId) return send(res, 400, { error: 'clientId fehlt' });
+      const existing = db.prepare('SELECT upload_id, activity_id, status FROM strava_uploads WHERE user_id=? AND client_id=?').get(u.id, clientId);
+      if (existing && (existing.status === 'ready' || existing.status === 'duplicate') && existing.activity_id) {
+        return send(res, 200, { ok: true, status: existing.status, uploadId: existing.upload_id, activityId: existing.activity_id, url: stravaActUrl(existing.activity_id) });
+      }
+      if (typeof b.fitBase64 !== 'string' || !b.fitBase64 || !/^[A-Za-z0-9+/=\s]+$/.test(b.fitBase64)) return send(res, 400, { error: 'FIT-Daten ungültig' });
+      const buf = Buffer.from(b.fitBase64, 'base64');
+      if (buf.length < 16 || buf.length > 2 * 1024 * 1024 || buf.subarray(8, 12).toString('ascii') !== '.FIT') return send(res, 400, { error: 'Ungültige FIT-Datei' });
+      let accessToken;
+      try { accessToken = await getValidStravaToken(u.id); } catch (e) {
+        return send(res, e.stravaStatus === 400 || e.stravaStatus === 401 ? 401 : 502, { error: 'Strava-Verbindung abgelaufen – bitte neu verbinden' });
+      }
+      if (!accessToken) return send(res, 400, { error: 'Nicht mit Strava verbunden' });
+      db.prepare('INSERT INTO strava_uploads(user_id,client_id,status,updated_at) VALUES(?,?,?,?) ON CONFLICT(user_id,client_id) DO UPDATE SET status=excluded.status, error=NULL, updated_at=excluded.updated_at').run(u.id, clientId, 'uploading', now());
+      const fd = new FormData();
+      fd.append('file', new Blob([buf], { type: 'application/octet-stream' }), 'indoorwatt_' + clientId + '.fit');
+      fd.append('data_type', 'fit');
+      fd.append('trainer', b.trainer === false ? '0' : '1');
+      fd.append('commute', '0');
+      fd.append('external_id', 'indoorwatt-' + clientId);
+      if (b.name) fd.append('name', cleanText(b.name, 120));
+      if (b.description) fd.append('description', cleanText(b.description, 500));
+      let upRes, upJson = null;
+      try {
+        upRes = await fetch(STRAVA_API_BASE + '/api/v3/uploads', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + accessToken },
+          body: fd,
+          signal: AbortSignal.timeout(20000)
+        });
+        try { upJson = await upRes.json(); } catch (e) { upJson = null; }
+      } catch (e) {
+        db.prepare('UPDATE strava_uploads SET status=?, error=?, updated_at=? WHERE user_id=? AND client_id=?').run('error', 'Strava nicht erreichbar', now(), u.id, clientId);
+        return send(res, 502, { error: 'Strava nicht erreichbar' });
+      }
+      let st = interpretStravaUpload(upJson);
+      if (!upRes.ok && st.status !== 'duplicate') {
+        const msg = st.error || (upRes.status === 401 ? 'Strava-Verbindung abgelaufen – bitte neu verbinden' : 'Strava-Upload fehlgeschlagen (' + upRes.status + ')');
+        db.prepare('UPDATE strava_uploads SET upload_id=?, status=?, error=?, updated_at=? WHERE user_id=? AND client_id=?').run(st.uploadId, 'error', msg.slice(0, 200), now(), u.id, clientId);
+        return send(res, upRes.status === 401 ? 401 : 502, { error: msg });
+      }
+      if (st.status === 'processing' && st.uploadId && STRAVA_POLL_MS > 0) {
+        await new Promise(r => setTimeout(r, STRAVA_POLL_MS));
+        try { const polled = await pollStravaUploadOnce(accessToken, st.uploadId); if (polled) st = polled; } catch (e) { /* später abfragen */ }
+      }
+      db.prepare('UPDATE strava_uploads SET upload_id=?, activity_id=?, status=?, error=?, updated_at=? WHERE user_id=? AND client_id=?').run(st.uploadId, st.activityId, st.status, st.error, now(), u.id, clientId);
+      if (st.status === 'ready' || st.status === 'duplicate') audit('user:' + u.id, 'strava-upload', clientId + ' -> ' + st.activityId, ip);
+      return send(res, 200, { ok: st.status !== 'error', status: st.status, uploadId: st.uploadId, activityId: st.activityId, url: stravaActUrl(st.activityId), error: st.error || undefined });
+    }
+    if (p === '/api/strava/upload' && req.method === 'GET') {
+      const clientId = clean(url.searchParams.get('clientId'), 64);
+      if (!clientId) return send(res, 400, { error: 'clientId fehlt' });
+      const row = db.prepare('SELECT upload_id, activity_id, status, error FROM strava_uploads WHERE user_id=? AND client_id=?').get(u.id, clientId);
+      if (!row) return send(res, 200, { status: 'none' });
+      if (row.status === 'processing' && row.upload_id && STRAVA_CONFIGURED) {
+        try {
+          const accessToken = await getValidStravaToken(u.id);
+          if (accessToken) {
+            const polled = await pollStravaUploadOnce(accessToken, row.upload_id);
+            if (polled) {
+              db.prepare('UPDATE strava_uploads SET upload_id=?, activity_id=?, status=?, error=?, updated_at=? WHERE user_id=? AND client_id=?').run(polled.uploadId || row.upload_id, polled.activityId, polled.status, polled.error, now(), u.id, clientId);
+              return send(res, 200, { status: polled.status, uploadId: polled.uploadId || row.upload_id, activityId: polled.activityId, url: stravaActUrl(polled.activityId), error: polled.error || undefined });
+            }
+          }
+        } catch (e) { /* bestehenden Stand liefern */ }
+      }
+      return send(res, 200, { status: row.status, uploadId: row.upload_id, activityId: row.activity_id, url: stravaActUrl(row.activity_id), error: row.error || undefined });
+    }
+    if (p === '/api/strava/uploads' && req.method === 'GET') {
+      const rows = db.prepare('SELECT client_id, upload_id, activity_id, status, error FROM strava_uploads WHERE user_id=? ORDER BY updated_at DESC LIMIT 200').all(u.id);
+      const uploads = {};
+      for (const r of rows) uploads[r.client_id] = { status: r.status, uploadId: r.upload_id, activityId: r.activity_id, url: stravaActUrl(r.activity_id), error: r.error || undefined };
+      return send(res, 200, { uploads });
+    }
 
     if (p === '/api/logout' && req.method === 'POST') { db.prepare('DELETE FROM devices WHERE id=?').run(u.did); return send(res, 200, { ok: true }); }
     if (p === '/api/name' && req.method === 'POST') { const b = await body(req); if (!onlyKeys(b, ['name'])) { audit('user:' + u.id, 'role-escalation-denied', '/api/name', ip); return send(res, 403, { error: 'Unzulässige Felder' }); } const n = clean(b.name, 24); if (!n) return send(res, 400, { error: 'Name fehlt' }); db.prepare('UPDATE users SET name=? WHERE id=?').run(n, u.id); return send(res, 200, { ok: true, name: n }); }

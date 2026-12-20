@@ -1081,6 +1081,23 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
 #dataBox.bak-card h2{margin:0 0 .35rem;font-size:1.15rem}
 #dataBox.bak-card .bak-meta{margin:0 0 .75rem;font-size:.9rem;color:var(--mut)}
 #dataBox.bak-card .bak-warn{margin:0 0 .7rem;font-size:.9rem;color:#ffb35c}
+
+/* v0.16.48: Strava Multi-User UI */
+.strava-card{background:#141e33;border:1px solid #263554;border-radius:1rem;padding:.9rem 1.1rem;margin:.85rem 0}
+.strava-card-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:.45rem}
+.strava-card-title{font-weight:700;font-size:1.12rem;display:inline-flex;align-items:center;gap:.45rem}
+.strava-brand{font-size:.82rem;color:#9eb0cc;letter-spacing:.02em}
+.strava-btn{background:#FC4C02 !important;color:#fff !important;border:none !important;font-weight:700;display:inline-flex;align-items:center;gap:.45rem}
+.strava-btn:hover,.strava-btn:focus{filter:brightness(1.08)}
+.strava-toggle{display:inline-flex;align-items:center;gap:.55rem;cursor:pointer;font-size:1rem;margin:.35rem 0}
+.strava-toggle input{width:1.15rem;height:1.15rem;accent-color:#FC4C02}
+.strava-bar{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;margin:.55rem 0}
+.strava-bar:empty{display:none;margin:0}
+.strava-chip{display:inline-flex;align-items:center;gap:.4rem;padding:.32rem .75rem;border-radius:999px;font-size:.95rem;font-weight:600;background:#1c2944;border:1px solid #2d4066;color:#dbe7ff}
+.strava-chip.ok{background:rgba(46,204,113,.15);border-color:rgba(46,204,113,.45);color:#7ef2ad}
+.strava-chip.err{background:rgba(255,77,94,.14);border-color:rgba(255,77,94,.45);color:#ff9aa4}
+.strava-link{color:#ff8a4c;font-weight:700;text-decoration:none;padding:.25rem .4rem;border-radius:.45rem}
+.strava-link:hover,.strava-link:focus{text-decoration:underline}
 </style>
 </head>
 <body>
@@ -1090,7 +1107,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.47</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.48</b></p>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
    <button class="big go" id="homePlanNext" style="display:none"></button>
@@ -1226,6 +1243,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="sum" id="sumGrid"></div>
  <canvas id="sumChart"></canvas>
  <div id="sumExtra"></div>
+ <div id="sumStrava" class="strava-bar" aria-live="polite"></div>
  <div class="row"><button class="go" data-act="home">Fertig</button><button type="button" data-m2="sum-tcx" id="sumTcx">⬇ TCX exportieren</button></div>
 </section>
 
@@ -2639,7 +2657,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 
 
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.47';
+var VERSION='v0.16.48';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -3122,7 +3140,8 @@ function buildFIT(r,sm){var out=[],defs={};
  def(5,34,[[253,4,U32],[0,4,U32],[1,2,U16],[2,1,EN],[3,1,EN],[4,1,EN],[5,4,U32]]);msg(5,[end,r.t*1000,1,0,26,1,end-new Date(r.start).getTimezoneOffset()*60]);
  var n=out.length,hd=[14,0x10,0x54,0x08,n&255,(n>>8)&255,(n>>16)&255,(n>>24)&255,46,70,73,84];var hc=fitCrc(hd,0,12);hd.push(hc&255,hc>>8);
  var all=new Uint8Array(14+n+2);all.set(hd,0);all.set(out,14);var fc=fitCrc(all,0,14+n);all[14+n]=fc&255;all[15+n]=fc>>8;return all}
-function fitFor(id){var r=load('vt.rides',[]).filter(function(x){return x.id===id})[0],d=load('vt.ride.'+id,null);if(!r||!d)return null;return {r:r,bytes:buildFIT(r,d.s)}}
+function buildFitBytes(rideOrId){var id=typeof rideOrId==='string'?rideOrId:(rideOrId&&rideOrId.id);var r=typeof rideOrId==='object'&&rideOrId?rideOrId:load('vt.rides',[]).filter(function(x){return x.id===id})[0];if(!r||!r.id)return null;var d=load('vt.ride.'+r.id,null);if(!d||!d.s)return null;return buildFIT(r,d.s)}
+function fitFor(id){var r=load('vt.rides',[]).filter(function(x){return x.id===id})[0],bytes=r?buildFitBytes(r):null;if(!r||!bytes)return null;return {r:r,bytes:bytes}}
 function exportFIT(id){var f=fitFor(id);if(!f){toast('Keine Daten für Export');return}var dt=new Date(f.r.start),p=function(v){return (v<10?'0':'')+v};
  var name='indoorwatt_'+dt.getFullYear()+p(dt.getMonth()+1)+p(dt.getDate())+'_'+p(dt.getHours())+p(dt.getMinutes())+'.fit';
  var url=URL.createObjectURL(new Blob([f.bytes],{type:'application/octet-stream'})),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},5000);
@@ -4790,6 +4809,7 @@ function comRender(){var el=$('#comBody');if(!el)return;var c=comCfg(),h='';
   if(COM.invite)h+='<div class="qrwrap" id="comInvBox"><canvas id="comInvQr"></canvas><div class="qrtxt"><p>Einladung: Mit der Handy-Kamera scannen, Namen eingeben, fertig.</p><p>Code: <b>'+comEsc(COM.invite.code)+'</b></p><p class="qrurl">'+comEsc(COM.invite.link)+'</p></div></div>';
   if(COM.adm&&u.admin)h+=comAdminHtml();
   if(COM.msg)h+='<p class="note">'+comEsc(COM.msg)+'</p>';
+  h+='<div id="stravaCard"></div>';
   h+='<h2>Rangliste <button data-comper="week" class="'+(COM.period==='week'?'go':'')+'">Woche</button> <button data-comper="month" class="'+(COM.period==='month'?'go':'')+'">Monat</button></h2>';
   h+=COM.board?'<table class="comtab"><tr><th>#</th><th>Name</th><th>Fahrten</th><th>km</th><th>Zeit</th><th>Hm</th><th>TSS</th></tr>'+COM.board.rows.map(function(r,i){return '<tr'+(u.id===r.user_id?' style="color:#ff8a1f;font-weight:700"':'')+'><td>'+(i+1)+'</td><td>'+comEsc(r.name)+'</td><td>'+r.rides+'</td><td>'+(r.dist/1000).toFixed(1)+'</td><td>'+fmtT(r.t)+'</td><td>'+r.elev+'</td><td>'+r.tss+'</td></tr>'}).join('')+'</table>':'<p class="mut">Lade …</p>';
   h+='<h2>Feed</h2>';
@@ -6993,6 +7013,254 @@ document.addEventListener('click',function(e){
  addWoCooldown1645();
 });
 try{if(curScreen==='home')renderHome();else renderWeekCard()}catch(e){}
+
+/* ========== v0.16.48: Multi-User Strava OAuth & automatischer .fit-Upload ========== */
+var STRAVA={loaded:false,loading:false,configured:false,connected:false,athleteName:null,athleteId:null,autoUpload:true,uploads:{},pending:{},discConfirm:false,discTimer:null,sumRideId:null};
+var STRAVA_SVG='<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/></svg>';
+function stravaReset(){
+ STRAVA.loaded=false;STRAVA.loading=false;STRAVA.configured=false;STRAVA.connected=false;
+ STRAVA.athleteName=null;STRAVA.athleteId=null;STRAVA.autoUpload=true;STRAVA.uploads={};
+ STRAVA.pending={};STRAVA.discConfirm=false;
+ if(STRAVA.discTimer){clearTimeout(STRAVA.discTimer);STRAVA.discTimer=null}
+}
+function stravaLoadStatus(){
+ if(!comOn()){stravaReset();stravaRenderCard();stravaRenderRideBars();return Promise.resolve(null)}
+ if(STRAVA.loading)return STRAVA._p||Promise.resolve(null);
+ STRAVA.loading=true;
+ STRAVA._p=Promise.all([
+  comApi('/api/strava/status'),
+  comApi('/api/strava/uploads').catch(function(){return {uploads:{}}})
+ ]).then(function(res){
+  var st=res[0]||{},up=(res[1]&&res[1].uploads)||{};
+  STRAVA.loaded=true;STRAVA.loading=false;
+  STRAVA.configured=!!st.configured;
+  STRAVA.connected=!!st.connected;
+  STRAVA.athleteName=st.athleteName||null;
+  STRAVA.athleteId=st.athleteId||null;
+  STRAVA.autoUpload=st.autoUpload!==false;
+  STRAVA.uploads=Object.assign({},STRAVA.uploads,up);
+  stravaRenderCard();stravaRenderRideBars();
+  return STRAVA;
+ },function(){
+  STRAVA.loading=false;
+  stravaRenderCard();stravaRenderRideBars();
+  return null;
+ });
+ return STRAVA._p;
+}
+function stravaEnsureLoaded(){return STRAVA.loaded?Promise.resolve(STRAVA):stravaLoadStatus()}
+function stravaCardHtml(){
+ if(!comOn())return '';
+ var h='<div class="strava-card"><div class="strava-card-head"><span class="strava-card-title">'+STRAVA_SVG+' Strava</span><span class="strava-brand">Powered by Strava</span></div>';
+ if(!STRAVA.loaded){
+  h+='<p class="mut" style="margin:.2rem 0">Strava-Status wird geladen …</p>';
+ }else if(!STRAVA.configured){
+  h+='<p class="mut" style="margin:.2rem 0">Strava ist auf diesem Server noch nicht eingerichtet — der Admin kann <code>STRAVA_CLIENT_ID</code> &amp; <code>STRAVA_CLIENT_SECRET</code> in <code>.env</code> hinterlegen.</p>';
+ }else if(!STRAVA.connected){
+  h+='<p class="mut" style="margin:.2rem 0 .65rem">Lädt deine IndoorWatt-Fahrten als <code>.fit</code> direkt in dein eigenes Strava-Konto.</p>';
+  h+='<div class="row" style="margin:0"><button id="stravaConnectBtn" class="strava-btn">'+STRAVA_SVG+' Mit Strava verbinden</button></div>';
+ }else{
+  h+='<p style="margin:.2rem 0 .45rem">✓ Verbunden als <b>'+escHtml(STRAVA.athleteName||'Strava-Athlet')+'</b></p>';
+  h+='<label class="strava-toggle"><input type="checkbox" id="stravaAutoToggle"'+(STRAVA.autoUpload?' checked':'')+'> Fahrten automatisch zu Strava hochladen</label>';
+  h+='<div class="row" style="margin:.55rem 0 0"><button id="stravaDisconnectBtn">'+(STRAVA.discConfirm?'Wirklich trennen?':'Trennen')+'</button></div>';
+ }
+ return h+'</div>';
+}
+function stravaRenderCard(){
+ var el=$('#stravaCard');
+ if(!el)return;
+ el.innerHTML=stravaCardHtml();
+}
+function stravaRideBarHtml(r){
+ if(!r||!r.id||!comOn()||!STRAVA.connected)return '';
+ if(!load('vt.ride.'+r.id,null))return '';
+ var st=STRAVA.uploads[r.id]||null;
+ if(STRAVA.pending[r.id]||(st&&(st.status==='uploading'||st.status==='processing'))){
+  return '<span class="strava-chip">'+STRAVA_SVG+' Strava: Wird hochgeladen …</span>';
+ }
+ if(st&&(st.status==='ready'||st.status==='duplicate')&&st.activityId){
+  var actUrl='https://www.strava.com/activities/'+encodeURIComponent(String(st.activityId));
+  return '<span class="strava-chip ok">✓ Auf Strava</span><a class="strava-link" href="'+escHtml(actUrl)+'" target="_blank" rel="noopener noreferrer">Auf Strava öffnen ↗</a>';
+ }
+ var h='';
+ if(st&&st.status==='error'){
+  h+='<span class="strava-chip err">Strava: '+escHtml(st.error||'Upload fehlgeschlagen')+'</span>';
+ }
+ h+='<button type="button" class="strava-btn" data-strava-upload="'+escHtml(r.id)+'">'+STRAVA_SVG+' Zu Strava hochladen</button>';
+ return h;
+}
+function stravaRenderRideBars(){
+ var sumEl=$('#sumStrava');
+ if(sumEl){
+  var sr=STRAVA.sumRideId?load('vt.rides',[]).filter(function(x){return x.id===STRAVA.sumRideId})[0]:window.lastRide;
+  sumEl.innerHTML=stravaRideBarHtml(sr);
+ }
+ var detEl=$('#detStrava');
+ if(detEl&&typeof DET!=='undefined'&&DET.id){
+  var dr=load('vt.rides',[]).filter(function(x){return x.id===DET.id})[0];
+  detEl.innerHTML=stravaRideBarHtml(dr);
+ }
+}
+function stravaBytesToBase64(bytes){
+ var s='';for(var i=0;i<bytes.length;i++)s+=String.fromCharCode(bytes[i]);return btoa(s);
+}
+function stravaPollUpload(rideId,tries){
+ if(!tries||tries<=0||!comOn())return;
+ setTimeout(function(){
+  comApi('/api/strava/upload?clientId='+encodeURIComponent(rideId)).then(function(j){
+   if(j&&j.status&&j.status!=='none'){
+    STRAVA.uploads[rideId]=j;
+    stravaRenderRideBars();
+    if(j.status==='processing')stravaPollUpload(rideId,tries-1);
+   }
+  },function(){});
+ },2500);
+}
+function uploadRideToStrava(rideOrId,isAuto){
+ var id=typeof rideOrId==='string'?rideOrId:(rideOrId&&rideOrId.id);
+ var r=typeof rideOrId==='object'&&rideOrId?rideOrId:load('vt.rides',[]).filter(function(x){return x.id===id})[0];
+ if(!r||!r.id||!comOn()||!STRAVA.connected)return Promise.resolve(null);
+ if(STRAVA.pending[r.id])return Promise.resolve(null);
+ var ex=STRAVA.uploads[r.id];
+ if(ex&&(ex.status==='ready'||ex.status==='duplicate')&&ex.activityId)return Promise.resolve(ex);
+ var bytes=buildFitBytes(r);
+ if(!bytes){if(!isAuto)toast('Keine FIT-Daten für diese Fahrt');return Promise.resolve(null)}
+ STRAVA.pending[r.id]=true;
+ STRAVA.uploads[r.id]={status:'uploading'};
+ stravaRenderRideBars();
+ var title='IndoorWatt · '+(r.route||'Indoor')+(r.ftpTest?' · FTP-Test':(r.wo?' · '+r.wo:''));
+ var desc='IndoorWatt '+(r.avgP?'· Ø '+r.avgP+' W':'')+(r.tss?' · '+r.tss+' TSS':'');
+ return comApi('/api/strava/upload',{
+  method:'POST',
+  body:{clientId:r.id,fitBase64:stravaBytesToBase64(bytes),name:title.slice(0,120),description:desc.trim(),trainer:true}
+ }).then(function(j){
+  delete STRAVA.pending[r.id];
+  STRAVA.uploads[r.id]=j||{status:'ready'};
+  stravaRenderRideBars();
+  if(j&&(j.status==='ready'||j.status==='duplicate')){
+   toast(j.status==='duplicate'?'Fahrt war bereits auf Strava':'✓ Fahrt auf Strava hochgeladen',3000);
+  }else if(j&&j.status==='processing'){
+   if(!isAuto)toast('Strava verarbeitet die Fahrt …',2500);
+   stravaPollUpload(r.id,3);
+  }
+  return j;
+ },function(e){
+  delete STRAVA.pending[r.id];
+  STRAVA.uploads[r.id]={status:'error',error:(e&&e.message)||'Upload fehlgeschlagen'};
+  stravaRenderRideBars();
+  if(!isAuto)toast('Strava: '+((e&&e.message)||'Upload fehlgeschlagen'),4000);
+  return null;
+ });
+}
+function stravaHandleUrl(){
+ var st=Q.get('strava');
+ if(!st)return;
+ try{
+  var u=new URL(location.href);
+  u.searchParams.delete('strava');
+  history.replaceState(null,'',u.pathname+(u.search||'')+(u.hash||'#community'));
+ }catch(e){}
+ if(st==='connected')toast('✓ Mit Strava verbunden',3500);
+ else if(st==='cancelled')toast('Strava-Verbindung abgebrochen',3000);
+ else toast('Strava-Verbindung fehlgeschlagen – bitte nochmals versuchen',4000);
+ show('community');
+ stravaLoadStatus();
+}
+var _comRender1648=comRender;
+comRender=function(){
+ _comRender1648.apply(this,arguments);
+ stravaRenderCard();
+ if(comOn()&&!STRAVA.loaded&&!STRAVA.loading)stravaLoadStatus();
+};
+var _comLogout1648=comLogout;
+comLogout=function(){
+ stravaReset();
+ return _comLogout1648.apply(this,arguments);
+};
+var _renderSummary1648=renderSummary;
+renderSummary=function(r,pw){
+ STRAVA.sumRideId=r&&r.id||null;
+ var res=_renderSummary1648.apply(this,arguments);
+ stravaRenderRideBars();
+ if(comOn()&&!STRAVA.loaded&&!STRAVA.loading)stravaLoadStatus();
+ return res;
+};
+var _renderDetail1648=renderDetail;
+renderDetail=function(){
+ var res=_renderDetail1648.apply(this,arguments);
+ var det=$('#detail');
+ if(det&&!$('#detStrava')){
+  var row=det.querySelector('.row');
+  if(row)row.insertAdjacentHTML('afterend','<div id="detStrava" class="strava-bar" aria-live="polite"></div>');
+ }
+ stravaRenderRideBars();
+ if(comOn()&&!STRAVA.loaded&&!STRAVA.loading)stravaLoadStatus();
+ return res;
+};
+var _endRide1648=endRide;
+endRide=function(keep){
+ var wasDemo=!!(R&&R.cfg&&R.cfg.demo);
+ var res=_endRide1648.apply(this,arguments);
+ if(keep&&!wasDemo&&window.lastRide&&window.lastRide.id&&comOn()){
+  var lr=window.lastRide;
+  if((lr.t>=60)||(lr.t>=30&&lr.dist>=100)){
+   stravaEnsureLoaded().then(function(){
+    if(STRAVA.connected&&STRAVA.autoUpload)uploadRideToStrava(lr,true);
+   });
+  }
+ }
+ return res;
+};
+document.addEventListener('click',function(e){
+ var b=e.target&&e.target.closest&&e.target.closest('button');
+ if(!b)return;
+ if(b.id==='stravaConnectBtn'){
+  b.disabled=true;
+  comApi('/api/strava/connect',{method:'POST'}).then(function(j){
+   if(j&&j.url)location.href=j.url;
+   else{b.disabled=false;toast('Strava-Link fehlt',3500)}
+  },function(err){b.disabled=false;toast((err&&err.message)||'Strava-Verbindung fehlgeschlagen',4000)});
+  return;
+ }
+ if(b.id==='stravaDisconnectBtn'){
+  if(!STRAVA.discConfirm){
+   STRAVA.discConfirm=true;
+   stravaRenderCard();
+   if(STRAVA.discTimer)clearTimeout(STRAVA.discTimer);
+   STRAVA.discTimer=setTimeout(function(){STRAVA.discConfirm=false;stravaRenderCard()},6000);
+   return;
+  }
+  STRAVA.discConfirm=false;
+  if(STRAVA.discTimer){clearTimeout(STRAVA.discTimer);STRAVA.discTimer=null}
+  comApi('/api/strava/disconnect',{method:'POST'}).then(function(){
+   STRAVA.connected=false;STRAVA.athleteName=null;STRAVA.athleteId=null;
+   toast('Strava-Verbindung getrennt',2500);
+   stravaRenderCard();stravaRenderRideBars();
+  },function(err){toast((err&&err.message)||'Trennen fehlgeschlagen',4000)});
+  return;
+ }
+ if(b.dataset&&b.dataset.stravaUpload){
+  uploadRideToStrava(b.dataset.stravaUpload,false);
+  return;
+ }
+});
+document.addEventListener('change',function(e){
+ var t=e.target;
+ if(!t||t.id!=='stravaAutoToggle')return;
+ var want=!!t.checked;
+ t.disabled=true;
+ comApi('/api/strava/settings',{method:'POST',body:{autoUpload:want}}).then(function(j){
+  STRAVA.autoUpload=j&&typeof j.autoUpload==='boolean'?j.autoUpload:want;
+  t.disabled=false;
+  toast(STRAVA.autoUpload?'Auto-Upload zu Strava aktiviert':'Auto-Upload zu Strava pausiert',2200);
+ },function(err){
+  t.checked=STRAVA.autoUpload;t.disabled=false;
+  toast((err&&err.message)||'Einstellung konnte nicht gespeichert werden',4000);
+ });
+});
+if(window.VT)window.VT.strava={state:STRAVA,load:stravaLoadStatus,upload:uploadRideToStrava,render:function(){stravaRenderCard();stravaRenderRideBars()}};
+stravaHandleUrl();
+if(comOn()&&!STRAVA.loaded&&!STRAVA.loading)stravaLoadStatus();
 </script>
 </body>
 </html>

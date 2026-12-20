@@ -46,3 +46,16 @@ Nur nötig, wenn du Sensoren über einen ANT+-USB-Stick statt Bluetooth verbinde
 2. **Einladen:** `docker compose exec community node /app/server/server.js invite` gibt einen Link aus. Als QR zeigen (oder als Admin in der App: Community → «＋ Einladung (QR)»).
 3. **Beitreten (Handy):** QR scannen → Namen eingeben → «Beitreten». Kein Passwort.
 4. **TV/PC anmelden:** Am TV Community → «QR-Code zum Anmelden zeigen» → mit dem angemeldeten Handy scannen → «Bestätigen».
+
+## 🟠 Strava-Direktupload für die Community (optional)
+Jedes Community-Mitglied kann in der App unter **Community → Strava** sein eigenes Strava-Konto verbinden und Fahrten automatisch als `.fit`-Datei hochladen. Einmalige Einrichtung durch den Server-Admin:
+1. Auf [strava.com/settings/api](https://www.strava.com/settings/api) eine Strava-API-App anlegen. Bei **Authorization Callback Domain** die eigene Domain eintragen (z. B. `indoorwatt.jahmann.ch`).
+2. In `~/velo-trainer/.env` auf dem VPS die beiden Werte ergänzen und die Container neu starten:
+~~~bash
+STRAVA_CLIENT_ID=12345
+STRAVA_CLIENT_SECRET=dein_client_secret
+~~~
+~~~bash
+sudo docker compose --profile vps up -d
+~~~
+3. **Athleten-Limit:** Neue Strava-Apps starten mit **1 Athlet** (du kannst also sofort selbst testen). Damit sich auch die übrigen Community-Mitglieder verbinden können, bei Strava einmalig den kostenlosen Antrag zur Erhöhung des Athleten-Limits stellen — danach funktioniert es für alle ohne weitere Code-Änderung.
