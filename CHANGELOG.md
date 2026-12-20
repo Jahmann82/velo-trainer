@@ -1,5 +1,10 @@
 # Changelog – IndoorWatt
 
+## v0.16.37 – 20.12.2026 (Live-TSS, Routen-Höhenprofile & aufklappbare Detail-Abschnitte)
+- **Live-TSS dezent in der `ZEIT`-Kachel:** Sobald die laufende Fahrt mindestens `1 TSS` erreicht (identische Formel wie im Pause-Status `#pauseStats`), ergänzt `#hLap` ruhig zu `Runde 1 · 18 TSS` (bei `0 TSS` bleibt es bei `Runde 1`, ohne Zeilenumbruch auf Desktop & Handy).
+- **Routen-Höhenprofil-Silhouetten in `#setup`:** Jede Routenkarte (inkl. importierter GPX-Routen) zeigt ein kompaktes Mini-Höhenprofil (`22–24 px`, SVG) mit sanfter Steigungs-Einfärbung von flach (Blau) über mittel (Grün/Gelb) bis steil (Orange/Rot) im sauberen Raster auf Desktop & Handy.
+- **Aufklappbare Workout-Abschnitte im Fahrt-Detail (`#detail`):** Neue Workout-Fahrten speichern die kompakten Abschnitts-Details (`woSegs`) mit ab. In `#detail` erscheint standardmässig zugeklappt `★ Workout-Abschnitte (X/Y ★) anzeigen ▾` (`#detWoSegBtn`) und klappt per Klick die komplette Abschnitts-Übersicht mit Ziel-/Ø-Watt, Dauer und Sternen auf; bei Fahrten ohne `woSegs` bleibt der Bereich ausgeblendet.
+
 ## v0.16.36 – 20.12.2026 (Abschnitt zurück, Workout-Builder & kompakte Pulszonen)
 - **Abschnitt neu starten / zurück (`⏮`) im Workout-Banner & Taste `B`:** Kompakter Button `#woPrevBtn` direkt neben `- 100 % +` und `⏭` im Workout-Banner (ohne Zeilenumbruch auf Desktop & Handy). Nach `> 5 s` im aktuellen Abschnitt startet er den Abschnitt sauber neu (inkl. Reset von Zeit & Trefferzähler für ehrliche Sterne); bei `≤ 5 s` springt er zum Anfang des vorherigen Abschnitts zurück. Auch per Taste `B` bedienbar.
 - **«+ Eigenes Workout»-Builder poliert:** 4 schnelle 1-Klick-Vorlagen (`4×4 VO2max`, `3×10 Sweet Spot`, `60 min Grundlage Z2`, `Pyramide 1-2-3-2-1`) plus Live-Blockprofil-Vorschau im selben Stil wie `#woPrev` inklusive `Dauer`, `~TSS` und `~kcal`.

@@ -372,6 +372,51 @@ html body #woEndCard .we-row.wu-row{grid-template-columns:minmax(0,1.4fr) auto a
 .ws-s{display:inline-block;width:1.2rem;text-align:center;font-size:1.05rem}
 .ws-row .ws-bar{flex:0 0 5rem;width:5rem;height:.4rem;background:rgba(255,255,255,.08);border-radius:1rem;overflow:hidden;margin-left:auto}.ws-row .ws-bar i{display:block;height:100%}
 @media (max-width:500px){.ws-row .ws-bar{display:none}}
+/* v0.16.37: Live-TSS in ZEIT-Kachel, Routen-Mini-Höhenprofile (#routeRow) & aufklappbare Workout-Abschnitte (#detWoSegCard) */
+#hLap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+#setup #routeRow{display:grid;grid-template-columns:repeat(auto-fill,minmax(16.5rem,1fr));gap:.65rem}
+#setup #routeRow .opt{min-width:0;width:100%;display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden}
+#setup #routeRow .opt small{margin-bottom:.45rem}
+#setup #routeRow .opt .rt-mini{display:block;width:100%;height:24px;margin-top:auto;border-radius:.28rem;background:rgba(255,255,255,.04);overflow:hidden}
+@media (max-width:600px){
+ #setup #routeRow{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+ #setup #routeRow .opt{padding:.55rem .65rem;font-size:1.05rem}
+ #setup #routeRow .opt small{font-size:.82rem;margin-bottom:.38rem}
+ #setup #routeRow .opt .rt-mini{height:22px}
+}
+@media (max-width:360px){
+ #setup #routeRow{grid-template-columns:1fr}
+}
+#detWoSegCard{margin:.7rem 0;padding:0;overflow:hidden}
+#detWoSegBtn{width:100%;margin:0;padding:.72rem 1rem;background:transparent;border:none;border-radius:1rem;color:#eef3ff;font-size:1.05rem;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:.6rem;text-align:left;cursor:pointer;min-height:44px;font-variant-numeric:tabular-nums}
+#detWoSegBtn:hover,#detWoSegBtn:focus-visible{background:rgba(255,255,255,.05);transform:none}
+#detWoSegBtn .dws-l{display:flex;align-items:center;gap:.45rem;min-width:0}
+#detWoSegBtn .dws-star{color:#ffc83d}
+#detWoSegBtn .dws-chv{color:var(--mut);font-size:.95rem;flex:0 0 auto}
+#detWoSegList{padding:.65rem 1rem .85rem;border-top:1px solid rgba(255,255,255,.08);max-height:19rem;overflow-y:auto;display:flex;flex-direction:column;gap:.35rem}
+#detWoSegList[hidden]{display:none}
+#detWoSegList .we-row{display:grid;grid-template-columns:minmax(0,1.4fr) auto auto 4.5rem auto;gap:.4rem .8rem;align-items:center;padding:.42rem .58rem;border-radius:.65rem;background:rgba(255,255,255,.04);font-size:1.02rem;font-variant-numeric:tabular-nums}
+#detWoSegList .we-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#detWoSegList .we-dur{color:var(--mut);font-size:.94rem;white-space:nowrap}
+#detWoSegList .we-val{color:#dfe6f3;white-space:nowrap}
+#detWoSegList .wb{display:inline-block;padding:.18rem .55rem;border-radius:999px;font-size:.9rem;font-weight:700;white-space:nowrap;text-align:center;min-width:6.8rem}
+#detWoSegList .wb-good{background:rgba(61,220,132,.18);color:#3ddc84;border:.08rem solid rgba(61,220,132,.45)}
+#detWoSegList .wb-mid{background:rgba(255,200,61,.18);color:#ffc83d;border:.08rem solid rgba(255,200,61,.45)}
+#detWoSegList .wb-low{background:rgba(255,138,31,.2);color:#ff9f43;border:.08rem solid rgba(255,138,31,.5)}
+#detWoSegList .wb-skip{background:rgba(138,150,168,.18);color:#b7c3d6;border:.08rem solid rgba(138,150,168,.4)}
+#detWoSegList .ws-s{display:inline-block;width:1.2rem;text-align:center;font-size:1.05rem}
+#detWoSegList .ws-bar{height:.4rem;background:rgba(255,255,255,.08);border-radius:1rem;overflow:hidden}
+#detWoSegList .ws-bar i{display:block;height:100%}
+@media (max-width:640px){
+ #detWoSegBtn{padding:.62rem .8rem;font-size:.96rem}
+ #detWoSegList{padding:.55rem .75rem .7rem}
+ #detWoSegList .we-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n b" "v r";gap:.25rem .5rem;font-size:.94rem}
+ #detWoSegList .we-name{grid-area:n}
+ #detWoSegList .wb{grid-area:b;min-width:5.8rem;font-size:.84rem}
+ #detWoSegList .we-val{grid-area:v;font-size:.86rem}
+ #detWoSegList .we-dur{display:none}
+ #detWoSegList .ws-bar{grid-area:r;align-self:center;width:4rem}
+}
 </style>
 <style>
 /* v0.16.1 Demo-Modus */
@@ -842,7 +887,7 @@ body.tz1623.hn1611:not(.wo166) #hDraft{top:16.4rem}
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.36</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.37</b></p>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
    <button class="big go" id="homePlanNext" style="display:none"></button>
@@ -2384,7 +2429,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 
 
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.36';
+var VERSION='v0.16.37';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -5297,6 +5342,200 @@ renderSettings=function(){
  try{syncPwAvgUI()}catch(e){}
  return res;
 };
+/* v0.16.37: Live-TSS in ZEIT-Kachel, Routen-Mini-Höhenprofile & aufklappbare Workout-Abschnitte in #detail */
+var _tssCache1637={r:null,len:-1,t:-1,ftp:0,lastP:-1,val:0};
+function calcLiveTss1637(){
+ if(!R)return 0;
+ var sm=R.samples||[],len=sm.length,ti=Math.floor(R.t||0),ftp=S.ftp||0,lp=len?sm[len-1][0]:-1;
+ if(_tssCache1637.r===R&&_tssCache1637.len===len&&_tssCache1637.t===ti&&_tssCache1637.ftp===ftp&&_tssCache1637.lastP===lp){
+  return _tssCache1637.val;
+ }
+ var pw=sm.map(function(x){return x[0]});
+ var NP=np(pw),IF=ftp>0?NP/ftp:0,tss=Math.round(IF*IF*((R.t||0)/3600)*100);
+ if(!isFinite(tss)||tss<0)tss=0;
+ _tssCache1637={r:R,len:len,t:ti,ftp:ftp,lastP:lp,val:tss};
+ return tss;
+}
+var _updHUD1637=updHUD;
+updHUD=function(){
+ var res=_updHUD1637.apply(this,arguments);
+ try{
+  if(R){
+   var el=document.getElementById('hLap');
+   if(el){
+    var lapTxt='Runde '+((R.laps?R.laps.length:0)+1);
+    var tss=calcLiveTss1637();
+    el.textContent=tss>=1?(lapTxt+' · '+tss+' TSS'):lapTxt;
+   }
+  }
+ }catch(e){}
+ return res;
+};
+function routeGradeCol1637(gPct){
+ if(gPct<1.5)return '#3ea6ff';
+ if(gPct<4.5)return '#3ddc84';
+ if(gPct<7.0)return '#e0c64a';
+ if(gPct<10.0)return '#ff8a1f';
+ return '#ff4d5e';
+}
+function routeMiniSvg1637(r){
+ if(!r||!r.el||!r.el.length||!(r.len>0))return '';
+ var effLen=(r.fin&&r.fin>0&&r.fin<r.len)?r.fin:r.len;
+ var K=48,els=new Array(K+1),minE=1e9,maxE=-1e9,i;
+ for(i=0;i<=K;i++){
+  var s=Math.min(effLen,i/K*effLen);
+  var e=elevAt(r,s);
+  els[i]=e;
+  if(e<minE)minE=e;
+  if(e>maxE)maxE=e;
+ }
+ var rng=Math.max(25,maxE-minE),W=120,H=24;
+ var yOf=function(e){return clamp(21.5-((e-minE)/rng)*18,2.5,21.5)};
+ var ds=Math.min(50,Math.max(5,effLen/20));
+ var polys='',pts=[];
+ for(i=0;i<K;i++){
+  var x0=i/K*W,x1=(i+1)/K*W;
+  var y0=yOf(els[i]),y1=yOf(els[i+1]);
+  var sm=(i+.5)/K*effLen;
+  var gPct=((elevAt(r,Math.min(effLen,sm+ds))-elevAt(r,Math.max(0,sm-ds)))/(2*ds))*100;
+  var col=routeGradeCol1637(gPct);
+  var x1p=Math.min(W,x1+.25);
+  polys+='<polygon points="'+x0.toFixed(1)+','+H+' '+x0.toFixed(1)+','+y0.toFixed(1)+' '+x1p.toFixed(1)+','+y1.toFixed(1)+' '+x1p.toFixed(1)+','+H+'" fill="'+col+'" fill-opacity="0.82"/>';
+  if(i===0)pts.push(x0.toFixed(1)+','+y0.toFixed(1));
+  pts.push(x1.toFixed(1)+','+y1.toFixed(1));
+ }
+ return '<svg class="rt-mini" data-rt-prof="1" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true">'+polys+'<polyline points="'+pts.join(' ')+'" fill="none" stroke="rgba(255,255,255,.32)" stroke-width="0.9" stroke-linejoin="round"/></svg>';
+}
+function decorateRouteProfiles1637(){
+ var row=document.getElementById('routeRow');if(!row)return;
+ row.querySelectorAll('button[data-route]').forEach(function(btn){
+  if(btn.querySelector('.rt-mini'))return;
+  var id=btn.getAttribute('data-route'),r=ROUTES[id];
+  if(!r)return;
+  btn.insertAdjacentHTML('beforeend',routeMiniSvg1637(r));
+ });
+}
+var _renderSetup1637=renderSetup;
+renderSetup=function(){
+ var res=_renderSetup1637.apply(this,arguments);
+ try{decorateRouteProfiles1637()}catch(e){console.error(e)}
+ return res;
+};
+function buildWoSegs1637(r){
+ if(!r)return null;
+ var lg=Array.isArray(r.woLog)?r.woLog:[];
+ var ws=r.woStars&&Array.isArray(r.woStars.blocks)?r.woStars.blocks:[];
+ if(!lg.length&&!ws.length)return null;
+ var by={},seen={},out=[];
+ ws.forEach(function(b){if(b&&b.i!=null)by[b.i]=b});
+ lg.forEach(function(b){
+  if(!b)return;
+  seen[b.i]=1;
+  var wb=by[b.i];
+  var sk=wb?!!wb.skipped:!!b.skipped;
+  var pct=sk?0:(wb&&!wb.skipped?wb.pct:(b.pct||0));
+  var st=wb?(wb.skipped?0:wb.stars):(sk?0:starOf(pct));
+  var item={i:b.i,name:b.l||('Abschnitt '+(b.i+1)),dur:Math.round(b.d||0),targetW:Math.round(b.tgtP||0),avgW:Math.round(b.avgP||0),pct:Math.round(pct||0),star:st};
+  if(sk)item.skipped=true;
+  if(b.partial)item.partial=true;
+  if(b.isCad&&b.tgtC){item.cad=true;item.tgtC=b.tgtC;item.avgC=Math.round(b.avgC||0)}
+  out.push(item);
+ });
+ ws.forEach(function(b){
+  if(!b||seen[b.i])return;
+  var sk=!!b.skipped,pct=sk?0:(b.pct||0);
+  var item={i:b.i,name:b.name||('Abschnitt '+(b.i+1)),dur:0,targetW:Math.round(b.targetW||0),avgW:Math.round(b.avgW||0),pct:Math.round(pct||0),star:sk?0:(b.stars||0)};
+  if(sk)item.skipped=true;
+  out.push(item);
+ });
+ out.sort(function(a,b){return a.i-b.i});
+ return out.length?out:null;
+}
+var _endRide1637=endRide;
+endRide=function(keep){
+ var res=_endRide1637.apply(this,arguments);
+ try{
+  if(keep&&window.lastRide){
+   var segs=buildWoSegs1637(window.lastRide);
+   if(segs&&segs.length){
+    window.lastRide.woSegs=segs;
+    var h=load('vt.rides',[]);
+    for(var k=0;k<h.length;k++){
+     if((window.lastRide.id&&h[k].id===window.lastRide.id)||h[k].date===window.lastRide.date){
+      h[k].woSegs=segs;
+      save('vt.rides',h);
+      break;
+     }
+    }
+   }
+  }
+ }catch(e){console.error(e)}
+ return res;
+};
+function detWoSegHtml1637(r){
+ var segs=r&&Array.isArray(r.woSegs)&&r.woSegs.length?r.woSegs:null;
+ if(!segs)return '';
+ var e=function(t){return String(t==null?'':t).replace(/[<>&]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;'}[c]})};
+ var fmtS=function(n){var x=Math.round((+n||0)*2)/2;return x%1?x.toFixed(1).replace('.',','):String(x)};
+ var earned=0;
+ segs.forEach(function(s){if(!s.skipped)earned+=(+s.star||0)});
+ var total=segs.length;
+ if(r.woStars&&r.woStars.total>0){earned=+r.woStars.earned||earned;total=+r.woStars.total||total}
+ var lbl='Workout-Abschnitte ('+fmtS(earned)+'/'+total+' ★)';
+ var rows=segs.map(function(s,idx){
+  var sk=!!s.skipped;
+  var st=sk?0:(s.star!=null?+s.star:starOf(s.pct||0));
+  var col=sk?'#59647a':st>=1?'#ffc83d':st>=.5?'#e0b44a':'#7a8599';
+  var pc=sk?0:(s.pct!=null?Math.round(+s.pct):Math.round(st>=1?100:st>=.5?60:0));
+  var val=s.cad&&s.tgtC
+   ?((s.tgtC[0]===s.tgtC[1]?s.tgtC[0]:s.tgtC[0]+'–'+s.tgtC[1])+(sk?' U/min':' → Ø '+(s.avgC||0)+' U/min'))
+   :(s.targetW?(sk?(s.targetW+' W'):(s.targetW+' W → Ø '+(s.avgW||0)+' W')):'');
+  var bdg=sk?'<span class="wb wb-skip">übersprungen</span>':'<span class="wb '+(pc>=75?'wb-good':pc>=50?'wb-mid':'wb-low')+'">'+pc+' % im Ziel</span>';
+  var num=(s.i!=null?s.i:idx)+1;
+  return '<div class="we-row wu-row"><span class="we-name"><span class="ws-s" style="color:'+col+'">'+starSym(st,sk)+'</span> '+e(num+'. '+(s.name||('Abschnitt '+num)))+(s.partial?' (teilw.)':'')+'</span><span class="we-dur">'+(s.dur>0?fmtT(s.dur):'')+'</span><span class="we-val">'+e(val)+'</span><span class="ws-bar"><i style="width:'+pc+'%;background:'+col+'"></i></span>'+bdg+'</div>';
+ }).join('');
+ return '<div class="card" id="detWoSegCard">'
+  +'<button type="button" id="detWoSegBtn" aria-expanded="false" aria-controls="detWoSegList" data-lbl="'+e(lbl)+'">'
+  +'<span class="dws-l"><span class="dws-star">★</span><span class="dws-txt">'+e(lbl)+' anzeigen</span></span>'
+  +'<span class="dws-chv" aria-hidden="true">▾</span>'
+  +'</button>'
+  +'<div class="we-list" id="detWoSegList" hidden>'+rows+'</div>'
+  +'</div>';
+}
+var _renderDetail1637=renderDetail;
+renderDetail=function(){
+ var res=_renderDetail1637.apply(this,arguments);
+ try{
+  var r=load('vt.rides',[]).filter(function(x){return x.id===DET.id})[0];
+  var el=document.getElementById('detail');
+  if(!r||!el)return res;
+  var oldCard=el.querySelector('#woEndCard');
+  var html=detWoSegHtml1637(r);
+  if(html){
+   if(oldCard){
+    oldCard.outerHTML=html;
+   }else{
+    var zc=el.querySelector('#detChart')||el.querySelector('#zoneCards');
+    if(zc)zc.insertAdjacentHTML('afterend',html);
+    else el.insertAdjacentHTML('beforeend',html);
+   }
+  }
+ }catch(e){console.error(e)}
+ return res;
+};
+document.addEventListener('click',function(e){
+ var btn=e.target&&e.target.closest&&e.target.closest('#detWoSegBtn');
+ if(!btn)return;
+ var list=document.getElementById('detWoSegList');
+ if(!list)return;
+ var open=list.hidden;
+ list.hidden=!open;
+ btn.setAttribute('aria-expanded',open?'true':'false');
+ var lbl=btn.getAttribute('data-lbl')||'Workout-Abschnitte';
+ var txt=btn.querySelector('.dws-txt'),chv=btn.querySelector('.dws-chv');
+ if(txt)txt.textContent=lbl+(open?' ausblenden':' anzeigen');
+ if(chv)chv.textContent=open?'▴':'▾';
+});
 </script>
 </body>
 </html>
