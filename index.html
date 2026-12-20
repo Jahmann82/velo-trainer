@@ -977,6 +977,23 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  .laps-list{padding:.45rem .6rem .65rem}
  .laps-tbl th,.laps-tbl td{padding:.35rem .38rem;font-size:.88rem}
 }
+
+/* v0.16.41: Eigene Workouts Bearbeiten/2-Klick-Löschen & Datensicherung */
+.wo-edit{position:absolute;top:.45rem;right:2.75rem;width:2rem;height:2rem;min-width:0;min-height:0;padding:0;border-radius:999px;background:rgba(255,255,255,.06);border:.08rem solid rgba(255,255,255,.16);color:#cbd5e1;font-size:.95rem;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;z-index:2;touch-action:manipulation;transition:background .12s,color .12s,border-color .12s}
+.wo-edit:hover,.wo-edit:focus-visible{background:rgba(255,138,31,.22);color:#fff;border-color:#ff8a1f}
+.wo-del.arm{width:auto;padding:0 .65rem;font-size:.78rem;font-weight:700;background:rgba(255,77,94,.88);color:#fff;border-color:#ff4d5e;z-index:3}
+.wo-item.wo-has-del .wo-fav-btn{right:5.05rem}
+.wo-item.wo-has-del .opt{padding-right:7.4rem}
+@media (max-width:720px){
+ .wo-edit{width:34px;height:34px;font-size:15px;right:calc(34px + .8rem)}
+ .wo-del.arm{width:auto;padding:0 10px;font-size:12px}
+ .wo-item.wo-has-del .wo-fav-btn{right:calc(68px + 1.15rem)}
+ .wo-item.wo-has-del .opt{padding-right:122px}
+}
+#dataBox.bak-card{background:var(--card);border:.08rem solid rgba(255,255,255,.1);border-radius:.9rem;padding:1rem 1.1rem;margin-top:1rem}
+#dataBox.bak-card h2{margin:0 0 .35rem;font-size:1.15rem}
+#dataBox.bak-card .bak-meta{margin:0 0 .75rem;font-size:.9rem;color:var(--mut)}
+#dataBox.bak-card .bak-warn{margin:0 0 .7rem;font-size:.9rem;color:#ffb35c}
 </style>
 </head>
 <body>
@@ -986,7 +1003,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.40</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.41</b></p>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
    <button class="big go" id="homePlanNext" style="display:none"></button>
@@ -2498,7 +2515,7 @@ function renderSetup(){
  $('#routeRow').innerHTML=Object.keys(ROUTES).map(function(k){var r=ROUTES[k];return '<button class="opt'+(SEL.route===k?' sel':'')+'" data-route="'+k+'">'+r.name+'<small>'+r.desc+'</small></button>'}).join('');
  var l=SEL.mode==='erg'||SEL.mode==='cad'?woList(SEL.mode):null;$('#woWrap').style.display=l||SEL.mode==='ftp'?'block':'none';if(SEL.mode==='ftp'){$('#woTitle').textContent='FTP-Rampentest';$('#woRow').innerHTML='<p>5 min einfahren, dann jede Minute +'+Math.max(10,Math.round(S.ftp*.09/5)*5)+' W, bis du die Vorgabe nicht mehr halten kannst (10 s unter 60 %). Neue FTP = 75 % deiner besten Minute. Mit deinen Pedalen: Gang/Widerstand so wählen, dass du die Ziel-Watt triffst.</p>'}
  if(l){$('#woTitle').textContent=SEL.mode==='erg'?'Workout (Ziel-Watt in % deiner FTP '+S.ftp+' W)':'Kadenz-Workout';var cw=findWo(SEL.mode,SEL.wo[SEL.mode]).id;
-  $('#woRow').innerHTML=l.map(function(w){var badge=w.custom?'<span class="wo-badge">Eigenes</span>':'',mini=SEL.mode==='erg'?woMiniSvg(w):'',btn='<button type="button" class="opt'+(cw===w.id?' sel':'')+'" data-wo="'+esc(w.id)+'">'+esc(w.name)+badge+'<small>'+esc(w.desc)+'</small>'+mini+'</button>';return w.custom?'<div class="wo-item">'+btn+'<button type="button" class="wo-del" data-wodel="'+esc(w.id)+'" title="Eigenes Workout löschen" aria-label="Eigenes Workout löschen">✕</button></div>':btn}).join('')+(SEL.mode==='erg'?'<button type="button" class="opt" id="woNewBtn">+ Eigenes Workout<small>Intervalle oder Z2-Block zusammenstellen</small></button><button type="button" class="opt" data-act="editor">📂 Import / Editor<small>Import .zwo/.erg/.mrc · Schritte</small></button>':'')}
+  $('#woRow').innerHTML=l.map(function(w){var badge=w.custom?'<span class="wo-badge">Eigenes</span>':'',mini=SEL.mode==='erg'?woMiniSvg(w):'',btn='<button type="button" class="opt'+(cw===w.id?' sel':'')+'" data-wo="'+esc(w.id)+'">'+esc(w.name)+badge+'<small>'+esc(w.desc)+'</small>'+mini+'</button>';return w.custom?'<div class="wo-item">'+btn+'<button type="button" class="wo-edit" data-woedit="'+esc(w.id)+'" title="Workout bearbeiten" aria-label="Workout bearbeiten">✎</button><button type="button" class="wo-del" data-wodel="'+esc(w.id)+'" title="Eigenes Workout löschen" aria-label="Eigenes Workout löschen">×</button></div>':btn}).join('')+(SEL.mode==='erg'?'<button type="button" class="opt" id="woNewBtn">+ Eigenes Workout<small>Intervalle oder Z2-Block zusammenstellen</small></button><button type="button" class="opt" data-act="editor">📂 Import / Editor<small>Import .zwo/.erg/.mrc · Schritte</small></button>':'')}
  renderTzSetup()}
 function renderSensors(){
  $('#btNote').innerHTML=!window.isSecureContext?'<div class="note">Bluetooth braucht http://localhost oder https. Starte die App mit ./serve.sh und öffne http://localhost:8080.</div>':(!navigator.bluetooth?'<div class="note">Kein Web Bluetooth in diesem Browser. Unter Ubuntu: Chrome oder Chromium, ggf. chrome://flags → «Experimental Web Platform features» aktivieren (README).</div>':'');
@@ -2530,7 +2547,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 
 
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.40';
+var VERSION='v0.16.41';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -2584,7 +2601,7 @@ function customWos(){var bw=loadBuilderWos(),seen={};bw.forEach(function(w){seen
  var leg=load('vt.wos',[]).filter(function(w){return validWoObj(w)&&!seen[w.id]}).map(function(w){w.desc=Math.round(woDur(w)/60)+' min · '+(w.src||'eigenes');w.custom=true;return w});
  return bw.concat(leg)}
 function woList(mode){return (WORKOUTS[mode]||[]).concat(mode==='erg'?customWos():[])}
-function saveWo(w){var l=load('vt.wos',[]).filter(function(x){return x.id!==w.id});l.unshift({id:w.id,name:w.name,src:w.src||'eigenes',steps:w.steps});save('vt.wos',l.slice(0,30))}
+function saveWo(w){var l=load('vt.wos',[]).filter(function(x){return x.id!==w.id});l.unshift({id:w.id,name:w.name,src:w.src||'eigenes',steps:w.steps});save('vt.wos',l.slice(0,30));var bw=loadBuilderWos().filter(function(x){return x.id!==w.id});if(bw.length!==loadBuilderWos().length)saveBuilderWos(bw)}
 function delWo(id){saveBuilderWos(loadBuilderWos().filter(function(x){return x.id!==id}));save('vt.wos',load('vt.wos',[]).filter(function(x){return x.id!==id}))}
 function delCustomWo(id){if(!id)return;var isBuiltIn=(WORKOUTS.erg||[]).some(function(w){return w.id===id});if(isBuiltIn)return;
  delWo(id);if(SEL.wo.erg===id){SEL.wo.erg=WORKOUTS.erg[0].id;save('vt.sel',SEL)}renderSetup();toast('Eigenes Workout gelöscht',1800)}
@@ -2605,17 +2622,35 @@ function updateWoPreview(){var w=buildCustomWo(readBuilderInputs(),'preview'),c=
  $('#wbTss').textContent='~'+estWoTss(w.steps)+' TSS';
  var kcEl=$('#wbKcal');if(kcEl){var kc=typeof woKcal1634==='function'?woKcal1634(w):Math.round(totSec*S.ftp*.7/1000);kcEl.textContent='~'+kc+' kcal'}
  var cv=$('#wbBar');if(cv){if(typeof drawPrev1629==='function')drawPrev1629(cv,w,'erg');else drawPlan(cv,w)}}
-function openWoBuilder(){var el=$('#woBuilder');if(!el)return;
- fillBuilderInputs({name:'Mein Intervall',warm:5,reps:4,workMin:4,workPct:95,restMin:3,restPct:55,cool:5});
+var wbEditId=null;
+function openWoBuilder(editWo){var el=$('#woBuilder');if(!el)return;
+ wbEditId=(editWo&&editWo.id)?editWo.id:null;
+ var t=$('#wbTitle');if(t)t.textContent=wbEditId?'Workout bearbeiten':'Eigenes Workout erstellen';
+ if(editWo&&editWo.cfg){fillBuilderInputs(Object.assign({},editWo.cfg,{name:editWo.name||editWo.cfg.name}))}
+ else{fillBuilderInputs({name:'Mein Intervall',warm:5,reps:4,workMin:4,workPct:95,restMin:3,restPct:55,cool:5})}
  setWbPresetOn(null);
  el.classList.add('open');
  requestAnimationFrame(function(){updateWoPreview();var nm=$('#wbName');if(nm)nm.focus()})}
-function closeWoBuilder(){var el=$('#woBuilder');if(el)el.classList.remove('open')}
-function saveWoBuilder(){var w=buildCustomWo(readBuilderInputs());var list=loadBuilderWos();list.unshift(w);saveBuilderWos(list);
- SEL.mode='erg';SEL.wo.erg=w.id;save('vt.sel',SEL);closeWoBuilder();renderSetup();toast('Workout «'+w.name+'» gespeichert',2200)}
+function closeWoBuilder(){wbEditId=null;var el=$('#woBuilder');if(el)el.classList.remove('open')}
+function editCustomWo(id){var w=customWos().filter(function(x){return x.id===id})[0];if(!w)return;
+ if(w.builder&&w.cfg){openWoBuilder(w);return}
+ ED.cur=JSON.parse(JSON.stringify(w));show('editor')}
+function saveWoBuilder(){var w=buildCustomWo(readBuilderInputs(),wbEditId||undefined);var list=loadBuilderWos();
+ var ix=wbEditId?list.findIndex(function(x){return x.id===wbEditId}):-1;
+ if(ix>=0)list[ix]=w;else list.unshift(w);
+ saveBuilderWos(list);
+ var wasEdit=!!wbEditId;
+ SEL.mode='erg';SEL.wo.erg=w.id;save('vt.sel',SEL);closeWoBuilder();renderSetup();
+ toast((wasEdit?'Workout aktualisiert: «':'Workout «')+w.name+(wasEdit?'»':'» gespeichert'),2200)}
 document.addEventListener('click',function(e){
- var del=e.target.closest('[data-wodel]');if(del){e.stopPropagation();delCustomWo(del.dataset.wodel);return}
- var nb=e.target.closest('#woNewBtn');if(nb){e.stopPropagation();openWoBuilder();return}
+ var edBtn=e.target.closest('[data-woedit]');if(edBtn){e.preventDefault();e.stopPropagation();editCustomWo(edBtn.dataset.woedit);return}
+ var del=e.target.closest('[data-wodel]');if(del){e.preventDefault();e.stopPropagation();
+  if(del.classList.contains('arm')){clearTimeout(del._armT);delCustomWo(del.dataset.wodel);return}
+  document.querySelectorAll('.wo-del.arm').forEach(function(o){clearTimeout(o._armT);o.classList.remove('arm');o.textContent='×'});
+  del.classList.add('arm');del.textContent='Löschen?';
+  del._armT=setTimeout(function(){del.classList.remove('arm');del.textContent='×'},3000);
+  return}
+ var nb=e.target.closest('#woNewBtn');if(nb){e.stopPropagation();openWoBuilder(null);return}
  var pr=e.target.closest('[data-wbpreset]');if(pr){var key=pr.dataset.wbpreset,p=WO_PRESETS[key];if(p){fillBuilderInputs(p);setWbPresetOn(key);updateWoPreview()}return}
  if(e.target.closest('#wbSave')){saveWoBuilder();return}
  if(e.target.closest('#wbCancel')||e.target.closest('#wbClose')){closeWoBuilder();return}
@@ -4002,23 +4037,65 @@ setInterval(function(){if(R&&R.cfg&&R.cfg.trial&&!R.trialDone&&R.t>=600){R.trial
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;var a=b.dataset.act;if(a!=='clearhist'&&a!=='ride-del'&&a!=='enddiscard'&&a!=='data-imp-ok')return;if(a==='enddiscard'&&R&&(R.t<60||R.cfg.demo||DEMO.on))return; /* v0.16.3: Demo ohne Nachfrage */
  var now=Date.now();if(b._arm&&now-b._arm<4000){b._arm=0;if(b._txt)b.textContent=b._txt;return}b._arm=now;b._txt=b._txt||b.textContent;b.textContent='⚠ Nochmals = '+b._txt;e.stopImmediatePropagation();e.preventDefault();
  setTimeout(function(){if(b._arm&&Date.now()-b._arm>=3900){b._arm=0;b.textContent=b._txt}},4000)},true);
-/* --- Export / Import aller Daten --- */
-function allData(){var d={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('vt.')===0)d[k]=localStorage.getItem(k)}return d}
-function exportText(){return JSON.stringify({app:'velo-trainer',format:1,version:VERSION,date:new Date().toISOString(),data:allData()})}
-function exportData(){var txt=exportText(),b=new Blob([txt],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='indoorwatt-daten-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},3000);save('vt.lastExport',Date.now());toast('Daten exportiert ('+kb(txt.length)+') – Datei im Download-Ordner',3000);renderData();return txt.length}
+/* --- Export / Import aller Daten (v0.16.41: JSON-Backup & duplikatfreier Restore) --- */
+var BACKUP_SKIP_KEYS={'vt.antkey':1,'vt.com':1};
+function isBackupKey1641(k){return !!k&&!BACKUP_SKIP_KEYS[k]&&(k.indexOf('vt.')===0||k===CUSTOM_WO_KEY)}
+function allData(){var d={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(isBackupKey1641(k))d[k]=localStorage.getItem(k)}return d}
+function buildBackup1641(){return {app:'IndoorWatt',schema:1,version:String(VERSION).replace(/^v/,''),exportedAt:new Date().toISOString(),data:allData()}}
+function exportText(){return JSON.stringify(buildBackup1641(),null,2)}
+function exportData(){var txt=exportText(),b=new Blob([txt],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='indoorwatt-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},3000);save('vt.lastExport',Date.now());toast('Backup gesichert',2400);renderData();return txt.length}
+function mergeWoArr1641(mine,theirs){var out=[],seen={};
+ (Array.isArray(mine)?mine:[]).forEach(function(w){if(w&&w.id&&!seen[w.id]){seen[w.id]=1;out.push(w)}});
+ var added=0;
+ (Array.isArray(theirs)?theirs:[]).forEach(function(w){if(w&&w.id&&!seen[w.id]){seen[w.id]=1;out.push(w);added++}});
+ return {list:out,added:added}}
 function importData(txt){var o;try{o=JSON.parse(txt)}catch(e){throw new Error('Keine gültige JSON-Datei')}
- if(!o||o.app!=='velo-trainer'||!o.data||typeof o.data!=='object')throw new Error('Keine IndoorWatt-Sicherung');
- var n=0,added=0,skipped=0;Object.keys(o.data).forEach(function(k){var v=o.data[k];if(k.indexOf('vt.')!==0||typeof v!=='string')return;
-  if(k==='vt.rides'){var mine=load('vt.rides',[]),theirs=[];try{theirs=JSON.parse(v)||[]}catch(e){}var ids={};mine.forEach(function(r){ids[r.id||r.date]=1});theirs.forEach(function(r){if(r&&!ids[r.id||r.date]){mine.push(r);added++}});mine.sort(function(a,b){return a.date<b.date?1:-1});if(save('vt.rides',mine))n++;return}
+ var okApp=o&&(o.app==='IndoorWatt'||o.app==='velo-trainer');
+ if(!okApp||!o.data||typeof o.data!=='object'||Array.isArray(o.data))throw new Error('Keine IndoorWatt-Sicherung');
+ if(o.app==='IndoorWatt'&&o.schema!==1)throw new Error('Unbekanntes Backup-Format');
+ var n=0,addedRides=0,addedWos=0,skipped=0;
+ Object.keys(o.data).forEach(function(k){
+  if(!isBackupKey1641(k))return;
+  var raw=o.data[k];
+  var v=typeof raw==='string'?raw:(raw!==undefined&&raw!==null?JSON.stringify(raw):null);
+  if(typeof v!=='string')return;
+  if(k==='vt.rides'){
+   var mine=load('vt.rides',[]),theirs=[];try{theirs=JSON.parse(v)||[]}catch(e){theirs=[]}
+   if(!Array.isArray(mine))mine=[];if(!Array.isArray(theirs))theirs=[];
+   var ids={};mine.forEach(function(r){if(r)ids[r.id||r.date]=1});
+   theirs.forEach(function(r){var rid=r&&(r.id||r.date);if(rid&&!ids[rid]){ids[rid]=1;mine.push(r);addedRides++}});
+   mine.sort(function(a,b){return (a.date||'')<(b.date||'')?1:-1});
+   if(save('vt.rides',mine))n++;return;
+  }
+  if(k===CUSTOM_WO_KEY||k==='vt.wos'){
+   var mw=load(k,[]),tw=[];try{tw=JSON.parse(v)||[]}catch(e){tw=[]}
+   var mrg=mergeWoArr1641(mw,tw);addedWos+=mrg.added;
+   if(save(k,mrg.list.slice(0,k===CUSTOM_WO_KEY?40:30)))n++;return;
+  }
+  if(k==='vt.wofav'){
+   var mf=load('vt.wofav',[]),tf=[];try{tf=JSON.parse(v)||[]}catch(e){tf=[]}
+   var fs={},fl=[];(Array.isArray(mf)?mf:[]).concat(Array.isArray(tf)?tf:[]).forEach(function(id){var s=String(id);if(s&&!fs[s]){fs[s]=1;fl.push(s)}});
+   if(save('vt.wofav',fl))n++;return;
+  }
   if(/^vt\.ride\./.test(k)&&localStorage.getItem(k)!==null){skipped++;return}
-  for(var t=0;t<20;t++){try{localStorage.setItem(k,v);n++;return}catch(e){if(!isQuota(e)||!freeSpace(k))break}}STORE.full=true});
- if(added)localStorage.removeItem('vt.stats');return {keys:n,rides:added,skipped:skipped,full:STORE.full}}
-function renderData(){var el=document.getElementById('dataBox');if(!el)return;storeWarn();var le=load('vt.lastExport',0);
- el.innerHTML='<h2 style="margin:.4rem 0">Daten</h2><p class="mut" id="dataUse">Speicher: '+kb(STORE.use)+' von ca. '+kb(STORE.LIMIT)+' ('+STORE.pct+' %) · Fahrten: '+load('vt.rides',[]).length+' · letzte Sicherung: '+(le?new Date(le).toLocaleDateString('de-CH'):'noch nie')+(STORE.persist===true?' · dauerhaft gespeichert':'')+'</p>'+(STORE.pct>80||STORE.full?'<p style="color:#ffb35c">⚠ Speicher fast voll – bitte exportieren. Bei Platzmangel werden zuerst alte Sekundendaten (Diagramme) gelöscht, nie der Verlauf.</p>':'')+
- '<div class="row"><button id="dataExp">💾 Alle Daten exportieren</button><button id="dataImp">📂 Daten importieren</button><button id="wizOpen2">🧭 Erste Fahrt (Assistent)</button></div>'}
-(function(){var st=document.getElementById('settings');if(!st)return;var d=document.createElement('div');d.id='dataBox';d.style.marginTop='1rem';var rows=document.getElementById('setRows');rows.parentNode.insertBefore(d,rows.nextSibling);
+  for(var t=0;t<20;t++){try{localStorage.setItem(k,v);n++;return}catch(e){if(!isQuota(e)||!freeSpace(k))break}}STORE.full=true;
+ });
+ if(addedRides)localStorage.removeItem('vt.stats');
+ try{var ns=load('vt.settings',null);if(ns&&typeof ns==='object')Object.assign(S,ns)}catch(e){}
+ try{var nsel=load('vt.sel',null);if(nsel&&typeof nsel==='object')Object.assign(SEL,nsel)}catch(e){}
+ var totRides=load('vt.rides',[]).length,totWos=customWos().length;
+ try{renderSettings()}catch(e){}
+ try{renderSetup()}catch(e){}
+ try{renderHome()}catch(e){}
+ try{if(typeof renderHistory==='function')renderHistory()}catch(e){}
+ return {keys:n,rides:addedRides,totalRides:totRides,workouts:addedWos,totalWorkouts:totWos,skipped:skipped,full:STORE.full}}
+function renderData(){var el=document.getElementById('dataBox');if(!el)return;storeWarn();var le=load('vt.lastExport',0),rN=load('vt.rides',[]).length,wN=customWos().length;
+ el.className='bak-card';
+ el.innerHTML='<h2>Datensicherung</h2><p class="bak-meta" id="dataUse">Fahrten: '+rN+' · Eigene Workouts: '+wN+' · Speicher: '+kb(STORE.use)+' ('+STORE.pct+' %) · Letzte Sicherung: '+(le?new Date(le).toLocaleDateString('de-CH'):'noch nie')+'</p>'+(STORE.pct>80||STORE.full?'<p class="bak-warn">⚠ Speicher fast voll – bitte Backup sichern.</p>':'')+
+ '<div class="row"><button type="button" id="dataExp">↓ Backup sichern</button><button type="button" id="dataImp">↑ Backup laden</button><button type="button" id="wizOpen2">🧭 Erste Fahrt</button></div>'}
+(function(){var st=document.getElementById('settings');if(!st)return;var d=document.createElement('div');d.id='dataBox';var rows=document.getElementById('setRows');rows.parentNode.insertBefore(d,rows.nextSibling);
  var inp=document.createElement('input');inp.type='file';inp.id='dataIn';inp.accept='.json,application/json';inp.style.display='none';document.body.appendChild(inp);
- inp.addEventListener('change',function(){var f=inp.files&&inp.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){try{var r=importData(String(rd.result));toast('Import: '+r.keys+' Einträge, '+r.rides+' neue Fahrten'+(r.full?' – Speicher voll!':'')+' · lade neu …',3000);setTimeout(function(){location.reload()},1800)}catch(e){toast('Import fehlgeschlagen: '+e.message,4000)}inp.value=''};rd.readAsText(f)})})();
+ inp.addEventListener('change',function(){var f=inp.files&&inp.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){try{var r=importData(String(rd.result));toast('Backup geladen: '+r.totalRides+' Fahrten, '+r.totalWorkouts+' Workouts'+(r.full?' · Speicher voll!':''),3400)}catch(e){toast('Backup ungültig: '+e.message,3800)}inp.value=''};rd.readAsText(f)})})();
 var _renderSettings7=renderSettings;renderSettings=function(){_renderSettings7();renderData()};
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;if(b.id==='dataExp')exportData();else if(b.id==='dataImp')document.getElementById('dataIn').click();else if(b.id==='wizOpen'||b.id==='wizOpen2'){WZ.step=0;show('wizard')}});
 var _renderHome7=renderHome;renderHome=function(){_renderHome7();var w=document.getElementById('homeWarn');if(!w){w=document.createElement('p');w.id='homeWarn';w.style.cssText='color:#ffb35c;margin:.3rem 0';var g=$('#home .hgrid');g.parentNode.insertBefore(w,g)}
@@ -4818,8 +4895,11 @@ function updZw1627(){
    tgtEl.innerHTML='Ziel '+tg.p+'<small>W</small>';
    var d=Math.round(P-tgt);
    if(Math.abs(P-tgt)<=tol){state='ok';dEl.textContent='✓ im Ziel'}
-   else if(P<tgt){state='lo';dEl.textContent='−'+Math.abs(d)+' W · ↑ etwas mehr'}
-   else{state='hi';dEl.textContent='+'+d+' W · ↓ etwas ruhiger'}
+   else{
+    var cNow=cur('cad').v||0,hint=indoorBikeHint1641(P-tgt,tgt,cNow,st);
+    if(P<tgt){state='lo';dEl.textContent='−'+Math.abs(d)+' W · '+hint}
+    else{state='hi';dEl.textContent='+'+d+' W · '+hint}
+   }
   }else{tgtEl.textContent=st.l||'';dEl.textContent=''}
   if(paused){state='mut';dEl.textContent=R.autoPaused?'⏸ Auto-Pause':'⏸ Pause'}
   dEl.className='zb-delta '+state;
@@ -6153,6 +6233,19 @@ document.addEventListener('click',function(e){
  if(w)exportZWO(w);
 });
 
+/* v0.16.41: Intelligenter Indoor-Bike-Hinweis (Widerstand vs. Trittfrequenz) */
+function indoorBikeHint1641(diff,target,cadVal,step){
+ var cLo=80,cHi=95;
+ if(step&&Array.isArray(step.cad)&&step.cad.length>=2&&step.cad[0]>0&&step.cad[1]>0){
+  cLo=Math.min(step.cad[0],step.cad[1]);cHi=Math.max(step.cad[0],step.cad[1]);
+ }
+ var strong=Math.abs(diff)>Math.max(15,(target||0)*0.12);
+ if(cadVal>0&&strong){
+  if(diff<0)return cadVal<cLo?'↑ schneller treten':'↑ Widerstand +';
+  return cadVal>cHi?'↓ ruhiger treten':'↓ Widerstand −';
+ }
+ return diff<0?'↑ etwas mehr':'↓ etwas ruhiger';
+}
 </script>
 </body>
 </html>
