@@ -809,6 +809,28 @@ body.tz1623.hn1611:not(.wo166) #hDraft{top:16.4rem}
  html body:not(.tv) #toast{top:calc(10.2rem + env(safe-area-inset-top,0px))}
  html body:not(.tv).wo166 #toast{top:calc(18.6rem + env(safe-area-inset-top,0px))}
 }
+
+/* v0.16.35: Kompakte Leistungszonen (Z1–Z6) & Workout-Abschluss */
+.zc-stackbar{display:flex;height:.92rem;border-radius:999px;overflow:hidden;background:#1a2540;gap:2px;margin:.2rem 0 .65rem}
+.zc-seg{height:100%;min-width:4px;border-radius:2px;transition:width .25s ease}
+.zc-chips{display:flex;flex-wrap:wrap;gap:.38rem .5rem;align-items:center}
+.zc-chip{display:inline-flex;align-items:center;gap:.32rem;padding:.24rem .56rem;border-radius:999px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);font-size:.94rem;font-variant-numeric:tabular-nums;color:#eef3ff;white-space:nowrap}
+.zc-dot{width:.54rem;height:.54rem;border-radius:50%;flex:0 0 auto}
+.zc-ctag{font-weight:800;letter-spacing:.01em}
+.zc-ctime{font-weight:600;color:#dfe6f3}
+.zc-cpct{color:var(--mut);font-weight:600}
+@media (max-width:500px){
+ .zc-stackbar{height:.78rem;margin:.15rem 0 .5rem}
+ .zc-chips{gap:.3rem .36rem}
+ .zc-chip{font-size:.84rem;padding:.2rem .46rem}
+}
+.sum-wodone{display:none;align-items:center;gap:.5rem;flex-wrap:wrap;margin:.45rem 0 .65rem;padding:.58rem .88rem;border-radius:.85rem;background:linear-gradient(135deg,rgba(61,220,132,.14),rgba(19,35,52,.92));border:1px solid rgba(61,220,132,.36);color:#e9fff2;font-size:1.02rem;font-weight:600;font-variant-numeric:tabular-nums}
+.sum-wodone.show{display:flex}
+.sum-wodone .swd-ok{color:#3ddc84;font-weight:800}
+.sum-wodone .swd-star{color:#ffc83d;font-weight:800}
+@media (max-width:500px){
+ .sum-wodone{font-size:.9rem;padding:.48rem .72rem;gap:.38rem}
+}
 </style>
 </head>
 <body>
@@ -818,7 +840,7 @@ body.tz1623.hn1611:not(.wo166) #hDraft{top:16.4rem}
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.34</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.35</b></p>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
    <button class="big go" id="homePlanNext" style="display:none"></button>
@@ -948,6 +970,7 @@ body.tz1623.hn1611:not(.wo166) #hDraft{top:16.4rem}
 <section id="summary" class="screen">
  <h1 id="sumTitle">Fahrt beendet</h1>
  <div class="mut" id="sumSub"></div>
+ <div id="sumWoDone" class="sum-wodone" role="status" aria-live="polite"></div>
  <div class="sum" id="sumGrid"></div>
  <canvas id="sumChart"></canvas>
  <div id="sumExtra"></div>
@@ -1039,7 +1062,7 @@ body.tz1623.hn1611:not(.wo166) #hDraft{top:16.4rem}
   <button data-act="endsave">🏁 Beenden &amp; speichern</button>
   <button data-act="enddiscard">✖ Verwerfen</button>
   <button data-act="demoquit" id="demoQuit">✖ Demo beenden</button>
-  <p style="font-size:1rem">Während der Fahrt: ↑/↓ Watt (Simulator) bzw. Intensität (ERG) · ←/→ Kadenz (Simulator) · A Auto-Fahrer · L Runde · T Tageszeit · W Wetter · N Intervall überspringen · Z Zielzone · Esc Pause</p>
+  <p style="font-size:1rem">Während der Fahrt: ↑/↓ Watt (Simulator) bzw. Intensität (ERG) · ←/→ Kadenz (Simulator) · A Auto-Fahrer · L Runde · T Tageszeit · W Wetter · N Intervall überspringen · Z Zielzone · H Fokus-HUD · G Watt-Glättung · Esc Pause</p>
  </div></div>
 </section>
 
@@ -2335,7 +2358,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 
 
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.34';
+var VERSION='v0.16.35';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -2641,7 +2664,17 @@ function zoneCardsHtml(r,d){
  var out='<div class="zc-stack" id="zoneCards">';
  if(pTot>0){
   var ftpTxt='FTP '+(r.ftpAt||S.ftp)+' W · '+fmtT(pTot);
-  out+='<div class="card zc-card" id="pZoneCard" data-zone-card="power"><div class="zc-head"><h2>Leistungszonen</h2><span class="zc-sub">'+ftpTxt+'</span></div><div class="zc-list">'+zoneHtml(z.p,PZN,PZC)+'</div></div>';
+  var segs='',chips='';
+  for(var zi=0;zi<z.p.length;zi++){
+   var zv=isFinite(z.p[zi])&&z.p[zi]>0?Math.round(z.p[zi]):0;
+   if(zv<=0)continue;
+   var zPctRaw=zv/pTot*100,zPctInt=Math.round(zPctRaw);
+   var zPctTxt=zPctInt===0?'&lt;1 %':(zPctInt+' %');
+   var zCol=PZC[zi]||'#8a96a8',zTag='Z'+(zi+1);
+   segs+='<div class="zc-seg" data-z="'+(zi+1)+'" style="width:'+zPctRaw.toFixed(2)+'%;background:'+zCol+'" title="'+zTag+' '+fmtT(zv)+' ('+zPctTxt.replace('&lt;','<')+')"></div>';
+   chips+='<span class="zc-chip" data-z="'+(zi+1)+'"><span class="zc-dot" style="background:'+zCol+'"></span><span class="zc-ctag">'+zTag+'</span><span class="zc-ctime">'+fmtT(zv)+'</span><span class="zc-cpct">('+zPctTxt+')</span></span>';
+  }
+  out+='<div class="card zc-card" id="pZoneCard" data-zone-card="power" data-zone-compact="1"><div class="zc-head"><h2>Leistungszonen</h2><span class="zc-sub">'+ftpTxt+'</span></div><div class="zc-stackbar" role="img" aria-label="Leistungszonen-Verteilung Z1 bis Z6">'+segs+'</div><div class="zc-chips">'+chips+'</div></div>';
  }
  if(hTot>0){
   var hrTxt='Max. '+(r.maxhrAt||S.maxhr)+' bpm · '+fmtT(hTot);
@@ -4570,7 +4603,7 @@ function updZw1627(){
    else if(c<lo){state='lo';dEl.textContent='−'+Math.round(lo-c)+' U/min · ↑ schneller'}
    else{state='hi';dEl.textContent='+'+Math.round(c-hi)+' U/min · ↓ ruhiger'}
   }else if(tg.p){
-   var P=R.p3!=null&&isFinite(R.p3)?R.p3:0;P=normPwAvg(S.pwAvg)===3?P:(powAvg(S.pwAvg)||P);
+   var P=R.p3!=null&&isFinite(R.p3)?R.p3:0;P=normPwAvg(S.pwAvg)===3?P:(R.pwBuf&&R.pwBuf.length?powAvg(S.pwAvg):P);
    tgt=tg.p;tol=Math.max(10,tg.p*.1);lo=tgt-tol;hi=tgt+tol;val=P;
    tgtEl.innerHTML='Ziel '+tg.p+'<small>W</small>';
    var d=Math.round(P-tgt);
@@ -5188,6 +5221,37 @@ window.addEventListener('resize',function(){
  if(t&&t.classList.contains('show')){try{toastPos1630()}catch(e){}}
 });
 if(curScreen==='home'){try{renderHomePick1634()}catch(e){}}
+/* v0.16.35: Workout-Abschluss-Hinweis in #summary & Einstellungen-Sync für Watt-Glättung */
+var _renderSummary1635=renderSummary;
+renderSummary=function(r,pw){
+ var res=_renderSummary1635.apply(this,arguments);
+ try{
+  var wd=document.getElementById('sumWoDone');
+  if(wd){
+   if(r&&r.woDone&&!r.ftpTest){
+    var ws=r.woStars||(typeof W1628!=='undefined'&&W1628.pend)||null;
+    var parts=['<span class="swd-ok">✓</span><span>Workout abgeschlossen</span>'];
+    if(ws&&ws.total>0){
+     var e=Math.round((+ws.earned||0)*2)/2;
+     parts.push('<span class="swd-star">★ '+e+'/'+ws.total+'</span>');
+    }
+    parts.push('<span>Gesamtzeit '+fmtT(r.t||0)+'</span>');
+    wd.innerHTML=parts.join('<span class="mut">·</span>');
+    wd.classList.add('show');
+   }else{
+    wd.innerHTML='';
+    wd.classList.remove('show');
+   }
+  }
+ }catch(e){console.error(e)}
+ return res;
+};
+var _renderSettings1635=renderSettings;
+renderSettings=function(){
+ var res=_renderSettings1635.apply(this,arguments);
+ try{syncPwAvgUI()}catch(e){}
+ return res;
+};
 </script>
 </body>
 </html>

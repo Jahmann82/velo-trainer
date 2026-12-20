@@ -1,5 +1,10 @@
 # Changelog – IndoorWatt
 
+## v0.16.35 – 20.12.2026 (Watt-Glättung, kompakte Zonen-Verteilung & Workout-Abschluss)
+- **Watt-Glättung (`3s / 10s / 1s`) verfeinert:** Tipp auf die WATT-Kachel (`#tPow`) oder Taste `G` schaltet zyklisch `3s → 10s → 1s → 3s` (gespeichert in `S.pwAvg`, synchron mit den Einstellungen). Der Zielkorridor-Zeiger im Workout-Banner nutzt jetzt auch bei `0 W` konsequent den aktiven Glättungswert ohne Rückfall auf 3 s.
+- **Kompakte Leistungszonen-Verteilung (`Z1–Z6`) in Abschluss & Fahrt-Detail:** `#pZoneCard` in `#summary` und `#detail` zeigt neu einen schlanken gestapelten Zonen-Balken in den Zonenfarben plus kompakte Chips nur für tatsächlich gefahrene Zonen (`> 0 s`, z. B. `Z2 18:00 (42 %)`). Ältere Fahrten ohne Zonendaten blenden die Karte sauber aus.
+- **Workout-Abschluss & Pause-Shortcuts:** Vollständig gefahrene Workouts zeigen oben in `#summary` einen ruhigen Abschluss-Hinweis (`✓ Workout abgeschlossen · ★ X/Y · Gesamtzeit`). Die Shortcut-Zeile im Pause-Menü nennt neu auch `H Fokus-HUD` und `G Watt-Glättung`.
+
 ## v0.16.34 – 20.12.2026 (Empfehlung für heute, Pause-Status, Workout-Favoriten & Handy-Toast)
 - **Startscreen-Empfehlung («Empfehlung für heute»):** Neue ruhige Karte `#homePick` auf `#home` wählt automatisch ein passendes Workout anhand der letzten 48 h (nach harter Einheit mit ≥ 50 TSS oder hohem Z4/Z5-Anteil: `Grundlage Z2`, sonst sinnvolle Rotation aus Klassikern) mit kurzem Grund, Mini-Zonenprofil, `~TSS` und 1-Tipp-`Starten`-Button.
 - **Pause-Menü mit kompaktem Fahrtstatus:** Neue Statuszeile `#pauseStats` direkt im Pause-Overlay zeigt `Gefahren XX:XX · Ø XXX W · XX TSS` (inkl. Puls falls aktiv) und im Workout zusätzlich `Abschnitt X/Y (Name) · Noch XX:XX · ★ X.X` – ohne Scrollen auf Desktop und Handy.
