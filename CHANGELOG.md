@@ -1,5 +1,13 @@
 # Changelog – IndoorWatt
 
+## v0.16.28 – 20.12.2026 (Zwift-Workout-Blockprofil, Live-Watt-Linie & Intervall-Sterne)
+- **Zwift-Blockprofil unten (Standard im Workout):** alle Abschnitte proportional nach Dauer & Ziel-Watt (echte Rampen, skaliert mit Intensität 50–150 %), Zonenfarben Z1–Z6, aktueller Abschnitt hell mit weissem Rahmen, erledigter Bereich abgedunkelt, gestrichelte FTP-Linie, Fortschrittslinie und deine gefahrene Leistung als glatte weisse Live-Watt-Linie (pause-bewusst).
+- **1-Tipp-Umschalter `Workout | Strecke`** oben rechts im Profil (nur im Workout; freie Fahrt zeigt unverändert das Höhenprofil).
+- **Intervall-Sterne:** pro Abschnitt Anteil Sekunden im Zielkorridor (±7 % Watt bzw. Kadenz-Korridor): ≥ 75 % ★, ≥ 50 % ⯨, sonst ☆; Skip vor 50 % = ⏭ (0 Sterne). Anzeige in der Abschnittsliste, Gesamt im Listen-Header (`★ 2,5 / 9`) und im Post-Intervall-Hinweis.
+- **Auswertung:** `woStars` wird in der Fahrt gespeichert (abwärtskompatibel) und als Karte «★ Workout-Sterne» am Fahrtende und in der Fahrt-Detailansicht gezeigt.
+- **Handy-Fix:** Windschatten-Badge sitzt im Workout unter Banner/Abschnitte-Chip statt hinter Simulator-Leiste/Ton-Knopf.
+- **Tests:** neuer `tests/run-test-v1628.js` (Desktop 1280×720, Handy 390×844, 0 Überlappungen, 0 JS-Fehler).
+
 ## v0.16.27 – 20.12.2026 (Zwift-Workout-HUD: Abschnitte, Ziel-Watt, Restzeiten & aufgeräumtes UI)
 - **Ein Top-Center-Workout-Banner statt verstreuter Boxen:** Kopfzeile mit Zonen-Farbpunkt, Abschnittsname, «Abschnitt 3/9» und **Gesamt-Restzeit** (`Gesamt noch 35:59`); Hauptzeile mit grossem **Ziel-Watt** (bzw. Ziel-Kadenz + Richtwert-Watt), ruhigem Abweichungs-Badge (`✓ im Ziel` / `−48 W · ↑ etwas mehr` / `+21 W · ↓ etwas ruhiger`) und grosser **Abschnitts-Restzeit**; dünner zonenfarbiger Fortschrittsbalken.
 - **Live-Watt-Korridor-Gauge (8 px):** heller Zielkorridor (±10 %, mind. ±10 W – wie die Trefferquote) in der Mitte, glatter Marker für deine aktuelle Leistung (grün im Ziel, blau zu wenig, orange zu viel).
