@@ -60,10 +60,10 @@ Wiederherstellen: `docker compose down`, Backup-Datei als `community.db` ins Vol
 **Wichtig:** Die App auf GitHub Pages läuft über https. Ein Browser blockiert von dort Aufrufe an einen http-Server (Mixed Content). Der Server braucht deshalb https, oder die App wird vom Server selbst geladen.
 
 **Empfehlung**
-1. **Jetzt lokal testen:** `docker compose up -d` auf einem Rechner im Heimnetz, App vom Server laden: http://<rechner>:8787. So gibt es kein Mixed-Content-Problem. Andere ausserhalb des Heimnetzes erreichen den Home-PC aber nicht.
+1. **Jetzt lokal testen:** `docker compose up -d` auf einem Rechner im Heimnetz, App vom Server laden: http://localhost:8787. Port 8787 ist standardmässig nur auf 127.0.0.1 gebunden; sollen andere Geräte im Heimnetz direkt zugreifen, in `.env` bewusst `BIND=0.0.0.0` setzen (nur im vertrauten Netz, da unverschlüsseltes HTTP). So gibt es kein Mixed-Content-Problem. Andere ausserhalb des Heimnetzes erreichen den Home-PC aber nicht.
 2. **Für die Community mit mehreren Personen: kleiner gemieteter VPS.** Derselbe Stack läuft ohne Umbau dort, mit Caddy für automatisches HTTPS:
    - Domain (oder Subdomain) per DNS-A-Record auf die IP des VPS zeigen lassen.
-   - Docker installieren, Repo holen, `.env` aus `.env.example` mit `DOMAIN=` und `PUBLIC_URL=https://<domain>` anlegen, dazu `BIND=127.0.0.1`, damit Port 8787 nicht direkt offen ist.
+   - Docker installieren, Repo holen, `.env` aus `.env.example` mit `DOMAIN=` und `PUBLIC_URL=https://<domain>` anlegen, `BIND` muss nicht gesetzt werden: Port 8787 ist standardmässig nur auf 127.0.0.1 gebunden und damit nicht direkt aus dem Netz erreichbar.
    - `docker compose --profile vps up -d`
    - In der App die Server-Adresse https://<domain> eintragen oder per Einladungs-QR übernehmen. Die App kann weiter von GitHub Pages kommen.
 

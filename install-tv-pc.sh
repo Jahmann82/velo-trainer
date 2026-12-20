@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # IndoorWatt – Ubuntu-PC am TV einrichten (Kiosk-Autostart, Bildschirm bleibt an, optional ANT+-Stick)
 #
-#   curl -fsSL https://jahmann82.github.io/velo-trainer/install-tv-pc.sh | bash
-#   curl -fsSL https://jahmann82.github.io/velo-trainer/install-tv-pc.sh | bash -s -- --ant
+#   Sicher installieren (REF = geprüfter Release-Tag oder Commit):
+#     curl -fsSLO https://raw.githubusercontent.com/Jahmann82/velo-trainer/$REF/install-tv-pc.sh
+#     curl -fsSLO https://raw.githubusercontent.com/Jahmann82/velo-trainer/$REF/install-tv-pc.sh.sha256
+#     sha256sum -c install-tv-pc.sh.sha256 && bash install-tv-pc.sh [--ant]
 #   ./install-tv-pc.sh [Optionen]
 #
 # Optionen:
@@ -34,7 +36,7 @@ IndoorWatt – Ubuntu-PC am TV einrichten
   --ant          udev-Regel für ANT+-USB-Stick (braucht sudo, wird angekündigt)
   --uninstall    alles entfernen, Energie-Einstellungen zurücksetzen
   --dry-run      nur anzeigen, nichts ändern
-Per curl: curl -fsSL https://jahmann82.github.io/velo-trainer/install-tv-pc.sh | bash -s -- --ant
+Sicher: herunterladen, sha256sum -c install-tv-pc.sh.sha256, dann: bash install-tv-pc.sh --ant (siehe INSTALL.md)
 EOF
 }
 

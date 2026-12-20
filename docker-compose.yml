@@ -1,5 +1,5 @@
 # IndoorWatt Community
-# Lokal testen:          docker compose up -d
+# Lokal testen:          docker compose up -d   (Port 8787 nur auf 127.0.0.1; LAN-Test: BIND=0.0.0.0)
 # Auf einem VPS mit HTTPS: docker compose --profile vps up -d   (vorher .env mit DOMAIN=... anlegen)
 services:
   community:
@@ -17,7 +17,8 @@ services:
     volumes:
       - community-data:/data
     ports:
-      - "${BIND:-0.0.0.0}:${HTTP_PORT:-8787}:8787"
+      # v0.16.47: standardmässig nur lokal (127.0.0.1). Für LAN-Tests bewusst BIND=0.0.0.0 setzen.
+      - "${BIND:-127.0.0.1}:${HTTP_PORT:-8787}:8787"
 
   caddy:
     image: caddy:2-alpine
