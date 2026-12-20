@@ -505,6 +505,24 @@ html body #woEndCard .we-row.wu-row{grid-template-columns:minmax(0,1.4fr) auto a
  #statWeek8Card .w8-val{font-size:.72rem}
  #statWeek8Card .w8-lbl{font-size:.7rem}
 }
+
+/* v0.16.43: Live-Zonen-Leisten in #settings (#setPowZones / #setHrZones) & kompakter Wochenziel-Fortschritt (#homeWeekGoal) */
+.set-zones{display:flex;flex-wrap:wrap;align-items:center;gap:.34rem;margin:-.2rem 0 .7rem;padding:.38rem .52rem;border-radius:.62rem;background:rgba(16,24,44,.72);border:1px solid rgba(255,255,255,.07);max-width:100%;box-sizing:border-box}
+.set-zones .sz-chip{display:inline-flex;align-items:center;gap:.26rem;padding:.18rem .46rem;border-radius:.42rem;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);border-left:3px solid var(--zc,#8a96a8);font-size:.82rem;line-height:1.2;color:#d6e0f5;font-variant-numeric:tabular-nums;white-space:nowrap}
+.set-zones .sz-z{font-weight:800;color:var(--zc,#eef3ff);font-size:.8rem;letter-spacing:.01em}
+@media (max-width:600px){
+ .set-zones{gap:.28rem;padding:.34rem .44rem}
+ .set-zones .sz-chip{font-size:.76rem;padding:.16rem .38rem}
+}
+#weekCard.week-card{margin:.62rem 0 .48rem;padding:.56rem .78rem;border-radius:.72rem;background:rgba(19,29,51,.78);border:1px solid rgba(255,255,255,.09);box-shadow:none}
+#weekCard.week-card.done{border-color:rgba(61,220,132,.46);background:rgba(18,46,38,.78)}
+#homeWeekGoal{display:flex;flex-direction:column;gap:.38rem}
+#homeWeekGoal .hwg-row{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem;flex-wrap:wrap;font-size:.94rem;line-height:1.3;color:#cfd9ee;font-variant-numeric:tabular-nums}
+#homeWeekGoal .hwg-txt{font-weight:600;color:#dce5f7}
+#homeWeekGoal .hwg-ok{font-weight:800;color:#7ef5b3;white-space:nowrap}
+#homeWeekGoal .hwg-bar{height:5px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
+#homeWeekGoal .hwg-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#ff8a1f,#ffc83d);transition:width .25s ease}
+#homeWeekGoal.done .hwg-fill{background:linear-gradient(90deg,#28c76f,#3ddc84)}
 </style>
 <style>
 /* v0.16.1 Demo-Modus */
@@ -1037,7 +1055,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.41</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.43</b></p>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
    <button class="big go" id="homePlanNext" style="display:none"></button>
@@ -2582,7 +2600,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 
 
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.42';
+var VERSION='v0.16.43';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -2774,7 +2792,9 @@ function lapStats(from,to){var sm=R.samples.slice(from,to),pw=sm.map(function(x)
  return {avgP:Math.round(pw.length?sum(pw)/pw.length:0),maxP:pw.length?amax(pw):0,avgHr:Math.round(avgNZ(hr)),maxHr:hr.length?amax(hr):0,avgCad:Math.round(avgNZ(sm.map(function(x){return x[2]})))}}
 function newLap(kind){if(!R||(R.ended&&kind!=='Ende'))return false;if(kind==='manuell'&&!canManualLap())return false;var ls=R.lapStart,t=R.t-ls.t,now=performance.now();if(kind==='manuell'&&R.lastManualLap&&(now-R.lastManualLap)<3000)return false;if(t<(kind==='Ende'&&R.laps.length?1:3))return false;var st=lapStats(ls.i,R.samples.length);
  var lap=Object.assign({n:R.laps.length+1,kind:kind,startT:ls.t,t:t,dur:Math.round(t),dist:R.dist-ls.dist},st);R.laps.push(lap);R.lapStart={t:R.t,i:R.samples.length,dist:R.dist};
- if(kind==='manuell'){R.lastManualLap=now;R.lapFb={txt:'🏁 Runde '+lap.n+' · '+fmtT(t)+' · Ø '+st.avgP+' W'+(st.avgHr>0?' · Ø '+st.avgHr+' bpm':''),until:now+4000};toast('Runde '+lap.n+' · '+fmtT(t)+' · Ø '+st.avgP+' W',2500)}
+ var _prevLap=R.laps.length>=2?R.laps[R.laps.length-2]:null,_lapDelta='';
+ if(_prevLap&&_prevLap.avgP>0){var _df=Math.round(st.avgP-_prevLap.avgP);_lapDelta=_df>0?(' (+'+_df+' W)'):(_df<0?(' (−'+Math.abs(_df)+' W)'):' (±0 W)');}
+ if(kind==='manuell'){R.lastManualLap=now;R.lapFb={txt:'🏁 Runde '+lap.n+' · '+fmtT(t)+' · Ø '+st.avgP+' W'+_lapDelta+(st.avgHr>0?' · Ø '+st.avgHr+' bpm':''),until:now+4000};toast((lap.n>=2?'🏁 ':'')+'Runde '+lap.n+' · '+fmtT(t)+' · Ø '+st.avgP+' W'+_lapDelta,lap.n>=2?2800:2500)}
  if(kind==='Route'){R.laps[R.laps.length-1].rank=lbAdd('vt.lb.'+R.route.id+'.Runde',t)}if(kind!=='Ende'&&kind!=='manuell')toast('Runde '+R.laps.length+': '+fmtT(t)+' · Ø '+st.avgP+' W',2500);
  updHUD();updNext1611();return true}
 function m2Step(h,P,C,H){var L=R.route.len,s=R.s,ps=R.prevS;R.prevS=s;
@@ -6562,6 +6582,97 @@ show=function(id){
  }catch(e){}
  return res;
 };
+
+/* v0.16.43: Live-Zonen-Vorschau in #settings (#setPowZones / #setHrZones) & kompakter Wochenziel-Fortschritt (#homeWeekGoal) */
+function calcPowZoneBounds1643(ftp){
+ var f=Math.max(50,Math.round(+ftp||S.ftp||220));
+ var b1=Math.ceil(0.55*f-1e-9),b2=Math.ceil(0.76*f-1e-9),b3=Math.ceil(0.91*f-1e-9),b4=Math.ceil(1.06*f-1e-9),b5=Math.ceil(1.21*f-1e-9);
+ return [
+  {z:'Z1',c:PZC[0],t:'<'+b1},
+  {z:'Z2',c:PZC[1],t:b1+'–'+(b2-1)},
+  {z:'Z3',c:PZC[2],t:b2+'–'+(b3-1)},
+  {z:'Z4',c:PZC[3],t:b3+'–'+(b4-1)},
+  {z:'Z5',c:PZC[4],t:b4+'–'+(b5-1)},
+  {z:'Z6',c:PZC[5],t:'>'+(b5-1)+' W'}
+ ];
+}
+function calcHrZoneBounds1643(maxhr){
+ var m=Math.max(100,Math.round(+maxhr||S.maxhr||185));
+ var b1=Math.ceil(0.60*m-1e-9),b2=Math.ceil(0.70*m-1e-9),b3=Math.ceil(0.80*m-1e-9),b4=Math.ceil(0.90*m-1e-9);
+ return [
+  {z:'Z1',c:HZC[0],t:'<'+b1},
+  {z:'Z2',c:HZC[1],t:b1+'–'+(b2-1)},
+  {z:'Z3',c:HZC[2],t:b2+'–'+(b3-1)},
+  {z:'Z4',c:HZC[3],t:b3+'–'+(b4-1)},
+  {z:'Z5',c:HZC[4],t:'>'+(b4-1)+' bpm'}
+ ];
+}
+function renderSettingsZones1643(){
+ var ftpBtn=document.getElementById('s-ftp-m');
+ if(ftpBtn){
+  var ftpRow=ftpBtn.closest('.step');
+  if(ftpRow){
+   var pzEl=document.getElementById('setPowZones');
+   if(!pzEl){
+    pzEl=document.createElement('div');
+    pzEl.id='setPowZones';
+    pzEl.className='set-zones';
+    pzEl.setAttribute('aria-label','Leistungszonen Z1 bis Z6');
+    ftpRow.insertAdjacentElement('afterend',pzEl);
+   }
+   pzEl.innerHTML=calcPowZoneBounds1643(S.ftp).map(function(b){
+    return '<span class="sz-chip" style="--zc:'+b.c+'"><b class="sz-z">'+b.z+'</b> '+b.t+'</span>';
+   }).join('');
+  }
+ }
+ var hrBtn=document.getElementById('s-maxhr-m');
+ if(hrBtn){
+  var hrRow=hrBtn.closest('.step');
+  if(hrRow){
+   var hzEl=document.getElementById('setHrZones');
+   if(!hzEl){
+    hzEl=document.createElement('div');
+    hzEl.id='setHrZones';
+    hzEl.className='set-zones';
+    hzEl.setAttribute('aria-label','Pulszonen Z1 bis Z5');
+    hrRow.insertAdjacentElement('afterend',hzEl);
+   }
+   hzEl.innerHTML=calcHrZoneBounds1643(S.maxhr).map(function(b){
+    return '<span class="sz-chip" style="--zc:'+b.c+'"><b class="sz-z">'+b.z+'</b> '+b.t+'</span>';
+   }).join('');
+  }
+ }
+}
+var _renderSettings1643=renderSettings;
+renderSettings=function(){
+ var res=_renderSettings1643.apply(this,arguments);
+ try{renderSettingsZones1643()}catch(e){console.error(e)}
+ return res;
+};
+
+function fmtHMCompact1643(min){
+ min=Math.max(0,Math.round(min));
+ var h=Math.floor(min/60),m=min%60;
+ if(h&&m)return h+'h '+m+'m';
+ if(h)return h+'h';
+ return m+'m';
+}
+var _renderWeekCard1643=renderWeekCard;
+renderWeekCard=function(rides){
+ var el=document.getElementById('weekCard');
+ if(!el)return;
+ var st=weekStats(rides||load('vt.rides',[]));
+ el.classList.toggle('done',st.done);
+ var doneStr=fmtHMCompact1643(st.min),goalStr=fmtHMCompact1643(st.goalMin);
+ var ridesPart=st.cnt>0?(' · '+(st.cnt===1?'1 Fahrt':st.cnt+' Fahrten')):'';
+ var txt='Wochenziel: '+doneStr+' / '+goalStr+' · '+st.pct+' %'+ridesPart;
+ var okHtml=st.done?'<span class="hwg-ok">✓ Wochenziel erreicht</span>':'';
+ el.innerHTML='<div id="homeWeekGoal"'+(st.done?' class="done"':'')+'>'
+  +'<div class="hwg-row"><span class="hwg-txt">'+txt+'</span>'+okHtml+'</div>'
+  +'<div class="hwg-bar"><div class="hwg-fill" style="width:'+Math.min(100,st.pct)+'%"></div></div>'
+  +'</div>';
+};
+try{renderWeekCard()}catch(e){}
 </script>
 </body>
 </html>

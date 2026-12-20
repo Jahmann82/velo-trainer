@@ -1,5 +1,10 @@
 # Changelog – IndoorWatt
 
+## v0.16.43 – 20.12.2026 (Live-Zonen-Vorschau, Runden-Delta & kompakter Wochenziel-Fortschritt)
+- **Live-Zonen-Vorschau in `#settings` (`#setPowZones` & `#setHrZones`):** Direkt unter `FTP` zeigt eine ruhige, farbcodierte Chip-Leiste die exakten Leistungszonen `Z1–Z6` in Watt (identisch zu `pZone`), direkt unter `Max. Puls` die Pulszonen `Z1–Z5` in `bpm` (identisch zu `hZone`). Beide Leisten aktualisieren sich sofort bei jedem Klick auf `−`/`+` und umbrechen am Handy (`390×844`) ohne Überlauf.
+- **Runden-Vergleich im Live-Runden-Toast:** Ab Runde 2 ergänzt der Runden-Toast (Tipp auf `ZEIT`-Kachel oder Taste `L`) direkt das Watt-Delta zur Vorrunde (`(+14 W)`, `(−8 W)` oder `(±0 W)`), sofern die Vorrunde `avgP > 0` hatte; Runde 1 bleibt unverändert knapp.
+- **Dezenter Wochenziel-Fortschritt auf `#home` (`#homeWeekGoal`):** Die Wochenanzeige auf dem Startscreen ist als ruhige, schlanke Fortschrittszeile mit 5-px-Balken aufgebaut (`Wochenziel: 1h 55m / 3h · 64 % · 2 Fahrten`, bei `0` Fahrten `Wochenziel: 0m / 3h · 0 %`, ab `>= 100 %` ruhig grün mit `✓ Wochenziel erreicht`).
+
 ## v0.16.42 – 20.12.2026 (.tcx-Export mit Runden, 8-Wochen-Chart & ruhiger Menü-Toast)
 - **`.tcx`-Export für Garmin Connect & Strava (in `#summary` und `#detail`):** Erzeugt strikt wohlgeformtes TrainingCenterDatabase-XML (`buildTCX`, `exportTCX`). Bei Fahrten mit `>= 2` Runden bekommt jede Runde ihren eigenen `<Lap StartTime="…">`-Block mit exakter Zeit, Distanz, `<AverageHeartRateBpm>`, `<Cadence>`, `<AvgWatts>` und zugehörigen `<Trackpoint>`-Daten; ohne Runden bleibt es bei einem sauberen `<Lap>`-Block. Ergänzt XML-escapete `<Notes>` mit Route sowie optional Workout-Name und Score.
 - **Ruhiger 8-Wochen-Trainingsbalken («Letzte 8 Wochen») in `#stats`:** Kompakte dunkle Karte (`#statWeek8Card`) mit den letzten 8 Kalenderwochen (Mo–So, laufende Woche dezent hervorgehoben), aktueller Wochen-Kennzahl (`Diese Woche: …`), Umschalter **`Minuten` | `TSS`** und sauberem Leerzustand.
