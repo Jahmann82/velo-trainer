@@ -1,5 +1,10 @@
 # Changelog – IndoorWatt
 
+## v0.16.31 – 20.12.2026 (Fokus-HUD, Verlauf-Filter & «↻ Nochmal fahren»)
+- **Fokus-HUD (👁 / Taste H):** Blendet Fahrerliste, Minimap und Abschnittsliste sanft aus; Top-Kacheln, Workout-Banner/Zielzone, Profil und die linken Buttons bleiben. Start immer «Normal». Linke Button-Säule sitzt jetzt frei über der Simulator-Leiste.
+- **Verlauf-Filter:** `Alle` · `Workouts` · `Zielzone` · `Freie Fahrt` (gemerkt), Leer-Meldung bei 0 Treffern, goldenes Sterne-Badge (`★ 4.5/16`) neben dem Zielzonen-Badge.
+- **«↻ Nochmal fahren» im Fahrt-Detail:** Startet dieselbe Route, denselben Modus und dasselbe Workout bzw. dieselbe Zielzone; sicherer Fallback bei gelöschter Route/Workout.
+
 ## v0.16.30 – 20.12.2026 (6er Workout-Bibliothek, Sterne-Bestwert, ruhige System-Toasts & 3D-Hüfte)
 - **3 neue Zwift-Klassiker:** «Grundlage Z2» (45 min, 34 min bei 68 % FTP), «Schwelle 2×12» (42 min, 2 × 12 min bei 98 % FTP), «Over-Unders 3×9» (43 min, 92/105 % FTP). Bibliothek als 3×2-Raster (Desktop) bzw. 2×3 (Handy).
 - **★ Bestwert pro Workout:** Setup-Vorschau zeigt den persönlichen Bestwert (`Bestwert ★ X / Y`); am Fahrtende goldenes Badge «★ Neuer Bestwert», wenn übertroffen.

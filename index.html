@@ -322,6 +322,20 @@ body.wo166 #hNext.wo-up,body.wo166 #hNext.wo-down,body.wo166 #hNext.wo-hold,body
 #wsBox .ws-row{grid-template-columns:minmax(0,1.4fr) 5rem auto auto}#wsBox .wb{min-width:4.2rem}
 @media (max-width:640px){#wsBox .ws-row{grid-template-columns:minmax(0,1fr) auto auto;font-size:.92rem}#wsBox .we-val{font-size:.85rem;color:var(--mut)}}
 
+/* v0.16.31 */
+#hudFocusBtn{position:absolute;left:calc(.5rem + env(safe-area-inset-left,0px));bottom:20rem;display:none;align-items:center;justify-content:center;width:3rem;height:3rem;min-width:44px;min-height:44px;padding:0;border-radius:50%;font-size:1.3rem;background:rgba(14,22,40,.72);z-index:6;border:.12rem solid transparent}
+body[data-scr=ride] #hudFocusBtn{display:flex}
+body.hud-focus #hudFocusBtn{border-color:var(--acc);box-shadow:0 0 .5rem rgba(255,138,31,.35)}
+@media (orientation:portrait){html body #hudFocusBtn{bottom:calc(28% + 12.8rem)}}
+@media (orientation:landscape){html body:not(.tv) #sndBtn{bottom:12.4rem}html body:not(.tv) #desk3d{bottom:16.2rem}}
+@media (orientation:portrait) and (max-width:500px){html body:not(.tv) #sndBtn{bottom:calc(15.6rem + env(safe-area-inset-bottom,0px))}html body:not(.tv) #hudFocusBtn{bottom:calc(28% + env(safe-area-inset-bottom,0px));width:2.8rem;height:2.8rem;font-size:1.2rem}}
+#hBots,#mini,#woList,#woListChip{transition:opacity .35s}
+body.hud-focus #hBots,body.hud-focus #mini,body.hud-focus #woList,body.hud-focus #woListChip{opacity:0!important;pointer-events:none!important;visibility:hidden!important}
+.hf-row{display:flex;flex-wrap:wrap;gap:.45rem;margin:0 0 .8rem}
+.hf-row button{min-height:38px;min-width:0;padding:.35rem .9rem;border-radius:2rem;font-size:.95rem}
+.hf-row button.sel{border-color:var(--acc);color:var(--acc)}
+.ws-hb{display:inline-block;padding:.05rem .45rem;border-radius:1rem;background:rgba(255,200,61,.14);border:1px solid rgba(255,200,61,.5);color:#ffc83d;font-weight:800;font-size:.8rem;white-space:nowrap}
+#histEmpty{color:var(--mut);padding:1rem .2rem}
 /* v0.16.30 */
 #setup #woRow{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
 #setup #woRow>*{min-width:0;width:auto;margin:0}
@@ -897,6 +911,7 @@ body.tz1623.hn1611:not(.wo166) #hDraft{top:16.4rem}
  <canvas class="hud" id="mini"></canvas>
  <div id="demoBar" role="group" aria-label="Demo-Steuerung"><span class="dl">DEMO</span><input type="range" id="demoSpd" min="10" max="50" step="1" value="25" aria-label="Tempo"><span class="dk" id="demoKmh">25 km/h</span><button id="demoPause" aria-label="Pause">⏸</button><button id="demoEnd" aria-label="Demo beenden">✕</button><button id="demo3d" data-tc="v3d" aria-label="2D/3D" title="2D/3D umschalten" aria-pressed="false">🧊</button></div>
 <button id="desk3d" data-tc="v3d" type="button" aria-label="2D/3D" title="2D/3D umschalten" aria-pressed="false">🧊</button>
+<button id="hudFocusBtn" type="button" aria-label="Fokus-HUD" title="Fokus-HUD (H)" aria-pressed="false">👁</button>
 <button id="sndBtn" type="button" aria-label="Ton stumm/an" title="Ton stumm/an">🔊</button>
  <div class="overlay" id="pause"><div class="card">
   <h1 style="font-size:2.4rem">Pause</h1>
@@ -2205,7 +2220,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 
 
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.30';
+var VERSION='v0.16.31';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -4626,6 +4641,34 @@ function toastPos1630(){var t=document.getElementById('toast');if(!t)return;if(c
  ['tPow','tHr','tCad','tTime','hWo','woListChip','topbar'].forEach(function(id){var e=document.getElementById(id);if(!e)return;var cs=getComputedStyle(e);if(cs.display==='none'||cs.visibility==='hidden')return;var r=e.getBoundingClientRect();if(r.width>0&&r.height>0&&r.top<innerHeight*.5)y=Math.max(y,r.bottom)});
  if(y)t.style.setProperty('top',Math.round(y+8)+'px','important')}
 var _toast1630=toast;toast=function(m,ms){try{toastPos1630()}catch(e){}return _toast1630(m,ms)};
+/* v0.16.31: Fokus-HUD, Verlauf-Filter + Sterne-Badge, Nochmal fahren aus Detail */
+function setHudFocus(on){document.body.classList.toggle('hud-focus',!!on);var b=document.getElementById('hudFocusBtn');if(b)b.setAttribute('aria-pressed',on?'true':'false');try{lay1629()}catch(e){}}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#hudFocusBtn');if(!b)return;e.preventDefault();setHudFocus(!document.body.classList.contains('hud-focus'))});
+document.addEventListener('keydown',function(e){if((e.key==='h'||e.key==='H')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&curScreen==='ride'){var t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;e.preventDefault();setHudFocus(!document.body.classList.contains('hud-focus'))}});
+var HF1631=load('vt.histFilter','all');
+function histCat1631(r){var wo=!r.ftpTest&&r.mode==='free'?false:true;return {all:1,wo:wo||!!r.woStars||(!!r.wo&&r.mode!=='free'),tz:r.mode==='free'&&!!(r.tzSum&&typeof r.tzSum==='object'),free:r.mode==='free'&&!r.ftpTest}}
+function wsBadge1631(r){var w=r&&r.woStars;if(!w||!w.total)return '';var e=Math.round((+w.earned||0)*2)/2;return '<span class="ws-hb" title="Workout-Sterne">★ '+e+'/'+w.total+'</span>'}
+var _tzHB1631=tzHistBadgeHtml;tzHistBadgeHtml=function(r){var a='';try{a=wsBadge1631(r)}catch(e){}return a+_tzHB1631(r)};
+var _renderHistory1631=renderHistory;renderHistory=function(){var all=load('vt.rides',[]),f=HF1631;
+ var fr=all.filter(function(r){return r&&histCat1631(r)[f]});
+ var orig=load;var res;
+ try{load=function(k,d){return k==='vt.rides'?fr:orig(k,d)};res=_renderHistory1631.apply(this,arguments)}finally{load=orig}
+ var hl=document.getElementById('histList');if(!hl)return res;
+ if(all.length&&!fr.length)hl.innerHTML='<p id="histEmpty">Keine Fahrten in diesem Filter.</p>';
+ var row=document.getElementById('histFilter');if(!row){row=document.createElement('div');row.id='histFilter';row.className='hf-row';row.setAttribute('role','group');row.setAttribute('aria-label','Verlauf filtern');hl.parentNode.insertBefore(row,hl)}
+ row.style.display=all.length?'flex':'none';
+ row.innerHTML=[['all','Alle'],['wo','Workouts'],['tz','Zielzone'],['free','Freie Fahrt']].map(function(x){return '<button type="button" data-hf="'+x[0]+'" class="'+(x[0]===f?'sel':'')+'" aria-pressed="'+(x[0]===f)+'">'+x[1]+'</button>'}).join('');
+ return res};
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-hf]');if(!b)return;e.preventDefault();HF1631=b.dataset.hf;save('vt.histFilter',HF1631);renderHistory()});
+function repeatCfg1631(r){var rk=null;for(var k in ROUTES)if(ROUTES[k]&&ROUTES[k].name===r.route){rk=k;break}if(!rk)rk=ROUTES[r.routeKey]?r.routeKey:'coast';
+ var mode=r.ftpTest?'ftp':(r.mode==='erg'||r.mode==='cad'?r.mode:'free');
+ if(mode==='ftp')return {mode:'erg',route:rk,wo:'ramp',ftp:true};
+ if(mode==='free')return {mode:'free',route:rk,tz:normFreeTz(r.tzSum&&r.tzSum.z)};
+ var l=woList(mode),w=null;for(var i=0;i<l.length;i++)if(l[i].name===r.wo||l[i].id===r.woId){w=l[i];break}
+ return {mode:mode,route:rk,wo:w?w.id:l[0].id}}
+var _renderDetail1631=renderDetail;renderDetail=function(){var res=_renderDetail1631.apply(this,arguments);try{var bk=document.getElementById('d-back');if(bk&&!document.getElementById('detRepeat'))bk.insertAdjacentHTML('beforebegin','<button type="button" class="go" id="detRepeat">↻ Nochmal fahren</button>')}catch(e){}return res};
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#detRepeat');if(!b)return;e.preventDefault();var r=load('vt.rides',[]).filter(function(x){return x.id===DET.id})[0];if(!r)return;var c=repeatCfg1631(r);
+ SEL.mode=c.ftp?'ftp':c.mode;SEL.route=c.route;if(c.mode!=='free'&&!c.ftp)SEL.wo[c.mode]=c.wo;if(c.mode==='free')SEL.tz=c.tz;save('vt.sel',SEL);setHudFocus(false);startRide(c)});
 </script>
 </body>
 </html>
