@@ -1,5 +1,10 @@
 # Changelog – IndoorWatt
 
+## v0.16.45 – 20.12.2026 (Fokus-HUD-Feinschliff, Verlauf-Summe & Suche, +5 min Ausfahren)
+- **Fokus-HUD (`#hudFocusBtn`, Taste `H`) komplett kollisionsfrei:** Blendet in Workout & freier Fahrt jetzt zusätzlich auch das lila KOM-Segment (`#hSeg`) sauber aus und ignoriert ausgeblendete Chips im Mobile-Layout (`lay1629`) – Top-Kacheln, `#hWo` / `#hTz` und `#prof` bleiben ruhig und ohne Überlappung auf `1280×720`, `390×844` und `844×390`.
+- **Verlauf mit Live-Summenzeile & dezenter Suche (`#history`):** Neue kompakte 1-Zeilen-Summe (`#histFilterSum`) direkt unter den Filter-Pills (z. B. `4 Fahrten · 3h 12m · 108 km · Ø 196 W`, bei 0 Treffern `Keine passenden Fahrten`). Ab `>= 5` gespeicherten Fahrten erscheint rechts in der Filterzeile das Suchfeld `#histSearch` (`Route oder Workout suchen…`, bei `< 5` Fahrten komplett unsichtbar) mit Live-Filterung in Kombination mit allen Filter-Pills.
+- **`+5 min Ausfahren` nach Workout-Ende:** Im Workout-Abgeschlossen-Banner (`#zb1627`) erscheint ein dezenter 1-Tipp-Button `+5 min Ausfahren` (`#woCooldownBtn`), der einen 5-Minuten-Cool-down-Block (`300 s`, `50 % FTP` / Z1, Kadenz `80–90`) ohne Mutation der Workout-Vorlage und ohne Verlust bisheriger Sterne/Daten anhängt und den Workout-Timer nahtlos fortsetzt.
+
 ## v0.16.44 – 20.12.2026 (Home-Quicklinks, 3D-Kamera per C & Pause-Menü, ruhige Summary-Einordnung)
 - **Klickbare Quicklinks auf dem Startscreen (`#home`) ohne zusätzliche UI-Elemente:**
   - **«Letzte Fahrten» (`#homeRides`):** Jede Zeile ist dezent hover- und tastaturbedienbar (feines `›` rechts) und öffnet beim Klick/Enter direkt `#detail` für genau diese Fahrt; «Zurück» führt wieder sauber auf `#home` (aus `#history` weiterhin zurück zu `#history`).
