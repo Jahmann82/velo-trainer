@@ -878,6 +878,30 @@ body.tz1623.hn1611:not(.wo166) #hDraft{top:16.4rem}
 @media (max-width:500px){
  .sum-wodone{font-size:.9rem;padding:.48rem .72rem;gap:.38rem}
 }
+
+/* v0.16.38: SVG-Sterne, Live-Anstieg-Streifen (#climbHud) & Trainingsplan-Feinschliff */
+.star-svg{width:1.05em;height:1.05em;vertical-align:-.16em;display:inline-block;flex:0 0 auto}
+.wl-star .star-svg{width:.95em;height:.95em;vertical-align:-.14em}
+#climbHud{position:absolute;left:50%;top:10.4rem;transform:translateX(-50%);display:none;flex-direction:column;gap:.26rem;width:min(30rem,calc(100vw - 1.4rem));padding:.36rem .72rem .42rem;border-radius:.8rem;background:rgba(10,16,28,.84);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.15);box-shadow:0 6px 20px rgba(0,0,0,.35);color:#eef4ff;pointer-events:none;z-index:12;transition:opacity .25s ease}
+#climbHud.show{display:flex}
+#climbHud.summit{border-color:rgba(61,220,132,.55);background:linear-gradient(135deg,rgba(22,52,38,.9),rgba(10,16,28,.88))}
+.ch-top{display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-size:.92rem;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
+.ch-meta{display:flex;align-items:center;gap:.32rem;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-cur{font-weight:800;white-space:nowrap;flex:0 0 auto;padding:.06rem .38rem;border-radius:999px;background:rgba(255,255,255,.08)}
+.ch-bar{width:100%;height:18px;border-radius:.32rem;overflow:hidden;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08)}
+.ch-bar svg{display:block;width:100%;height:100%}
+.ch-sum{display:flex;align-items:center;justify-content:center;gap:.45rem;font-size:.98rem;font-weight:700;color:#8ef5be;padding:.12rem 0}
+body.hud-focus #climbHud{opacity:0!important;pointer-events:none!important;visibility:hidden!important}
+@media (orientation:portrait) and (max-width:500px){
+ html body:not(.tv) #climbHud{width:calc(100vw - 1.2rem);padding:.3rem .58rem .34rem;gap:.2rem}
+ html body:not(.tv) #climbHud .ch-top{font-size:.78rem;gap:.35rem}
+ html body:not(.tv) #climbHud .ch-bar{height:16px}
+}
+.plan-next-card{display:flex;flex-direction:column;gap:.45rem;margin:.55rem 0 .2rem;padding:.65rem .8rem;border-radius:.85rem;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.1)}
+.plan-next-card .big.go{margin:0}
+.plan-next-meta{display:flex;align-items:center;justify-content:space-between;gap:.6rem;font-size:.92rem;color:var(--mut);font-variant-numeric:tabular-nums}
+.plan-next-card .wo-mini{width:100%;height:24px;display:block;border-radius:.28rem;background:rgba(0,0,0,.22)}
+.phead-rt{display:block;font-size:.9rem;font-weight:400;color:var(--mut);margin-top:.15rem}
 </style>
 </head>
 <body>
@@ -887,7 +911,7 @@ body.tz1623.hn1611:not(.wo166) #hDraft{top:16.4rem}
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.37</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.38</b></p>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
    <button class="big go" id="homePlanNext" style="display:none"></button>
@@ -1079,6 +1103,7 @@ body.tz1623.hn1611:not(.wo166) #hDraft{top:16.4rem}
  <div class="hud" id="hCue"></div>
  <div class="hud" id="hNext" aria-live="polite"></div>
  <div class="hud" id="hTz" aria-live="polite"></div>
+ <div class="hud" id="climbHud" aria-live="polite"></div>
  <div class="hud" id="hSeg"></div>
  <div class="hud" id="hCount"></div>
  <div id="touchbar"><button data-tc="pause" aria-label="Pause">⏸</button><button data-tc="plus" aria-label="Mehr">＋</button><button data-tc="minus" aria-label="Weniger">−</button><button data-tc="lap" aria-label="Runde">⏱</button><button data-tc="wx" aria-label="Wetter">🌦</button><button data-tc="v3d" aria-label="2D/3D" aria-pressed="false">🧊</button><button data-tc="fs" aria-label="Vollbild">⛶</button></div>
@@ -2429,7 +2454,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 
 
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.37';
+var VERSION='v0.16.38';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -4745,7 +4770,14 @@ document.addEventListener('click',function(e){var t=e.target.closest&&e.target.c
 var W1628={view:'wo',pend:null};
 function ws1628(){if(!R||!R.wo)return null;if(!R.ws1628)R.ws1628={blocks:[],cur:null,trace:[],acc:0,accP:0,accT:0};return R.ws1628}
 function starOf(p){return p>=75?1:p>=50?.5:0}
-function starSym(s,skip){return skip?'⏭':s>=1?'★':s>=.5?'⯨':'☆'}
+function starSym(s,skip){return skip?'⏭':s>=1?'★':s>=.5?'½★':'☆'}
+function starSvg(val,skip){
+ if(skip)return '<span class="star-skip" aria-label="übersprungen">⏭</span>';
+ var v=+val||0;
+ if(v>=1)return '<svg class="star-svg star-full" data-star="1" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2L15 8.3L21.7 9.3L16.85 14L18 20.7L12 17.5L6 20.7L7.15 14L2.3 9.3L9 8.3Z" fill="#ffc83d" stroke="#ffb300" stroke-width="0.9" stroke-linejoin="round"/></svg>';
+ if(v>=.5)return '<svg class="star-svg star-half" data-star="0.5" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2L15 8.3L21.7 9.3L16.85 14L18 20.7L12 17.5Z" fill="#3a4559"/><path d="M12 2.2L9 8.3L2.3 9.3L7.15 14L6 20.7L12 17.5Z" fill="#ffc83d"/><path d="M12 2.2L15 8.3L21.7 9.3L16.85 14L18 20.7L12 17.5L6 20.7L7.15 14L2.3 9.3L9 8.3Z" fill="none" stroke="#e0b44a" stroke-width="1" stroke-linejoin="round"/></svg>';
+ return '<svg class="star-svg star-empty" data-star="0" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2L15 8.3L21.7 9.3L16.85 14L18 20.7L12 17.5L6 20.7L7.15 14L2.3 9.3L9 8.3Z" fill="none" stroke="#7a8599" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+}
 function woStartT(i){var st=R.wo.def.steps,t=0;for(var k=0;k<i&&k<st.length;k++)t+=st[k].d;return t}
 function ws1628Close(w,i,skipped){var S2=ws1628();if(!S2)return null;var c=S2.cur,st=w.def.steps[i];if(!st)return null;
  var tot=c&&c.i===i?c.tot:0,inS=c&&c.i===i?c.inS:0,pct=tot>0?Math.round(inS/tot*100):0;
@@ -4777,7 +4809,7 @@ function starsHtml1628(r){var s=r&&r.woStars;if(!s||!s.blocks||!s.total)return '
  var fmt=function(n){return (Math.round(n*2)/2).toString().replace('.',',')};
  var rows=s.blocks.map(function(b){var col=b.skipped?'#59647a':b.stars>=1?'#ffc83d':b.stars>=.5?'#e0b44a':'#7a8599';
   var bdg=b.skipped?'<span class="wb wb-skip">übersprungen</span>':'<span class="wb '+(b.pct>=75?'wb-good':b.pct>=50?'wb-mid':'wb-low')+'">'+b.pct+' %</span>';
-  return '<div class="we-row ws-row"><span class="we-name"><span class="ws-s" style="color:'+col+'">'+starSym(b.stars,b.skipped)+'</span> '+e((b.i+1)+'. '+b.name)+'</span><span class="ws-bar"><i style="width:'+(b.skipped?0:b.pct)+'%;background:'+col+'"></i></span><span class="we-val">'+(b.targetW?b.targetW+' W → Ø '+b.avgW+' W':'')+'</span>'+bdg+'</div>'}).join('');
+  return '<div class="we-row ws-row"><span class="we-name"><span class="ws-s" style="color:'+col+'">'+starSvg(b.stars,b.skipped)+'</span> '+e((b.i+1)+'. '+b.name)+'</span><span class="ws-bar"><i style="width:'+(b.skipped?0:b.pct)+'%;background:'+col+'"></i></span><span class="we-val">'+(b.targetW?b.targetW+' W → Ø '+b.avgW+' W':'')+'</span>'+bdg+'</div>'}).join('');
  return '<div class="card" id="wsBox"><div class="we-head"><h2>★ Workout-Sterne</h2><span class="ws-tot">'+fmt(s.earned)+' / '+s.total+' ★</span></div><div class="we-list">'+rows+'</div></div>'}
 var _woLogHtml1628=woLogHtml;
 woLogHtml=function(r){var p=W1628.pend;if(r&&p&&!r.woStars)r.woStars=p;var out='';try{out=starsHtml1628(r)}catch(e){out=''}return out+_woLogHtml1628(r)};
@@ -4814,7 +4846,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 /* Sterne in #woList */
 var _updZw1628=updZw1627;
 updZw1627=function(){_updZw1628.apply(this,arguments);try{var w=R&&R.wo,S2=R&&R.ws1628;if(!w||!S2||!S2.blocks.length)return;var by={};S2.blocks.forEach(function(b){by[b.i]=b});
- var rows=document.querySelectorAll('#woListB .wl-row');rows.forEach(function(r,i){var b=by[i],el=r.querySelector('.st');if(!b||!el)return;var s=starSym(b.stars,b.skipped);if(el.textContent!==s)el.textContent=s;el.className='st wl-star '+(b.skipped?'sk':b.stars>=1?'full':b.stars>=.5?'half':'none');el.title=b.skipped?'übersprungen':b.pct+' % im Ziel'});
+ var rows=document.querySelectorAll('#woListB .wl-row');rows.forEach(function(r,i){var b=by[i],el=r.querySelector('.st');if(!b||!el)return;var skKey=b.skipped?'sk':b.stars>=1?'1':b.stars>=.5?'0.5':'0';if(el.getAttribute('data-star')!==skKey){el.setAttribute('data-star',skKey);el.innerHTML=starSvg(b.stars,b.skipped)}el.className='st wl-star '+(b.skipped?'sk':b.stars>=1?'full':b.stars>=.5?'half':'none');el.title=b.skipped?'übersprungen':b.pct+' % im Ziel'});
  var e=S2.blocks.reduce(function(a,b){return a+b.stars},0),t=document.getElementById('woListT');if(t){var v=Math.min(w.i+1,w.def.steps.length)+'/'+w.def.steps.length+' · ★ '+String(e).replace('.',',')+' / '+w.def.steps.length;if(t.textContent!==v)t.textContent=v}}catch(x){}};
 
 /* v0.16.29: UI-Entschlackung (Toasts), einheitliche Workout-Abschnitte-Karte, Workout-Vorschau im Setup */
@@ -4840,7 +4872,7 @@ function woCard1629(r){if(!r)return '';var lg=Array.isArray(r.woLog)?r.woLog:[],
  var head=(ws?'★ '+fmt(ws.earned)+' / '+ws.total+' · ':'')+rows.length+' '+(rows.length===1?'Block':'Blöcke');
  var html=rows.map(function(x){var st=x.star==null?(x.sk?0:starOf(x.pct||0)):x.star,col=x.sk?'#59647a':st>=1?'#ffc83d':st>=.5?'#e0b44a':'#7a8599',pc=x.sk?0:(x.pct||0);
   var bdg=x.sk?'<span class="wb wb-skip">übersprungen</span>':'<span class="wb '+(pc>=75?'wb-good':pc>=50?'wb-mid':'wb-low')+'">'+pc+' % im Ziel</span>';
-  return '<div class="we-row wu-row"><span class="we-name"><span class="ws-s" style="color:'+col+'">'+starSym(st,x.sk)+'</span> '+e((x.i+1)+'. '+x.name)+(x.partial?' (teilw.)':'')+'</span><span class="we-dur">'+(x.d!=null?fmtT(x.d):'')+'</span><span class="we-val">'+e(x.val)+'</span><span class="ws-bar"><i style="width:'+pc+'%;background:'+col+'"></i></span>'+bdg+'</div>'}).join('');
+  return '<div class="we-row wu-row"><span class="we-name"><span class="ws-s" style="color:'+col+'">'+starSvg(st,x.sk)+'</span> '+e((x.i+1)+'. '+x.name)+(x.partial?' (teilw.)':'')+'</span><span class="we-dur">'+(x.d!=null?fmtT(x.d):'')+'</span><span class="we-val">'+e(x.val)+'</span><span class="ws-bar"><i style="width:'+pc+'%;background:'+col+'"></i></span>'+bdg+'</div>'}).join('');
  return '<div class="card" id="woEndCard" data-unified="1"><div class="we-head"><h2>★ Workout-Abschnitte</h2><span class="ws-tot">'+head+'</span></div><div class="we-list">'+html+'</div></div>'}
 /* Setup-Vorschau */
 function stepP1629(s,f){if(s.p!=null)return Array.isArray(s.p)?s.p[0]+(s.p[1]-s.p[0])*f:s.p;if(s.c){var v=(s.c[0]+s.c[1])/2;return v>105?.85:v<65?.7:.6}return .5}
@@ -5492,7 +5524,7 @@ function detWoSegHtml1637(r){
    :(s.targetW?(sk?(s.targetW+' W'):(s.targetW+' W → Ø '+(s.avgW||0)+' W')):'');
   var bdg=sk?'<span class="wb wb-skip">übersprungen</span>':'<span class="wb '+(pc>=75?'wb-good':pc>=50?'wb-mid':'wb-low')+'">'+pc+' % im Ziel</span>';
   var num=(s.i!=null?s.i:idx)+1;
-  return '<div class="we-row wu-row"><span class="we-name"><span class="ws-s" style="color:'+col+'">'+starSym(st,sk)+'</span> '+e(num+'. '+(s.name||('Abschnitt '+num)))+(s.partial?' (teilw.)':'')+'</span><span class="we-dur">'+(s.dur>0?fmtT(s.dur):'')+'</span><span class="we-val">'+e(val)+'</span><span class="ws-bar"><i style="width:'+pc+'%;background:'+col+'"></i></span>'+bdg+'</div>';
+  return '<div class="we-row wu-row"><span class="we-name"><span class="ws-s" style="color:'+col+'">'+starSvg(st,sk)+'</span> '+e(num+'. '+(s.name||('Abschnitt '+num)))+(s.partial?' (teilw.)':'')+'</span><span class="we-dur">'+(s.dur>0?fmtT(s.dur):'')+'</span><span class="we-val">'+e(val)+'</span><span class="ws-bar"><i style="width:'+pc+'%;background:'+col+'"></i></span>'+bdg+'</div>';
  }).join('');
  return '<div class="card" id="detWoSegCard">'
   +'<button type="button" id="detWoSegBtn" aria-expanded="false" aria-controls="detWoSegList" data-lbl="'+e(lbl)+'">'
@@ -5536,6 +5568,247 @@ document.addEventListener('click',function(e){
  if(txt)txt.textContent=lbl+(open?' ausblenden':' anzeigen');
  if(chv)chv.textContent=open?'▴':'▾';
 });
+
+/* v0.16.38: Live-Anstieg-Streifen (#climbHud) & Trainingsplan-Feinschliff */
+function routeEffLen1638(r){
+ return (r&&r.fin&&r.fin>0&&r.fin<r.len)?r.fin:(r?r.len:0);
+}
+function smoothGrade1638(r,s,effLen,loop){
+ var w=40;
+ var a=loop?s-w:Math.max(0,s-w),b=loop?s+w:Math.min(effLen,s+w);
+ var dx=b-a;
+ if(dx<1)return 0;
+ return ((elevAt(r,b)-elevAt(r,a))/dx)*100;
+}
+function detectClimbs1638(r){
+ if(!r||!r.len)return [];
+ if(r._climbs1638)return r._climbs1638;
+ var effLen=routeEffLen1638(r),loop=isLoop(r);
+ var DS=20,N=Math.max(2,Math.floor(effLen/DS));
+ var gr=new Float32Array(N+1),el=new Float32Array(N+1),k;
+ for(k=0;k<=N;k++){
+  var s=Math.min(effLen,k*DS);
+  el[k]=elevAt(r,s);
+  gr[k]=smoothGrade1638(r,s,effLen,loop);
+ }
+ var climbs=[],inC=false,upCnt=0,flatCnt=0,startK=0,peakK=0,peakE=-1e9;
+ for(k=0;k<=N;k++){
+  if(!inC){
+   if(gr[k]>=2.8){
+    upCnt++;
+    if(upCnt>=3){
+     inC=true;
+     startK=Math.max(0,k-2);
+     peakK=k;peakE=el[k];
+     for(var j=startK;j<=k;j++)if(el[j]>peakE){peakE=el[j];peakK=j}
+     flatCnt=0;
+    }
+   }else{upCnt=0}
+  }else{
+   if(el[k]>peakE){peakE=el[k];peakK=k}
+   if(gr[k]<1.2){flatCnt++}else{flatCnt=0}
+   if(flatCnt>=6||k===N){
+    var s0=startK*DS,s1=Math.min(effLen,peakK*DS);
+    var dist=s1-s0,gain=el[peakK]-el[startK];
+    if(dist>=250&&gain>=20){
+     climbs.push(buildClimbObj1638(r,s0,s1,effLen,loop));
+    }
+    inC=false;upCnt=0;flatCnt=0;
+   }
+  }
+ }
+ r._climbs1638=climbs;
+ return climbs;
+}
+function buildClimbObj1638(r,s0,s1,effLen,loop){
+ var K=36,W=180,H=18,els=new Array(K+1),minE=1e9,maxE=-1e9,i;
+ for(i=0;i<=K;i++){
+  var s=s0+(s1-s0)*(i/K);
+  var e=elevAt(r,s);
+  els[i]=e;
+  if(e<minE)minE=e;
+  if(e>maxE)maxE=e;
+ }
+ var rng=Math.max(12,maxE-minE);
+ var yOf=function(e){return clamp((H-1.5)-((e-minE)/rng)*(H-4),2.2,H-1.5)};
+ var polys='',pts=[];
+ for(i=0;i<K;i++){
+  var x0=i/K*W,x1=(i+1)/K*W;
+  var y0=yOf(els[i]),y1=yOf(els[i+1]);
+  var sm=s0+(s1-s0)*((i+.5)/K);
+  var gPct=smoothGrade1638(r,sm,effLen,loop);
+  var col=typeof routeGradeCol1637==='function'?routeGradeCol1637(gPct):'#ff8a1f';
+  var x1p=Math.min(W,x1+.3);
+  polys+='<polygon points="'+x0.toFixed(1)+','+H+' '+x0.toFixed(1)+','+y0.toFixed(1)+' '+x1p.toFixed(1)+','+y1.toFixed(1)+' '+x1p.toFixed(1)+','+H+'" fill="'+col+'" fill-opacity="0.88"/>';
+  if(i===0)pts.push(x0.toFixed(1)+','+y0.toFixed(1));
+  pts.push(x1.toFixed(1)+','+y1.toFixed(1));
+ }
+ return {
+  id:r.id+':'+Math.round(s0)+':'+Math.round(s1),
+  startS:s0,endS:s1,len:s1-s0,
+  startE:elevAt(r,s0),endE:elevAt(r,s1),
+  gain:Math.max(0,elevAt(r,s1)-elevAt(r,s0)),
+  W:W,H:H,yOf:yOf,
+  bg:polys+'<polyline points="'+pts.join(' ')+'" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1" stroke-linejoin="round"/>'
+ };
+}
+function posClimbHud1638(el){
+ var y=0;
+ var tb=document.querySelector('#ride .hud.topbar');
+ if(tb){var tr=tb.getBoundingClientRect();if(tr.height>0)y=Math.max(y,tr.bottom)}
+ ['hTz','hNext'].forEach(function(id){
+  var e=document.getElementById(id);
+  if(!e)return;
+  var cs=getComputedStyle(e);
+  if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)===0)return;
+  var r=e.getBoundingClientRect();
+  if(r.height>0)y=Math.max(y,r.bottom);
+ });
+ var topPx=Math.round((y||96)+8)+'px';
+ if(el.style.top!==topPx)el.style.top=topPx;
+}
+function hideClimbHud1638(){
+ var el=document.getElementById('climbHud');
+ if(!el)return;
+ if(el.classList.contains('show'))el.classList.remove('show','summit');
+}
+function updClimbHud1638(){
+ var el=document.getElementById('climbHud');
+ if(!el)return;
+ if(curScreen!=='ride'||!R||!R.route||!R.cfg||R.cfg.mode!=='free'||document.body.classList.contains('wo166')||document.body.classList.contains('hud-focus')){
+  hideClimbHud1638();
+  return;
+ }
+ var r=R.route,effLen=routeEffLen1638(r),loop=isLoop(r);
+ var s=loop?mod(R.s,effLen):clamp(R.s,0,effLen);
+ var climbs=detectClimbs1638(r),now=performance.now();
+ var active=null,i;
+ for(i=0;i<climbs.length;i++){
+  var c=climbs[i];
+  if(s>=c.startS&&s<=c.endS){
+   var remM=c.endS-s,remHm=Math.max(0,c.endE-elevAt(r,s));
+   if(R._climbId1638===c.id||remM>=250||remHm>=20){
+    active=c;
+    break;
+   }
+  }
+ }
+ if(!active&&R._climbObj1638){
+  var prev=R._climbObj1638;
+  var past=s-prev.endS;
+  if(past>0&&past<220){
+   R._summitUntil1638=now+3000;
+  }
+  R._climbObj1638=null;
+  R._climbId1638=null;
+ }
+ if(active){
+  R._climbObj1638=active;
+  R._climbId1638=active.id;
+  R._summitUntil1638=0;
+  var remM2=Math.max(0,active.endS-s);
+  var curE=elevAt(r,s);
+  var remHm2=Math.max(0,active.endE-curE);
+  var avgRem=remM2>5?(remHm2/remM2)*100:(active.gain/Math.max(1,active.len)*100);
+  var curG=gradeAt(r,R.s)*100;
+  var col=typeof routeGradeCol1637==='function'?routeGradeCol1637(curG):'#ff8a1f';
+  var frac=clamp((s-active.startS)/Math.max(1,active.len),0,1);
+  var px=(frac*active.W).toFixed(1);
+  var py=active.yOf(curE).toFixed(1);
+  if(el.getAttribute('data-cid')!==active.id||el.classList.contains('summit')){
+   el.setAttribute('data-cid',active.id);
+   el.classList.remove('summit');
+   el.innerHTML='<div class="ch-top"><span class="ch-meta" id="chMeta"></span><span class="ch-cur" id="chCur"></span></div>'
+    +'<div class="ch-bar"><svg viewBox="0 0 '+active.W+' '+active.H+'" preserveAspectRatio="none" aria-hidden="true">'
+    +active.bg
+    +'<rect id="chMask" x="0" y="0" width="'+px+'" height="'+active.H+'" fill="rgba(5,9,18,0.42)"/>'
+    +'<line id="chLine" x1="'+px+'" y1="0" x2="'+px+'" y2="'+active.H+'" stroke="#ffffff" stroke-width="1.4"/>'
+    +'<circle id="chDot" cx="'+px+'" cy="'+py+'" r="2.7" fill="#ffffff" stroke="#0a101c" stroke-width="0.9"/>'
+    +'</svg></div>';
+  }
+  var mt=document.getElementById('chMeta'),cu=document.getElementById('chCur');
+  if(mt)mt.textContent='⛰ Anstieg · noch '+(remM2/1000).toFixed(2)+' km · +'+Math.round(remHm2)+' Hm · Ø '+avgRem.toFixed(1)+' %';
+  if(cu){cu.textContent=(curG>=0?'+':'')+curG.toFixed(1)+' %';cu.style.color=col}
+  var mk=document.getElementById('chMask'),ln=document.getElementById('chLine'),dt=document.getElementById('chDot');
+  if(mk)mk.setAttribute('width',px);
+  if(ln){ln.setAttribute('x1',px);ln.setAttribute('x2',px)}
+  if(dt){dt.setAttribute('cx',px);dt.setAttribute('cy',py)}
+  el.classList.add('show');
+  posClimbHud1638(el);
+  return;
+ }
+ if(R._summitUntil1638&&now<R._summitUntil1638){
+  if(!el.classList.contains('summit')){
+   el.setAttribute('data-cid','summit');
+   el.classList.add('summit','show');
+   el.innerHTML='<div class="ch-sum">⛰ Gipfel erreicht!</div>';
+  }
+  posClimbHud1638(el);
+  return;
+ }
+ hideClimbHud1638();
+}
+var _updHUD1638=updHUD;
+updHUD=function(){
+ var res=_updHUD1638.apply(this,arguments);
+ try{updClimbHud1638()}catch(e){console.error(e)}
+ return res;
+};
+var _show1638=show;
+show=function(id){
+ var res=_show1638.apply(this,arguments);
+ if(id!=='ride')hideClimbHud1638();
+ return res;
+};
+if(typeof setHudFocus==='function'){
+ var _setHudFocus1638=setHudFocus;
+ setHudFocus=function(on){
+  var res=_setHudFocus1638.apply(this,arguments);
+  try{if(on)hideClimbHud1638();else if(R)updClimbHud1638()}catch(e){}
+  return res;
+ };
+}
+
+/* Trainingsplan-Feinschliff: sichere Route & Mini-Vorschau für nächste Einheit */
+var _planRun1638=planRun;
+planRun=function(key){
+ if(!ROUTES[SEL.route])SEL.route='coast';
+ return _planRun1638.apply(this,arguments);
+};
+var _renderPlan1638=renderPlan;
+renderPlan=function(){
+ var res=_renderPlan1638.apply(this,arguments);
+ try{
+  var pl=planGet();
+  if(!pl)return res;
+  var rName=(ROUTES[SEL.route]&&ROUTES[SEL.route].name)||(ROUTES.coast&&ROUTES.coast.name)||'';
+  var ph=document.querySelector('#planBody .phead');
+  if(ph&&rName&&!ph.querySelector('.phead-rt')){
+   var bar=ph.querySelector('.pbar');
+   var rtHtml='<span class="phead-rt">Route aus Setup: '+rName.replace(/[<>&]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;'}[c]})+'</span>';
+   if(bar)bar.insertAdjacentHTML('beforebegin',rtHtml);else ph.insertAdjacentHTML('beforeend',rtHtml);
+  }
+  var btn=document.getElementById('planNextBtn');
+  var nx=planNext(pl);
+  if(btn&&nx&&!btn.closest('.plan-next-card')){
+   var wDef=nx.s.k==='ftp'?RAMP():{id:'plan:'+pl.def.id+':'+nx.key,name:nx.s.n,steps:nx.s.steps};
+   var svg=typeof miniSvg1629==='function'&&wDef&&wDef.steps?miniSvg1629(wDef,'erg'):'';
+   var tss=typeof estWoTss==='function'&&wDef&&wDef.steps?Math.round(estWoTss(wDef.steps)):0;
+   var wrap=document.createElement('div');
+   wrap.className='plan-next-card';
+   btn.parentNode.insertBefore(wrap,btn);
+   wrap.appendChild(btn);
+   if(svg||tss){
+    var meta=document.createElement('div');
+    meta.className='plan-next-meta';
+    meta.innerHTML='<span>Woche '+(nx.w+1)+' · '+(nx.s.k==='ftp'?'Rampentest':(wDef.steps.length+' Abschnitte'))+'</span>'+(tss?'<span>~'+tss+' TSS</span>':'');
+    wrap.appendChild(meta);
+    if(svg)wrap.insertAdjacentHTML('beforeend',svg);
+   }
+  }
+ }catch(e){console.error(e)}
+ return res;
+};
 </script>
 </body>
 </html>

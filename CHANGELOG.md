@@ -1,5 +1,10 @@
 # Changelog – IndoorWatt
 
+## v0.16.38 – 20.12.2026 (Live-Anstieg-Streifen, SVG-Sterne & Trainingsplan-Feinschliff)
+- **Gestochen scharfe SVG-Sterne (Halb-Stern-Fix):** Zentraler Inline-SVG-Helper `starSvg(val, skip)` ohne doppelte IDs ersetzt die Unicode-Zeichen (`⯨`) in `#woList`, `#summary` und `#detail` – volle, halbe und leere Sterne erscheinen auf jedem Gerät gestochen scharf ohne fehlende Font-Kästchen (`▯`).
+- **Zwift-style Live-Anstieg-Streifen (`#climbHud`) in freier Fahrt:** Erkennt anhaltende Anstiege (`≥ 2.8 %`, mind. `250 m` & `20 Hm`) direkt aus dem Strecken-Höhenprofil (`elevAt`/`gradeAt`) und zeigt ruhig oben mittig (dynamisch unter Top-Kacheln & `#hTz`, 0 Überlappung) `⛰ Anstieg · noch X.XX km · +XX Hm · Ø X.X %` mit aktueller Steigung und farbcodiertem Mini-Höhenbalken inkl. Fortschrittspunkt. Beim Überqueren des Gipfels erscheint für 3 s ruhig `⛰ Gipfel erreicht!`. Auf flachen Passagen, im Workout-Modus und im Fokus-HUD (`H`) bleibt der Streifen komplett unsichtbar.
+- **Trainingsplan (`#plan`) Kurz-Audit & Polish:** Alle Plan-Einheiten inkl. FTP-Rampe und Route-Fallback verifiziert; die nächste anstehende Einheit zeigt jetzt zusätzlich ein kompaktes Mini-Blockprofil und `~TSS` sowie die aktive Setup-Route.
+
 ## v0.16.37 – 20.12.2026 (Live-TSS, Routen-Höhenprofile & aufklappbare Detail-Abschnitte)
 - **Live-TSS dezent in der `ZEIT`-Kachel:** Sobald die laufende Fahrt mindestens `1 TSS` erreicht (identische Formel wie im Pause-Status `#pauseStats`), ergänzt `#hLap` ruhig zu `Runde 1 · 18 TSS` (bei `0 TSS` bleibt es bei `Runde 1`, ohne Zeilenumbruch auf Desktop & Handy).
 - **Routen-Höhenprofil-Silhouetten in `#setup`:** Jede Routenkarte (inkl. importierter GPX-Routen) zeigt ein kompaktes Mini-Höhenprofil (`22–24 px`, SVG) mit sanfter Steigungs-Einfärbung von flach (Blau) über mittel (Grün/Gelb) bis steil (Orange/Rot) im sauberen Raster auf Desktop & Handy.
