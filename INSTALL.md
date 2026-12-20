@@ -14,7 +14,7 @@ Sicher (empfohlen): Script zuerst herunterladen, mit der SHA256-Prüfsumme aus [
 Die Dateien müssen zum selben Stand gehören (gleicher Release-Tag bzw. Commit); die Prüfsumme steht auch im Release bzw. in INSTALL.md.
 ~~~bash
 # REF = geprüfter Release-Tag oder Commit, z. B. v0.16.47
-REF=v0.16.47
+REF=f391155   # oder ein Release-Tag, sobald vorhanden
 curl -fsSLO "https://raw.githubusercontent.com/Jahmann82/velo-trainer/$REF/install-tv-pc.sh"
 curl -fsSLO "https://raw.githubusercontent.com/Jahmann82/velo-trainer/$REF/install-tv-pc.sh.sha256"
 sha256sum -c install-tv-pc.sh.sha256      # muss «install-tv-pc.sh: OK» melden, sonst NICHT starten
