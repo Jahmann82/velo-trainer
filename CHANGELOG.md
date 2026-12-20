@@ -1,5 +1,14 @@
 # Changelog – IndoorWatt
 
+## v0.16.27 – 20.12.2026 (Zwift-Workout-HUD: Abschnitte, Ziel-Watt, Restzeiten & aufgeräumtes UI)
+- **Ein Top-Center-Workout-Banner statt verstreuter Boxen:** Kopfzeile mit Zonen-Farbpunkt, Abschnittsname, «Abschnitt 3/9» und **Gesamt-Restzeit** (`Gesamt noch 35:59`); Hauptzeile mit grossem **Ziel-Watt** (bzw. Ziel-Kadenz + Richtwert-Watt), ruhigem Abweichungs-Badge (`✓ im Ziel` / `−48 W · ↑ etwas mehr` / `+21 W · ↓ etwas ruhiger`) und grosser **Abschnitts-Restzeit**; dünner zonenfarbiger Fortschrittsbalken.
+- **Live-Watt-Korridor-Gauge (8 px):** heller Zielkorridor (±10 %, mind. ±10 W – wie die Trefferquote) in der Mitte, glatter Marker für deine aktuelle Leistung (grün im Ziel, blau zu wenig, orange zu viel).
+- **Fusszeile:** «Danach: 3:00 · 121 W Erholung» bzw. «Letzter Abschnitt», in den letzten 15 s dezent gelb hervorgehoben («Gleich in 8 s: …»); rechts die bestehende Intensitäts-Pill (`− 100 % +`, 50–150 %) und ein touch-freundlicher `⏭`-Skip.
+- **Schlanke Abschnittsliste `#woList`:** Desktop/TV (≥ 900 px) links als halbtransparente Karte mit Zonen-Farbstreifen, Status (✓ erledigt, ⏭ übersprungen, ▶ aktiv mit live laufender Restzeit, kommend dezent), Dauer & Ziel-Watt; aktiver Abschnitt scrollt automatisch ins Sichtfeld, per Pfeil einklappbar. Handy: standardmässig eingeklappt, 1-Tipp-Chip `☰ Abschnitte 3/9` öffnet/schliesst die Liste als Drawer.
+- **Entschlackung:** Die schwebenden Workout-Hinweise (`▲ Mehr Druck`-Cue, 15-s-Vorschau-Popup) sind im Workout ausgeblendet – ihre Information steht jetzt im Banner. Auto-Pause-, Segment-, Runden- und Trink-Hinweise bleiben. Freie Fahrt bleibt unverändert.
+- **Kompatibel:** Alle bisherigen DOM-IDs (`#woSoll`, `#woStep`, `#woTarget`, `#woBias*`, `#woSkip`, Tasten N/↑/↓/Esc) funktionieren weiter.
+- **Tests:** neuer `tests/run-test-v1627.js` (Desktop 1280×720 2D/3D, Handy 390×844 2D/3D, Handy quer 844×390; 0 Überlappungen, 0 JS-Fehler).
+
 ## v0.16.26 – 19.12.2026 (3D-Hüfte/Becken, ruhigere Bewegung & weicher Horizont)
 - **Anatomische 3D-Hüfte / Bib-Shorts:** Die Oberschenkel-Shorts hatten oben eine Halbkugel (Gelenkkugel), die seitlich aus dem kleinen Becken-Ellipsoid herausragte – daher die «modellartigen» runden Hüft-Klötze links und rechts. Neu beginnt der Oberschenkel oben schlank und flach im Becken und wird erst darunter wieder kräftiger; das Becken/Gesäss ist etwas breiter und tiefer, sodass die Oberschenkel-Ansätze vollständig darin liegen. Weicher Übergang vom Trikotsaum über das Gesäss in die Hosenbeine, ohne abstehende Kugeln – bei Hauptfahrer und allen Bots.
 - **Ruhigere Bewegung:** Das Wiegen im Wiegetritt wurde von 0.062 auf 0.025 (ca. 40 %) reduziert; im Sitzen bleibt das seitliche Pendeln wie bisher aus (ROCK163=0).
