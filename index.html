@@ -523,6 +523,24 @@ html body #woEndCard .we-row.wu-row{grid-template-columns:minmax(0,1.4fr) auto a
 #homeWeekGoal .hwg-bar{height:5px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
 #homeWeekGoal .hwg-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#ff8a1f,#ffc83d);transition:width .25s ease}
 #homeWeekGoal.done .hwg-fill{background:linear-gradient(90deg,#28c76f,#3ddc84)}
+/* v0.16.44: Klickbare Home-Quicklinks (#homeRides / #homeWeekGoal), 3D-Kamera im Pause-Menü & ruhige Summary-Einordnung (#sumNote) */
+#weekCard.week-card{cursor:pointer;transition:border-color .14s ease,background .14s ease}
+#weekCard.week-card:hover,#weekCard.week-card:focus-within{border-color:rgba(255,138,31,.48);background:rgba(24,36,64,.86)}
+#weekCard.week-card.done:hover,#weekCard.week-card.done:focus-within{border-color:rgba(61,220,132,.72);background:rgba(21,54,44,.86)}
+#homeWeekGoal{outline:none}
+#homeWeekGoal .hwg-right{display:inline-flex;align-items:center;gap:.38rem;margin-left:auto}
+#homeWeekGoal .hwg-chev,#homeRides .hr-chev{color:var(--mut);font-size:1.1rem;line-height:1;font-weight:700;transition:color .14s ease,transform .14s ease}
+#weekCard.week-card:hover .hwg-chev,#weekCard.week-card:focus-within .hwg-chev{color:#eef3ff;transform:translateX(2px)}
+#homeRides .hr-row{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin:.22rem 0;padding:.32rem .52rem;border-radius:.5rem;border:1px solid transparent;cursor:pointer;color:#cfd9ee;transition:background .14s ease,border-color .14s ease,color .14s ease}
+#homeRides .hr-row:hover,#homeRides .hr-row:focus-visible{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14);color:#eef3ff;outline:none}
+#homeRides .hr-row:hover .hr-chev,#homeRides .hr-row:focus-visible .hr-chev{color:#ff9f43;transform:translateX(2px)}
+#homeRides .hr-txt{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#pauseCam{display:none}
+#sumNote.sum-note{display:none;margin:.35rem 0 .55rem;padding:.34rem .7rem;border-left:3px solid rgba(138,162,210,.45);border-radius:0 .45rem .45rem 0;background:rgba(255,255,255,.035);font-size:.94rem;line-height:1.38;color:#cfd9ee}
+#sumNote.sum-note.show{display:block}
+#sumNote.sum-note.easy{border-left-color:rgba(90,196,255,.65)}
+#sumNote.sum-note.base{border-left-color:rgba(61,220,132,.68)}
+#sumNote.sum-note.hard{border-left-color:rgba(255,159,67,.78)}
 </style>
 <style>
 /* v0.16.1 Demo-Modus */
@@ -1055,7 +1073,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.43</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.44</b></p>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
    <button class="big go" id="homePlanNext" style="display:none"></button>
@@ -1187,6 +1205,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <h1 id="sumTitle">Fahrt beendet</h1>
  <div class="mut" id="sumSub"></div>
  <div id="sumWoDone" class="sum-wodone" role="status" aria-live="polite"></div>
+ <div id="sumNote" class="sum-note" aria-live="polite"></div>
  <div class="sum" id="sumGrid"></div>
  <canvas id="sumChart"></canvas>
  <div id="sumExtra"></div>
@@ -1269,6 +1288,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
   <button data-act="resume">▶ Weiter fahren</button>
   <button data-act="lap" id="pauseLap">🏁 Neue Runde</button>
   <button type="button" data-act="freetz" id="pauseTz">🎯 Zielzone: Aus</button>
+  <button type="button" data-act="cam3d" id="pauseCam">📷 Kamera: Verfolger</button>
   <button data-act="woskip" id="woSkip">⏭ Intervall überspringen</button>
   <div id="pauseBias" role="group" aria-label="Workout-Intensität">
    <span class="pb-lab">Intensität</span>
@@ -1280,7 +1300,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
   <button data-act="endsave">🏁 Beenden &amp; speichern</button>
   <button data-act="enddiscard">✖ Verwerfen</button>
   <button data-act="demoquit" id="demoQuit">✖ Demo beenden</button>
-  <p class="pause-keys" id="pauseKeys" style="font-size:.95rem;color:var(--mut);margin:.6rem 0 0;line-height:1.45">Tasten: Space Pause · L Runde · B/N Abschnitt · H Fokus · G Watt-Glättung · Z Zielzone · ↑/↓ Intensität · T/W Umwelt · Esc Pause</p>
+  <p class="pause-keys" id="pauseKeys" style="font-size:.95rem;color:var(--mut);margin:.6rem 0 0;line-height:1.45">Tasten: Space Pause · L Runde · B/N Abschnitt · H Fokus · G Watt-Glättung · Z Zielzone · C Kamera · ↑/↓ Intensität · T/W Umwelt · Esc Pause</p>
  </div></div>
 </section>
 
@@ -2501,7 +2521,7 @@ function moveFocus(dir){var els=focusables();if(!els.length)return;var a=documen
   if(pr<=0)return;var s=pr+sc*2.2;if(s<bs){bs=s;best=e}});
  if(best){best.focus();best.scrollIntoView({block:'nearest'})}}
 function goBack(){if(curScreen==='ride'){if($('#pause').classList.contains('show'))pause(false);else pause(true);return}
- if(curScreen==='diag'){show('sensors');return}if(curScreen==='detail'||curScreen==='boards'){show('history');return}if(curScreen==='editor'){if(ED.cur){ED.cur=null;renderEditor();focusFirst($('#editor'));return}show('setup');return}if(curScreen==='sensors'&&R&&!R.ended){show('ride');return}if(curScreen!=='home')show('home')}
+ if(curScreen==='diag'){show('sensors');return}if(curScreen==='detail'){var bk=(typeof DET!=='undefined'&&DET&&DET.from==='home')?'home':'history';if(typeof DET!=='undefined'&&DET)DET.from='history';show(bk);return}if(curScreen==='boards'){show('history');return}if(curScreen==='editor'){if(ED.cur){ED.cur=null;renderEditor();focusFirst($('#editor'));return}show('setup');return}if(curScreen==='sensors'&&R&&!R.ended){show('ride');return}if(curScreen!=='home')show('home')}
 function toggleFS(){try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(function(){})}catch(e){}}
 document.addEventListener('keydown',function(e){var k=e.key,back=k==='Escape'||k==='Backspace'||k==='BrowserBack'||k==='GoBack'||e.keyCode===461||e.keyCode===10009;
  var wbEl=$('#woBuilder');if(wbEl&&wbEl.classList.contains('open')){if(k==='Escape'){e.preventDefault();closeWoBuilder()}return}
@@ -2600,7 +2620,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 
 
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.43';
+var VERSION='v0.16.44';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -2776,11 +2796,11 @@ document.addEventListener('click',function(e){var b=e.target.closest('button');i
  else if(a==='wo-save'){ED.cur.steps.forEach(function(s){if(!s.l||s.l==='Schritt')s.l=Array.isArray(s.p)?'Rampe':(s.p>=.88?'Intervall':'Locker')});saveWo(ED.cur);SEL.wo.erg=ED.cur.id;save('vt.sel',SEL);toast('Gespeichert: '+ED.cur.name);ED.cur=null;keep=''}
  else if(a==='wo-del'){delWo(ED.cur.id);toast('Workout gelöscht');ED.cur=null;keep=''}
  else if(a==='wo-zwo'){if(ED.cur&&typeof exportZWO==='function')exportZWO(ED.cur);return}
- else if(a==='hist'){DET.id=b.dataset.id;show('detail');return}
+ else if(a==='hist'){DET.id=b.dataset.id;DET.from='history';show('detail');return}
  else if(a==='fit'){exportFIT(DET.id);return}
  else if(a==='tcx'){exportTCX(DET.id);return}
  else if(a==='sum-tcx'){if(window.lastRide&&window.lastRide.id)exportTCX(window.lastRide.id);else toast('Keine Daten für Export');return}
- else if(a==='ride-del'){delRide(DET.id);show('history');return}
+ else if(a==='ride-del'){var bk=(DET&&DET.from==='home')?'home':'history';DET.from='history';delRide(DET.id);show(bk);return}
  else if(a==='setftp'){var nf=+b.dataset.ftp;S.ftp=nf;saveS();toast('FTP jetzt '+nf+' W');b.disabled=true;b.textContent='✔ FTP '+nf+' W übernommen';return}
  if(curScreen==='editor'){renderEditor();var k=keep&&document.getElementById(keep);if(k)k.focus();else focusFirst($('#editor'))}});
 document.addEventListener('change',function(e){if(e.target.id!=='fileIn')return;var f=e.target.files[0];if(!f)return;var rd=new FileReader();
@@ -6673,6 +6693,147 @@ renderWeekCard=function(rides){
   +'</div>';
 };
 try{renderWeekCard()}catch(e){}
+/* v0.16.44: Klickbare Home-Quicklinks (#homeRides / #homeWeekGoal), 3D-Kamera (Taste C & Pause-Button) & ruhige Summary-Einordnung (#sumNote) */
+function escAttr1644(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function cam3dName1644(){return S.cam3d===1?'Hoch hinten':'Verfolger'}
+function syncPauseCam1644(){
+ var b=document.getElementById('pauseCam');
+ if(!b)return;
+ var on3d=!!(S.v3d&&!(typeof G!=='undefined'&&G&&G.fail));
+ b.style.display=on3d?'block':'none';
+ b.textContent='📷 Kamera: '+cam3dName1644();
+}
+function cycleCam3d1644(){
+ if(!(S.v3d&&!(typeof G!=='undefined'&&G&&G.fail))){
+  toast('3D-Kamera nur in 3D verfügbar',1800);
+  return false;
+ }
+ S.cam3d=S.cam3d?0:1;
+ if(typeof G!=='undefined'&&G)G.cam=null;
+ saveS();
+ syncPauseCam1644();
+ if(R&&typeof render==='function'){try{render()}catch(e){}}
+ toast('📷 Kamera: '+cam3dName1644(),1500);
+ return true;
+}
+var _toggle3d1644=toggle3d;
+toggle3d=function(){var res=_toggle3d1644.apply(this,arguments);syncPauseCam1644();return res};
+var _pause1644=pause;
+pause=function(on){var res=_pause1644.apply(this,arguments);syncPauseCam1644();return res};
+var _rideKey1644=rideKey;
+rideKey=function(e,back){
+ if(!back&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='c'||e.key==='C')){
+  var tg=(e.target&&e.target.tagName||'').toUpperCase();
+  if(tg!=='INPUT'&&tg!=='TEXTAREA'&&tg!=='SELECT'&&!(e.target&&e.target.isContentEditable)){
+   e.preventDefault();
+   cycleCam3d1644();
+   return;
+  }
+ }
+ return _rideKey1644(e,back);
+};
+document.addEventListener('click',function(e){
+ var cb=e.target.closest&&e.target.closest('#pauseCam,[data-act="cam3d"]');
+ if(cb){e.preventDefault();cycleCam3d1644();return}
+ var hr=e.target.closest&&e.target.closest('#homeRides .hr-row[data-hrid]');
+ if(hr&&curScreen==='home'){
+  e.preventDefault();
+  DET.id=hr.dataset.hrid;
+  DET.from='home';
+  show('detail');
+  return;
+ }
+ var wg=e.target.closest&&e.target.closest('#weekCard,#homeWeekGoal');
+ if(wg&&curScreen==='home'){
+  e.preventDefault();
+  show('stats');
+  return;
+ }
+});
+document.addEventListener('keydown',function(e){
+ if(curScreen!=='home')return;
+ if(e.key!=='Enter'&&e.key!==' ')return;
+ var t=e.target;
+ if(!t)return;
+ var hr=t.closest&&t.closest('#homeRides .hr-row[data-hrid]');
+ if(hr){e.preventDefault();DET.id=hr.dataset.hrid;DET.from='home';show('detail');return}
+ var wg=t.closest&&t.closest('#homeWeekGoal');
+ if(wg){e.preventDefault();show('stats');return}
+});
+var _renderHome1644=renderHome;
+renderHome=function(){
+ var res=_renderHome1644.apply(this,arguments);
+ try{
+  var h=load('vt.rides',[]),el=document.getElementById('homeRides');
+  if(el){
+   el.innerHTML=h.length?h.slice(0,4).map(function(r){
+    var line=new Date(r.date).toLocaleDateString('de-CH')+' · '+escAttr1644(r.route)+' · '+(r.dist/1000).toFixed(1)+' km · '+fmtT(r.t)+' · Ø '+r.avgP+' W';
+    return '<div class="hr-row" role="button" tabindex="0" data-hrid="'+escAttr1644(r.id)+'" title="Fahrt-Details öffnen"><span class="hr-txt">'+line+'</span><span class="hr-chev" aria-hidden="true">›</span></div>';
+   }).join(''):'Noch keine Fahrten.';
+  }
+ }catch(e){console.error(e)}
+ return res;
+};
+var _renderWeekCard1644=renderWeekCard;
+renderWeekCard=function(rides){
+ var res=_renderWeekCard1644.apply(this,arguments);
+ try{
+  var wg=document.getElementById('homeWeekGoal');
+  if(wg){
+   wg.setAttribute('role','button');
+   wg.setAttribute('tabindex','0');
+   wg.setAttribute('title','Statistik öffnen');
+   wg.setAttribute('aria-label','Wochenziel – Statistik öffnen');
+   var row=wg.querySelector('.hwg-row');
+   if(row&&!row.querySelector('.hwg-chev')){
+    var okEl=row.querySelector('.hwg-ok');
+    var right=document.createElement('span');
+    right.className='hwg-right';
+    if(okEl)right.appendChild(okEl);
+    var ch=document.createElement('span');
+    ch.className='hwg-chev';
+    ch.setAttribute('aria-hidden','true');
+    ch.textContent='›';
+    right.appendChild(ch);
+    row.appendChild(right);
+   }
+  }
+ }catch(e){console.error(e)}
+ return res;
+};
+function summaryNote1644(r){
+ if(!r||(+r.t||0)<60)return null;
+ var tss=Math.round(Math.max(0,+r.tss||0));
+ var ftp=Math.max(50,+S.ftp||200);
+ var refP=(+r.np>0?+r.np:+r.avgP)||0;
+ var ifv=refP>0?refP/ftp:0;
+ if(tss>60||ifv>=0.85){
+  return {cls:'hard',txt:'Intensive Belastung ('+tss+' TSS) · morgen ideal für lockere Z2-Fahrt oder Ruhetag.'};
+ }
+ if(tss<25||ifv<0.68){
+  return {cls:'easy',txt:'Lockere Einheit · gut für aktive Erholung, morgen bereit für Intervalle.'};
+ }
+ return {cls:'base',txt:'Solide Grundlage · nachhaltiger Ausdauerreiz ohne hohe Ermüdung.'};
+}
+var _renderSummary1644=renderSummary;
+renderSummary=function(r,pw){
+ var res=_renderSummary1644.apply(this,arguments);
+ try{
+  var el=document.getElementById('sumNote');
+  if(el){
+   var n=summaryNote1644(r);
+   el.classList.remove('show','easy','base','hard');
+   if(n){
+    el.textContent=n.txt;
+    el.classList.add('show',n.cls);
+   }else{
+    el.textContent='';
+   }
+  }
+ }catch(e){console.error(e)}
+ return res;
+};
+try{if(curScreen==='home')renderHome();else renderWeekCard()}catch(e){}
 </script>
 </body>
 </html>

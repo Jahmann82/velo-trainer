@@ -1,5 +1,14 @@
 # Changelog – IndoorWatt
 
+## v0.16.44 – 20.12.2026 (Home-Quicklinks, 3D-Kamera per C & Pause-Menü, ruhige Summary-Einordnung)
+- **Klickbare Quicklinks auf dem Startscreen (`#home`) ohne zusätzliche UI-Elemente:**
+  - **«Letzte Fahrten» (`#homeRides`):** Jede Zeile ist dezent hover- und tastaturbedienbar (feines `›` rechts) und öffnet beim Klick/Enter direkt `#detail` für genau diese Fahrt; «Zurück» führt wieder sauber auf `#home` (aus `#history` weiterhin zurück zu `#history`).
+  - **Wochenziel-Fortschritt (`#homeWeekGoal`):** Dezent klickbar mit Hover-Rahmen und feinem `›` rechts — öffnet direkt `#stats` (8-Wochen-Übersicht & Bestwerte).
+- **Schneller 3D-Kamera-Wechsel per Taste `C` & Pause-Menü (`#pauseCam`):**
+  - Während einer laufenden 3D-Fahrt wechselt Taste `C` sofort zwischen `Verfolger` und `Hoch hinten`, speichert die Wahl und zeigt einen kurzen ruhigen Toast (`📷 Kamera: …`). Im 2D-Modus erscheint ein dezenter Hinweis (`3D-Kamera nur in 3D verfügbar`).
+  - Im Pause-Overlay erscheint im 3D-Modus ein kompakter 1-Tipp-Button **`📷 Kamera: …`** für Handy/Touchscreen; in `#pauseKeys` ist `C Kamera` ergänzt.
+- **Ruhige 1-Zeilen-Trainings-Einordnung in `#summary` (`#sumNote`):** Zeigt nach Fahrten ab `60 s` genau eine sachliche Einordnungszeile anhand von Dauer, TSS und Intensitätsfaktor (`IF = NP / FTP` bzw. `Ø Watt / FTP`) für lockere Einheit, solide Grundlage oder intensive Belastung; bei kurzen Testfahrten (`< 60 s`) bleibt die Zeile ausgeblendet.
+
 ## v0.16.43 – 20.12.2026 (Live-Zonen-Vorschau, Runden-Delta & kompakter Wochenziel-Fortschritt)
 - **Live-Zonen-Vorschau in `#settings` (`#setPowZones` & `#setHrZones`):** Direkt unter `FTP` zeigt eine ruhige, farbcodierte Chip-Leiste die exakten Leistungszonen `Z1–Z6` in Watt (identisch zu `pZone`), direkt unter `Max. Puls` die Pulszonen `Z1–Z5` in `bpm` (identisch zu `hZone`). Beide Leisten aktualisieren sich sofort bei jedem Klick auf `−`/`+` und umbrechen am Handy (`390×844`) ohne Überlauf.
 - **Runden-Vergleich im Live-Runden-Toast:** Ab Runde 2 ergänzt der Runden-Toast (Tipp auf `ZEIT`-Kachel oder Taste `L`) direkt das Watt-Delta zur Vorrunde (`(+14 W)`, `(−8 W)` oder `(±0 W)`), sofern die Vorrunde `avgP > 0` hatte; Runde 1 bleibt unverändert knapp.
