@@ -471,6 +471,40 @@ html body #woEndCard .we-row.wu-row{grid-template-columns:minmax(0,1.4fr) auto a
  html body:not(.tv) #hDraft{bottom:calc(58px + env(safe-area-inset-bottom,0px))!important;top:auto!important;font-size:11px!important;padding:2px 9px!important}
  html body:not(.tv) #sensWarn{bottom:calc(82px + env(safe-area-inset-bottom,0px));font-size:11.5px;padding:4px 11px}
 }
+
+/* v0.16.42: Menü-Toast unten & 8-Wochen-Trainingsbalken (#statWeek8Card) */
+#toast.toast-menu{top:auto !important;bottom:calc(24px + env(safe-area-inset-bottom,0px)) !important}
+#statWeek8Card{margin:.55rem 0 .8rem}
+#statWeek8Card .w8-top{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:.65rem}
+#statWeek8Card .w8-title{display:flex;flex-direction:column;gap:.12rem;min-width:0}
+#statWeek8Card .w8-title h2{margin:0;font-size:1.35rem;color:#eef3ff}
+#statWeek8Card .w8-right{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
+#statWeek8Card .w8-cur{font-size:.95rem;color:#cfd9ee;font-weight:700;font-variant-numeric:tabular-nums}
+#statWeek8Card .w8-tabs{display:inline-flex;gap:.38rem;flex-wrap:nowrap}
+#statWeek8Card .w8-tab{min-height:36px;padding:.3rem .78rem;border-radius:999px;font-size:.92rem;font-weight:700;background:#16213a;border:.12rem solid var(--line);color:#cfd9ee}
+#statWeek8Card .w8-tab.sel{background:#22406e;border-color:var(--blue);color:#eef3ff}
+#statWeek8Card .w8-tab.sel::before{content:""}
+#statWeek8Card .w8-empty{margin:.2rem 0 .1rem;font-size:1rem;color:var(--mut)}
+#statWeek8Card .w8-bars{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.45rem;align-items:end;padding-top:.2rem}
+#statWeek8Card .w8-col{display:flex;flex-direction:column;align-items:center;gap:.28rem;min-width:0}
+#statWeek8Card .w8-val{font-size:.82rem;font-weight:700;color:#cfd9ee;font-variant-numeric:tabular-nums;line-height:1.1;white-space:nowrap}
+#statWeek8Card .w8-col.zero .w8-val{color:var(--mut);font-weight:600}
+#statWeek8Card .w8-col.cur .w8-val{color:#7af0b2}
+#statWeek8Card .w8-track{width:100%;max-width:48px;height:86px;border-radius:.45rem;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);display:flex;align-items:flex-end;overflow:hidden;padding:2px}
+#statWeek8Card .w8-col.cur .w8-track{background:rgba(61,220,132,.07);border-color:rgba(61,220,132,.28)}
+#statWeek8Card .w8-bar{width:100%;border-radius:.3rem;background:linear-gradient(180deg,#5db4ff,#3a7bd5);transition:height .25s ease}
+#statWeek8Card .w8-col.cur .w8-bar{background:linear-gradient(180deg,#58e69a,#28b468)}
+#statWeek8Card .w8-lbl{font-size:.78rem;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#statWeek8Card .w8-col.cur .w8-lbl{color:#eef3ff;font-weight:700}
+@media (max-width:600px){
+ #statWeek8Card .w8-title h2{font-size:1.25rem}
+ #statWeek8Card .w8-cur{font-size:.88rem}
+ #statWeek8Card .w8-tab{min-height:36px;padding:.28rem .65rem;font-size:.86rem}
+ #statWeek8Card .w8-bars{gap:.28rem}
+ #statWeek8Card .w8-track{height:72px;max-width:36px}
+ #statWeek8Card .w8-val{font-size:.72rem}
+ #statWeek8Card .w8-lbl{font-size:.7rem}
+}
 </style>
 <style>
 /* v0.16.1 Demo-Modus */
@@ -1094,6 +1128,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="row" style="align-items:center;justify-content:space-between;margin:0"><h1 style="margin:0">📊 Statistik</h1><button data-act="back">Zurück</button></div>
  <div id="stKpi" style="font-size:1.15rem;margin:.3rem 0"></div>
  <div id="statZoneCard" class="card zc-card"></div>
+ <div id="statWeek8Card" class="card zc-card"></div>
  <div id="statBestCard" class="card zc-card"></div>
  <div class="sgrid">
   <div class="sc"><h3>Power-Kurve (beste Leistung)</h3><canvas id="stPC"></canvas></div>
@@ -1137,7 +1172,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="sum" id="sumGrid"></div>
  <canvas id="sumChart"></canvas>
  <div id="sumExtra"></div>
- <div class="row"><button class="go" data-act="home">Fertig</button></div>
+ <div class="row"><button class="go" data-act="home">Fertig</button><button type="button" data-m2="sum-tcx" id="sumTcx">⬇ TCX exportieren</button></div>
 </section>
 
 <section id="boards" class="screen"></section>
@@ -1227,7 +1262,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
   <button data-act="endsave">🏁 Beenden &amp; speichern</button>
   <button data-act="enddiscard">✖ Verwerfen</button>
   <button data-act="demoquit" id="demoQuit">✖ Demo beenden</button>
-  <p style="font-size:1rem">Während der Fahrt: ↑/↓ Watt (Simulator) bzw. Intensität (ERG) · ←/→ Kadenz (Simulator) · A Auto-Fahrer · L Runde · T Tageszeit · W Wetter · B Abschnitt zurück · N Intervall überspringen · Z Zielzone · H Fokus-HUD · G Watt-Glättung · Esc Pause</p>
+  <p class="pause-keys" id="pauseKeys" style="font-size:.95rem;color:var(--mut);margin:.6rem 0 0;line-height:1.45">Tasten: Space Pause · L Runde · B/N Abschnitt · H Fokus · G Watt-Glättung · Z Zielzone · ↑/↓ Intensität · T/W Umwelt · Esc Pause</p>
  </div></div>
 </section>
 
@@ -2547,7 +2582,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 
 
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.41';
+var VERSION='v0.16.42';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -2725,6 +2760,8 @@ document.addEventListener('click',function(e){var b=e.target.closest('button');i
  else if(a==='wo-zwo'){if(ED.cur&&typeof exportZWO==='function')exportZWO(ED.cur);return}
  else if(a==='hist'){DET.id=b.dataset.id;show('detail');return}
  else if(a==='fit'){exportFIT(DET.id);return}
+ else if(a==='tcx'){exportTCX(DET.id);return}
+ else if(a==='sum-tcx'){if(window.lastRide&&window.lastRide.id)exportTCX(window.lastRide.id);else toast('Keine Daten für Export');return}
  else if(a==='ride-del'){delRide(DET.id);show('history');return}
  else if(a==='setftp'){var nf=+b.dataset.ftp;S.ftp=nf;saveS();toast('FTP jetzt '+nf+' W');b.disabled=true;b.textContent='✔ FTP '+nf+' W übernommen';return}
  if(curScreen==='editor'){renderEditor();var k=keep&&document.getElementById(keep);if(k)k.focus();else focusFirst($('#editor'))}});
@@ -2995,7 +3032,7 @@ function renderHistory(){var h=load('vt.rides',[]);if(!h.length){$('#histList').
 function renderDetail(){var r=load('vt.rides',[]).filter(function(x){return x.id===DET.id})[0],el=$('#detail');if(!r){el.innerHTML='<p>Fahrt nicht gefunden.</p><button data-act="back">Zurück</button>';return}
  var fN=function(v){return v!=null&&v!==''&&isFinite(+v)},d=load('vt.ride.'+r.id,null),c=[['Zeit',fN(r.t)?fmtT(+r.t):'–'],['Distanz',fN(r.dist)?(+r.dist/1000).toFixed(2)+' km':'–'],['Ø Leistung',fN(r.avgP)?Math.round(+r.avgP)+' W':'–'],['NP',fN(r.np)&&+r.np>0?Math.round(+r.np)+' W':'–'],['TSS',fN(r.tss)?Math.round(+r.tss):'–'],['Ø Puls',fN(r.avgHr)&&+r.avgHr>0?Math.round(+r.avgHr)+' bpm':'–'],['Ø Kadenz',fN(r.avgCad)&&+r.avgCad>0?Math.round(+r.avgCad)+' U/min':'–'],['Höhenmeter',fN(r.elev)?Math.round(+r.elev)+' Hm':'–'],['Beste 5 min',r.best&&fN(r.best.p300)&&+r.best.p300>0?Math.round(+r.best.p300)+' W':'–'],['Balance L/R',fN(r.bal)&&+r.bal>0?Math.round(+r.bal)+' / '+(100-Math.round(+r.bal)):'–']];
  el.innerHTML='<h1 style="font-size:2.4rem">'+r.route+' · '+(r.ftpTest?'FTP-Test':(r.wo||'Freie Fahrt'))+'</h1><div class="mut">'+new Date(r.date).toLocaleString('de-CH')+'</div>'+
-  '<div class="row" style="margin:.6rem 0"><button class="go" data-m2="fit" id="d-fit"'+(d?'':' disabled')+'>⬇ FIT exportieren</button><button data-act="back" id="d-back">Zurück</button><button data-m2="ride-del" id="d-del">🗑 Löschen</button></div>'+
+  '<div class="row" style="margin:.6rem 0"><button class="go" data-m2="fit" id="d-fit"'+(d?'':' disabled')+'>⬇ FIT exportieren</button><button data-m2="tcx" id="d-tcx"'+(d?'':' disabled')+'>⬇ TCX exportieren</button><button data-act="back" id="d-back">Zurück</button><button data-m2="ride-del" id="d-del">🗑 Löschen</button></div>'+
   '<div class="sum">'+c.map(function(e){return '<div class="card"><div class="lab">'+e[0]+'</div><div class="v">'+e[1]+'</div></div>'}).join('')+'</div>'+
   (hasChartData1639(d)?'<canvas id="detChart" style="width:100%;height:11rem;display:block;background:#111a2c;border-radius:1rem"></canvas>':(d?'':'<p class="mut">Keine Sekundendaten (ältere Fahrt).</p>'))+woLogHtml(r)+extrasHtml(Object.assign({},r,{ftpTest:false}),d)+lapsHtml(r,'det');
  if(hasChartData1639(d))setTimeout(function(){drawRideChart($('#detChart'),d.s,r.ftpAt||S.ftp)},0)}
@@ -6246,6 +6283,285 @@ function indoorBikeHint1641(diff,target,cadVal,step){
  }
  return diff<0?'↑ etwas mehr':'↓ etwas ruhiger';
 }
+
+/* v0.16.42: .tcx-Export (Runden & Notiz), 8-Wochen-Trainingsbalken (#statWeek8Card) & ruhiger Menü-Toast */
+function xmlEsc1642(s){
+ return String(s==null?'':s)
+  .replace(/&/g,'&amp;')
+  .replace(/</g,'&lt;')
+  .replace(/>/g,'&gt;')
+  .replace(/"/g,'&quot;')
+  .replace(/'/g,'&apos;');
+}
+function tcxNotes1642(r){
+ var parts=['IndoorWatt'];
+ if(r&&r.route)parts.push(String(r.route));
+ if(r&&r.ftpTest){
+  parts.push('FTP-Test');
+ }else if(r&&r.wo){
+  var wTxt=String(r.wo);
+  if(r.cmp!=null&&isFinite(+r.cmp))wTxt+=' ('+Math.round(+r.cmp)+' %)';
+  else if(r.woStars&&r.woStars.total>0){
+   var e=Math.round((+r.woStars.earned||0)*2)/2;
+   wTxt+=' ('+e+'/'+r.woStars.total+' ★)';
+  }
+  parts.push(wTxt);
+ }
+ return parts.join(' · ');
+}
+function buildTCX(r,sm){
+ var samples=Array.isArray(sm)?sm:[];
+ var startMs=(r&&r.start&&isFinite(+r.start))?+r.start:((r&&r.date)?new Date(r.date).getTime():Date.now());
+ if(!isFinite(startMs))startMs=Date.now();
+ var actIso=new Date(startMs).toISOString();
+ var hasMultiLaps=!!(r&&Array.isArray(r.laps)&&r.laps.length>=2);
+ var lapList=[];
+ if(hasMultiLaps){
+  var accT=0;
+  for(var i=0;i<r.laps.length;i++){
+   var l=r.laps[i]||{};
+   var st=(l.startT!=null&&isFinite(+l.startT))?Math.max(0,+l.startT):accT;
+   var dur=(l.t!=null&&isFinite(+l.t)&&+l.t>0)?+l.t:((l.dur!=null&&isFinite(+l.dur)&&+l.dur>0)?+l.dur:0);
+   accT=st+dur;
+   lapList.push({
+    startT:st,dur:dur,dist:(l.dist!=null&&isFinite(+l.dist))?Math.max(0,+l.dist):null,
+    avgP:(l.avgP!=null&&isFinite(+l.avgP))?+l.avgP:null,
+    maxP:(l.maxP!=null&&isFinite(+l.maxP))?+l.maxP:null,
+    avgHr:(l.avgHr!=null&&isFinite(+l.avgHr))?+l.avgHr:null,
+    maxHr:(l.maxHr!=null&&isFinite(+l.maxHr))?+l.maxHr:null,
+    avgCad:(l.avgCad!=null&&isFinite(+l.avgCad))?+l.avgCad:null,
+    trigger:'Manual'
+   });
+  }
+ }else{
+  lapList.push({
+   startT:0,
+   dur:(r&&r.t!=null&&isFinite(+r.t)&&+r.t>0)?+r.t:samples.length,
+   dist:(r&&r.dist!=null&&isFinite(+r.dist))?Math.max(0,+r.dist):null,
+   avgP:(r&&r.avgP!=null&&isFinite(+r.avgP))?+r.avgP:null,
+   maxP:(r&&r.maxP!=null&&isFinite(+r.maxP))?+r.maxP:null,
+   avgHr:(r&&r.avgHr!=null&&isFinite(+r.avgHr))?+r.avgHr:null,
+   maxHr:(r&&r.maxHr!=null&&isFinite(+r.maxHr))?+r.maxHr:null,
+   avgCad:(r&&r.avgCad!=null&&isFinite(+r.avgCad))?+r.avgCad:null,
+   trigger:'Time'
+  });
+ }
+ var xml=[];
+ xml.push('<?xml version="1.0" encoding="UTF-8"?>');
+ xml.push('<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">');
+ xml.push('  <Activities>');
+ xml.push('    <Activity Sport="Biking">');
+ xml.push('      <Id>'+actIso+'</Id>');
+ for(var li=0;li<lapList.length;li++){
+  var lp=lapList[li];
+  var iFrom=Math.max(0,Math.min(samples.length,Math.round(lp.startT)));
+  var iTo=(li===lapList.length-1)?samples.length:Math.max(iFrom,Math.min(samples.length,Math.round(lp.startT+lp.dur)));
+  var lsm=samples.slice(iFrom,iTo);
+  var pwArr=lsm.map(function(s){return Math.max(0,+s[0]||0)});
+  var hrArr=lsm.map(function(s){return Math.max(0,+s[1]||0)});
+  var cdArr=lsm.map(function(s){return Math.max(0,+s[2]||0)});
+  var spArr=lsm.map(function(s){return Math.max(0,(+s[3]||0)/3.6)});
+  var totSec=lp.dur>0?lp.dur:lsm.length;
+  var distM=lp.dist!=null?lp.dist:(lsm.length>=2?Math.max(0,(+lsm[lsm.length-1][4]||0)-(+lsm[0][4]||0)):(lsm.length===1?Math.max(0,+lsm[0][4]||0):0));
+  var avgP=Math.round((lp.avgP!=null&&lp.avgP>0)?lp.avgP:(pwArr.length?sum(pwArr)/pwArr.length:0));
+  var maxP=Math.round((lp.maxP!=null&&lp.maxP>0)?lp.maxP:(pwArr.length?amax(pwArr):0));
+  var avgHr=Math.round((lp.avgHr!=null&&lp.avgHr>0)?lp.avgHr:avgNZ(hrArr));
+  var maxHr=Math.round((lp.maxHr!=null&&lp.maxHr>0)?lp.maxHr:(hrArr.length?amax(hrArr):0));
+  var avgCad=Math.round((lp.avgCad!=null&&lp.avgCad>0)?lp.avgCad:avgNZ(cdArr));
+  var maxSpd=spArr.length?amax(spArr):0;
+  var kcal=Math.max(0,Math.round((avgP*totSec)/1000));
+  var lapIso=new Date(startMs+Math.round(lp.startT*1000)).toISOString();
+  xml.push('      <Lap StartTime="'+lapIso+'">');
+  xml.push('        <TotalTimeSeconds>'+Number(totSec).toFixed(1)+'</TotalTimeSeconds>');
+  xml.push('        <DistanceMeters>'+Number(distM).toFixed(1)+'</DistanceMeters>');
+  if(maxSpd>0)xml.push('        <MaximumSpeed>'+maxSpd.toFixed(2)+'</MaximumSpeed>');
+  xml.push('        <Calories>'+kcal+'</Calories>');
+  if(avgHr>0)xml.push('        <AverageHeartRateBpm><Value>'+avgHr+'</Value></AverageHeartRateBpm>');
+  if(maxHr>0)xml.push('        <MaximumHeartRateBpm><Value>'+maxHr+'</Value></MaximumHeartRateBpm>');
+  xml.push('        <Intensity>Active</Intensity>');
+  if(avgCad>0)xml.push('        <Cadence>'+avgCad+'</Cadence>');
+  xml.push('        <TriggerMethod>'+lp.trigger+'</TriggerMethod>');
+  xml.push('        <Track>');
+  for(var k=0;k<lsm.length;k++){
+   var s=lsm[k],gi=iFrom+k;
+   var tpIso=new Date(startMs+(gi+1)*1000).toISOString();
+   var tpAlt=(+s[5]||0).toFixed(1);
+   var tpDist=Math.max(0,+s[4]||0).toFixed(1);
+   var tpHr=Math.round(+s[1]||0);
+   var tpCad=Math.round(+s[2]||0);
+   var tpSpd=Math.max(0,(+s[3]||0)/3.6).toFixed(2);
+   var tpW=Math.max(0,Math.round(+s[0]||0));
+   var tp='          <Trackpoint><Time>'+tpIso+'</Time><AltitudeMeters>'+tpAlt+'</AltitudeMeters><DistanceMeters>'+tpDist+'</DistanceMeters>';
+   if(tpHr>0)tp+='<HeartRateBpm><Value>'+tpHr+'</Value></HeartRateBpm>';
+   if(tpCad>0)tp+='<Cadence>'+tpCad+'</Cadence>';
+   tp+='<Extensions><TPX xmlns="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><Speed>'+tpSpd+'</Speed><Watts>'+tpW+'</Watts></TPX></Extensions></Trackpoint>';
+   xml.push(tp);
+  }
+  xml.push('        </Track>');
+  xml.push('        <Extensions><LX xmlns="http://www.garmin.com/xmlschemas/ActivityExtension/v2"><AvgWatts>'+avgP+'</AvgWatts>'+(maxP>0?'<MaxWatts>'+maxP+'</MaxWatts>':'')+'</LX></Extensions>');
+  xml.push('      </Lap>');
+ }
+ xml.push('      <Notes>'+xmlEsc1642(tcxNotes1642(r))+'</Notes>');
+ xml.push('      <Creator xsi:type="Device_t"><Name>IndoorWatt</Name></Creator>');
+ xml.push('    </Activity>');
+ xml.push('  </Activities>');
+ xml.push('</TrainingCenterDatabase>');
+ return xml.join('\n');
+}
+function tcxFor(id){
+ var rides=load('vt.rides',[]);
+ var r=rides.filter(function(x){return x&&x.id===id})[0];
+ if(!r&&window.lastRide&&window.lastRide.id===id)r=window.lastRide;
+ var d=id?load('vt.ride.'+id,null):null;
+ if(!r||!d)return null;
+ return {r:r,xml:buildTCX(r,d.s)};
+}
+function exportTCX(id){
+ var f=tcxFor(id);
+ if(!f){toast('Keine Daten für Export');return false}
+ var dt=new Date(f.r.start||f.r.date||Date.now()),p=function(v){return (v<10?'0':'')+v};
+ var name='indoorwatt_'+dt.getFullYear()+p(dt.getMonth()+1)+p(dt.getDate())+'_'+p(dt.getHours())+p(dt.getMinutes())+'.tcx';
+ var url=URL.createObjectURL(new Blob([f.xml],{type:'application/vnd.garmin.tcx+xml'}));
+ var a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(function(){URL.revokeObjectURL(url)},5000);
+ toast('Gespeichert: '+name+' → in Garmin Connect / Strava hochladen',4000);
+ return true;
+}
+var _renderSummary1642=renderSummary;
+renderSummary=function(r,pw){
+ var res=_renderSummary1642.apply(this,arguments);
+ try{
+  var b=document.getElementById('sumTcx');
+  if(b){
+   var hasD=!!(r&&r.id&&load('vt.ride.'+r.id,null));
+   b.disabled=!hasD;
+  }
+ }catch(e){}
+ return res;
+};
+
+/* 8-Wochen-Trainingsbalken (#statWeek8Card) */
+function isoWeek1642(d){
+ var dt=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));
+ var dn=dt.getUTCDay()||7;
+ dt.setUTCDate(dt.getUTCDate()+4-dn);
+ var ys=new Date(Date.UTC(dt.getUTCFullYear(),0,1));
+ return Math.ceil((((dt-ys)/864e5)+1)/7);
+}
+var W8_MODE1642=load('vt.w8mode','min')==='tss'?'tss':'min';
+function statWeek8Data(now){
+ var ref=now?new Date(now):new Date();
+ var d0=new Date(ref.getFullYear(),ref.getMonth(),ref.getDate());
+ var dow=(d0.getDay()+6)%7;
+ var curMon=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()-dow);
+ var weeks=[];
+ for(var i=0;i<8;i++){
+  var ws=new Date(curMon.getFullYear(),curMon.getMonth(),curMon.getDate()-(7-i)*7);
+  var we=new Date(ws.getFullYear(),ws.getMonth(),ws.getDate()+7);
+  var sun=new Date(we.getTime()-864e5);
+  var kw=isoWeek1642(ws);
+  weeks.push({
+   i:i,kw:kw,label:'KW '+kw,
+   range:ws.getDate()+'.'+(ws.getMonth()+1)+'.–'+sun.getDate()+'.'+(sun.getMonth()+1)+'.',
+   startMs:ws.getTime(),endMs:we.getTime(),
+   min:0,tss:0,rides:0,isCur:i===7
+  });
+ }
+ var rides=load('vt.rides',[]);
+ var totalRides=0;
+ rides.forEach(function(r){
+  if(!r)return;
+  var t=r.date?new Date(r.date).getTime():(r.start?+r.start:NaN);
+  if(!isFinite(t))return;
+  for(var i=0;i<8;i++){
+   if(t>=weeks[i].startMs&&t<weeks[i].endMs){
+    weeks[i].min+=(+r.t||0)/60;
+    weeks[i].tss+=(+r.tss||0);
+    weeks[i].rides++;
+    totalRides++;
+    break;
+   }
+  }
+ });
+ weeks.forEach(function(w){w.min=Math.round(w.min);w.tss=Math.round(w.tss)});
+ return {weeks:weeks,cur:weeks[7],totalRides:totalRides,mode:W8_MODE1642};
+}
+function renderStatWeek8(now){
+ var el=document.getElementById('statWeek8Card');if(!el)return;
+ var d=statWeek8Data(now);
+ var isTss=d.mode==='tss';
+ var curVal=isTss?d.cur.tss:d.cur.min;
+ var curUnit=isTss?'TSS':'min';
+ var fLbl=d.cur.rides===1?'1 Fahrt':(d.cur.rides+' Fahrten');
+ var curTxt='Diese Woche: '+curVal+' '+curUnit+' · '+fLbl;
+ var html='<div class="w8-top">'
+  +'<div class="w8-title"><h2>Letzte 8 Wochen</h2><span class="zc-sub">Kalenderwochen (Mo–So)</span></div>'
+  +'<div class="w8-right">'
+  +'<span class="w8-cur" id="w8Cur">'+curTxt+'</span>'
+  +'<div class="w8-tabs" role="group" aria-label="Wochen-Kennzahl">'
+  +'<button type="button" class="w8-tab'+(!isTss?' sel':'')+'" id="w8Min" data-w8mode="min" aria-pressed="'+(!isTss)+'">Minuten</button>'
+  +'<button type="button" class="w8-tab'+(isTss?' sel':'')+'" id="w8Tss" data-w8mode="tss" aria-pressed="'+(isTss)+'">TSS</button>'
+  +'</div></div></div>';
+ if(d.totalRides<=0){
+  html+='<p class="w8-empty" id="w8Empty">Noch keine Fahrten in den letzten 8 Wochen</p>';
+ }else{
+  var vals=d.weeks.map(function(w){return isTss?w.tss:w.min});
+  var mx=Math.max(1,amax(vals));
+  html+='<div class="w8-bars" id="w8Bars">';
+  d.weeks.forEach(function(w){
+   var v=isTss?w.tss:w.min;
+   var pct=v>0?Math.max(6,Math.round(v/mx*100)):0;
+   var cls='w8-col'+(w.isCur?' cur':'')+(v<=0?' zero':'');
+   var tip=w.label+' ('+w.range+'): '+w.min+' min · '+w.tss+' TSS · '+w.rides+' '+(w.rides===1?'Fahrt':'Fahrten');
+   html+='<div class="'+cls+'" title="'+tip+'">'
+    +'<span class="w8-val">'+(v>0?v:'·')+'</span>'
+    +'<div class="w8-track">'+(v>0?'<div class="w8-bar" style="height:'+pct+'%"></div>':'')+'</div>'
+    +'<span class="w8-lbl">'+w.label+'</span>'
+    +'</div>';
+  });
+  html+='</div>';
+ }
+ el.innerHTML=html;
+}
+document.addEventListener('click',function(e){
+ var b=e.target.closest&&e.target.closest('[data-w8mode]');if(!b)return;
+ e.preventDefault();
+ W8_MODE1642=b.dataset.w8mode==='tss'?'tss':'min';
+ save('vt.w8mode',W8_MODE1642);
+ renderStatWeek8();
+});
+var _renderStats1642=renderStats;
+renderStats=function(){
+ var res=_renderStats1642.apply(this,arguments);
+ try{renderStatWeek8()}catch(e){console.error(e)}
+ return res;
+};
+
+/* Ruhige #toast-Position in Menüs (unten am Bildschirmrand), unverändert im Ride-HUD */
+if(typeof toastPos1630==='function'){
+ var _toastPos1642=toastPos1630;
+ toastPos1630=function(){
+  var t=document.getElementById('toast');
+  if(!t)return;
+  if(curScreen!=='ride'){
+   t.classList.add('toast-menu');
+   t.style.removeProperty('top');
+   return;
+  }
+  t.classList.remove('toast-menu');
+  t.style.removeProperty('bottom');
+  return _toastPos1642.apply(this,arguments);
+ };
+}
+var _show1642=show;
+show=function(id){
+ var res=_show1642.apply(this,arguments);
+ try{
+  var t=document.getElementById('toast');
+  if(t&&typeof toastPos1630==='function')toastPos1630();
+ }catch(e){}
+ return res;
+};
 </script>
 </body>
 </html>
