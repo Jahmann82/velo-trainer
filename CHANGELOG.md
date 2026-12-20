@@ -1,5 +1,11 @@
 # Changelog – IndoorWatt
 
+## v0.16.39 – 20.12.2026 (KOM-Box & Toast kollisionsfrei, Detail-Chart-Fix & Runden-Tabelle)
+- **KOM-/Segment-Box (`#hSeg`) kollisionsfrei auf Desktop & Handy:** Liegt auf Desktop sauber rechts neben der linken Button-Säule (`left: 4.5rem; bottom: 12.4rem`, über Simulator-Leiste & Profil) und im Handy-Portrait sauber oberhalb der linken Buttons (`bottom: 32.5rem`) – 0 Überlappung mit `#sndBtn`, `#hudFocusBtn`, `#desk3d`, `#hSim`, `#hBots` oder `#climbHud`.
+- **Handy-Portrait `#toast` sauber unter `#climbHud`:** Bei aktivem Live-Anstieg-Streifen setzt `posToast1639()` (inkl. `body.climb-on`) den Toast dynamisch unterhalb von `#climbHud` – 0 Überlappung.
+- **Leere Detail-Chart-Box bereinigt:** `#detail` rendert `#detChart` nur noch, wenn tatsächlich Sekundendaten mit Leistung oder Puls `> 0` vorliegen (`hasChartData1639`); kein leerer dunkler Kasten mehr über den Workout-Abschnitten.
+- **1-Tipp-Runde auf `ZEIT`-Kachel + aufklappbare Runden-Tabelle:** Tipp auf `#tTime` (`title="Neue Runde (L)"`) oder Taste `L` legt eine Runde inkl. kompaktem Toast (`Runde X · Zeit · Ø W`) an und speichert `laps` (`n, dur, dist, avgP, avgHr`) mit der Fahrt. Ab `>= 2` Runden zeigen `#summary` und `#detail` eine standardmässig zugeklappte Zeile `🏁 Runden (X) anzeigen ▾` (`#sumLapsBtn` / `#detLapsBtn`).
+
 ## v0.16.38 – 20.12.2026 (Live-Anstieg-Streifen, SVG-Sterne & Trainingsplan-Feinschliff)
 - **Gestochen scharfe SVG-Sterne (Halb-Stern-Fix):** Zentraler Inline-SVG-Helper `starSvg(val, skip)` ohne doppelte IDs ersetzt die Unicode-Zeichen (`⯨`) in `#woList`, `#summary` und `#detail` – volle, halbe und leere Sterne erscheinen auf jedem Gerät gestochen scharf ohne fehlende Font-Kästchen (`▯`).
 - **Zwift-style Live-Anstieg-Streifen (`#climbHud`) in freier Fahrt:** Erkennt anhaltende Anstiege (`≥ 2.8 %`, mind. `250 m` & `20 Hm`) direkt aus dem Strecken-Höhenprofil (`elevAt`/`gradeAt`) und zeigt ruhig oben mittig (dynamisch unter Top-Kacheln & `#hTz`, 0 Überlappung) `⛰ Anstieg · noch X.XX km · +XX Hm · Ø X.X %` mit aktueller Steigung und farbcodiertem Mini-Höhenbalken inkl. Fortschrittspunkt. Beim Überqueren des Gipfels erscheint für 3 s ruhig `⛰ Gipfel erreicht!`. Auf flachen Passagen, im Workout-Modus und im Fokus-HUD (`H`) bleibt der Streifen komplett unsichtbar.
