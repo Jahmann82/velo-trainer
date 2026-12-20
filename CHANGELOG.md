@@ -1,5 +1,11 @@
 # Changelog – IndoorWatt
 
+## v0.16.33 – 20.12.2026 (Kadenz-Ziel, Profil-Tooltip & Persönliche Bestwerte)
+- **Desktop-Abschnittsliste bereinigt:** `#woList` begrenzt ihre Höhe auf Desktop jetzt sauber oberhalb von `#hudFocusBtn` (mindestens 10 px Luft, keine Überlappung).
+- **Kadenz-Richtbereich in Workouts:** Alle 6 Standard-Workouts enthalten sinnvolle Kadenz-Ziele (`80–90`, `85–95`, `90–100` U/min). Während eines Workouts zeigt die KADENZ-Kachel ruhig `Ziel 85–95` mit dezentem grünem Akzent im Zielbereich und sanftem Amber bei >5 U/min Abweichung; in freier Fahrt bleibt `U/min` unverändert.
+- **Interaktives Block-Tooltip im Workout-Profil:** Beim Hover (Desktop) oder Antippen (Handy) auf einen Block im unteren Workout-Profil erscheint ein kompaktes dunkles Tooltip (`#profTip`) mit Abschnitt, Ziel-Watt, Dauer und Kadenz-Richtwert, sauber im Viewport ausgerichtet.
+- **Persönliche Bestwerte (1 / 5 / 20 min) & FTP-Vorschlag:** Neue ruhige Karte `#statBestCard` in der Statistik mit Bestwerten (Watt, W/kg, Datum) aus allen Fahrten (inkl. Speicherung von `best1`, `best5`, `best20` bei neuen Fahrten). Liegt `95 %` des 20-min-Bestwerts mindestens 3 W über der aktuellen FTP, lässt sich der FTP-Vorschlag mit einem Klick übernehmen.
+
 ## v0.16.32 – 20.12.2026 (Intervall-Bogen 2D/3D, 3-2-1 Countdown, Verlauf-Woche & Detail-Feinschliff)
 - **Zwift-Intervall-Bogen (2D & 3D) + 3-2-1 Countdown:** Im Workout-Modus erscheint ab 10 s vor Abschnittsende ein leuchtender Bogen über der Strasse in der Zonenfarbe des nächsten Abschnitts (mit Ziel-Label wie `202 W` bzw. `ZIEL` vor Trainingsende) und fährt sauber über den Fahrer hinweg. In den letzten 3 Sekunden pulsiert ein dezenter `3`/`2`/`1`-Badge neben der Restzeit im Workout-Banner, optional begleitet von 3 leisen WebAudio-Tönen (660/660/880 Hz).
 - **Kompakte Wochenzeile im Verlauf:** Über den Filter-Pills zeigt `#histWeekBar` die aktuelle Woche (Mo–So) mit Fahrzeit, TSS, gesammelten `★` und dezentem Wochenziel-Balken (bzw. «Diese Woche: noch keine Fahrt»).
