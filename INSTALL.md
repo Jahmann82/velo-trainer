@@ -10,21 +10,28 @@ Link: **https://jahmann82.github.io/velo-trainer/**
 Danach läuft die App auch ohne Internet.
 
 ## 📺 TV-PC (Ubuntu)
-Ein Befehl im Terminal (ohne sudo):
+Sicher (empfohlen): Script zuerst herunterladen, mit der SHA256-Prüfsumme aus [install-tv-pc.sh.sha256](install-tv-pc.sh.sha256) prüfen und erst dann starten.
+Die Dateien müssen zum selben Stand gehören (gleicher Release-Tag bzw. Commit); die Prüfsumme steht auch im Release bzw. in INSTALL.md.
+~~~bash
+# REF = geprüfter Release-Tag oder Commit, z. B. v0.16.47
+REF=v0.16.47
+curl -fsSLO "https://raw.githubusercontent.com/Jahmann82/velo-trainer/$REF/install-tv-pc.sh"
+curl -fsSLO "https://raw.githubusercontent.com/Jahmann82/velo-trainer/$REF/install-tv-pc.sh.sha256"
+sha256sum -c install-tv-pc.sh.sha256      # muss «install-tv-pc.sh: OK» melden, sonst NICHT starten
+bash install-tv-pc.sh                    # mit ANT+-Stick: bash install-tv-pc.sh --ant
 ~~~
-curl -fsSL https://jahmann82.github.io/velo-trainer/install-tv-pc.sh | bash
-~~~
-Mit ANT+-USB-Stick (fragt einmal nach dem sudo-Passwort, nur für die USB-Regel):
-~~~
-curl -fsSL https://jahmann82.github.io/velo-trainer/install-tv-pc.sh | bash -s -- --ant
-~~~
+Wer das Repo schon lokal hat: `sha256sum -c install-tv-pc.sh.sha256 && bash install-tv-pc.sh`.
+Nicht verwenden: das Script ungeprüft per curl direkt an bash weiterzureichen (das führt ungeprüft aus, was gerade auf dem Server liegt).
+
+Ohne sudo (ausser optional mit `--ant`).
+
 Das Script:
 - startet die App beim Anmelden im Vollbild (Kiosk, TV-Modus), Beenden mit **Alt+F4**
 - legt im Menü «IndoorWatt TV» an
 - schaltet Bildschirmschoner, Sperre und Energiesparen aus (alte Werte werden gesichert)
 - setzt das Chrome-Flag für Web Bluetooth
 
-Erst schauen, was passiert: «… | bash -s -- --dry-run». Alles rückgängig: «… | bash -s -- --uninstall».
+Erst schauen, was passiert: `bash install-tv-pc.sh --dry-run`. Alles rückgängig: `bash install-tv-pc.sh --uninstall`.
 Bluetooth geht nicht? «sudo systemctl enable --now bluetooth», dann in Chrome chrome://flags → «Experimental Web Platform features» aktivieren.
 Läuft Chrome schon, kommt nur ein normales Fenster: Chrome ganz schliessen und neu starten.
 

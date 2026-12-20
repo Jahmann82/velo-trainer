@@ -62,7 +62,7 @@ check "Launcher startet Chrome" "DISPLAY= bash \"$L\" >/dev/null 2>&1; grep -q '
 check "Bluetooth-Hinweis" "grep -q 'Experimental Web Platform features' <<< \"\$out\""
 h1=$(cat "$L" "$A" "$M" "$B" | md5sum)
 
-echo "3) nochmals (idempotent) + --ant per curl|bash"
+echo "3) nochmals (idempotent) + --ant per Weiterleitung an bash"
 : > "$STUBLOG"
 out=$(cat "$S" | bash -s -- --ant --root "$T/root" 2>&1); rc=$?
 check "rc 0" "[ $rc = 0 ]"

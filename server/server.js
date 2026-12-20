@@ -96,7 +96,10 @@ const RL = new Map();
 function limited(ip, key, max, win, peek) { const k = ip + '|' + key, t = now(); let a = (RL.get(k) || []).filter(x => t - x < win); if (a.length >= max) { RL.set(k, a); return true; } if (!peek) a.push(t); RL.set(k, a); return false; }
 setInterval(() => { const t = now(); for (const [k, a] of RL) if (!a.length || t - a[a.length - 1] > 3600e3) RL.delete(k); db.prepare('DELETE FROM pairings WHERE expires < ?').run(t - 3600e3); }, 600e3).unref();
 
-function send(res, status, obj) { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(obj)); }
+// v0.16.47: Sicherheits-Header für alle Antworten (App, API, 404)
+const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https: wss: http:; font-src 'self' data:; media-src 'self' blob: data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+const SEC_HEADERS = { 'Content-Security-Policy': CSP, 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(self), bluetooth=(self)' };
+function send(res, status, obj) { res.writeHead(status, Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, SEC_HEADERS)); res.end(JSON.stringify(obj)); }
 function cors(req, res) {
   const o = req.headers.origin; if (!o) return true;
   const host = req.headers.host;
@@ -120,8 +123,8 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascri
 const STATIC = new Set(['index.html', 'sw.js', 'manifest.json', 'INSTALL.md', 'README.md', 'CHANGELOG.md', 'icons/icon-192.png', 'icons/icon-512.png', 'vendor/three.module.min.js']);
 function serveStatic(req, res, p) {
   let f = decodeURIComponent(p); if (f === '/' || f === '') f = '/index.html'; f = f.replace(/^\//, '');
-  if (!STATIC.has(f)) { res.writeHead(404); return res.end('Nicht gefunden'); }
-  fs.readFile(path.join(APP_DIR, f), (e, d) => { if (e) { res.writeHead(404); return res.end('Nicht gefunden'); } res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' }); res.end(d); });
+  if (!STATIC.has(f)) { res.writeHead(404, SEC_HEADERS); return res.end('Nicht gefunden'); }
+  fs.readFile(path.join(APP_DIR, f), (e, d) => { if (e) { res.writeHead(404, SEC_HEADERS); return res.end('Nicht gefunden'); } res.writeHead(200, Object.assign({ 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache' }, SEC_HEADERS)); res.end(d); });
 }
 
 const server = http.createServer(async (req, res) => {
