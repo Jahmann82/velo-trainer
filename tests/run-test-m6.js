@@ -1,6 +1,6 @@
 // M6-Test: 3D (WebGL) vs 2D fps, Qualitätsstufen, WebGL-Fallback, TV-Modus D-Pad, Wake Lock
 const { spawn } = require('child_process'); const fs = require('fs');
-const OUT = '/workspace/velo-trainer/tests/shots'; const sleep = ms => new Promise(r => setTimeout(r, ms));
+const OUT = __dirname + '/../tests/shots'; const sleep = ms => new Promise(r => setTimeout(r, ms));
 const errors = [], res = {};
 (async () => {
   const chrome = spawn('google-chrome', ['--headless=new', '--no-sandbox', '--remote-debugging-port=9340', '--user-data-dir=/tmp/vt-chrome-m6-' + Date.now(), '--window-size=1920,1080', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist', 'about:blank'], { stdio: 'ignore' });

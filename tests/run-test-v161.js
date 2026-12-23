@@ -19,7 +19,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   const box = JSON.parse(await b.ev("(()=>{var r=e=>e.getBoundingClientRect();var d=r(document.getElementById('demoBar')),p=r(document.getElementById('prof')),tb=r(document.querySelector('#ride .topbar'));return JSON.stringify({d:[d.left,d.top,d.right,d.bottom],p:[p.top],tb:[tb.bottom],W:innerWidth,H:innerHeight})})()"));
   console.log(JSON.stringify(box));
   ok(box.d[0] >= 0 && box.d[2] <= box.W && box.d[3] <= box.p[0] + 1 && box.d[1] > box.H * 0.55, 'Leiste unten, über dem Profil, nicht über Fahrer/Daten');
-  await b.shot('/workspace/velo-trainer/tests/shots/v161-demo-412x891.png');
+  await b.shot(__dirname + '/../tests/shots/v161-demo-412x891.png');
   // Tempo-Regler
   await b.ev("(()=>{var s=document.getElementById('demoSpd');s.value=45;s.dispatchEvent(new Event('input'))})();true"); await sleep(3000);
   const fast = JSON.parse(await b.ev("JSON.stringify({v:R.v*3.6,lbl:document.getElementById('demoKmh').textContent})"));

@@ -3,7 +3,7 @@ const { launch, sleep } = require('./lib-cdp');
 const { spawn, execFileSync } = require('child_process'); const fs = require('fs');
 const fail = [];
 const ok = (n, c, i) => { console.log((c ? '  ok  ' : '  FEHLER  ') + n + (i !== undefined ? ' ' + JSON.stringify(i).slice(0, 300) : '')); if (!c) fail.push(n); };
-const PORT = 8798, SRV = 'http://127.0.0.1:' + PORT, DATA = '/tmp/vt-com-test-' + Date.now(), SDIR = '/workspace/velo-trainer/server';
+const PORT = 8798, SRV = 'http://127.0.0.1:' + PORT, DATA = '/tmp/vt-com-test-' + Date.now(), SDIR = __dirname + '/../server';
 const env = Object.assign({}, process.env, { PORT: String(PORT), DATA_DIR: DATA, ALLOWED_ORIGINS: 'http://localhost:8765,https://jahmann82.github.io', CLI_URL: SRV });
 async function api(p, o = {}) { const h = { 'Content-Type': 'application/json' }; if (o.token) h.Authorization = 'Bearer ' + o.token; if (o.origin) h.Origin = o.origin; const r = await fetch(SRV + p, { method: o.method || (o.body ? 'POST' : 'GET'), headers: h, body: o.body ? JSON.stringify(o.body) : undefined }); return { status: r.status, h: r.headers, j: await r.json().catch(() => ({})) }; }
 (async () => {
@@ -84,7 +84,7 @@ async function api(p, o = {}) { const h = { 'Content-Type': 'application/json' }
   ok('erneuter Sync erzeugt keine Duplikate', (await api('/api/feed', { token: cfg.token })).j.rides.length === 2);
   await b.ev("document.getElementById('comInvite').click();true"); await sleep(800);
   ok('Admin erstellt Einladungs-QR in der App', await b.ev("!!document.getElementById('comInvQr') && document.getElementById('comInvQr').width>20"));
-  await b.shot('/workspace/velo-trainer/tests/shots/v12-community.png');
+  await b.shot(__dirname + '/../tests/shots/v12-community.png');
   await b.nav(U); await sleep(800);
   ok('Anmeldung bleibt nach Neuladen', await b.ev("!!JSON.parse(localStorage.getItem('vt.com')).token"));
   ok('lokale Fahrten unverändert', await b.ev("JSON.parse(localStorage.getItem('vt.rides')).length") === 2);

@@ -3,7 +3,7 @@ const { launch, sleep } = require('./lib-cdp');
 const { spawn } = require('child_process'); const fs = require('fs');
 const fail = [];
 const ok = (n, c, i) => { console.log((c ? '  ok  ' : '  FEHLER  ') + n + (i !== undefined ? ' ' + JSON.stringify(i).slice(0, 300) : '')); if (!c) fail.push(n); };
-const PORT = 8797, SRV = 'http://127.0.0.1:' + PORT, DATA = '/tmp/vt-pair-test-' + Date.now(), SDIR = '/workspace/velo-trainer/server';
+const PORT = 8797, SRV = 'http://127.0.0.1:' + PORT, DATA = '/tmp/vt-pair-test-' + Date.now(), SDIR = __dirname + '/../server';
 const env = Object.assign({}, process.env, { PORT: String(PORT), DATA_DIR: DATA, SERVE_APP: '1', CLI_URL: SRV, ALLOWED_ORIGINS: 'http://localhost:8765' });
 async function api(p, o = {}) { const h = { 'Content-Type': 'application/json' }; if (o.token) h.Authorization = 'Bearer ' + o.token; const r = await fetch(SRV + p, { method: o.method || (o.body ? 'POST' : 'GET'), headers: h, body: o.body ? JSON.stringify(o.body) : undefined }); return { status: r.status, j: await r.json().catch(() => ({})), text: null }; }
 const cv2decode = (f) => { try { return execPy(f); } catch (e) { return ''; } };
@@ -31,7 +31,7 @@ function execPy(f) { return require('child_process').execFileSync('python3', ['-
   await tv.ev("var c=JSON.parse(localStorage.getItem('vt.com')||'{}');c.url='" + SRV + "';localStorage.setItem('vt.com',JSON.stringify(c));show('community');true"); await sleep(300);
   await tv.ev("document.getElementById('comPairBtn').click();true"); await sleep(1200);
   ok('TV zeigt Pairing-QR', await tv.ev("!!document.getElementById('comQr')"));
-  await tv.shot('/workspace/velo-trainer/tests/shots/v13-tv-pair-qr.png');
+  await tv.shot(__dirname + '/../tests/shots/v13-tv-pair-qr.png');
   const qrPng = await tv.ev("document.getElementById('comQr').toDataURL('image/png')");
   fs.writeFileSync('/tmp/v13-qr.png', Buffer.from(qrPng.split(',')[1], 'base64'));
   const decoded = cv2decode('/tmp/v13-qr.png');
@@ -41,14 +41,14 @@ function execPy(f) { return require('child_process').execFileSync('python3', ['-
   // Handy scannt (öffnet Link) und bestätigt
   await phone.nav(decoded); await sleep(1000);
   ok('Handy sieht Bestätigungsfrage', await phone.ev("!!document.getElementById('comPairOk')"));
-  await phone.shot('/workspace/velo-trainer/tests/shots/v13-phone-confirm.png');
+  await phone.shot(__dirname + '/../tests/shots/v13-phone-confirm.png');
   await phone.ev("window.confirm=function(){return true};document.getElementById('comPairOk').click();true"); await sleep(800);
   ok('Handy bestätigt', /Bestätigt/.test(await phone.ev("document.getElementById('comBody').textContent")));
   await sleep(3000);
   const tvCfg = await tv.ev("JSON.parse(localStorage.getItem('vt.com')||'{}')");
   ok('TV ist danach als Ronny angemeldet', tvCfg.user && tvCfg.user.name === 'Ronny' && !!tvCfg.token, tvCfg.user);
   ok('TV hat eigenes Geräte-Token (nicht das vom Handy)', tvCfg.token !== (await phone.ev("JSON.parse(localStorage.getItem('vt.com')).token")));
-  await tv.shot('/workspace/velo-trainer/tests/shots/v13-tv-paired.png');
+  await tv.shot(__dirname + '/../tests/shots/v13-tv-paired.png');
   const me = await api('/api/me', { token: tvCfg.token });
   ok('Server: 2 Geräte für Ronny', me.j.devices === 2, me.j);
 

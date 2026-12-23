@@ -1,6 +1,6 @@
 // M5-Test: GPX-Import, echte Routen, Ziel, Erfolge, Trainingsplan
 const { spawn, execSync } = require('child_process'); const fs = require('fs');
-const OUT = '/workspace/velo-trainer/tests/shots'; const sleep = ms => new Promise(r => setTimeout(r, ms));
+const OUT = __dirname + '/../tests/shots'; const sleep = ms => new Promise(r => setTimeout(r, ms));
 const errors = [], res = {};
 function gpx(name, pts) { return '<?xml version="1.0"?><gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>' + name + '</name><trkseg>' + pts.map(p => '<trkpt lat="' + p[0].toFixed(6) + '" lon="' + p[1].toFixed(6) + '"><ele>' + p[2].toFixed(1) + '</ele></trkpt>').join('') + '</trkseg></trk></gpx>'; }
 // A->B: 8 km, 5 % Anstieg mit GPS-Rauschen, eine Spitzkehre

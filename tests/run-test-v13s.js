@@ -3,7 +3,7 @@ const { launch, sleep } = require('./lib-cdp');
 const { spawn } = require('child_process'); const fs = require('fs'); const crypto = require('crypto');
 const fail = [];
 const ok = (n, c, i) => { console.log((c ? '  ok  ' : '  FEHLER  ') + n + (i !== undefined ? ' ' + JSON.stringify(i).slice(0, 300) : '')); if (!c) fail.push(n); };
-const PORT = 8796, SRV = 'http://127.0.0.1:' + PORT, DATA = '/tmp/vt-v14-test-' + Date.now(), SDIR = '/workspace/velo-trainer/server';
+const PORT = 8796, SRV = 'http://127.0.0.1:' + PORT, DATA = '/tmp/vt-v14-test-' + Date.now(), SDIR = __dirname + '/../server';
 const env = Object.assign({}, process.env, { PORT: String(PORT), DATA_DIR: DATA, SERVE_APP: '1', ALLOWED_ORIGINS: 'http://localhost:8765' });
 delete env.TRUST_PROXY;
 async function api(p, o = {}) { const h = Object.assign({ 'Content-Type': 'application/json' }, o.headers || {}); if (o.token) h.Authorization = 'Bearer ' + o.token; const r = await fetch(SRV + p, { method: o.method || (o.body ? 'POST' : 'GET'), headers: h, body: o.body ? JSON.stringify(o.body) : undefined }); return { status: r.status, j: await r.json().catch(() => ({})) }; }
@@ -54,7 +54,7 @@ const tok = () => crypto.randomBytes(32).toString('base64url');
   ok('fremder srv-Link: Server und Token unverändert', cfg.url === SRV && cfg.token === u1.token, cfg.url);
   ok('fremder srv-Link: Rückfrage sichtbar', await ph.ev("!!document.getElementById('comSrvAsk')"));
   ok('fremder srv-Link: keine Pairing-Bestätigung daneben', !(await ph.ev("!!document.getElementById('comPairOk')")));
-  await ph.shot('/workspace/velo-trainer/tests/shots/v13-srv-ask.png');
+  await ph.shot(__dirname + '/../tests/shots/v13-srv-ask.png');
   await ph.ev("document.getElementById('comSrvNo').click();true"); await sleep(300);
   ok('«Nein»: Rückfrage weg, Pairing-Code verworfen', !(await ph.ev("!!document.getElementById('comSrvAsk')")) && !(await ph.ev("!!document.getElementById('comPairOk')")));
   await ph.nav(SRV + '/?srv=' + encodeURIComponent(SRV)); await sleep(500);

@@ -1,6 +1,6 @@
 // v0.16.5: Screenshots 412x891 2D/3D + Ausschnitte der Velos
 const { launch, sleep } = require('./lib-cdp');
-const OUT = '/workspace/velo-trainer/research/v165';
+const OUT = __dirname + '/../research/v165';
 require('fs').mkdirSync(OUT, { recursive: true });
 (async () => {
   for (const m of ['2d', '3d']) {

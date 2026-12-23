@@ -3,7 +3,7 @@
 Kleiner Server für die Mini-Community (höchstens 5 Nutzer). Er speichert nur Zusammenfassungen der Fahrten (Datum, Route, Zeit, Distanz, Höhenmeter, Watt, TSS), keine Sekundendaten.
 Node.js ohne externe Abhängigkeiten (eingebautes `node:sqlite`), Daten in einer SQLite-Datei im Volume.
 
-Die App selbst bleibt auf GitHub Pages: https://jahmann82.github.io/velo-trainer/
+App und Server laufen zusammen auf https://indoorwatt.jahmann.ch (`SERVE_APP=1`). Das GitHub-Repo ist nur die Quelle.
 Der Community-Teil wird erst aktiv, wenn in der App eine Server-Adresse eingetragen ist (oder per Einladungs-/Pairing-Link übernommen wird). Ohne Server läuft alles wie bisher offline.
 
 ## Lokal starten (Test)
@@ -29,7 +29,7 @@ docker compose exec community node /app/server/server.js invite    # Einladungsc
 docker compose exec community node /app/server/server.js users     # Nutzer, Geräte, Fahrten
 docker compose exec community node /app/server/server.js remove 3  # Nutzer inkl. Fahrten löschen
 ~~~
-Der Link aus `invite` lässt sich in der App als QR zeigen (Community → «＋ Einladung (QR)», nur als Admin). Die erste Person, die beitritt, wird Admin.
+Der Link aus `invite` lässt sich in der App als QR zeigen (Community → «＋ Einladung (QR)», nur als Admin). Admin wird nur, wer mit einer Admin-Einladung beitritt (`server.js create-invite --admin`).
 
 ## Ablauf für Nutzer
 1. **Beitreten (Handy):** Einladungs-QR mit der Kamera scannen → App öffnet sich mit Server und Code → nur den Namen eingeben → «Beitreten». Das Gerät bekommt ein langlebiges Geräte-Token.
@@ -53,7 +53,15 @@ Kein Live-Fahren. Die Datenstruktur (Nutzer, Geräte, Fahrten mit Zeitstempel) i
 ~~~
 ./server/backup.sh            # legt ./backup/community-JJJJMMTT-HHMMSS.db an
 ~~~
-Wiederherstellen: `docker compose down`, Backup-Datei als `community.db` ins Volume kopieren, `docker compose up -d`.
+Wiederherstellen (die Dateien `-wal` und `-shm` müssen weg, sonst spielt SQLite den alten Stand wieder ein):
+~~~
+docker compose stop community
+docker compose run --rm --no-deps -T --user root -v "$PWD/backup:/restore:ro" community sh -c \
+  'rm -f /data/community.db-wal /data/community.db-shm && cp /restore/DATEI.db /data/community.db && chown node:node /data/community.db'
+docker compose up -d community
+~~~
+- **Strava-Schlüssel:** Das Backup enthält ihn nicht. `STRAVA_TOKEN_KEY` in `.env` setzen und getrennt aufbewahren.
+- **Zweiter Ort:** Die Backups liegen auf demselben Server. Regelmässig auf einen anderen Rechner kopieren.
 
 ## Hosting: lokal testen, später kleiner VPS
 
@@ -80,7 +88,7 @@ Wiederherstellen: `docker compose down`, Backup-Datei als `community.db` ins Vol
 git clone https://github.com/Jahmann82/velo-trainer.git && cd velo-trainer
 cp .env.example .env     # DOMAIN, PUBLIC_URL setzen, BIND=127.0.0.1 und TRUST_PROXY=1 aktivieren
 docker compose --profile vps up -d
-docker compose exec community node /app/server/server.js invite   # erste Einladung (du wirst Admin)
+docker compose exec community node /app/server/server.js create-invite --admin   # erste Einladung (du wirst Admin)
 ~~~
 Danach den Einladungslink als QR auf dem Handy öffnen (oder in der App unter Community die Adresse eintragen).
 
@@ -99,3 +107,14 @@ Noch nicht gebaut. Vorgesehen: ein Endpunkt für den aktuellen Stand (Route, Dis
 - Einladung: `docker compose exec community node /app/server/server.js invite`. Admin-Token: `/var/lib/docker/volumes/velo-trainer_community-data/_data/admin-token.txt`.
 - Backup: Cron täglich 03:15 Uhr Serverzeit (der VPS läuft auf UTC, also 04:15 Uhr Zürcher Zeit im Winter), `./server/backup.sh`, die letzten 14 Sicherungen bleiben in `~/velo-trainer/backup`.
 - Wichtig: Im Infomaniak Manager muss die Firewall des VPS eingehend TCP 80 und 443 erlauben, sonst kann Let's Encrypt kein Zertifikat ausstellen.
+
+## Neue Version ausrollen
+App und Server immer zusammen aktualisieren. Auf dem VPS in `~/velo-trainer`:
+~~~
+./server/backup.sh                                   # zuerst sichern
+# neuen Stand holen: Dockerfile, .dockerignore, docker-compose.yml, index.html, sw.js, manifest.json,
+# INSTALL.md, README.md, CHANGELOG.md, icons/, vendor/ und server/ (die vorhandene .env nicht überschreiben)
+docker compose --profile vps up -d --build
+curl -fsS https://indoorwatt.jahmann.ch/api/health   # erwartet: "ok":true
+~~~
+Geräte zeigen danach «Neue Version verfügbar». Zurück geht es mit dem vorherigen Stand und demselben Befehl.

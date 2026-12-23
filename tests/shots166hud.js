@@ -1,6 +1,6 @@
 // v0.16.6: Handybilder Ziel-Watt-Training (Soll/Ist, Segmentbalken) + freie Fahrt + Hinweis
 const { launch, sleep } = require('./lib-cdp');
-const OUT = '/workspace/velo-trainer/research/v166';
+const OUT = __dirname + '/../research/v166';
 const TAG = process.env.TAG || 'hud';
 (async () => {
   for (const m of ['2d', '3d']) {

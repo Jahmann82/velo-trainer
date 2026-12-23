@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f17">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https: wss: http:; font-src 'self' data:; media-src 'self' blob: data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<title>IndoorWatt</title>
+<style>
+@@include css/01-basis.css
+@@include css/02-statistik-mobil.css
+@@include css/03-workout-hud.css
+@@include css/04-touch-einstellungen.css
+</style>
+<style>
+@@include css/05-demo.css
+</style>
+
+<style>
+@@include css/06-workout-anzeige.css
+@@include css/07-zonen.css
+@@include css/08-workout-baukasten.css
+@@include css/09-startseite.css
+@@include css/10-details-strava.css
+</style>
+</head>
+<body>
+<noscript>Bitte JavaScript aktivieren.</noscript>
+
+<section id="home" class="screen">
+ <div class="home">
+  <div class="left">
+   <h1>Indoor<span class="acc">Watt</span></h1>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.49</b></p>
+   <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
+   <button class="big go" data-act="setup">▶ Fahrt starten</button>
+   <button class="big" id="homeRepeat" style="display:none"></button>
+   <button class="big go" id="homePlanNext" style="display:none"></button>
+   <button class="big" data-bt="cp" id="homeCp">🚲 Garmin-Pedale verbinden</button>
+   <div class="hgrid">
+   <button class="big" id="demoBtn" title="Fährt von selbst, ohne Sensoren – wird nicht gespeichert">▶ Demo</button>
+   <button class="big" id="toPlan">🗓 Trainingsplan</button>
+   <button class="big" id="toBadges">🏅 Erfolge</button>
+   <button class="big" data-act="sensors">📡 Sensoren</button>
+   <button class="big" data-act="settings">⚙ Einstellungen</button>
+   <button class="big" data-act="history">📈 Verlauf</button>
+   <button class="big" data-act="fs">⛶ Vollbild</button>
+   <button class="big" id="wizOpen">🧭 Erste Fahrt</button>
+   <button class="big" id="toStats">📊 Statistik</button>
+   <button class="big" id="toCom">👥 Community</button>
+   <button class="big" id="toPhone">📱 Aufs Handy</button>
+   <button class="big go" id="instHome" style="display:none">⬇ App installieren</button>
+   </div>
+  </div>
+  <div class="right">
+   <h2>Sensoren</h2>
+   <div class="chips" id="homeChips"></div>
+   <div id="homeNote"></div>
+   <div id="homePick" class="hp-card" style="display:none" aria-live="polite"></div>
+   <div id="weekCard" class="week-card" aria-live="polite"></div>
+   <h2>Profil</h2>
+   <div class="mut" id="homeProfile"></div>
+   <h2>Letzte Fahrten</h2>
+   <div id="homeRides" class="mut"></div>
+  </div>
+ </div>
+ <div class="foot">Bedienung: Pfeiltasten + Enter · Esc = zurück · F = Vollbild</div>
+</section>
+
+<section id="setup" class="screen">
+ <h1>Fahrt starten</h1>
+ <h2>Modus</h2><div class="row" id="modeRow"></div>
+ <h2>Route</h2><div class="row" id="routeRow"></div>
+ <h2>Tageszeit &amp; Wetter</h2><div class="row" id="envRow"></div>
+ <div id="woWrap"><h2 id="woTitle">Workout</h2><div class="row" id="woRow"></div></div>
+ <div id="tzWrap"><h2>Zielzone (optional)</h2><div class="row tz-row" id="tzRow"></div></div>
+ <h2></h2>
+ <div class="row"><button class="go" data-act="start" style="font-size:1.7rem;padding:1rem 2.4rem">▶ Los geht's</button><button data-act="back">Zurück</button></div>
+</section>
+
+<section id="sensors" class="screen">
+ <h1>Sensoren</h1>
+ <div id="btNote"></div>
+ <div id="sensorRows"></div>
+ <h2>Simulator (ohne Sensoren testen)</h2>
+ <div id="simRows"></div>
+ <div class="row" style="margin-top:1.2rem"><button data-act="back">Zurück</button></div>
+</section>
+
+<section id="diag" class="screen">
+ <h1>Sensor-Diagnose</h1>
+ <div class="row" style="margin-bottom:.8rem"><button data-act="back">Zurück</button><button id="dgCopy">Protokoll kopieren</button></div>
+ <div id="diagTop"></div>
+ <h2>Verbundene Sensoren</h2>
+ <div id="diagRows"></div>
+ <h2>Smart-Trainer</h2>
+ <div id="diagTrainer"></div>
+ <h2>Protokoll</h2>
+ <pre id="diagLog"></pre>
+</section>
+
+<section id="plan" class="screen">
+ <h1>Trainingsplan</h1>
+ <div class="row"><button data-act="back">Zurück</button></div>
+ <div id="planBody"></div>
+</section>
+
+<section id="badges" class="screen">
+ <h1>Erfolge</h1>
+ <div class="row"><button data-act="back">Zurück</button></div>
+ <div class="btop" id="badgeTop"></div>
+ <div class="bgrid" id="badgeGrid"></div>
+</section>
+
+<section id="wizard" class="screen">
+ <h1>🧭 Erste Fahrt</h1>
+ <p class="mut" id="wzStep"></p>
+ <div id="wzBody"></div>
+ <div class="row" id="wzNav" style="margin-top:1rem"></div>
+</section>
+
+<section id="stats" class="screen">
+ <div class="row" style="align-items:center;justify-content:space-between;margin:0"><h1 style="margin:0">📊 Statistik</h1><button data-act="back">Zurück</button></div>
+ <div id="stKpi" style="font-size:1.15rem;margin:.3rem 0"></div>
+ <div id="statZoneCard" class="card zc-card"></div>
+ <div id="statWeek8Card" class="card zc-card"></div>
+ <div id="statBestCard" class="card zc-card"></div>
+ <div class="sgrid">
+  <div class="sc"><h3>Power-Kurve (beste Leistung)</h3><canvas id="stPC"></canvas></div>
+  <div class="sc"><h3>Trainingslast (letzte 90 Tage)</h3><canvas id="stLoad"></canvas></div>
+  <div class="sc"><h3>FTP-Verlauf</h3><canvas id="stFTP"></canvas></div>
+  <div class="sc"><h3>Wochensummen (12 Wochen)</h3><canvas id="stWeek"></canvas></div>
+  <div class="sc"><h3>Pulszonen</h3><canvas id="stHR"></canvas></div>
+  <div class="sc"><h3>FTP-Vorschlag & Erklärung</h3><div id="stSug"></div><p class="mut" style="font-size:1rem;margin:.3rem 0">CTL = Fitness (Ø-TSS 42 Tage), ATL = Ermüdung (7 Tage), TSB = Form (CTL − ATL von gestern). TSS aus Leistung und FTP. Power-Kurve: bestes Mittel über 5 s bis 60 min.</p></div>
+ </div>
+</section>
+
+<section id="phone" class="screen">
+ <div class="row" style="align-items:center;justify-content:space-between;margin:0"><h1 style="margin:0">📱 Aufs Handy</h1><button data-act="back">Zurück</button></div>
+ <div class="qrwrap"><canvas id="qrC" aria-label="QR-Code der App-Adresse"></canvas>
+  <div class="qrtxt"><p style="margin-top:0">Mit der Handy-Kamera scannen und den Link öffnen:</p><p id="qrUrl" class="qrurl"></p>
+   <ol><li>Link in <b>Chrome</b> öffnen</li><li><b>App installieren</b> (Knopf in der App oder Menü ⋮ → «App installieren»)</li><li>App starten → <b>Garmin-Pedale verbinden</b> (Bluetooth und Standort an)</li></ol>
+   <p class="mut" id="qrNote"></p>
+   <div class="row"><button class="go" id="instBtn">⬇ App installieren</button></div><p id="instMsg" class="mut"></p></div></div>
+</section>
+
+<section id="community" class="screen"><div class="row" style="align-items:center;justify-content:space-between;margin:0"><h1 style="margin:0">👥 Community</h1><button data-act="back">Zurück</button></div><div id="comBody"></div></section>
+
+<section id="settings" class="screen">
+ <h1>Einstellungen</h1>
+ <div id="setRows"></div>
+ <div class="row" style="margin-top:1.2rem"><button data-act="back">Zurück</button><button data-act="clearhist">Verlauf löschen</button></div>
+</section>
+
+<section id="history" class="screen">
+ <h1>Verlauf</h1>
+ <div class="row" style="margin-bottom:.8rem"><button data-act="boards">🏆 Bestenliste</button><button data-act="back">Zurück</button></div>
+ <div id="histWeekBar"></div>
+ <div id="histList"></div>
+ <div class="row" style="margin-top:1.2rem"><button data-act="back">Zurück</button></div>
+</section>
+
+<section id="summary" class="screen">
+ <h1 id="sumTitle">Fahrt beendet</h1>
+ <div class="mut" id="sumSub"></div>
+ <div id="sumWoDone" class="sum-wodone" role="status" aria-live="polite"></div>
+ <div id="sumNote" class="sum-note" aria-live="polite"></div>
+ <div class="sum" id="sumGrid"></div>
+ <canvas id="sumChart"></canvas>
+ <div id="sumExtra"></div>
+ <div id="sumStrava" class="strava-bar" aria-live="polite"></div>
+ <div class="row"><button class="go" data-act="home">Fertig</button><button type="button" data-m2="sum-tcx" id="sumTcx">⬇ TCX exportieren</button></div>
+</section>
+
+<section id="boards" class="screen"></section>
+<section id="editor" class="screen"></section>
+<section id="detail" class="screen"></section>
+<input type="file" id="gpxIn" accept=".gpx,application/gpx+xml,application/xml,text/xml,application/octet-stream" style="display:none">
+<div id="achPop"></div>
+<input type="file" id="fileIn" accept=".zwo,.erg,.mrc,.xml,.txt" style="display:none">
+<section id="ride" class="screen">
+ <canvas id="cv"></canvas>
+ <div class="hud topbar">
+  <div class="grp">
+   <div class="tile main" id="tPow" role="button" tabindex="0" title="Antippen: Watt-Glättung wechseln (3 s / 10 s / 1 s)" aria-label="Watt-Glättung umschalten"><div class="lab">Watt <span class="pw-avg" id="hPowAvg">3s</span></div><div class="val" id="hPow">0</div><div class="sub" id="hPowZ">Z1</div><div class="pow-zbar" id="powZBar" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
+   <div class="tile" id="tCad"><div class="lab">Kadenz</div><div class="val" id="hCad">0</div><div class="sub" id="hCadSub">U/min</div></div>
+   <div class="tile" id="tHr"><div class="lab">Puls</div><div class="val" id="hHr">–</div><div class="sub" id="hHrZ">bpm</div></div>
+  </div>
+  <div class="grp">
+   <div class="tile sm" id="tTime" role="button" tabindex="0" title="Neue Runde (L)" aria-label="Neue Runde starten"><div class="lab">Zeit</div><div class="val" id="hTime">0:00</div><div class="sub" id="hLap">Runde 1</div></div>
+   <div class="tile sm"><div class="lab">Distanz</div><div class="val" id="hDist">0.0</div><div class="sub">km</div></div>
+   <div class="tile sm"><div class="lab">Tempo</div><div class="val" id="hSpd">0</div><div class="sub">km/h</div></div>
+  </div>
+  <div class="grp">
+   <div class="tile sm"><div class="lab">Steigung</div><div class="val" id="hGrade">0.0</div><div class="sub">%</div></div>
+   <div class="tile sm"><div class="lab">Höhe</div><div class="val" id="hElev">0</div><div class="sub" id="hElevS">Hm</div></div>
+  </div>
+ </div>
+ <div class="hud" id="hWo">
+  <div class="wo-legacy" aria-hidden="true">
+  <div class="wo-head">
+   <div class="wl" id="woName"></div>
+
+  </div>
+  <div class="wr"><span id="woStep"></span><span id="woRem"></span></div>
+  <div class="wt" id="woTarget"></div>
+  <div id="woSI"><div class="si"><div class="sl">Soll</div><div class="sv" id="woSoll">–</div></div><div class="si ist"><div class="sl">Ist</div><div class="sv" id="woIst">–</div></div></div>
+  <div id="woSeg"><div class="sg"><span id="woSegL">bis nächstes Segment</span><b id="woSegT"></b></div><div class="sb"><div id="woSegF"></div></div></div>
+  <canvas id="woBar"></canvas>
+  <div class="cmp" id="woCmp"></div>
+   </div>
+  <div class="zb" id="zb1627">
+   <div class="zb-head"><span class="zb-dot" id="zbDot"></span><span class="zb-name" id="zbName"></span><span class="zb-prog" id="zbProg"></span><span class="zb-tot" id="zbTot"></span></div>
+   <div class="zb-main"><div class="zb-l"><span class="zb-tgt" id="zbTgt"></span><span class="zb-delta" id="zbDelta"></span></div><div class="zb-rem-w"><span class="zb-cd" id="zbCd" aria-hidden="true"></span><div class="zb-rem" id="zbRem"></div></div></div>
+   <div class="zb-gauge" id="zbGauge" aria-hidden="true"><div class="zb-track"></div><div class="zb-band" id="zbBand"></div><div class="zb-mark" id="zbMark"></div></div>
+   <div class="zb-bar" aria-hidden="true"><div class="zb-barF" id="zbBarF"></div></div>
+   <div class="zb-foot"><div class="zb-next" id="zbNext"></div><div class="zb-ctl" id="zbCtl"><button type="button" class="zb-skip" id="woPrevBtn" data-act="woprev" aria-label="Abschnitt neu starten oder zurück" title="Abschnitt neu starten / zurück (B)">⏮</button><div id="woBias" role="group" aria-label="Workout-Intensität">
+    <button type="button" id="woBiasM" data-wobias="-5" aria-label="Intensität minus 5 Prozent">−</button>
+    <button type="button" id="woBiasV" data-wobias="0" title="Auf 100 % zurücksetzen" aria-label="Intensität auf 100 Prozent zurücksetzen">100 %</button>
+    <button type="button" id="woBiasP" data-wobias="5" aria-label="Intensität plus 5 Prozent">+</button>
+   </div><button type="button" class="zb-skip" id="zbSkip" data-act="woskip" aria-label="Intervall überspringen" title="Intervall überspringen (N)">⏭</button><button type="button" id="woCooldownBtn" hidden title="5 Minuten lockeres Ausfahren anhängen">+5 min Ausfahren</button></div></div>
+  </div>
+ </div>
+ <div class="hud" id="woList" aria-label="Trainingsabschnitte"><div class="wl-head"><span id="woListT">Abschnitte</span><button type="button" id="woListX" aria-label="Abschnittsliste einklappen" title="Abschnittsliste einklappen">‹</button></div><div class="wl-body" id="woListB"></div></div>
+ <button type="button" class="hud" id="woListChip" aria-expanded="false" aria-controls="woList">☰ Abschnitte</button>
+ <div class="hud" id="hBots" title="Antippen: Liste auf/zu"></div>
+ <div class="hud" id="hCue"></div>
+ <div class="hud" id="hNext" aria-live="polite"></div>
+ <div class="hud" id="hTz" aria-live="polite"></div>
+ <div class="hud" id="climbHud" aria-live="polite"></div>
+ <div class="hud" id="hSeg"></div>
+ <button type="button" class="hud" id="sensWarn" aria-live="polite" title="Antippen: Sensor neu verbinden"></button>
+ <div class="hud" id="hCount"></div>
+ <div id="touchbar"><button data-tc="pause" aria-label="Pause">⏸</button><button data-tc="plus" aria-label="Mehr">＋</button><button data-tc="minus" aria-label="Weniger">−</button><button data-tc="lap" aria-label="Runde">⏱</button><button data-tc="wx" aria-label="Wetter">🌦</button><button data-tc="v3d" aria-label="2D/3D" aria-pressed="false">🧊</button><button data-tc="fs" aria-label="Vollbild">⛶</button></div>
+ <div class="hud" id="hDraft">💨 Windschatten</div>
+ <div class="hud" id="hSim"></div>
+ <canvas class="hud" id="prof"></canvas>
+ <div class="hud" id="profTg" role="group" aria-label="Profil-Ansicht"><button type="button" data-v="wo">Workout</button><button type="button" data-v="rt">Strecke</button></div>
+ <div id="profTip" role="tooltip" aria-hidden="true"></div>
+ <canvas class="hud" id="mini"></canvas>
+ <div id="demoBar" role="group" aria-label="Demo-Steuerung"><span class="dl">DEMO</span><input type="range" id="demoSpd" min="10" max="50" step="1" value="25" aria-label="Tempo"><span class="dk" id="demoKmh">25 km/h</span><button id="demoPause" aria-label="Pause">⏸</button><button id="demoEnd" aria-label="Demo beenden">✕</button><button id="demo3d" data-tc="v3d" aria-label="2D/3D" title="2D/3D umschalten" aria-pressed="false">🧊</button></div>
+<button id="desk3d" data-tc="v3d" type="button" aria-label="2D/3D" title="2D/3D umschalten" aria-pressed="false">🧊</button>
+<button id="hudFocusBtn" type="button" aria-label="Fokus-HUD" title="Fokus-HUD (H)" aria-pressed="false">👁</button>
+<button id="sndBtn" type="button" aria-label="Ton stumm/an" title="Ton stumm/an">🔊</button>
+ <div class="overlay" id="pause"><div class="card">
+  <h1 style="font-size:2.4rem">Pause</h1>
+  <div id="pauseStats" class="ps-card" aria-live="polite"></div>
+  <button data-act="resume">▶ Weiter fahren</button>
+  <button data-act="lap" id="pauseLap">🏁 Neue Runde</button>
+  <button type="button" data-act="freetz" id="pauseTz">🎯 Zielzone: Aus</button>
+  <button type="button" data-act="cam3d" id="pauseCam">📷 Kamera: Verfolger</button>
+  <button data-act="woskip" id="woSkip">⏭ Intervall überspringen</button>
+  <div id="pauseBias" role="group" aria-label="Workout-Intensität">
+   <span class="pb-lab">Intensität</span>
+   <button type="button" id="pBiasM" data-wobias="-5">−5 %</button>
+   <button type="button" id="pBiasV" data-wobias="0" title="Auf 100 % zurücksetzen">100 %</button>
+   <button type="button" id="pBiasP" data-wobias="5">+5 %</button>
+  </div>
+  <button data-act="sensors">📡 Sensoren</button>
+  <button data-act="endsave">🏁 Beenden &amp; speichern</button>
+  <button data-act="enddiscard">✖ Verwerfen</button>
+  <button data-act="demoquit" id="demoQuit">✖ Demo beenden</button>
+  <p class="pause-keys" id="pauseKeys" style="font-size:.95rem;color:var(--mut);margin:.6rem 0 0;line-height:1.45">Tasten: Space Pause · L Runde · B/N Abschnitt · H Fokus · G Watt-Glättung · Z Zielzone · C Kamera · ↑/↓ Intensität · T/W Umwelt · Esc Pause</p>
+ </div></div>
+</section>
+
+<div id="woBuilder" role="dialog" aria-modal="true" aria-labelledby="wbTitle">
+ <div class="wb-box">
+  <div class="wb-head">
+   <h2 id="wbTitle">Eigenes Workout erstellen</h2>
+   <button type="button" class="wb-x" id="wbClose" aria-label="Schliessen">✕</button>
+  </div>
+  <div class="wb-presets" role="group" aria-label="Schnell-Vorlagen">
+   <button type="button" data-wbpreset="vo2">4×4 VO2max</button>
+   <button type="button" data-wbpreset="ss">3×10 Sweet Spot</button>
+   <button type="button" data-wbpreset="z2">60 min Grundlage Z2</button>
+   <button type="button" data-wbpreset="pyr">Pyramide 1-2-3-2-1</button>
+  </div>
+  <div class="wb-grid">
+   <div class="wb-f wb-full">
+    <label for="wbName">Name</label>
+    <input id="wbName" type="text" maxlength="48" value="Mein Intervall" autocomplete="off">
+   </div>
+   <div class="wb-f">
+    <label for="wbWarm">Aufwärmen (min) <span>50–65 %</span></label>
+    <input id="wbWarm" type="number" min="0" max="20" step="1" value="5">
+   </div>
+   <div class="wb-f">
+    <label for="wbCool">Ausfahren (min) <span>60–45 %</span></label>
+    <input id="wbCool" type="number" min="0" max="20" step="1" value="5">
+   </div>
+   <div class="wb-f wb-full">
+    <label for="wbReps">Intervalle (Anzahl) <span>1–12</span></label>
+    <input id="wbReps" type="number" min="1" max="12" step="1" value="4">
+   </div>
+   <div class="wb-f">
+    <label for="wbWorkMin">Belastung Dauer (min) <span>0.5–60</span></label>
+    <input id="wbWorkMin" type="number" min="0.5" max="60" step="0.5" value="4">
+   </div>
+   <div class="wb-f">
+    <label for="wbWorkPct">Belastung (% FTP) <span>50–150</span></label>
+    <input id="wbWorkPct" type="number" min="50" max="150" step="1" value="95">
+   </div>
+   <div class="wb-f">
+    <label for="wbRestMin">Pause Dauer (min) <span>0–15</span></label>
+    <input id="wbRestMin" type="number" min="0" max="15" step="0.5" value="3">
+   </div>
+   <div class="wb-f">
+    <label for="wbRestPct">Pause (% FTP) <span>40–85</span></label>
+    <input id="wbRestPct" type="number" min="40" max="85" step="1" value="55">
+   </div>
+  </div>
+  <div class="wb-prev" id="wbPrev">
+   <div class="wb-prev-top">
+    <span>Gesamt: <b id="wbDur">35 min</b></span>
+    <span class="wb-prev-watt" id="wbWatt">Belastung: 209 W · Pause: 121 W</span>
+    <span class="wb-prev-tss" id="wbTss">~38 TSS</span>
+    <span class="wb-prev-kcal" id="wbKcal">~0 kcal</span>
+   </div>
+   <canvas id="wbBar"></canvas>
+  </div>
+  <div class="wb-acts">
+   <button type="button" id="wbCancel">Abbrechen</button>
+   <button type="button" class="go" id="wbSave">✔ Speichern &amp; wählen</button>
+  </div>
+ </div>
+</div>
+
+<div id="toast"></div>
+<div id="updBar"><span>Neue Version verfügbar</span><button id="updBtn" class="go">Neu laden</button></div>
+
+<script>
+@@include js/01-basis.js
+@@include js/02-datenquellen.js
+@@include js/03-fahrt.js
+@@include js/04-ansicht-2d.js
+@@include js/05-hud-navigation.js
+@@include js/06-workouts-fit.js
+@@include js/07-welt.js
+@@include js/08-sensoren.js
+@@include js/09-routen-plaene.js
+@@include js/10-ansicht-3d.js
+@@include js/11-datensicherheit-assistent.js
+@@include js/12-statistik-audio.js
+@@include js/13-installation-pwa.js
+@@include js/14-3d-landschaft.js
+@@include js/15-community.js
+@@include js/16-demo.js
+@@include js/17-geraeusche.js
+@@include js/18-workout-hud.js
+@@include js/19-verlauf-bestwerte.js
+@@include js/20-startseite-favoriten.js
+@@include js/21-anstieg-abschnitte.js
+@@include js/22-querformat-zwo.js
+@@include js/23-tcx-wochen.js
+@@include js/24-zonen-kamera.js
+@@include js/25-verlauf-suche.js
+@@include js/26-strava.js
+@@include js/27-fahrt-wiederherstellen.js
+</script>
+</body>
+</html>

@@ -44,6 +44,7 @@ db.exec("CREATE TABLE IF NOT EXISTS rides(id INTEGER PRIMARY KEY AUTOINCREMENT, 
 db.exec("CREATE INDEX IF NOT EXISTS rides_date ON rides(date);");
 db.exec("CREATE TABLE IF NOT EXISTS strava_tokens(user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, athlete_id TEXT NOT NULL, athlete_name TEXT, access_token_enc TEXT NOT NULL, refresh_token_enc TEXT NOT NULL, expires_at INTEGER NOT NULL, scope TEXT, auto_upload INTEGER NOT NULL DEFAULT 1, connected_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);");
 db.exec("CREATE TABLE IF NOT EXISTS strava_states(state_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL);");
+try { db.exec("ALTER TABLE strava_states ADD COLUMN ret TEXT"); } catch (e) { /* Spalte existiert schon */ }
 db.exec("CREATE TABLE IF NOT EXISTS strava_uploads(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, client_id TEXT NOT NULL, upload_id TEXT, activity_id TEXT, status TEXT NOT NULL, error TEXT, updated_at INTEGER NOT NULL, UNIQUE(user_id, client_id));");
 
 const sha = s => crypto.createHash('sha256').update(String(s)).digest('hex');
@@ -135,7 +136,7 @@ function main() {
 const fresh = adminToken();
 const RL = new Map();
 function limited(ip, key, max, win, peek) { const k = ip + '|' + key, t = now(); let a = (RL.get(k) || []).filter(x => t - x < win); if (a.length >= max) { RL.set(k, a); return true; } if (!peek) a.push(t); RL.set(k, a); return false; }
-setInterval(() => { const t = now(); for (const [k, a] of RL) if (!a.length || t - a[a.length - 1] > 3600e3) RL.delete(k); db.prepare('DELETE FROM pairings WHERE expires < ?').run(t - 3600e3); db.prepare('DELETE FROM strava_states WHERE expires < ?').run(t); }, 600e3).unref();
+setInterval(() => { const t = now(); for (const [k, a] of RL) if (!a.length || t - a[a.length - 1] > 3600e3) RL.delete(k); db.prepare('DELETE FROM pairings WHERE expires < ?').run(t - 3600e3); db.prepare('DELETE FROM strava_states WHERE expires < ?').run(t); for (const [k, v] of stravaPending) if (v.expires < t) stravaPending.delete(k); }, 600e3).unref();
 
 // v0.16.47: Sicherheits-Header für alle Antworten (App, API, 404)
 const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https: wss: http:; font-src 'self' data:; media-src 'self' blob: data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
@@ -159,9 +160,13 @@ const clean = (s, n) => String(s == null ? '' : s).replace(/[<>&"'\\\u0000-\u001
 const cleanText = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f]/g, '').trim().slice(0, n);
 function newDevice(uid, label, tokenHash) { const tok = tokenHash ? null : rnd(32); db.prepare('INSERT INTO devices(user_id,token_hash,label,created,last_seen) VALUES(?,?,?,?,?)').run(uid, tokenHash || sha(tok), clean(label, 40), now(), now()); return tok; }
 const userCount = countUsers;
+// Strava-Freigaben, die das angemeldete Gerät noch bestätigen muss (nur im Speicher, 10 min)
+const stravaPending = new Map();
 function serverUrlFor(req) { if (PUBLIC_URL) return PUBLIC_URL; const proto = (TRUST_PROXY && req.headers['x-forwarded-proto']) || 'http'; return proto + '://' + req.headers.host; }
 function appLink(req, params) { const u = new URL(SERVE_APP ? serverUrlFor(req) + '/' : APP_URL); for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v); return u.toString(); }
-function stravaDest(req, status) { const u = new URL(SERVE_APP ? serverUrlFor(req) + '/' : APP_URL); u.searchParams.set('strava', status); u.hash = 'community'; return u.toString(); }
+// Rücksprung zur App, von der aus verbunden wurde (GitHub Pages oder eigener Server)
+function stravaReturn(req) { const o = req.headers.origin; if (!o || !ORIGINS.includes(o)) return ''; return new URL(APP_URL).origin === o ? APP_URL : o + '/'; }
+function stravaDest(req, status, ret, code) { const u = new URL(ret || (SERVE_APP ? serverUrlFor(req) + '/' : APP_URL)); u.searchParams.set('strava', status); if (code) u.searchParams.set('sc', code); u.hash = 'community'; return u.toString(); }
 const stravaActUrl = id => id ? 'https://www.strava.com/activities/' + encodeURIComponent(String(id)) : null;
 
 async function getValidStravaToken(userId) {
@@ -212,18 +217,32 @@ async function pollStravaUploadOnce(accessToken, uploadId) {
   return interpretStravaUpload(j);
 }
 
+// Offene Uploads nachführen, damit in der App nichts dauerhaft auf «Wird hochgeladen» steht
+async function refreshStravaUploads(userId) {
+  const t = now(), fail = db.prepare("UPDATE strava_uploads SET status='error', error=?, updated_at=? WHERE user_id=? AND client_id=?");
+  for (const r of db.prepare("SELECT client_id, upload_id, status, updated_at FROM strava_uploads WHERE user_id=? AND status IN ('uploading','processing') ORDER BY updated_at DESC LIMIT 5").all(userId)) {
+    if (r.status === 'uploading' || !r.upload_id) { if (t - r.updated_at > 120e3) fail.run('Upload unterbrochen – bitte nochmals', t, userId, r.client_id); continue; }
+    let polled = null;
+    try { const tok = STRAVA_CONFIGURED && await getValidStravaToken(userId); if (tok) polled = await pollStravaUploadOnce(tok, r.upload_id); } catch (e) { /* unten: Zeitlimit */ }
+    if (polled && polled.status !== 'processing') db.prepare('UPDATE strava_uploads SET activity_id=?, status=?, error=?, updated_at=? WHERE user_id=? AND client_id=?').run(polled.activityId, polled.status, polled.error, t, userId, r.client_id);
+    else if (t - r.updated_at > 3600e3) fail.run('Strava hat nicht geantwortet – bitte nochmals', t, userId, r.client_id);
+  }
+}
+
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.md': 'text/markdown; charset=utf-8', '.sh': 'text/plain; charset=utf-8' };
 const STATIC = new Set(['index.html', 'sw.js', 'manifest.json', 'INSTALL.md', 'README.md', 'CHANGELOG.md', 'icons/icon-192.png', 'icons/icon-512.png', 'vendor/three.module.min.js']);
 function serveStatic(req, res, p) {
-  let f = decodeURIComponent(p); if (f === '/' || f === '') f = '/index.html'; f = f.replace(/^\//, '');
+  let f; try { f = decodeURIComponent(p); } catch (e) { return send(res, 400, { error: 'Ungültige Anfrage' }); }
+  if (f === '/' || f === '') f = '/index.html'; f = f.replace(/^\//, '');
   if (!STATIC.has(f)) { res.writeHead(404, SEC_HEADERS); return res.end('Nicht gefunden'); }
   fs.readFile(path.join(APP_DIR, f), (e, d) => { if (e) { res.writeHead(404, SEC_HEADERS); return res.end('Nicht gefunden'); } res.writeHead(200, Object.assign({ 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache' }, SEC_HEADERS)); res.end(d); });
 }
 
 const server = http.createServer(async (req, res) => {
   const ip = ((TRUST_PROXY && req.headers['x-forwarded-for']) || req.socket.remoteAddress || '').toString().split(',')[0].trim();
-  const url = new URL(req.url, 'http://x'); const p = url.pathname;
   try {
+    let url; try { url = new URL(req.url, 'http://x'); } catch (e) { return send(res, 400, { error: 'Ungültige Anfrage' }); }
+    const p = url.pathname;
     if (!p.startsWith('/api/')) { if (SERVE_APP && req.method === 'GET') return serveStatic(req, res, p); res.writeHead(404); return res.end('Nicht gefunden'); }
     if (!cors(req, res)) return send(res, 403, { error: 'Origin nicht erlaubt' });
     if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
@@ -242,13 +261,13 @@ const server = http.createServer(async (req, res) => {
       db.exec('BEGIN IMMEDIATE');
       try {
         const sh = sha(state);
-        stRow = db.prepare('SELECT user_id, expires FROM strava_states WHERE state_hash=?').get(sh);
+        stRow = db.prepare('SELECT user_id, expires, ret FROM strava_states WHERE state_hash=?').get(sh);
         if (stRow) db.prepare('DELETE FROM strava_states WHERE state_hash=?').run(sh);
         db.exec('COMMIT');
       } catch (e) { try { db.exec('ROLLBACK'); } catch (e2) { /* schon zu */ } throw e; }
       if (!stRow || stRow.expires < now()) return redirect(res, stravaDest(req, 'error'));
-      if (errParam === 'access_denied') return redirect(res, stravaDest(req, 'cancelled'));
-      if (errParam || !code || !STRAVA_CONFIGURED) return redirect(res, stravaDest(req, 'error'));
+      if (errParam === 'access_denied') return redirect(res, stravaDest(req, 'cancelled', stRow.ret));
+      if (errParam || !code || !STRAVA_CONFIGURED) return redirect(res, stravaDest(req, 'error', stRow.ret));
       try {
         const tr = await fetch(STRAVA_OAUTH_BASE + '/oauth/token', {
           method: 'POST',
@@ -257,35 +276,28 @@ const server = http.createServer(async (req, res) => {
           signal: AbortSignal.timeout(15000)
         });
         const tj = await tr.json();
-        if (!tr.ok || !tj || !tj.access_token || !tj.refresh_token) return redirect(res, stravaDest(req, 'error'));
+        if (!tr.ok || !tj || !tj.access_token || !tj.refresh_token) return redirect(res, stravaDest(req, 'error', stRow.ret));
         const ath = tj.athlete || {};
         const athleteId = String(ath.id || '');
         const rawName = [ath.firstname, ath.lastname].filter(Boolean).join(' ') || ath.username || ('Athlet ' + athleteId);
         const athleteName = cleanText(rawName, 80);
         const expAt = Math.floor(+tj.expires_at || (Math.floor(now() / 1000) + 3600));
         const scope = cleanText(url.searchParams.get('scope') || tj.scope || 'activity:write', 120);
-        const ts = now();
-        db.prepare(`INSERT INTO strava_tokens(user_id,athlete_id,athlete_name,access_token_enc,refresh_token_enc,expires_at,scope,auto_upload,connected_at,updated_at)
-          VALUES(?,?,?,?,?,?,?,1,?,?)
-          ON CONFLICT(user_id) DO UPDATE SET
-            athlete_id=excluded.athlete_id,
-            athlete_name=excluded.athlete_name,
-            access_token_enc=excluded.access_token_enc,
-            refresh_token_enc=excluded.refresh_token_enc,
-            expires_at=excluded.expires_at,
-            scope=excluded.scope,
-            updated_at=excluded.updated_at`).run(stRow.user_id, athleteId, athleteName, encToken(tj.access_token), encToken(tj.refresh_token), expAt, scope, ts, ts);
-        audit('user:' + stRow.user_id, 'strava-connect', 'athlete:' + athleteId, ip);
-        return redirect(res, stravaDest(req, 'connected'));
+        // Noch nicht verbinden: erst muss sich das Gerät melden, das den Vorgang gestartet hat. So kann niemand
+        // sein Strava-Konto über einen zugeschickten Link an ein fremdes Community-Konto hängen.
+        const confirm = rnd(32);
+        stravaPending.set(sha(confirm), { userId: stRow.user_id, athleteId, athleteName, access: encToken(tj.access_token), refresh: encToken(tj.refresh_token), expAt, scope, expires: now() + STRAVA_STATE_TTL });
+        return redirect(res, stravaDest(req, 'confirm', stRow.ret, confirm));
       } catch (e) {
-        return redirect(res, stravaDest(req, 'error'));
+        return redirect(res, stravaDest(req, 'error', stRow.ret));
       }
     }
 
     if (p.startsWith('/api/admin/')) {
-      if (limited(ip, 'adminfail', 10, 3600e3, true)) return send(res, 429, { error: 'Zu viele Fehlversuche' });
-      if (limited(ip, 'admin', 20, 60e3)) return send(res, 429, { error: 'Zu viele Versuche' });
       const du = device(req), local = isAdminToken(req);
+      // Sperre nur für Unberechtigte: fremde Fehlversuche mit derselben IP sperren den echten Admin nicht aus
+      if (!(du && du.admin) && !local && limited(ip, 'adminfail', 10, 3600e3, true)) return send(res, 429, { error: 'Zu viele Fehlversuche' });
+      if (limited(du ? 'u' + du.id : ip, 'admin', 20, 60e3)) return send(res, 429, { error: 'Zu viele Versuche' });
       if (!(du && du.admin) && !local) { limited(ip, 'adminfail', 10, 3600e3); audit(du ? 'user:' + du.id : 'anon', 'admin-denied', req.method + ' ' + p, ip); return send(res, 403, { error: 'Nur für den Admin' }); }
       const actor = du && du.admin ? 'user:' + du.id + '/dev:' + du.did : 'local-token';
       if (p === '/api/admin/invite' && req.method === 'POST') {
@@ -316,8 +328,8 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (p === '/api/join' && req.method === 'POST') {
-      if (limited('*', 'joinall', 60, 3600e3)) return send(res, 429, { error: 'Zu viele Versuche, bitte später nochmals' });
-      if (limited(ip, 'joinfail', 5, 15 * 60e3, true) || limited(ip, 'join', 10, 15 * 60e3)) return send(res, 429, { error: 'Zu viele Versuche, bitte später nochmals' });
+      // Zuerst pro IP, damit abgewiesene Anfragen eines Einzelnen das gemeinsame Limit nicht aufbrauchen
+      if (limited(ip, 'joinfail', 5, 15 * 60e3, true) || limited(ip, 'join', 10, 15 * 60e3) || limited('*', 'joinall', 300, 3600e3)) return send(res, 429, { error: 'Zu viele Versuche, bitte später nochmals' });
       const fail = (st, msg) => { limited(ip, 'joinfail', 5, 15 * 60e3); return send(res, st, { error: msg }); };
       const b = await body(req);
       if (!onlyKeys(b, ['code', 'name', 'label'])) { audit('anon', 'join-denied', 'unzulässige Felder', ip); return fail(403, 'Unzulässige Felder'); }
@@ -375,10 +387,12 @@ const server = http.createServer(async (req, res) => {
 
     // v0.16.48: Authentifizierte Strava-Endpunkte (pro Community-Nutzer getrennt)
     if (p === '/api/strava/status' && req.method === 'GET') {
-      const row = db.prepare('SELECT athlete_id, athlete_name, auto_upload, connected_at FROM strava_tokens WHERE user_id=?').get(u.id);
+      const row = db.prepare('SELECT athlete_id, athlete_name, auto_upload, connected_at, refresh_token_enc FROM strava_tokens WHERE user_id=?').get(u.id);
+      // Schlüssel verloren (z. B. Backup ohne .strava.key): als getrennt melden, damit man neu verbinden kann
+      let usable = !!row; if (row) { try { decToken(row.refresh_token_enc); } catch (e) { usable = false; } }
       return send(res, 200, {
         configured: STRAVA_CONFIGURED,
-        connected: !!row,
+        connected: usable,
         athleteName: row ? row.athlete_name : null,
         athleteId: row ? row.athlete_id : null,
         autoUpload: row ? !!row.auto_upload : true,
@@ -391,7 +405,7 @@ const server = http.createServer(async (req, res) => {
       const state = rnd(32);
       const exp = now() + STRAVA_STATE_TTL;
       db.prepare('DELETE FROM strava_states WHERE expires < ?').run(now());
-      db.prepare('INSERT INTO strava_states(state_hash, user_id, expires) VALUES(?,?,?)').run(sha(state), u.id, exp);
+      db.prepare('INSERT INTO strava_states(state_hash, user_id, expires, ret) VALUES(?,?,?,?)').run(sha(state), u.id, exp, stravaReturn(req));
       const redirectUri = serverUrlFor(req) + '/api/strava/callback';
       const authUrl = new URL(STRAVA_OAUTH_BASE + '/oauth/authorize');
       authUrl.searchParams.set('client_id', STRAVA_CLIENT_ID);
@@ -402,6 +416,28 @@ const server = http.createServer(async (req, res) => {
       authUrl.searchParams.set('state', state);
       return send(res, 200, { url: authUrl.toString() });
     }
+    if (p === '/api/strava/confirm' && req.method === 'POST') {
+      if (limited('u' + u.id, 'strava-confirm', 20, 600e3)) return send(res, 429, { error: 'Zu viele Anfragen' });
+      const b = await body(req);
+      if (!onlyKeys(b, ['code']) || typeof b.code !== 'string') return send(res, 400, { error: 'Ungültige Bestätigung' });
+      const key = sha(b.code), pend = stravaPending.get(key);
+      stravaPending.delete(key);
+      if (!pend || pend.expires < now()) return send(res, 410, { error: 'Bestätigung abgelaufen – bitte nochmals verbinden' });
+      if (pend.userId !== u.id) { audit('user:' + u.id, 'strava-confirm-denied', 'gehört zu user:' + pend.userId, ip); return send(res, 403, { error: 'Diese Strava-Freigabe gehört zu einem anderen Konto' }); }
+      const ts = now();
+      db.prepare(`INSERT INTO strava_tokens(user_id,athlete_id,athlete_name,access_token_enc,refresh_token_enc,expires_at,scope,auto_upload,connected_at,updated_at)
+        VALUES(?,?,?,?,?,?,?,1,?,?)
+        ON CONFLICT(user_id) DO UPDATE SET
+          athlete_id=excluded.athlete_id,
+          athlete_name=excluded.athlete_name,
+          access_token_enc=excluded.access_token_enc,
+          refresh_token_enc=excluded.refresh_token_enc,
+          expires_at=excluded.expires_at,
+          scope=excluded.scope,
+          updated_at=excluded.updated_at`).run(u.id, pend.athleteId, pend.athleteName, pend.access, pend.refresh, pend.expAt, pend.scope, ts, ts);
+      audit('user:' + u.id, 'strava-connect', 'athlete:' + pend.athleteId, ip);
+      return send(res, 200, { ok: true, athleteName: pend.athleteName });
+    }
     if (p === '/api/strava/settings' && req.method === 'POST') {
       const b = await body(req);
       if (!onlyKeys(b, ['autoUpload']) || typeof b.autoUpload !== 'boolean') return send(res, 400, { error: 'Ungültige Einstellung' });
@@ -410,22 +446,24 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: true, autoUpload: b.autoUpload });
     }
     if (p === '/api/strava/disconnect' && req.method === 'POST') {
-      const row = db.prepare('SELECT athlete_id, access_token_enc FROM strava_tokens WHERE user_id=?').get(u.id);
+      const row = db.prepare('SELECT athlete_id FROM strava_tokens WHERE user_id=?').get(u.id);
+      let revoked = !row;
       if (row && STRAVA_CONFIGURED) {
         try {
-          const tok = decToken(row.access_token_enc);
-          await fetch(STRAVA_OAUTH_BASE + '/oauth/deauthorize', {
+          const tok = await getValidStravaToken(u.id); // erneuert ein abgelaufenes Token, sonst lehnt Strava den Widerruf ab
+          const dr = await fetch(STRAVA_OAUTH_BASE + '/oauth/deauthorize', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: 'access_token=' + encodeURIComponent(tok),
             signal: AbortSignal.timeout(5000)
           });
+          revoked = dr.ok;
         } catch (e) { /* Best-Effort: lokales Trennen nicht blockieren */ }
       }
       db.prepare('DELETE FROM strava_tokens WHERE user_id=?').run(u.id);
       db.prepare('DELETE FROM strava_states WHERE user_id=?').run(u.id);
-      audit('user:' + u.id, 'strava-disconnect', row ? 'athlete:' + row.athlete_id : '', ip);
-      return send(res, 200, { ok: true });
+      audit('user:' + u.id, 'strava-disconnect', row ? 'athlete:' + row.athlete_id + (revoked ? '' : ' (Widerruf bei Strava fehlgeschlagen)') : '', ip);
+      return send(res, 200, { ok: true, revoked });
     }
     if (p === '/api/strava/upload' && req.method === 'POST') {
       if (limited('u' + u.id, 'strava-upload', 30, 3600e3)) return send(res, 429, { error: 'Zu viele Strava-Uploads' });
@@ -502,6 +540,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { status: row.status, uploadId: row.upload_id, activityId: row.activity_id, url: stravaActUrl(row.activity_id), error: row.error || undefined });
     }
     if (p === '/api/strava/uploads' && req.method === 'GET') {
+      await refreshStravaUploads(u.id);
       const rows = db.prepare('SELECT client_id, upload_id, activity_id, status, error FROM strava_uploads WHERE user_id=? ORDER BY updated_at DESC LIMIT 200').all(u.id);
       const uploads = {};
       for (const r of rows) uploads[r.client_id] = { status: r.status, uploadId: r.upload_id, activityId: r.activity_id, url: stravaActUrl(r.activity_id), error: r.error || undefined };
@@ -543,8 +582,22 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/api/members') return send(res, 200, { users: db.prepare('SELECT id,name FROM users ORDER BY name').all(), max: MAX_USERS });
     return send(res, 404, { error: 'Unbekannt' });
-  } catch (e) { if (e && e.message === 'zu gross') { res.setHeader('Connection', 'close'); return send(res, 413, { error: 'Anfrage zu gross' }); } return send(res, 400, { error: 'Ungültige Anfrage' }); }
+  } catch (e) { if (e && e.message === 'zu gross') { res.setHeader('Connection', 'close'); return send(res, 413, { error: 'Anfrage zu gross' }); }
+    if (e && e.message === 'JSON ungültig') return send(res, 400, { error: 'Ungültige Anfrage' });
+    console.error(new Date().toISOString(), req.method, String(req.url).split('?')[0], e);
+    if (res.headersSent) return res.end();
+    return send(res, 500, { error: 'Interner Fehler' }); }
 });
+// Ein einzelner Fehler darf den Server nie beenden
+process.on('unhandledRejection', e => console.error(new Date().toISOString(), 'unhandledRejection', e));
+// Sauber beenden (docker compose down/restart): SQLite schreibt das WAL zurück, sonst überlebt es ein Backup-Restore
+let stopping = false;
+function shutdown() {
+  if (stopping) return; stopping = true;
+  const done = () => { try { db.close(); } catch (e) { /* schon zu */ } process.exit(0); };
+  server.close(done); server.closeIdleConnections(); setTimeout(done, 5000).unref();
+}
+process.on('SIGTERM', shutdown); process.on('SIGINT', shutdown);
 server.listen(PORT, process.env.HOST || '0.0.0.0', () => {
   console.log('IndoorWatt Community-Server auf Port ' + PORT + (SERVE_APP ? ' (liefert auch die App aus)' : ''));
   if (fresh) console.log('Admin-Token neu erzeugt und gespeichert in ' + TOKFILE);

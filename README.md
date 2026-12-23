@@ -1,4 +1,4 @@
-# IndoorWatt (v0.14)
+# IndoorWatt
 
 **Installieren: siehe [INSTALL.md](INSTALL.md)** (Handy: Link → Installieren → Pedale; TV-PC: ein Befehl).
 
@@ -6,7 +6,7 @@ Indoor-Velo-App im Zwift-Stil, Singleplayer mit Bots. Eine einzige App-Datei (in
 
 ## Installieren als App (Handy & PC)
 
-Link: **https://jahmann82.github.io/velo-trainer/**
+Link: **https://indoorwatt.jahmann.ch/**
 
 **Handy (Samsung Galaxy, Android-Chrome)**
 1. Chrome öffnen und den Link aufrufen.
@@ -55,14 +55,14 @@ Ohne Smart-Trainer gilt:
 Am einfachsten mit einem Befehl: `install-tv-pc.sh` (siehe INSTALL.md). Von Hand:
 1. PC per HDMI an den TV, Bluetooth an, Chrome öffnen.
 2. Vollbild: **F** drücken (oder Knopf «Vollbild»). Oder Kiosk-Modus (ohne Leisten, Beenden mit Alt+F4):
-   `google-chrome --kiosk --noerrdialogs --disable-session-crashed-bubble "https://jahmann82.github.io/velo-trainer/?tv=1"`
+   `google-chrome --kiosk --noerrdialogs --disable-session-crashed-bubble "https://indoorwatt.jahmann.ch/?tv=1"`
    (offline/lokal: `./serve.sh` und `http://localhost:8080/?tv=1`; Bluetooth braucht https oder localhost.)
 3. Automatisch beim Anmelden starten: Datei `~/.config/autostart/velo-trainer.desktop` anlegen:
    ```
    [Desktop Entry]
    Type=Application
    Name=IndoorWatt
-   Exec=google-chrome --kiosk --noerrdialogs --disable-session-crashed-bubble "https://jahmann82.github.io/velo-trainer/?tv=1"
+   Exec=google-chrome --kiosk --noerrdialogs --disable-session-crashed-bubble "https://indoorwatt.jahmann.ch/?tv=1"
    ```
 4. Bildschirm nicht abschalten lassen (falls der PC sonst sperrt):
    `gsettings set org.gnome.desktop.session idle-delay 0` und `gsettings set org.gnome.desktop.screensaver lock-enabled false`
@@ -121,3 +121,12 @@ Am einfachsten mit einem Befehl: `install-tv-pc.sh` (siehe INSTALL.md). Von Hand
 
 ## 🟠 Strava-Direktupload (Community)
 Mit eigenem Community-Server kann jedes Mitglied unter **Community → Strava** sein Strava-Konto per OAuth verbinden und Fahrten automatisch als `.fit` hochladen. Einrichtung in 3 Schritten: siehe [INSTALL.md](INSTALL.md).
+
+## Entwickeln
+Der App-Code liegt in `src/` (`src/js`, `src/css`, Gerüst in `src/index.html`). `index.html` ist das gebaute Ergebnis und wird nie von Hand geändert:
+~~~
+node build.js            # baut index.html aus src/
+node build.js --check    # prüft, ob index.html aktuell ist
+./tests/run-all.sh       # alle Tests (braucht Node ab 22.13, python3, google-chrome)
+~~~
+Alle Script-Teile landen in einem gemeinsamen `<script>`-Block. Die Reihenfolge der Dateien ist wichtig, weil spätere Teile Funktionen aus früheren erweitern.

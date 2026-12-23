@@ -1,11 +1,11 @@
 // Sammel-Screenshot v0.14.1
 const { launch, sleep, START } = require('./lib-cdp');
 const { spawn } = require('child_process'); const fs = require('fs');
-const PORT = 8787, SRV = 'http://127.0.0.1:' + PORT, DATA = '/tmp/vt-final-shot-' + Date.now(), OUT = '/workspace/velo-trainer/tests/shots/';
+const PORT = 8787, SRV = 'http://127.0.0.1:' + PORT, DATA = '/tmp/vt-final-shot-' + Date.now(), OUT = __dirname + '/../tests/shots/';
 const env = Object.assign({}, process.env, { PORT: String(PORT), DATA_DIR: DATA, SERVE_APP: '1', HOST: '127.0.0.1' });
 async function api(p, o = {}) { const h = { 'Content-Type': 'application/json' }; if (o.token) h.Authorization = 'Bearer ' + o.token; const r = await fetch(SRV + p, { method: o.method || (o.body ? 'POST' : 'GET'), headers: h, body: o.body ? JSON.stringify(o.body) : undefined }); return { status: r.status, j: await r.json().catch(() => ({})) }; }
 (async () => {
-  const srv = spawn('node', ['server.js'], { cwd: '/workspace/velo-trainer/server', env, stdio: 'ignore' });
+  const srv = spawn('node', ['server.js'], { cwd: __dirname + '/../server', env, stdio: 'ignore' });
   try {
     for (let i = 0; i < 40; i++) { try { await fetch(SRV + '/api/health'); break; } catch (e) { await sleep(200); } }
     const admin = fs.readFileSync(DATA + '/admin-token.txt', 'utf8').trim();

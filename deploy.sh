@@ -22,6 +22,7 @@ BUILD=$(date +%Y%m%d-%H%M%S)
 OUT="$SRC/pages-repo"
 
 # 1) Bauen: nur App-Dateien, neue Build-Nummer im Service Worker (löst das Update-Banner aus)
+node build.js   # index.html aus src/ zusammensetzen
 mkdir -p "$OUT/icons"
 cp index.html manifest.json README.md CHANGELOG.md SPEC.md INSTALL.md install-tv-pc.sh "$OUT/"
 cp icons/icon-192.png icons/icon-512.png "$OUT/icons/"

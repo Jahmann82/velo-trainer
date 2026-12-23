@@ -1,7 +1,7 @@
 // M2-Test: Import, Editor, Runden/Segmente, FTP-Test, Verlauf/Detail, FIT-Export
 const { spawn } = require('child_process');
 const fs = require('fs');
-const OUT = '/workspace/velo-trainer/tests/shots'; const FO = '/workspace/velo-trainer/tests/out';
+const OUT = __dirname + '/../tests/shots'; const FO = __dirname + '/../tests/out';
 fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(FO, { recursive: true });
 const errors = [], logs = [];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -71,7 +71,7 @@ const MRC = '[COURSE HEADER]\nVERSION = 2\nUNITS = ENGLISH\nDESCRIPTION = MRC Te
   // Verlauf + Detail
   await ev("VT.show('history');true"); await sleep(300); await shot('m2-08-history');
   res.histButtons = await ev("document.querySelectorAll('#histList button').length");
-  await key('ArrowDown'); await key('Enter'); await sleep(400);
+  for (let i = 0; i < 12 && !(await ev("!!document.activeElement.closest('.hist-row')")); i++) await key('ArrowDown'); await key('Enter'); await sleep(400);
   res.detail = await ev("curScreen+' | '+document.querySelector('#detail h1').textContent");
   await shot('m2-09-detail');
   // FIT

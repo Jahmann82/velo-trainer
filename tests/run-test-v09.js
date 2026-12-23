@@ -1,6 +1,6 @@
 // v0.9-Test: «Aufs Handy» (QR-Code offline, dekodiert mit OpenCV), «App installieren» (beforeinstallprompt), Layout TV/Handy
 const { spawn, execFileSync } = require('child_process'); const fs = require('fs');
-const OUT = '/workspace/velo-trainer/tests/shots'; const sleep = ms => new Promise(r => setTimeout(r, ms));
+const OUT = __dirname + '/../tests/shots'; const sleep = ms => new Promise(r => setTimeout(r, ms));
 const errors = [], res = {}, fail = [];
 const ok = (name, cond, info) => { if (!cond) fail.push(name + (info !== undefined ? ' ' + JSON.stringify(info).slice(0, 300) : '')); };
 const decode = (pngs) => JSON.parse(execFileSync('python3', ['-c', [
@@ -37,7 +37,7 @@ const decode = (pngs) => JSON.parse(execFileSync('python3', ['-c', [
   // Aufs Handy
   await ev("document.getElementById('toPhone').click();true"); await sleep(500); await shot('v09-phone-tv');
   res.phone = await ev("({scr:document.querySelector('.screen.active,.screen.show')&&document.querySelector('.screen.active,.screen.show').id,url:document.getElementById('qrUrl').textContent,note:document.getElementById('qrNote').textContent,msg:document.getElementById('instMsg').textContent,w:document.getElementById('qrC').width,cw:document.getElementById('qrC').clientWidth})");
-  ok('App-URL', res.phone.url === 'https://jahmann82.github.io/velo-trainer/', res.phone); ok('Hinweis lokal', /lokal/.test(res.phone.note), res.phone.note); ok('Install-Hinweis PC', /Adressleiste/.test(res.phone.msg), res.phone.msg);
+  ok('App-URL', res.phone.url === 'https://indoorwatt.jahmann.ch/', res.phone); ok('Hinweis lokal', /lokal/.test(res.phone.note), res.phone.note); ok('Install-Hinweis PC', /Adressleiste/.test(res.phone.msg), res.phone.msg);
   const qrPng = savePng(await ev("document.getElementById('qrC').toDataURL('image/png')"), 'v09-qr-app');
   res.qrDecoded = decode([qrPng])[0]; ok('QR dekodiert = App-URL', res.qrDecoded === res.phone.url, res.qrDecoded);
   const scr = savePng('data:,' + (await send('Page.captureScreenshot', { format: 'png' })).result.data, 'v09-qr-screen');
@@ -46,7 +46,7 @@ const decode = (pngs) => JSON.parse(execFileSync('python3', ['-c', [
   res.phoneDpad = await ev('VT.dpadCover()'); ok('D-Pad Aufs Handy', res.phoneDpad.reached === res.phoneDpad.n && res.phoneDpad.n >= 2, res.phoneDpad);
   res.ext = await ev("performance.getEntriesByType('resource').map(e=>e.name).filter(u=>!u.startsWith(location.origin)&&!u.startsWith('data:'))"); ok('keine externen Abrufe', !res.ext.length, res.ext);
   // Encoder-Fälle (Längen, Umlaute, alle Masken, Version 1–10)
-  const cases = ['A', 'https://jahmann82.github.io/velo-trainer/?tv=1', 'Grüezi Velo-Trainer äöü €', 'http://192.168.1.20:8080/', 'x'.repeat(42), 'x'.repeat(43), 'https://example.com/' + 'y'.repeat(90), 'z'.repeat(150), 'q'.repeat(213)];
+  const cases = ['A', 'https://indoorwatt.jahmann.ch/?tv=1', 'Grüezi Velo-Trainer äöü €', 'http://192.168.1.20:8080/', 'x'.repeat(42), 'x'.repeat(43), 'https://example.com/' + 'y'.repeat(90), 'z'.repeat(150), 'q'.repeat(213)];
   const files = []; const meta = [];
   for (let i = 0; i < cases.length; i++) for (const m of [null, i % 8, (i + 3) % 8]) {
     const r = await ev("(()=>{const c=document.createElement('canvas');const q=VT.QRC.draw(c," + JSON.stringify(cases[i]) + ",400);" + (m === null ? '' : "const q2=VT.QRC.make(" + JSON.stringify(cases[i]) + "," + m + ");const x=c.getContext('2d'),s=c.width/(q2.size+8);x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#000';for(let y=0;y<q2.size;y++)for(let k=0;k<q2.size;k++)if(q2.mod[y][k])x.fillRect((k+4)*s,(y+4)*s,s,s);") + "return {d:c.toDataURL(),v:q.version}})()");
@@ -71,7 +71,7 @@ const decode = (pngs) => JSON.parse(execFileSync('python3', ['-c', [
   await nav('?sim=1'); await sleep(1200); await ev("VT.INST.ev=null;VT.show('phone');true"); await sleep(500); await shot('v09-phone-mobile');
   res.mobile = await ev("({msg:document.getElementById('instMsg').textContent,over:document.documentElement.scrollWidth>innerWidth+2,qr:document.getElementById('qrC').getBoundingClientRect().width})");
   ok('Android-Hinweis', /Android-Chrome: Menü ⋮/.test(res.mobile.msg), res.mobile.msg); ok('Handy ohne Querscrollen', !res.mobile.over); ok('QR gross genug', res.mobile.qr >= 250, res.mobile.qr);
-  const mPng = savePng(await ev("document.getElementById('qrC').toDataURL('image/png')"), 'v09-qr-mobile'); res.qrMobile = decode([mPng])[0]; ok('QR Handy dekodiert', res.qrMobile === 'https://jahmann82.github.io/velo-trainer/', res.qrMobile);
+  const mPng = savePng(await ev("document.getElementById('qrC').toDataURL('image/png')"), 'v09-qr-mobile'); res.qrMobile = decode([mPng])[0]; ok('QR Handy dekodiert', res.qrMobile === 'https://indoorwatt.jahmann.ch/', res.qrMobile);
   res.errors = errors; ok('keine JS-Fehler', !errors.length, errors); res.fail = fail;
   fs.writeFileSync(OUT + '/v09-result.json', JSON.stringify(res, null, 1)); console.log(JSON.stringify(res, null, 1)); console.log(fail.length ? 'FEHLGESCHLAGEN: ' + fail.join(' | ') : 'ALLE OK');
   ws.close(); chrome.kill(); process.exit(fail.length ? 1 : 0);

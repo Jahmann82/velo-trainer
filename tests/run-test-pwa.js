@@ -1,8 +1,8 @@
 // PWA + Touch Test
 const { spawn } = require('child_process'); const fs = require('fs');
-const OUT = '/workspace/velo-trainer/tests/shots'; const sleep = ms => new Promise(r => setTimeout(r, ms));
+const OUT = __dirname + '/../tests/shots'; const sleep = ms => new Promise(r => setTimeout(r, ms));
 const errors = []; const res = {};
-const SW = '/workspace/velo-trainer/sw.js'; const swOrig = fs.readFileSync(SW, 'utf8');
+const SW = __dirname + '/../sw.js'; const swOrig = fs.readFileSync(SW, 'utf8');
 (async () => {
   const chrome = spawn('google-chrome', ['--headless=new', '--no-sandbox', '--remote-debugging-port=9337', '--user-data-dir=/tmp/vt-chrome-pwa-' + Date.now(), '--window-size=1920,1080', 'about:blank'], { stdio: 'ignore' });
   let list; for (let i = 0; i < 40; i++) { try { list = await (await fetch('http://127.0.0.1:9337/json')).json(); if (list.length) break; } catch (e) {} await sleep(250); }

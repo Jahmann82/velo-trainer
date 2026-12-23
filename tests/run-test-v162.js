@@ -14,7 +14,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await b.ev("document.getElementById('s-aumuv-m').click();true"); await sleep(200);
   await b.ev("document.getElementById('s-aufxv-p').click();true"); await sleep(200);
   let ls = await J("load('vt.audio',null)"); ok(ls && ls.muv === 4 && ls.fxv === 7, 'Lautstärken geändert und in vt.audio gespeichert ' + JSON.stringify(ls));
-  await b.shot('/workspace/velo-trainer/tests/shots/v162-audio-412x891.png');
+  await b.shot(__dirname + '/../tests/shots/v162-audio-412x891.png');
   await b.nav('http://localhost:8765/index.html?wiz=0'); await sleep(1200);
   ls = await J("AU"); ok(ls.muv === 4 && ls.fxv === 7, 'Lautstärken nach Neuladen gemerkt');
   // Demo starten (Tippen)
@@ -27,7 +27,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   console.log(JSON.stringify(lv));
   ok(lv.w > 0.05 && lv.r > 0.02 && lv.c > 0.005 && lv.bar >= 1, 'Wind/Reifen/Kette aktiv, Musik plant Takte');
   ok(lv.kind === 'sea' && lv.wat > 0.1, 'Küste: Meeresrauschen');
-  await b.shot('/workspace/velo-trainer/tests/shots/v162-ride-412x891.png');
+  await b.shot(__dirname + '/../tests/shots/v162-ride-412x891.png');
   // Knopf verdeckt nichts
   const bx = await J("(()=>{var r=e=>{var q=e.getBoundingClientRect();return [q.left,q.top,q.right,q.bottom]};var o=(a,c)=>!(a[2]<=c[0]||c[2]<=a[0]||a[3]<=c[1]||c[3]<=a[1]);var s=r(document.getElementById('sndBtn'));var ids=['demoBar','prof','hBots','hSim'];var hit=ids.filter(i=>{var e=document.getElementById(i);return e&&e.offsetParent!==null&&o(s,r(e))});var tb=r(document.querySelector('#ride .topbar'));return {s:s,hit:hit,belowTop:s[1]>tb[3],W:innerWidth}})()");
   console.log(JSON.stringify(bx));

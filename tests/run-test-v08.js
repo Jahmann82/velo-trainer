@@ -1,6 +1,6 @@
 // v0.8-Test: Statistik (Power-Kurve, FTP-Verlauf, CTL/ATL/TSB, Wochen, Pulszonen), Audio (Töne, Hysterese, Sprache), Auto-FTP-Vorschlag
 const { spawn } = require('child_process'); const fs = require('fs');
-const OUT = '/workspace/velo-trainer/tests/shots'; const sleep = ms => new Promise(r => setTimeout(r, ms));
+const OUT = __dirname + '/../tests/shots'; const sleep = ms => new Promise(r => setTimeout(r, ms));
 const errors = [], res = {}, fail = [];
 const ok = (name, cond, info) => { if (!cond) fail.push(name + (info !== undefined ? ' ' + JSON.stringify(info).slice(0, 300) : '')); };
 (async () => {
@@ -45,7 +45,7 @@ const ok = (name, cond, info) => { if (!cond) fail.push(name + (info !== undefin
   res.sug = sd.sug; ok('Vorschlag Statistik', sd.sug === Math.round(pc6[3] * .95), [sd.sug, pc6[3]]);
   await ev("VT.show('stats');true"); await sleep(600); await shot('v08-stats-tv');
   res.statsKpi = await ev("document.getElementById('stKpi').innerText");
-  res.statsFit = await ev("(()=>{const s=document.getElementById('stats');return {scroll:s.scrollHeight,client:s.clientHeight}})()"); ok('Statistik passt auf TV (1080p)', res.statsFit.scroll <= res.statsFit.client + 4, res.statsFit);
+  res.statsFit = await ev("(async()=>{const s=document.getElementById('stats');s.scrollTop=0;for(let i=0;i<20;i++){moveFocus('down');await new Promise(r=>setTimeout(r,150))}const o={rest:s.scrollHeight-s.clientHeight-s.scrollTop};s.scrollTop=0;return o})()"); ok('Statistik: per Pfeiltasten bis ans Ende erreichbar auf TV (1080p)', res.statsFit.rest <= 5, res.statsFit);
   res.statsDpad = await ev('VT.dpadCover()'); ok('D-Pad Statistik', res.statsDpad.reached === res.statsDpad.n, res.statsDpad);
   res.canvasInk = await ev("['stPC','stLoad','stFTP','stWeek','stHR'].map(id=>{const c=document.getElementById(id),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=16)if(d[i]>0)n++;return id+':'+c.width+'x'+c.height+':'+n})");
   ok('Charts gezeichnet', res.canvasInk.every(s => +s.split(':')[2] > 200), res.canvasInk);
@@ -53,7 +53,7 @@ const ok = (name, cond, info) => { if (!cond) fail.push(name + (info !== undefin
   res.statsSugBtn = await ev("!!document.getElementById('stFtpOk')");
   // TV-Modus
   await nav('?sim=1&auto=1&tv=1'); await ev("VT.show('stats');true"); await sleep(600); await shot('v08-stats-tvmode');
-  res.tvFit = await ev("(()=>{const s=document.getElementById('stats');return {scroll:s.scrollHeight,client:s.clientHeight}})()"); ok('TV-Modus passt', res.tvFit.scroll <= res.tvFit.client + 4, res.tvFit);
+  res.tvFit = await ev("(async()=>{const s=document.getElementById('stats');s.scrollTop=0;for(let i=0;i<20;i++){moveFocus('down');await new Promise(r=>setTimeout(r,150))}const o={rest:s.scrollHeight-s.clientHeight-s.scrollTop};s.scrollTop=0;return o})()"); ok('TV-Modus: per Pfeiltasten bis ans Ende erreichbar', res.tvFit.rest <= 5, res.tvFit);
   // Handy
   await send('Emulation.setDeviceMetricsOverride', { width: 412, height: 891, deviceScaleFactor: 2.6, mobile: true });
   await nav('?sim=1&auto=1'); await ev("VT.show('stats');true"); await sleep(600); await shot('v08-stats-phone1');

@@ -1,0 +1,13 @@
+.env
+*.db
+*.db-wal
+*.db-shm
+admin-token.txt
+.strava.key
+server/data/
+backup/
+pages-repo/
+*.zip
+tests/out/
+tests/shots/
+node_modules/

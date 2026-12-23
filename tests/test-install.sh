@@ -53,7 +53,7 @@ out=$(bash "$S" 2>&1); rc=$?
 check "rc 0" "[ $rc = 0 ]"
 check "kein sudo" "! grep -q '^sudo' \"$STUBLOG\""
 check "Start-Script ausführbar" "[ -x \"$L\" ]"
-check "Kiosk + ?tv=1 + BT-Flag" "grep -q -- '--kiosk' \"$L\" && grep -q 'velo-trainer/?tv=1' \"$L\" && grep -q -- '--enable-experimental-web-platform-features' \"$L\""
+check "Kiosk + ?tv=1 + BT-Flag" "grep -q -- '--kiosk' \"$L\" && grep -q 'indoorwatt.jahmann.ch/?tv=1' \"$L\" && grep -q -- '--enable-experimental-web-platform-features' \"$L\""
 check "Autostart + Menü" "grep -q \"Exec=$L\" \"$A\" && [ -f \"$M\" ]"
 check "Energiesparen aus" "grep -q 'idle-delay uint32 0' \"$GS_DB\" && grep -q 'lock-enabled false' \"$GS_DB\" && grep -q \"sleep-inactive-ac-type 'nothing'\" \"$GS_DB\""
 check "Sicherung alter Werte" "grep -q 'idle-delay uint32 300' \"$B\" && grep -q \"'suspend'\" \"$B\""

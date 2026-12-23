@@ -1,0 +1,28 @@
+/* v0.16.1 Demo-Modus */
+#demoBtn{background:rgba(22,33,58,.85);border:1px dashed #ff8a1f}
+#home .hgrid{gap:.4rem}#home .left>button.big{margin:.35rem 0} /* Platz für Demo-Knopf, Start ohne Scrollen */
+#demoBar{position:absolute;left:50%;transform:translateX(-50%);bottom:10.5rem;display:none;align-items:center;gap:.45rem;z-index:6;padding:.3rem .55rem;border-radius:2rem;background:rgba(14,22,40,.78);font-size:.95rem;white-space:nowrap;max-width:96vw}
+body.demo #demoBar{display:flex}
+body.demo #touchbar,body.demo.touch #touchbar{display:none}
+/* v0.16.3: Demo-Pause ohne Speicherfrage */
+#demoQuit{display:none}
+body.demo #pause [data-act=endsave],body.demo #pause [data-act=enddiscard]{display:none}
+body.demo #pause #demoQuit{display:block}
+#demoBar .dl{color:#ff8a1f;font-weight:800;font-size:.85rem;letter-spacing:.05em}
+#demoBar input[type=range]{width:7.5rem;accent-color:#ff8a1f;margin:0}
+#demoBar .dk{min-width:4.2rem;text-align:right;font-variant-numeric:tabular-nums}
+#demoBar button{min-width:44px;min-height:40px;width:2.7rem;height:2.7rem;padding:0;border-radius:50%;font-size:1.25rem;background:rgba(40,56,92,.9)}
+@media (orientation:portrait){html body #demoBar{bottom:28%}}
+@media (orientation:portrait) and (max-width:500px){
+ html body:not(.tv) #demoBar{bottom:calc(9.2rem + env(safe-area-inset-bottom,0px));gap:.35rem;padding:.22rem .45rem;font-size:.85rem}
+ html body:not(.tv) #demoBar input[type=range]{width:6.2rem}
+ html body:not(.tv) #demoBar button{width:2.6rem;height:2.6rem;font-size:1.1rem}
+}
+/* v0.16.8: 2D/3D-Knopf in der normalen Fahrt auf TV und Desktop ohne Touch (dort fehlt die Touchbar). Gleiches Symbol und gleiche Funktion wie in der Touchbar. Am Handy bleibt der Knopf in der Touchbar. */
+#desk3d{position:absolute;left:calc(.5rem + env(safe-area-inset-left,0px));bottom:14.4rem;display:none;align-items:center;justify-content:center;width:3rem;height:3rem;min-width:44px;min-height:44px;padding:0;border-radius:50%;font-size:1.35rem;background:rgba(14,22,40,.72);z-index:6}
+body[data-scr=ride]:not(.touch):not(.demo) #desk3d{display:flex}
+@media (orientation:portrait){html body #desk3d{bottom:calc(28% + 9rem)}}
+/* v0.16.8: 2D/3D-Knopf in der Demo-Leiste, gleiches Symbol und gleiche Funktion wie in der normalen Fahrt */
+#demoBar #demo3d{flex:0 0 auto}
+/* v0.16.10: Einheitlicher aktiver 3D-Status auf allen drei 🧊-Knöpfen */
+html body [data-tc="v3d"].on3d{border:2px solid #ff8a1f;background:rgba(255,138,31,.26);box-shadow:0 0 0 2px rgba(255,138,31,.4),0 0 12px rgba(255,138,31,.45)}

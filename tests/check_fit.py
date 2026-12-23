@@ -1,5 +1,5 @@
 import fitdecode, sys, glob, collections
-for f in sorted(glob.glob('/workspace/velo-trainer/tests/out/*.fit')):
+for f in sorted(glob.glob(__import__('os').path.dirname(__import__('os').path.abspath(__file__))+'/../tests/out/*.fit')):
     cnt = collections.Counter(); first = None; sess = None; laps = []
     with fitdecode.FitReader(f, check_crc=fitdecode.CrcCheck.RAISE) as fr:
         for fr_ in fr:

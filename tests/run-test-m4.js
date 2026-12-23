@@ -1,7 +1,7 @@
 // M4-Test: Sensoren (Mock-Bluetooth + Mock-WebUSB), Auto-Verbinden, Speed, ANT+, Trainer, Diagnose
 const { spawn, execSync } = require('child_process'); const fs = require('fs');
-const OUT = '/workspace/velo-trainer/tests/shots'; const sleep = ms => new Promise(r => setTimeout(r, ms));
-const MOCK = fs.readFileSync('/workspace/velo-trainer/tests/bt-mock.js', 'utf8');
+const OUT = __dirname + '/../tests/shots'; const sleep = ms => new Promise(r => setTimeout(r, ms));
+const MOCK = fs.readFileSync(__dirname + '/../tests/bt-mock.js', 'utf8');
 const errors = [], res = {};
 (async () => {
   const chrome = spawn('google-chrome', ['--headless=new', '--no-sandbox', '--remote-debugging-port=9338', '--user-data-dir=/tmp/vt-chrome-m4-' + Date.now(), '--window-size=1920,1080', 'about:blank'], { stdio: 'ignore' });
