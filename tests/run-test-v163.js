@@ -66,7 +66,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
    return JSON.stringify({span:Math.max(...xs)-Math.min(...xs),rock:dyn152('t0',R.dist,R.v,0,Math.PI/2,.016).rock})})()`));
   for (const v3 of [false, true]) {
     await fresh(v3);
-    await b.ev("document.getElementById('demoBtn').click();true"); await sleep(6000);
+    await b.ev("SEL.tod='tag';SEL.wx='klar';document.getElementById('demoBtn').click();true"); await sleep(6000);
     await b.ev("pause(true);document.getElementById('pause').classList.remove('show');document.getElementById('toast').classList.remove('show');true"); await sleep(300);
     const sw = await sway();
     console.log((v3 ? '3D' : '2D'), JSON.stringify(sw));
@@ -88,7 +88,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   };
   for (const v3 of [false, true]) {
     await fresh(v3);
-    await b.ev("document.getElementById('demoBtn').click();true"); await sleep(6000);
+    await b.ev("SEL.tod='tag';SEL.wx='klar';document.getElementById('demoBtn').click();true"); await sleep(6000);
     const mo = await motion();
     console.log((v3 ? '3D' : '2D'), JSON.stringify(mo));
     ok(mo.cv < 0.05 && mo.back === 0, (v3 ? '3D' : '2D') + ': Bewegung je Bild gleichmässig (cv=' + mo.cv.toFixed(3) + ', Rücksprünge ' + mo.back + '; v0.16.2: cv≈0.28–0.38)');

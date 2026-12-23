@@ -71,7 +71,7 @@ const MRC = '[COURSE HEADER]\nVERSION = 2\nUNITS = ENGLISH\nDESCRIPTION = MRC Te
   // Verlauf + Detail
   await ev("VT.show('history');true"); await sleep(300); await shot('m2-08-history');
   res.histButtons = await ev("document.querySelectorAll('#histList button').length");
-  await key('ArrowDown'); await key('Enter'); await sleep(400);
+  for (let i = 0; i < 12 && !(await ev("!!document.activeElement.closest('.hist-row')")); i++) await key('ArrowDown'); await key('Enter'); await sleep(400);
   res.detail = await ev("curScreen+' | '+document.querySelector('#detail h1').textContent");
   await shot('m2-09-detail');
   // FIT

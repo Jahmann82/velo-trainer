@@ -1,6 +1,6 @@
 # IndoorWatt installieren
 
-Link: **https://jahmann82.github.io/velo-trainer/**
+Link: **https://indoorwatt.jahmann.ch/**
 
 ## 📱 Handy (Samsung Galaxy, Chrome)
 1. **Link öffnen** – in Chrome antippen oder am TV «📱 Aufs Handy» wählen und den QR-Code mit der Kamera scannen.

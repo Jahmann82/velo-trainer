@@ -1578,52 +1578,19 @@ var SENS={
 };
 var BT={},crank={};
 function btOk(){return !!(navigator.bluetooth&&window.isSecureContext)}
-function btConnect(kind){
- if(!btOk()){toast(window.isSecureContext?'Web Bluetooth fehlt – siehe README':'Bitte über http://localhost öffnen');return}
- navigator.bluetooth.requestDevice({filters:[{services:[SENS[kind].svc]}],optionalServices:[0x1826,0x1818,0x1816,0x180d,0x180a]}).then(function(dev){
-  if(BT[kind]&&BT[kind].dev!==dev)btDisconnect(kind);
-  BT[kind]={dev:dev,status:'verbinde …',retries:0,name:dev.name||'Gerät'};
-  dev.addEventListener('gattserverdisconnected',function(){onDisc(kind)});
-  return btSetup(kind);
- }).catch(function(e){if(e&&e.name!=='NotFoundError')toast('Verbindung fehlgeschlagen: '+e.message);if(BT[kind]&&BT[kind].status!=='verbunden')BT[kind].status='Fehler';updSensorsUI()});
-}
 function sub(svc,uuid,fn){return svc.getCharacteristic(uuid).then(function(c){
  if(c._vtH){try{c.removeEventListener('characteristicvaluechanged',c._vtH)}catch(e){}}
  c._vtH=function(e){try{fn(e.target.value)}catch(err){console.warn('Parse',err)}};
  c.addEventListener('characteristicvaluechanged',c._vtH);
  return c.startNotifications().then(function(){return c},function(e){if(c._vtN&&c.service&&c.service.device&&c.service.device.gatt.connected)return c;throw e}).then(function(c2){c._vtN=1;return c2})})}
-function btSetup(kind){
- var b=BT[kind];if(!b)return Promise.resolve();b.status='verbinde …';updSensorsUI();
- return b.dev.gatt.connect().then(function(server){return server.getPrimaryService(SENS[kind].svc)}).then(function(svc){
-  if(kind==='ftms')return sub(svc,0x2ad2,parseIBD).then(function(){
-    return sub(svc,0x2ad9,onCPResp).then(function(c){b.cp=c;b.control=true;ftmsWrite([0x00]);ftmsWrite([0x07]);tc.lastP=-1;tc.lastG=-99}).catch(function(){b.control=false})});
-  if(kind==='cp')return sub(svc,0x2a63,parseCPM);
-  if(kind==='csc')return sub(svc,0x2a5b,parseCSC);
-  if(kind==='hrm')return sub(svc,0x2a37,parseHR);
- }).then(function(){b.status='verbunden';b.retries=0;updSensorsUI();toast(SENS[kind].label+' verbunden')});
-}
-function onDisc(kind){var b=BT[kind];if(!b||b.manual)return;b.status='getrennt – verbinde neu …';if(b.cp)b.cp=null;updSensorsUI();reconnect(kind)}
-function reconnect(kind){var b=BT[kind];if(!b||b.manual)return;
- if(b.retries>=6){b.status='getrennt';updSensorsUI();toast(SENS[kind].label+' getrennt');return}
- b.retries++;setTimeout(function(){if(!BT[kind]||BT[kind]!==b)return;btSetup(kind).catch(function(){reconnect(kind)})},Math.min(15000,1000*Math.pow(2,b.retries)))}
-function btDisconnect(kind){var b=BT[kind];if(!b)return;b.manual=true;try{b.dev.gatt.disconnect()}catch(e){}delete BT[kind];crank[kind]=null;updSensorsUI()}
 var ftmsQ=Promise.resolve();
 function ftmsWrite(bytes){var b=BT.ftms;if(!b||!b.cp)return ftmsQ;var c=b.cp,data=new Uint8Array(bytes);
  ftmsQ=ftmsQ.then(function(){return c.writeValueWithResponse?c.writeValueWithResponse(data):c.writeValue(data)}).catch(function(e){console.warn('FTMS',e&&e.message)});return ftmsQ}
 function ftmsSetPower(w){w=Math.round(clamp(w,0,2000));ftmsWrite([0x05,w&255,(w>>8)&255])}
 function ftmsSetGrade(g){var v=Math.round(clamp(g,-10,20)*100)&0xffff;ftmsWrite([0x11,0,0,v&255,(v>>8)&255,40,51])}
-function onCPResp(dv){if(dv.getUint8(0)===0x80&&dv.byteLength>=3&&dv.getUint8(2)!==1)console.warn('FTMS Antwort',dv.getUint8(1),dv.getUint8(2))}
-function parseIBD(dv){var o=0,f=dv.getUint16(o,true);o+=2;
- if(!(f&1))o+=2;if(f&2)o+=2;
- if(f&4){feed('cad','ftms',dv.getUint16(o,true)/2);o+=2}
- if(f&8)o+=2;if(f&16)o+=3;if(f&32)o+=2;
- if(f&64){feed('power','ftms',dv.getInt16(o,true));o+=2}
- if(f&128)o+=2;if(f&256)o+=5;
- if(f&512&&o<dv.byteLength){var h=dv.getUint8(o);if(h)feed('hr','ftms',h)}}
 function parseCPM(dv){var f=dv.getUint16(0,true),o=4;feed('power','cp',dv.getInt16(2,true));
  if(f&1){feedBal(dv.getUint8(o),!!(f&2));o+=1}if(f&4)o+=2;if(f&16)o+=6;
  if(f&32)crankUpd('cp',dv.getUint16(o,true),dv.getUint16(o+2,true))}
-function parseCSC(dv){var f=dv.getUint8(0),o=1;if(f&1)o+=6;if(f&2)crankUpd('csc',dv.getUint16(o,true),dv.getUint16(o+2,true))}
 function parseHR(dv){var f=dv.getUint8(0);feed('hr','hrm',(f&1)?dv.getUint16(1,true):dv.getUint8(1))}
 function crankUpd(src,revs,time){var now=performance.now(),c=crank[src];
  if(!c){crank[src]={revs:revs,time:time,move:now,rpm:0};return}
@@ -1805,9 +1772,6 @@ function woStep(h,P,C){var w=R.wo;if(!w||w.done)return;var st=w.def.steps[w.i];w
   w.blk=newWoBlk();w.i++;w.t=0;w.beeped=0;w.beepKey='';
   if(w.i>=w.def.steps.length){w.done=true;if(!(typeof AU!=='undefined'&&AU.mute))beep(990,.4);toast('Workout geschafft! 🎉 Weiter in freier Fahrt',3500)}
   else{if(!(typeof AU!=='undefined'&&AU.mute))beep(990,.18);if(typeof zwPulse1629==='function')zwPulse1629();else{var n=curTarget();toast(n.label+(n.c?' · '+n.c[0]+'–'+n.c[1]+' U/min':(n.p?' · '+n.p+' W':'')))}}}}
-function trainerCtl(){var b=BT.ftms;if(!R||!b||!b.control||b.status!=='verbunden'||R.paused||R.autoPaused)return;var now=performance.now(),tg=curTarget();
- if(R.cfg.mode==='erg'&&tg.p){if((Math.abs(tg.p-tc.lastP)>=3&&now-tc.tP>1000)||now-tc.tP>10000){ftmsSetPower(tg.p);tc.lastP=tg.p;tc.tP=now;tc.lastG=-99}}
- else{var eg=gradeAt(R.route,R.s)*100*S.diff/100;if((Math.abs(eg-tc.lastG)>=.2&&now-tc.tG>1000)||now-tc.tG>10000){ftmsSetGrade(eg);tc.lastG=eg;tc.tG=now;tc.lastP=-1}}}
 var FREE_TZ={0:{id:0,short:'Aus',name:'Aus',lo:0,hi:0},2:{id:2,short:'Z2',name:'Z2 Grundlage',lo:.56,hi:.75},3:{id:3,short:'Z3',name:'Z3 Tempo',lo:.76,hi:.90},4:{id:4,short:'Z4',name:'Z4 Schwelle',lo:.91,hi:1.05}};
 var FREE_TZ_ORD=[0,2,3,4];
 function canFreeTz(){return !!(R&&!R.ended&&!(R.cfg&&R.cfg.demo)&&!R.demo&&R.cfg&&R.cfg.mode==='free')}
@@ -1950,7 +1914,6 @@ function ridge15(x,W,hz,head,fov,amp,base,ks,col,haze,hz0,snow,cap){
  var top=mixHex(col,hz0,haze),bot=mixHex(col,hz0,Math.min(.92,haze+.45)),g=x.createLinearGradient(0,hz-amp*1.15,0,hz);
  if(snow){g.addColorStop(0,mixHex('#f3f6fa',hz0,haze*.7));g.addColorStop(.22,mixHex('#e6ecf3',hz0,haze*.7));g.addColorStop(.42,top)}else g.addColorStop(0,top);
  g.addColorStop(1,bot);x.fillStyle=g;x.fill()}
-function drawLayer(x,W,hz,head,fov,amp,base,ks,col,snow,cap){ridge15(x,W,hz,head,fov,amp,base,ks,col,.25,'#c8d6e2',snow,cap)}
 function backdrop(x,W,H,hz,th,head,FW){FW=FW||W;
  var s0=dsat15(th.sky[0],.8),s1=mixHex(th.sky[1],th.fog,.5),hz0=mixHex(th.fog,th.sky[1],.4),night=(th.sky[0]==='#040816'||hex(th.sky[0])[2]<60&&hex(th.sky[0])[0]<30);
  var g=x.createLinearGradient(0,0,0,hz);g.addColorStop(0,s0);g.addColorStop(.5,mixHex(s0,s1,.55));g.addColorStop(1,s1);x.fillStyle=g;x.fillRect(0,0,W,hz+2);
@@ -2489,7 +2452,6 @@ function render(){
  for(b=0;b<R.bots.length;b++){var bi=Math.floor(mod(R.bots[b].dist,L)/SEG)%N;mx.fillStyle=R.bots[b].col;mx.beginPath();mx.arc(R.map.x(bi),R.map.y(bi),mc.width*.018,0,7);mx.fill()}
  var me=Math.floor(R.s/SEG)%N;mx.fillStyle=myKitCol();mx.strokeStyle='#fff';mx.lineWidth=2;mx.beginPath();mx.arc(R.map.x(me),R.map.y(me),mc.width*.03,0,7);mx.fill();mx.stroke();
 }
-function quad(x,x1,y1,w1,x2,y2,w2,c,t1,t2){t1=t1||0;t2=t2||0;x.fillStyle=c;x.beginPath();x.moveTo(x1-w1,y1+t1*w1);x.lineTo(x2-w2,y2+t2*w2);x.lineTo(x2+w2,y2-t2*w2);x.lineTo(x1+w1,y1-t1*w1);x.closePath();x.fill()}
 
 /* ---------- HUD ---------- */
 function setTile(id,col){$(id).style.borderBottomColor=col}
@@ -2630,25 +2592,8 @@ function renderSetup(){
  if(l){$('#woTitle').textContent=SEL.mode==='erg'?'Workout (Ziel-Watt in % deiner FTP '+S.ftp+' W)':'Kadenz-Workout';var cw=findWo(SEL.mode,SEL.wo[SEL.mode]).id;
   $('#woRow').innerHTML=l.map(function(w){var badge=w.custom?'<span class="wo-badge">Eigenes</span>':'',mini=SEL.mode==='erg'?woMiniSvg(w):'',btn='<button type="button" class="opt'+(cw===w.id?' sel':'')+'" data-wo="'+esc(w.id)+'">'+esc(w.name)+badge+'<small>'+esc(w.desc)+'</small>'+mini+'</button>';return w.custom?'<div class="wo-item">'+btn+'<button type="button" class="wo-edit" data-woedit="'+esc(w.id)+'" title="Workout bearbeiten" aria-label="Workout bearbeiten">✎</button><button type="button" class="wo-del" data-wodel="'+esc(w.id)+'" title="Eigenes Workout löschen" aria-label="Eigenes Workout löschen">×</button></div>':btn}).join('')+(SEL.mode==='erg'?'<button type="button" class="opt" id="woNewBtn">+ Eigenes Workout<small>Intervalle oder Z2-Block zusammenstellen</small></button><button type="button" class="opt" data-act="editor">📂 Import / Editor<small>Import .zwo/.erg/.mrc · Schritte</small></button>':'')}
  renderTzSetup()}
-function renderSensors(){
- $('#btNote').innerHTML=!window.isSecureContext?'<div class="note">Bluetooth braucht http://localhost oder https. Starte die App mit ./serve.sh und öffne http://localhost:8080.</div>':(!navigator.bluetooth?'<div class="note">Kein Web Bluetooth in diesem Browser. Unter Ubuntu: Chrome oder Chromium, ggf. chrome://flags → «Experimental Web Platform features» aktivieren (README).</div>':'');
- $('#sensorRows').innerHTML='<p>Für ein normales Indoor-Bike reichen die Garmin-Pedale (Leistung + Kadenz) und optional ein Pulsgurt. Ein Smart-Trainer ist nicht nötig.</p>'+Object.keys(SENS).map(function(k){var b=BT[k],st=b?b.status:'nicht verbunden',cls=b?(b.status==='verbunden'?'ok':'warn'):'';
-  return '<div class="srow"><div>'+SENS[k].label+'<div class="mut" style="font-size:1rem">'+SENS[k].hint+'</div></div><div class="st '+cls+'" id="st-'+k+'">'+(b?escHtml(b.name)+': ':'')+st+'</div><div class="v" id="sv-'+k+'"></div><div><button data-bt="'+k+'" id="bt-'+k+'">'+(b?(b.status==='verbunden'||/verbinde|suche|wartet/.test(b.status)?'Trennen':'Verbinden'):'Verbinden')+'</button></div></div>'}).join('');
- $('#simRows').innerHTML='<div class="step"><span>Simulator</span><span></span><button data-sim="on" id="sim-on">'+(sim.on?'Ein ✓':'Aus')+'</button><span></span></div>'+
-  '<div class="step"><span>Leistung</span><button data-sim="p-" id="sim-p-">−</button><span class="val">'+sim.power+' W</span><button data-sim="p+" id="sim-p+">+</button></div>'+
-  '<div class="step"><span>Kadenz</span><button data-sim="c-" id="sim-c-">−</button><span class="val">'+sim.cad+' U/min</span><button data-sim="c+" id="sim-c+">+</button></div>'+
-  '<div class="step"><span>Auto-Fahrer (folgt Workout)</span><span></span><button data-sim="auto" id="sim-auto">'+(sim.auto?'Ein ✓':'Aus')+'</button><span></span></div>';
- updSensorVals()}
-function updSensorVals(){if(curScreen!=='sensors')return;var v={ftms:[],cp:[],csc:[],hrm:[]};
- if(SRC.power.ftms)v.ftms.push(Math.round(SRC.power.ftms.v)+' W');if(SRC.cad.ftms)v.ftms.push(Math.round(SRC.cad.ftms.v)+' rpm');
- if(SRC.power.cp)v.cp.push(Math.round(SRC.power.cp.v)+' W');if(SRC.cad.cp)v.cp.push(Math.round(SRC.cad.cp.v)+' rpm');
- if(SRC.cad.csc)v.csc.push(Math.round(SRC.cad.csc.v)+' rpm');if(SRC.hr.hrm)v.hrm.push(SRC.hr.hrm.v+' bpm');
- Object.keys(v).forEach(function(k){var e=$('#sv-'+k);if(e)e.textContent=BT[k]?v[k].join(' · '):''})}
-function updSensorsUI(){if(curScreen==='sensors'){var a=document.activeElement&&document.activeElement.id;renderSensors();if(a&&document.getElementById(a))document.getElementById(a).focus()}if(curScreen==='home')renderHome()}
 var SETS=[{k:'weight',l:'Körpergewicht',u:'kg',min:35,max:160,st:1},{k:'bike',l:'Velogewicht',u:'kg',min:5,max:25,st:.5},{k:'ftp',l:'FTP',u:'W',min:80,max:500,st:5},{k:'maxhr',l:'Max. Puls',u:'bpm',min:120,max:220,st:1},{k:'weekGoalMin',l:'Wochenziel',min:60,max:900,st:30,fmt:function(v){return fmtHM(v)}},{k:'pwAvg',l:'Watt-Glättung',vals:[1,3,10],opts:['1 s','3 s','10 s']},{k:'drinkMin',l:'Trink-Erinnerung',vals:[0,10,15,20],opts:['Aus','10 min','15 min','20 min']},{k:'autoPause',l:'Auto-Pause',vals:[0,5,10],opts:['Aus','5 s','10 s']},{k:'diff',l:'Trainer-Schwierigkeit',u:'%',min:0,max:100,st:10},{k:'bots',l:'Anzahl Bots',u:'',min:0,max:10,st:1},{k:'botlvl',l:'Bot-Stärke',opts:['leicht','mittel','stark']},{k:'sound',l:'Töne',opts:['aus','ein']},{k:'ghost',l:'Ghost (eigene Bestfahrt)',opts:['aus','ein']},{k:'roll',l:'Kamera-Neigung in Kurven',opts:['aus','ein']}];
 function renderSettings(){var kitHtml='<div class="kit-row" id="kitRow"><span class="kit-lbl">Pro-Team-Kit</span><div class="kit-pills">'+PRO_KITS.map(function(kt){return '<button class="kit-pill'+(S.kit===kt.id?' sel':'')+'" data-kit="'+kt.id+'" aria-pressed="'+(S.kit===kt.id)+'" id="kit-'+kt.id+'"><span class="kit-dot" style="background:'+kt.col+'"></span>'+kt.name+'</button>'}).join('')+'</div></div>';$('#setRows').innerHTML=kitHtml+SETS.map(function(s){var v=s.fmt?s.fmt(S[s.k]):(s.vals?(s.opts[Math.max(0,s.vals.indexOf(S[s.k]))]):(s.opts?s.opts[S[s.k]]:S[s.k]+' '+s.u));return '<div class="step"><span>'+s.l+'</span><button data-k="'+s.k+'" data-d="-1" id="s-'+s.k+'-m">−</button><span class="val">'+v+'</span><button data-k="'+s.k+'" data-d="1" id="s-'+s.k+'-p">+</button></div>'}).join('')+'<p>Trainer-Schwierigkeit: wie stark Steigungen an den Smart-Trainer gehen (50 % = halbe Steigung, wie bei Zwift).</p>'}
-function renderHistory(){var h=load('vt.rides',[]);if(!h.length){$('#histList').innerHTML='<p>Noch keine Fahrten gespeichert.</p>';return}
- $('#histList').innerHTML='<table><tr><th>Datum</th><th>Route</th><th>Modus</th><th>Zeit</th><th>km</th><th>Ø W</th><th>NP</th><th>Ø Puls</th><th>Hm</th><th>TSS</th></tr>'+h.slice(0,15).map(function(r){return '<tr><td>'+new Date(r.date).toLocaleString('de-CH',{dateStyle:'short',timeStyle:'short'})+'</td><td>'+escHtml(r.route)+'</td><td>'+escHtml(r.wo||{free:'Freie Fahrt'}[r.mode]||r.mode)+'</td><td>'+fmtT(r.t)+'</td><td>'+(r.dist/1000).toFixed(1)+'</td><td>'+r.avgP+'</td><td>'+r.np+'</td><td>'+(r.avgHr||'–')+'</td><td>'+r.elev+'</td><td>'+r.tss+'</td></tr>'}).join('')+'</table>'}
 function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout geschafft! 🎉':'Fahrt beendet';
  $('#sumSub').textContent=r.route+(r.wo?' · '+r.wo:'')+' · Platz '+r.rank+' von '+r.of;
  var c=[['Zeit',fmtT(r.t)],['Distanz',(r.dist/1000).toFixed(2)+' km'],['Ø Tempo',r.avgSpd.toFixed(1)+' km/h'],['Höhenmeter',r.elev+' Hm'],['Ø Leistung',r.avgP+' W'],['Max. Leistung',r.maxP+' W'],['Normalized Power',r.np+' W'],['TSS',r.tss],['Ø Puls',r.avgHr?r.avgHr+' bpm':'–'],['Max. Puls',r.maxHr?r.maxHr+' bpm':'–'],['Ø Kadenz',r.avgCad?r.avgCad+' U/min':'–'],['Arbeit',r.kj+' kJ']];
@@ -3720,7 +3665,6 @@ function mkBuf(A){return {geo:t3Geo(A,7,[['aP',3],['aC',4]]),n:A.length/7}}
 function drawBuf(o,M,tint){var u=t3U();u.uM=M;u.uTint=tint||[1,1,1];t3Push(o.geo,u.uA<1?T3.mats.ghost:T3.mats.main,u)}
 function glShow(on){if(G.cv)G.cv.style.display=on?'block':'none';if(on&&cv.style.transform)cv.style.transform=''}
 /* Fahrer-Figur (vorwärts = +Z) */
-function lb15(A,p0,p1,hw,hd,col,t){var v=[(p1[0]-p0[0])/2,(p1[1]-p0[1])/2,(p1[2]-p0[2])/2],c=[(p0[0]+p1[0])/2,(p0[1]+p1[1])/2,(p0[2]+p1[2])/2],l=Math.hypot(v[1],v[2])||1;boxB(A,c,[hw,0,0],v,[0,v[2]/l*hd,-v[1]/l*hd],col,t)}
 
 /* ========== v0.15.2: runde Körperformen (Kapseln, Ellipsoide, runde Räder) und dynamische Haltung ========== */
 function cap152(A,p0,p1,r0,r1,col,t,N,caps){N=Math.round((N||10)*1.5);var ax=[p1[0]-p0[0],p1[1]-p0[1],p1[2]-p0[2]],L=Math.hypot(ax[0],ax[1],ax[2])||1e-6;ax=[ax[0]/L,ax[1]/L,ax[2]/L];
@@ -3799,50 +3743,6 @@ function riderShadowOval1620(rx,rz,y,dx){var A=[],N=24,col=[.02,.03,.05];
  return A}
 /* v0.16.26: Becken/Bib-Shorts als Loft aus elliptischen Ringen (Taille -> Hüfte -> Gesäss -> Schritt), deckt die Oberschenkel-Ansätze vollständig ab */
 /* v0.16.26: Hosenbein ohne obere Kuppel (oben offen/flach, steckt im Becken), unten rund abgeschlossen */
-function legShell1626(A,p0,p1,r0,r1,col){var N=18,K=3,rings=[],i,j;
- var ax=[p1[0]-p0[0],p1[1]-p0[1],p1[2]-p0[2]],L=Math.hypot(ax[0],ax[1],ax[2])||1e-6;ax=[ax[0]/L,ax[1]/L,ax[2]/L];
- var h=Math.abs(ax[1])<.9?[0,1,0]:[1,0,0],u=[ax[1]*h[2]-ax[2]*h[1],ax[2]*h[0]-ax[0]*h[2],ax[0]*h[1]-ax[1]*h[0]],ul=Math.hypot(u[0],u[1],u[2]);u=[u[0]/ul,u[1]/ul,u[2]/ul];
- var v=[ax[1]*u[2]-ax[2]*u[1],ax[2]*u[0]-ax[0]*u[2],ax[0]*u[1]-ax[1]*u[0]];
- function P(c,r,a,b){var ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),n=[(u[0]*ca+v[0]*sa)*cb+ax[0]*sb,(u[1]*ca+v[1]*sa)*cb+ax[1]*sb,(u[2]*ca+v[2]*sa)*cb+ax[2]*sb];
-  return {p:[c[0]+n[0]*r,c[1]+n[1]*r,c[2]+n[2]*r],f:.66+.34*Math.max(0,n[0]*-.35+n[1]*.75+n[2]*-.56)}}
- rings.push({c:p0,r:r0,b:0});rings.push({c:p1,r:r1,b:0});
- for(i=1;i<=K;i++){rings.push({c:p1,r:r1,b:i/K*Math.PI/2})}
- for(i=0;i<rings.length-1;i++)for(j=0;j<N;j++){var a0=j/N*2*Math.PI,a1=(j+1)/N*2*Math.PI;
-  var q0=P(rings[i].c,rings[i].r,a0,rings[i].b),q1=P(rings[i].c,rings[i].r,a1,rings[i].b),q2=P(rings[i+1].c,rings[i+1].r,a1,rings[i+1].b),q3=P(rings[i+1].c,rings[i+1].r,a0,rings[i+1].b);
-  var cc=sh(col,(q0.f+q1.f+q2.f+q3.f)/4);
-  if(i===rings.length-2)tri(A,q0.p,q2.p,q3.p,cc,0);else qd(A,q0.p,q1.p,q2.p,q3.p,cc,0)}}
-function pelvis1626(A,col){
- /* Ringe: [y, z, rx, rz, Helligkeit] – schmale Taille unter dem Trikot, runde Hüfte/Gesäss, nach unten zum Schritt verjüngt */
- var R=[
-  [1.150,-.104,.062,.056,.80],
-  [1.136,-.110,.078,.070,.82],
-  [1.122,-.116,.090,.080,.84],
-  [1.106,-.122,.100,.088,.87],
-  [1.092,-.128,.108,.094,.90],
-  [1.076,-.136,.114,.100,.93],
-  [1.058,-.146,.122,.106,.96],
-  [1.038,-.156,.134,.112,.98],
-  [1.016,-.166,.148,.118,1.0],
-  [.994,-.176,.162,.124,1.0],
-  [.972,-.186,.176,.128,.99],
-  [.950,-.194,.186,.131,.96],
-  [.930,-.197,.188,.131,.94],
-  [.914,-.195,.184,.128,.91],
-  [.900,-.190,.174,.123,.88],
-  [.888,-.186,.158,.116,.85],
-  [.880,-.182,.138,.106,.82]];
- var N=40,i,j;
- function P(r,a){var ca=Math.cos(a),sa=Math.sin(a);return [r[2]*ca,r[0],r[1]+r[3]*sa]}
- function F(r,a){var ca=Math.cos(a),sa=Math.sin(a);return r[4]*(.74+.26*Math.max(0,ca*-.3+.5+sa*-.5))}
- for(i=0;i<R.length-1;i++){var r0=R[i],r1=R[i+1];
-  for(j=0;j<N;j++){var a0=j/N*2*Math.PI,a1=(j+1)/N*2*Math.PI;
-   var f=(F(r0,a0)+F(r0,a1)+F(r1,a0)+F(r1,a1))/4;
-   qd(A,P(r0,a0),P(r0,a1),P(r1,a1),P(r1,a0),sh(col,Math.min(1,f)),0)}}
- var top=R[0],bot=R[R.length-1],ct=[0,top[0],top[1]],cb=[0,bot[0],bot[1]];
- for(j=0;j<N;j++){var b0=j/N*2*Math.PI,b1=(j+1)/N*2*Math.PI;
-  /* Oberseite als Kuppel, kein flacher Deckel */
-  tri(A,cb,P(bot,b1),P(bot,b0),sh(col,.62),0)}
-}
 function riderMesh(){var A=[],sk=[.89,.73,.57],nv=[.09,.10,.14],wh=[.95,.96,.98],gl=[.13,.15,.19];
  /* v0.16.20: Nahtloser Schulter-/Deltoid-Übergang (keine abgesetzte Kugel-Stufe), weicher Trapezius-Anschluss zum Kragen */
  /* v0.16.26: anatomisches Becken – ein durchgehender, weich verjüngter Shorts-Körper statt abgesetzter Ellipsoid-/Gelenkkugeln */
@@ -4473,7 +4373,7 @@ var QRC=(function(){
  function draw(c,text,px){var q=make(text),qz=4,tot=q.size+qz*2,s=Math.max(2,Math.floor((px||c.clientWidth||300)/tot)),x=c.getContext('2d');c.width=c.height=s*tot;x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#000';
   for(var y=0;y<q.size;y++)for(var xx=0;xx<q.size;xx++)if(q.mod[y][xx])x.fillRect((xx+qz)*s,(y+qz)*s,s,s);return q}
  return {make:make,draw:draw}})();
-var APP_URL='https://jahmann82.github.io/velo-trainer/';
+var APP_URL='https://indoorwatt.jahmann.ch/';
 function appUrl(){var h=location.hostname;if(location.protocol==='https:'&&h!=='localhost'&&h!=='127.0.0.1')return location.origin+location.pathname.replace(/index\.html$/,'');return APP_URL}
 var INST={ev:null,done:false,last:''};
 function isStandalone(){try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}}
@@ -5168,14 +5068,6 @@ updZw1627=function(){_updZw1628.apply(this,arguments);try{var w=R&&R.wo,S2=R&&R.
 
 /* v0.16.29: UI-Entschlackung (Toasts), einheitliche Workout-Abschnitte-Karte, Workout-Vorschau im Setup */
 function zwPulse1629(){var b=document.getElementById('hWo');if(!b)return;try{var st=R&&R.wo&&R.wo.def.steps[R.wo.i];if(st)b.style.setProperty('--pz',zwZoneCol(st))}catch(e){}b.classList.remove('zb-pulse');void b.offsetWidth;b.classList.add('zb-pulse');clearTimeout(zwPulse1629.t);zwPulse1629.t=setTimeout(function(){b.classList.remove('zb-pulse')},850)}
-function lay1629(){var hn=document.getElementById('hNext'),d=document.getElementById('hDraft');if(!hn)return;
- var wo=!!(R&&R.wo&&curScreen==='ride'&&document.body.classList.contains('wo166'));
- if(!wo){if(hn.style.top){hn.style.removeProperty('top');hn.style.removeProperty('bottom')}return}
- var bx=function(id){var e=document.getElementById(id);if(!e||getComputedStyle(e).display==='none')return null;var r=e.getBoundingClientRect();return r.height>0?r:null};
- var b=bx('hWo'),c=bx('woListChip'),y=b?b.bottom:100,mob=matchMedia('(orientation:portrait) and (max-width:500px)').matches&&!document.body.classList.contains('tv');
- if(c&&mob)y=Math.max(y,c.bottom);
- var v=Math.round(y+8)+'px';if(hn.style.top!==v){hn.style.setProperty('top',v,'important');hn.style.setProperty('bottom','auto','important')}
- if(d&&mob){var h=bx('hNext'),y2=Math.max(y,h&&getComputedStyle(hn).opacity!=='0'?h.bottom:0)+8,v2=Math.round(y2)+'px';if(d.style.top!==v2)d.style.setProperty('top',v2,'important')}}
 var _wb1629=wb1628;wb1628=function(){var r=_wb1629.apply(this,arguments);try{lay1629()}catch(e){}return r};
 /* einheitliche Karte */
 woLogHtml=function(r){var p=W1628.pend;if(r&&p&&!r.woStars)r.woStars=p;try{return woCard1629(r)}catch(e){return _woLogHtml1628(r)}};
@@ -5545,7 +5437,6 @@ pause=function(on){var res=_pause1634.apply(this,arguments);if(on){try{updPauseS
 /* Workout-Favoriten (.wo-fav-btn, vt.wofav) & ~kcal in #woPrev */
 function loadWoFavs1634(){var a=load('vt.wofav',[]);return Array.isArray(a)?a.map(String):[]}
 function saveWoFavs1634(a){save('vt.wofav',Array.isArray(a)?a:[])}
-function isWoFav1634(id){return loadWoFavs1634().indexOf(String(id))>=0}
 function toggleWoFav1634(id){
  id=String(id||'');if(!id)return;
  var favs=loadWoFavs1634(),ix=favs.indexOf(id);
@@ -6759,7 +6650,6 @@ renderWeekCard=function(rides){
 };
 try{renderWeekCard()}catch(e){}
 /* v0.16.44: Klickbare Home-Quicklinks (#homeRides / #homeWeekGoal), 3D-Kamera (Taste C & Pause-Button) & ruhige Summary-Einordnung (#sumNote) */
-function escAttr1644(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 function cam3dName1644(){return S.cam3d===1?'Hoch hinten':'Verfolger'}
 function syncPauseCam1644(){
  var b=document.getElementById('pauseCam');

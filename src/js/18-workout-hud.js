@@ -173,14 +173,6 @@ updZw1627=function(){_updZw1628.apply(this,arguments);try{var w=R&&R.wo,S2=R&&R.
 
 /* v0.16.29: UI-Entschlackung (Toasts), einheitliche Workout-Abschnitte-Karte, Workout-Vorschau im Setup */
 function zwPulse1629(){var b=document.getElementById('hWo');if(!b)return;try{var st=R&&R.wo&&R.wo.def.steps[R.wo.i];if(st)b.style.setProperty('--pz',zwZoneCol(st))}catch(e){}b.classList.remove('zb-pulse');void b.offsetWidth;b.classList.add('zb-pulse');clearTimeout(zwPulse1629.t);zwPulse1629.t=setTimeout(function(){b.classList.remove('zb-pulse')},850)}
-function lay1629(){var hn=document.getElementById('hNext'),d=document.getElementById('hDraft');if(!hn)return;
- var wo=!!(R&&R.wo&&curScreen==='ride'&&document.body.classList.contains('wo166'));
- if(!wo){if(hn.style.top){hn.style.removeProperty('top');hn.style.removeProperty('bottom')}return}
- var bx=function(id){var e=document.getElementById(id);if(!e||getComputedStyle(e).display==='none')return null;var r=e.getBoundingClientRect();return r.height>0?r:null};
- var b=bx('hWo'),c=bx('woListChip'),y=b?b.bottom:100,mob=matchMedia('(orientation:portrait) and (max-width:500px)').matches&&!document.body.classList.contains('tv');
- if(c&&mob)y=Math.max(y,c.bottom);
- var v=Math.round(y+8)+'px';if(hn.style.top!==v){hn.style.setProperty('top',v,'important');hn.style.setProperty('bottom','auto','important')}
- if(d&&mob){var h=bx('hNext'),y2=Math.max(y,h&&getComputedStyle(hn).opacity!=='0'?h.bottom:0)+8,v2=Math.round(y2)+'px';if(d.style.top!==v2)d.style.setProperty('top',v2,'important')}}
 var _wb1629=wb1628;wb1628=function(){var r=_wb1629.apply(this,arguments);try{lay1629()}catch(e){}return r};
 /* einheitliche Karte */
 woLogHtml=function(r){var p=W1628.pend;if(r&&p&&!r.woStars)r.woStars=p;try{return woCard1629(r)}catch(e){return _woLogHtml1628(r)}};

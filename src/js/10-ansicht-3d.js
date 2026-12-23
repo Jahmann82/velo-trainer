@@ -85,7 +85,6 @@ function mkBuf(A){return {geo:t3Geo(A,7,[['aP',3],['aC',4]]),n:A.length/7}}
 function drawBuf(o,M,tint){var u=t3U();u.uM=M;u.uTint=tint||[1,1,1];t3Push(o.geo,u.uA<1?T3.mats.ghost:T3.mats.main,u)}
 function glShow(on){if(G.cv)G.cv.style.display=on?'block':'none';if(on&&cv.style.transform)cv.style.transform=''}
 /* Fahrer-Figur (vorwärts = +Z) */
-function lb15(A,p0,p1,hw,hd,col,t){var v=[(p1[0]-p0[0])/2,(p1[1]-p0[1])/2,(p1[2]-p0[2])/2],c=[(p0[0]+p1[0])/2,(p0[1]+p1[1])/2,(p0[2]+p1[2])/2],l=Math.hypot(v[1],v[2])||1;boxB(A,c,[hw,0,0],v,[0,v[2]/l*hd,-v[1]/l*hd],col,t)}
 
 /* ========== v0.15.2: runde Körperformen (Kapseln, Ellipsoide, runde Räder) und dynamische Haltung ========== */
 function cap152(A,p0,p1,r0,r1,col,t,N,caps){N=Math.round((N||10)*1.5);var ax=[p1[0]-p0[0],p1[1]-p0[1],p1[2]-p0[2]],L=Math.hypot(ax[0],ax[1],ax[2])||1e-6;ax=[ax[0]/L,ax[1]/L,ax[2]/L];
@@ -164,50 +163,6 @@ function riderShadowOval1620(rx,rz,y,dx){var A=[],N=24,col=[.02,.03,.05];
  return A}
 /* v0.16.26: Becken/Bib-Shorts als Loft aus elliptischen Ringen (Taille -> Hüfte -> Gesäss -> Schritt), deckt die Oberschenkel-Ansätze vollständig ab */
 /* v0.16.26: Hosenbein ohne obere Kuppel (oben offen/flach, steckt im Becken), unten rund abgeschlossen */
-function legShell1626(A,p0,p1,r0,r1,col){var N=18,K=3,rings=[],i,j;
- var ax=[p1[0]-p0[0],p1[1]-p0[1],p1[2]-p0[2]],L=Math.hypot(ax[0],ax[1],ax[2])||1e-6;ax=[ax[0]/L,ax[1]/L,ax[2]/L];
- var h=Math.abs(ax[1])<.9?[0,1,0]:[1,0,0],u=[ax[1]*h[2]-ax[2]*h[1],ax[2]*h[0]-ax[0]*h[2],ax[0]*h[1]-ax[1]*h[0]],ul=Math.hypot(u[0],u[1],u[2]);u=[u[0]/ul,u[1]/ul,u[2]/ul];
- var v=[ax[1]*u[2]-ax[2]*u[1],ax[2]*u[0]-ax[0]*u[2],ax[0]*u[1]-ax[1]*u[0]];
- function P(c,r,a,b){var ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),n=[(u[0]*ca+v[0]*sa)*cb+ax[0]*sb,(u[1]*ca+v[1]*sa)*cb+ax[1]*sb,(u[2]*ca+v[2]*sa)*cb+ax[2]*sb];
-  return {p:[c[0]+n[0]*r,c[1]+n[1]*r,c[2]+n[2]*r],f:.66+.34*Math.max(0,n[0]*-.35+n[1]*.75+n[2]*-.56)}}
- rings.push({c:p0,r:r0,b:0});rings.push({c:p1,r:r1,b:0});
- for(i=1;i<=K;i++){rings.push({c:p1,r:r1,b:i/K*Math.PI/2})}
- for(i=0;i<rings.length-1;i++)for(j=0;j<N;j++){var a0=j/N*2*Math.PI,a1=(j+1)/N*2*Math.PI;
-  var q0=P(rings[i].c,rings[i].r,a0,rings[i].b),q1=P(rings[i].c,rings[i].r,a1,rings[i].b),q2=P(rings[i+1].c,rings[i+1].r,a1,rings[i+1].b),q3=P(rings[i+1].c,rings[i+1].r,a0,rings[i+1].b);
-  var cc=sh(col,(q0.f+q1.f+q2.f+q3.f)/4);
-  if(i===rings.length-2)tri(A,q0.p,q2.p,q3.p,cc,0);else qd(A,q0.p,q1.p,q2.p,q3.p,cc,0)}}
-function pelvis1626(A,col){
- /* Ringe: [y, z, rx, rz, Helligkeit] – schmale Taille unter dem Trikot, runde Hüfte/Gesäss, nach unten zum Schritt verjüngt */
- var R=[
-  [1.150,-.104,.062,.056,.80],
-  [1.136,-.110,.078,.070,.82],
-  [1.122,-.116,.090,.080,.84],
-  [1.106,-.122,.100,.088,.87],
-  [1.092,-.128,.108,.094,.90],
-  [1.076,-.136,.114,.100,.93],
-  [1.058,-.146,.122,.106,.96],
-  [1.038,-.156,.134,.112,.98],
-  [1.016,-.166,.148,.118,1.0],
-  [.994,-.176,.162,.124,1.0],
-  [.972,-.186,.176,.128,.99],
-  [.950,-.194,.186,.131,.96],
-  [.930,-.197,.188,.131,.94],
-  [.914,-.195,.184,.128,.91],
-  [.900,-.190,.174,.123,.88],
-  [.888,-.186,.158,.116,.85],
-  [.880,-.182,.138,.106,.82]];
- var N=40,i,j;
- function P(r,a){var ca=Math.cos(a),sa=Math.sin(a);return [r[2]*ca,r[0],r[1]+r[3]*sa]}
- function F(r,a){var ca=Math.cos(a),sa=Math.sin(a);return r[4]*(.74+.26*Math.max(0,ca*-.3+.5+sa*-.5))}
- for(i=0;i<R.length-1;i++){var r0=R[i],r1=R[i+1];
-  for(j=0;j<N;j++){var a0=j/N*2*Math.PI,a1=(j+1)/N*2*Math.PI;
-   var f=(F(r0,a0)+F(r0,a1)+F(r1,a0)+F(r1,a1))/4;
-   qd(A,P(r0,a0),P(r0,a1),P(r1,a1),P(r1,a0),sh(col,Math.min(1,f)),0)}}
- var top=R[0],bot=R[R.length-1],ct=[0,top[0],top[1]],cb=[0,bot[0],bot[1]];
- for(j=0;j<N;j++){var b0=j/N*2*Math.PI,b1=(j+1)/N*2*Math.PI;
-  /* Oberseite als Kuppel, kein flacher Deckel */
-  tri(A,cb,P(bot,b1),P(bot,b0),sh(col,.62),0)}
-}
 function riderMesh(){var A=[],sk=[.89,.73,.57],nv=[.09,.10,.14],wh=[.95,.96,.98],gl=[.13,.15,.19];
  /* v0.16.20: Nahtloser Schulter-/Deltoid-Übergang (keine abgesetzte Kugel-Stufe), weicher Trapezius-Anschluss zum Kragen */
  /* v0.16.26: anatomisches Becken – ein durchgehender, weich verjüngter Shorts-Körper statt abgesetzter Ellipsoid-/Gelenkkugeln */

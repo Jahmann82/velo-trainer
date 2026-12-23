@@ -26,7 +26,6 @@ function ridge15(x,W,hz,head,fov,amp,base,ks,col,haze,hz0,snow,cap){
  var top=mixHex(col,hz0,haze),bot=mixHex(col,hz0,Math.min(.92,haze+.45)),g=x.createLinearGradient(0,hz-amp*1.15,0,hz);
  if(snow){g.addColorStop(0,mixHex('#f3f6fa',hz0,haze*.7));g.addColorStop(.22,mixHex('#e6ecf3',hz0,haze*.7));g.addColorStop(.42,top)}else g.addColorStop(0,top);
  g.addColorStop(1,bot);x.fillStyle=g;x.fill()}
-function drawLayer(x,W,hz,head,fov,amp,base,ks,col,snow,cap){ridge15(x,W,hz,head,fov,amp,base,ks,col,.25,'#c8d6e2',snow,cap)}
 function backdrop(x,W,H,hz,th,head,FW){FW=FW||W;
  var s0=dsat15(th.sky[0],.8),s1=mixHex(th.sky[1],th.fog,.5),hz0=mixHex(th.fog,th.sky[1],.4),night=(th.sky[0]==='#040816'||hex(th.sky[0])[2]<60&&hex(th.sky[0])[0]<30);
  var g=x.createLinearGradient(0,0,0,hz);g.addColorStop(0,s0);g.addColorStop(.5,mixHex(s0,s1,.55));g.addColorStop(1,s1);x.fillStyle=g;x.fillRect(0,0,W,hz+2);
@@ -565,5 +564,4 @@ function render(){
  for(b=0;b<R.bots.length;b++){var bi=Math.floor(mod(R.bots[b].dist,L)/SEG)%N;mx.fillStyle=R.bots[b].col;mx.beginPath();mx.arc(R.map.x(bi),R.map.y(bi),mc.width*.018,0,7);mx.fill()}
  var me=Math.floor(R.s/SEG)%N;mx.fillStyle=myKitCol();mx.strokeStyle='#fff';mx.lineWidth=2;mx.beginPath();mx.arc(R.map.x(me),R.map.y(me),mc.width*.03,0,7);mx.fill();mx.stroke();
 }
-function quad(x,x1,y1,w1,x2,y2,w2,c,t1,t2){t1=t1||0;t2=t2||0;x.fillStyle=c;x.beginPath();x.moveTo(x1-w1,y1+t1*w1);x.lineTo(x2-w2,y2+t2*w2);x.lineTo(x2+w2,y2-t2*w2);x.lineTo(x1+w1,y1-t1*w1);x.closePath();x.fill()}
 

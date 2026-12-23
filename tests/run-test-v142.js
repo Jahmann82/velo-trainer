@@ -59,7 +59,7 @@ const CLIP = "window.__clip=null;window.__clipFail=false;Object.defineProperty(n
   ok('Protokoll: Text markierbar (user-select)', await b.ev("getComputedStyle(document.getElementById('diagLog')).userSelect==='text'"));
   await click('#dgCopy'); await sleep(300);
   const c1 = await b.ev("({clip:window.__clip,toast:document.getElementById('toast').textContent})");
-  ok('Kopieren über navigator.clipboard', !!c1.clip && /IndoorWatt v0\.1\d\.\d Diagnose/.test(c1.clip) && /Protokoll kopiert/.test(c1.toast), c1);
+  ok('Kopieren über navigator.clipboard', !!c1.clip && /IndoorWatt v[\d.]+ Diagnose/.test(c1.clip) && /Protokoll kopiert/.test(c1.toast), c1);
   await b.ev("window.__clipFail=true;window.__clip=null;window.__exec=null;document.execCommand=function(c){window.__exec=c;return true};true");
   await click('#dgCopy'); await sleep(300);
   const c2 = await b.ev("({exec:window.__exec,toast:document.getElementById('toast').textContent})");

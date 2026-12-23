@@ -1,6 +1,6 @@
 # IndoorWatt – Spezifikation (Software-Fabrik, Rolle A)
 
-Stand: 15.12.2026 · Version v0.9
+Stand: 15.12.2026 · Beschreibt den Ausbau bis v0.9. Neuere Änderungen: CHANGELOG.md
 
 ## Vision
 Eine eigene Indoor-Velo-App im Stil von Zwift – aber Singleplayer: du fährst mit deinen Sensoren auf virtuellen Routen, Bots fahren mit, und Trainingsmodi (Ziel-Watt, Kadenz) machen das Training gezielt und spannend. Start klein, dann Schritt für Schritt mehr Grafik, Routen und Funktionen.
@@ -42,7 +42,7 @@ Mehrspieler/Community, Konten, Cloud.
 ## Plattform & Verteilung (ab v0.3)
 - PWA: manifest.json, Service Worker mit versioniertem Cache (velo-trainer-<Version>-<Build>), Update-Banner mit skipWaiting erst auf Tippen, kein Neuladen während der Fahrt.
 - Touch: Touch-Leiste in der Fahrt, responsive Anzeige (Handy quer: rem = min(1.25vw, 2.22vh); hoch: eigenes Layout). Tastatur/Fernbedienung bleiben.
-- Hosting: GitHub Pages, Repo jahmann82/velo-trainer (öffentlich), Branch main, Wurzel. Veröffentlichen mit deploy.sh (gh CLI).
+- Hosting: eigener Server https://indoorwatt.jahmann.ch (Docker + Caddy, siehe server/README.md). Das Repo ist nur die Quelle. `deploy.sh` (GitHub Pages) ist nur noch eine Alternative.
 
 ## Sensoren (ab v0.4)
 - Gemerkte Geräte in localStorage vt.devs {kind:{id,name}}; beim Start getDevices() → ID-Abgleich → watchAdvertisements (falls vorhanden) oder direkt gatt.connect(). Abbruch: 6 Versuche mit Backoff (2–15 s), danach watchAdvertisements.

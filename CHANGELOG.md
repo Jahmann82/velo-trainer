@@ -12,7 +12,8 @@
 - **Ghost:** Eine kurze schnelle Fahrt ersetzt keine volle Runde mehr.
 - **TV:** Pfeil runter/hoch scrollt, wenn kein Knopf mehr folgt (Statistik).
 - **Kombi-Sensoren:** Nach einem Abbruch verbinden alle Rollen neu.
-- **Code:** `index.html` wird aus `src/` gebaut (`node build.js`).
+- **Code:** `index.html` wird aus `src/` gebaut (`node build.js`), ungenutzte Funktionen entfernt.
+- **Adresse:** Hauptadresse der App ist https://indoorwatt.jahmann.ch (Anleitungen, QR-Code bei lokalem Betrieb, TV-Installer).
 
 ## v0.16.48 – 20.12.2026 (Multi-User Strava OAuth & automatischer .fit-Upload)
 - **Backend (server/server.js):** Pro Community-Nutzer getrennte Strava-Anbindung über OAuth2 (`/api/strava/status`, `/api/strava/connect`, `/api/strava/callback`, `/api/strava/settings`, `/api/strava/disconnect`, `/api/strava/upload`, `/api/strava/uploads`).

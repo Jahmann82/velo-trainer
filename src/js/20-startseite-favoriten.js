@@ -116,7 +116,6 @@ pause=function(on){var res=_pause1634.apply(this,arguments);if(on){try{updPauseS
 /* Workout-Favoriten (.wo-fav-btn, vt.wofav) & ~kcal in #woPrev */
 function loadWoFavs1634(){var a=load('vt.wofav',[]);return Array.isArray(a)?a.map(String):[]}
 function saveWoFavs1634(a){save('vt.wofav',Array.isArray(a)?a:[])}
-function isWoFav1634(id){return loadWoFavs1634().indexOf(String(id))>=0}
 function toggleWoFav1634(id){
  id=String(id||'');if(!id)return;
  var favs=loadWoFavs1634(),ix=favs.indexOf(id);

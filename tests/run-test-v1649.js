@@ -18,6 +18,12 @@ const RIDE = "VT.S.bots=2;startRide({mode:'free',route:'coast'});R.cd=0;true";
   ok(code === null && / 200 /.test(await raw(PS, 'GET /api/health')), 'Server lebt nach fehlerhaften Anfragen');
   srv.kill('SIGTERM'); await sleep(800); ok(code === 0 && !fs.existsSync(data + '/community.db-wal'), 'SIGTERM: sauber beendet, kein WAL übrig', code);
 
+  // Backup und Restore wie in server/README.md, nach hartem Abbruch (WAL bleibt liegen)
+  const cli = (...x) => require('child_process').execFileSync('node', ['server/server.js', ...x], { cwd: REPO, env: { ...process.env, DATA_DIR: data } }).toString();
+  cli('create-invite'); cli('backup', '/tmp/iw1649-b.db'); const s2 = spawn('node', ['server/server.js'], { cwd: REPO, env: { ...process.env, DATA_DIR: data, PORT: PS }, stdio: 'ignore' }); await sleep(900);
+  cli('create-invite'); s2.kill('SIGKILL'); await sleep(200); for (const x of ['-wal', '-shm']) fs.rmSync(data + '/community.db' + x, { force: true }); fs.copyFileSync('/tmp/iw1649-b.db', data + '/community.db'); fs.rmSync('/tmp/iw1649-b.db');
+  ok(cli('invites').trim().split('\n').length === 1, 'Restore nach Anleitung bringt den gesicherten Stand zurück');
+
   await new Promise(r => web.listen(PW, '127.0.0.1', r)); const U = 'http://localhost:' + PW + '/index.html?sim=1&auto=1&wiz=0';
   const b = await launch(9561, { w: 1920, h: 1080 });
   console.log('== Erstbesuch: Service Worker übernimmt während der Fahrt ==');
@@ -69,6 +75,14 @@ const RIDE = "VT.S.bots=2;startRide({mode:'free',route:'coast'});R.cd=0;true";
   ok(g[0] === 2400 && g[1] === 2300, 'Ghost: Kurzfahrt ersetzt die Runde nicht, schnellere Runde schon', g);
   await b.ev("show('stats');true"); await sleep(400); for (let i = 0; i < 12; i++) { await b.ev("moveFocus('down');true"); await sleep(150); }
   const sc = await b.ev("(e=>[e.scrollTop,e.scrollHeight-e.clientHeight])(document.getElementById('stats'))"); ok(sc[1] <= 0 || sc[0] > sc[1] - 5, 'Statistik per Pfeiltaste bis ans Ende erreichbar', sc);
+  console.log('== Strava-Warteschlange, Kombi-Sensor ==');
+  const q = await b.ev(`(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));save('vt.com',{url:'http://x',token:'t',sent:{}});let net=false,ups=0;const st={};
+    comApi=function(p,o){if(!net){const e=new Error('weg');e.net=true;return Promise.reject(e)}if(p.endsWith('/status'))return Promise.resolve({configured:true,connected:true,autoUpload:true});if(p.endsWith('/uploads'))return Promise.resolve({uploads:{}});
+      if(o&&o.body&&o.body.fitBase64){ups++;return Promise.resolve({status:'processing'})}if(p.includes('clientId='))return Promise.resolve({status:'ready',activityId:'7'});return Promise.resolve({})};
+    startRide({mode:'free',route:'coast'});R.cd=0;for(let i=0;i<900;i++)rideStep(.1);endRide(true);const id=lastRide.id;await w(300);st.offline=stravaQueue().slice();net=true;dispatchEvent(new Event('online'));await w(800);st.online=stravaQueue().slice();st.ups=ups;await w(3500);st.fin=STRAVA.uploads[id].status;st.id=id;localStorage.removeItem('vt.com');return st})()`);
+  ok(q.offline.join() === q.id && !q.online.length && q.ups === 1, 'Offline beendete Fahrt wird einmal nachgeholt, sobald das Netz da ist', q); ok(q.fin === 'ready', 'Verarbeitung bei Strava wird bis zum Ende verfolgt', q.fin);
+  const kb = await b.ev(`(()=>{const d=new EventTarget();d.name='Kombi';d.gatt={connected:false,connect:()=>new Promise(()=>{})};btAttach('cp',d);btAttach('csc',d);BT.cp.status=BT.csc.status='verbunden';d.dispatchEvent(new Event('gattserverdisconnected'));const r=[BT.cp.status,BT.csc.status];['cp','csc'].forEach(k=>{clearTimeout(BT[k].rt);delete BT[k]});return r})()`);
+  ok(kb.every(x => /verbinde neu/.test(x)), 'Kombi-Sensor: beide Rollen verbinden neu', kb);
   ok(!b.errors.length, 'Keine JS-Fehler', b.errors.slice(0, 3));
   b.close(); web.close(); web.closeAllConnections();
   console.log(`Ergebnis: ${n - fails}/${n}`); process.exit(fails ? 1 : 0);

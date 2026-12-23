@@ -89,7 +89,6 @@ renderWeekCard=function(rides){
 };
 try{renderWeekCard()}catch(e){}
 /* v0.16.44: Klickbare Home-Quicklinks (#homeRides / #homeWeekGoal), 3D-Kamera (Taste C & Pause-Button) & ruhige Summary-Einordnung (#sumNote) */
-function escAttr1644(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 function cam3dName1644(){return S.cam3d===1?'Hoch hinten':'Verfolger'}
 function syncPauseCam1644(){
  var b=document.getElementById('pauseCam');

@@ -328,8 +328,8 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (p === '/api/join' && req.method === 'POST') {
-      if (limited('*', 'joinall', 60, 3600e3)) return send(res, 429, { error: 'Zu viele Versuche, bitte später nochmals' });
-      if (limited(ip, 'joinfail', 5, 15 * 60e3, true) || limited(ip, 'join', 10, 15 * 60e3)) return send(res, 429, { error: 'Zu viele Versuche, bitte später nochmals' });
+      // Zuerst pro IP, damit abgewiesene Anfragen eines Einzelnen das gemeinsame Limit nicht aufbrauchen
+      if (limited(ip, 'joinfail', 5, 15 * 60e3, true) || limited(ip, 'join', 10, 15 * 60e3) || limited('*', 'joinall', 300, 3600e3)) return send(res, 429, { error: 'Zu viele Versuche, bitte später nochmals' });
       const fail = (st, msg) => { limited(ip, 'joinfail', 5, 15 * 60e3); return send(res, st, { error: msg }); };
       const b = await body(req);
       if (!onlyKeys(b, ['code', 'name', 'label'])) { audit('anon', 'join-denied', 'unzulässige Felder', ip); return fail(403, 'Unzulässige Felder'); }

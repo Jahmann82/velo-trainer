@@ -42,7 +42,7 @@ var QRC=(function(){
  function draw(c,text,px){var q=make(text),qz=4,tot=q.size+qz*2,s=Math.max(2,Math.floor((px||c.clientWidth||300)/tot)),x=c.getContext('2d');c.width=c.height=s*tot;x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#000';
   for(var y=0;y<q.size;y++)for(var xx=0;xx<q.size;xx++)if(q.mod[y][xx])x.fillRect((xx+qz)*s,(y+qz)*s,s,s);return q}
  return {make:make,draw:draw}})();
-var APP_URL='https://jahmann82.github.io/velo-trainer/';
+var APP_URL='https://indoorwatt.jahmann.ch/';
 function appUrl(){var h=location.hostname;if(location.protocol==='https:'&&h!=='localhost'&&h!=='127.0.0.1')return location.origin+location.pathname.replace(/index\.html$/,'');return APP_URL}
 var INST={ev:null,done:false,last:''};
 function isStandalone(){try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}}

@@ -3,7 +3,7 @@
 Kleiner Server für die Mini-Community (höchstens 5 Nutzer). Er speichert nur Zusammenfassungen der Fahrten (Datum, Route, Zeit, Distanz, Höhenmeter, Watt, TSS), keine Sekundendaten.
 Node.js ohne externe Abhängigkeiten (eingebautes `node:sqlite`), Daten in einer SQLite-Datei im Volume.
 
-Die App selbst bleibt auf GitHub Pages: https://jahmann82.github.io/velo-trainer/
+App und Server laufen zusammen auf https://indoorwatt.jahmann.ch (`SERVE_APP=1`). Das GitHub-Repo ist nur die Quelle.
 Der Community-Teil wird erst aktiv, wenn in der App eine Server-Adresse eingetragen ist (oder per Einladungs-/Pairing-Link übernommen wird). Ohne Server läuft alles wie bisher offline.
 
 ## Lokal starten (Test)
@@ -107,3 +107,14 @@ Noch nicht gebaut. Vorgesehen: ein Endpunkt für den aktuellen Stand (Route, Dis
 - Einladung: `docker compose exec community node /app/server/server.js invite`. Admin-Token: `/var/lib/docker/volumes/velo-trainer_community-data/_data/admin-token.txt`.
 - Backup: Cron täglich 03:15 Uhr Serverzeit (der VPS läuft auf UTC, also 04:15 Uhr Zürcher Zeit im Winter), `./server/backup.sh`, die letzten 14 Sicherungen bleiben in `~/velo-trainer/backup`.
 - Wichtig: Im Infomaniak Manager muss die Firewall des VPS eingehend TCP 80 und 443 erlauben, sonst kann Let's Encrypt kein Zertifikat ausstellen.
+
+## Neue Version ausrollen
+App und Server immer zusammen aktualisieren. Auf dem VPS in `~/velo-trainer`:
+~~~
+./server/backup.sh                                   # zuerst sichern
+# neuen Stand holen: Dockerfile, .dockerignore, docker-compose.yml, index.html, sw.js, manifest.json,
+# INSTALL.md, README.md, CHANGELOG.md, icons/, vendor/ und server/ (die vorhandene .env nicht überschreiben)
+docker compose --profile vps up -d --build
+curl -fsS https://indoorwatt.jahmann.ch/api/health   # erwartet: "ok":true
+~~~
+Geräte zeigen danach «Neue Version verfügbar». Zurück geht es mit dem vorherigen Stand und demselben Befehl.

@@ -170,9 +170,6 @@ function woStep(h,P,C){var w=R.wo;if(!w||w.done)return;var st=w.def.steps[w.i];w
   w.blk=newWoBlk();w.i++;w.t=0;w.beeped=0;w.beepKey='';
   if(w.i>=w.def.steps.length){w.done=true;if(!(typeof AU!=='undefined'&&AU.mute))beep(990,.4);toast('Workout geschafft! 🎉 Weiter in freier Fahrt',3500)}
   else{if(!(typeof AU!=='undefined'&&AU.mute))beep(990,.18);if(typeof zwPulse1629==='function')zwPulse1629();else{var n=curTarget();toast(n.label+(n.c?' · '+n.c[0]+'–'+n.c[1]+' U/min':(n.p?' · '+n.p+' W':'')))}}}}
-function trainerCtl(){var b=BT.ftms;if(!R||!b||!b.control||b.status!=='verbunden'||R.paused||R.autoPaused)return;var now=performance.now(),tg=curTarget();
- if(R.cfg.mode==='erg'&&tg.p){if((Math.abs(tg.p-tc.lastP)>=3&&now-tc.tP>1000)||now-tc.tP>10000){ftmsSetPower(tg.p);tc.lastP=tg.p;tc.tP=now;tc.lastG=-99}}
- else{var eg=gradeAt(R.route,R.s)*100*S.diff/100;if((Math.abs(eg-tc.lastG)>=.2&&now-tc.tG>1000)||now-tc.tG>10000){ftmsSetGrade(eg);tc.lastG=eg;tc.tG=now;tc.lastP=-1}}}
 var FREE_TZ={0:{id:0,short:'Aus',name:'Aus',lo:0,hi:0},2:{id:2,short:'Z2',name:'Z2 Grundlage',lo:.56,hi:.75},3:{id:3,short:'Z3',name:'Z3 Tempo',lo:.76,hi:.90},4:{id:4,short:'Z4',name:'Z4 Schwelle',lo:.91,hi:1.05}};
 var FREE_TZ_ORD=[0,2,3,4];
 function canFreeTz(){return !!(R&&!R.ended&&!(R.cfg&&R.cfg.demo)&&!R.demo&&R.cfg&&R.cfg.mode==='free')}

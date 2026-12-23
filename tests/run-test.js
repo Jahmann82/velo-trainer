@@ -50,7 +50,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // Pause per Esc, dann Beenden & speichern per Tastatur
   await key('Escape'); res.paused = await ev('R.paused');
   await shot('04-pause');
-  await key('ArrowDown'); await key('ArrowDown'); res.pauseFocus = await ev('document.activeElement.textContent'); await key('Enter');
+  for (let i = 0; i < 12 && !/speichern/i.test(await ev('document.activeElement.textContent')); i++) await key('ArrowDown'); res.pauseFocus = await ev('document.activeElement.textContent'); await key('Enter');
   await sleep(500); res.afterEnd = await ev('curScreen'); res.summary = await ev('lastRide');
   await shot('05-summary');
   // Alpenpass freie Fahrt, an den Anstieg springen

@@ -11,7 +11,7 @@
 #   --ant            zusätzlich udev-Regel für ANT+-USB-Stick (Garmin/Dynastream 0fcf:1008/1009) – braucht sudo
 #   --uninstall      alles wieder entfernen und Energie-Einstellungen zurücksetzen
 #   --dry-run        nur anzeigen, was passieren würde (ändert nichts)
-#   --url URL        andere App-Adresse (Standard: GitHub Pages, mit ?tv=1)
+#   --url URL        andere App-Adresse (Standard: indoorwatt.jahmann.ch, mit ?tv=1)
 #   --browser CMD    Browser fest vorgeben (Standard: google-chrome, sonst chromium)
 #   --no-autostart   kein Start beim Anmelden (nur Menü-Eintrag «IndoorWatt TV»)
 #   --no-power       Bildschirmschoner/Energiesparen nicht ändern
@@ -22,7 +22,7 @@
 # Mehrfach ausführen ist ok (idempotent).
 set -euo pipefail
 
-APP_URL_DEFAULT="https://jahmann82.github.io/velo-trainer/?tv=1"
+APP_URL_DEFAULT="https://indoorwatt.jahmann.ch/?tv=1"
 NAME="velo-trainer-tv"
 URL="$APP_URL_DEFAULT"
 BROWSER=""
@@ -149,7 +149,7 @@ URL="\${1:-$URL}"
 # Bildschirm nicht abschalten (X11; unter GNOME regeln das die gsettings)
 if [ -n "\${DISPLAY:-}" ] && command -v xset >/dev/null 2>&1; then xset s off s noblank -dpms 2>/dev/null || true; fi
 # kurz aufs Netz warten (max. 20 s); offline startet die App aus dem Cache
-for _ in \$(seq 1 20); do getent hosts github.io >/dev/null 2>&1 && break; sleep 1; done
+for _ in \$(seq 1 20); do getent hosts indoorwatt.jahmann.ch >/dev/null 2>&1 && break; sleep 1; done
 exec "$BROWSER" --kiosk --noerrdialogs --disable-session-crashed-bubble --disable-infobars \\
   --check-for-update-interval=31536000 --autoplay-policy=no-user-gesture-required \\
   --enable-experimental-web-platform-features "\$URL"
