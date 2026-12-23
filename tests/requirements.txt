@@ -1,0 +1,2 @@
+# QR-Dekodierung in run-test-v09.js / run-test-v13.js
+opencv-python-headless>=4.8

@@ -35,8 +35,9 @@ function execPy(f) { return require('child_process').execFileSync('python3', ['-
   const qrPng = await tv.ev("document.getElementById('comQr').toDataURL('image/png')");
   fs.writeFileSync('/tmp/v13-qr.png', Buffer.from(qrPng.split(',')[1], 'base64'));
   const decoded = cv2decode('/tmp/v13-qr.png');
-  ok('QR dekodiert zu Pairing-Link', /[?&]pair=[A-Z2-9]{8}/.test(decoded) && decoded.startsWith(SRV), decoded);
+  ok('QR dekodiert zu Pairing-Link', /[?&]pair=[A-Z2-9]{8}/.test(decoded) && decoded.startsWith(SRV), decoded || '(leer – fehlt python3-cv2/opencv?)');
   const pairCode = (decoded.match(/pair=([A-Z2-9]{8})/) || [])[1];
+  if (!pairCode) { phone.close(); tv.close(); srv.kill(); console.log('FEHLER: ' + fail.join(', ')); process.exit(1); }
 
   // Handy scannt (öffnet Link) und bestätigt
   await phone.nav(decoded); await sleep(1000);

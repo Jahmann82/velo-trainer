@@ -13,6 +13,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      # v09/v13 decode QR codes with OpenCV (not preinstalled on ubuntu-latest)
+      - run: pip3 install --user -r tests/requirements.txt
       - run: ./tests/run-all.sh
       - if: always()
         uses: actions/upload-artifact@v4
