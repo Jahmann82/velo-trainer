@@ -21,8 +21,9 @@ fi
 FAIL=0
 run() { # name befehl…
   local n=$1 s rc; shift; s=$(date +%s)
-  # m6 braucht auf langsameren Runnern oft >8 Min (CI ~9 Min); 600s war knapp.
-  timeout "${TEST_TIMEOUT:-900}" "$@" > "out/$n.log" 2>&1; rc=$?
+  # m6 (SwiftShader, 150 rAF-Frames je Szene) braucht auf langsamen Runnern oft 15–25 Min.
+  timeout "${TEST_TIMEOUT:-1800}" "$@" > "out/$n.log" 2>&1; rc=$?
+  if [ $rc -eq 124 ]; then echo "TIMEOUT nach ${TEST_TIMEOUT:-1800}s" | tee -a "out/$n.log"; fi
   pkill -f "vt-cdp-" 2>/dev/null; pkill -f "vt-chrome-" 2>/dev/null
   echo "$n rc=$rc $(( $(date +%s)-s ))s" | tee -a "$SUM"; [ $rc -ne 0 ] && FAIL=$((FAIL+1))
 }
