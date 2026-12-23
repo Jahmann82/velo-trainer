@@ -3,7 +3,7 @@ const { launch, sleep } = require('./lib-cdp');
 const { spawn } = require('child_process'); const fs = require('fs');
 const fail = [];
 const ok = (n, c, i) => { console.log((c ? '  ok  ' : '  FEHLER  ') + n + (i !== undefined ? ' ' + JSON.stringify(i).slice(0, 300) : '')); if (!c) fail.push(n); };
-const PORT = 8795, SRV = 'http://127.0.0.1:' + PORT, DATA = '/tmp/vt-v14-test-' + Date.now(), SDIR = '/workspace/velo-trainer/server';
+const PORT = 8795, SRV = 'http://127.0.0.1:' + PORT, DATA = '/tmp/vt-v14-test-' + Date.now(), SDIR = __dirname + '/../server';
 const env = Object.assign({}, process.env, { PORT: String(PORT), DATA_DIR: DATA, SERVE_APP: '1', ALLOWED_ORIGINS: 'http://localhost:8765' });
 async function api(p, o = {}) { const h = { 'Content-Type': 'application/json' }; if (o.token) h.Authorization = 'Bearer ' + o.token; const r = await fetch(SRV + p, { method: o.method || (o.body ? 'POST' : 'GET'), headers: h, body: o.body ? JSON.stringify(o.body) : undefined }); return { status: r.status, j: await r.json().catch(() => ({})) }; }
 (async () => {
@@ -30,7 +30,7 @@ async function api(p, o = {}) { const h = { 'Content-Type': 'application/json' }
   // TV: Community per D-Pad erreichbar und bedienbar
   await b.ev("show('community');true"); await sleep(1500);
   ok('TV: Rangliste und Feed sichtbar', await b.ev("/Rangliste/.test(document.getElementById('comBody').textContent)&&/Anna/.test(document.getElementById('comBody').textContent)"));
-  await b.shot('/workspace/velo-trainer/tests/shots/v14-tv-community.png');
+  await b.shot(__dirname + '/../tests/shots/v14-tv-community.png');
   const errs = b.errors;
   ok('keine JS-Fehler', errs.length === 0, errs);
   b.close(); srv.kill();

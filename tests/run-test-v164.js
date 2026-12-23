@@ -4,9 +4,9 @@ const fs = require('fs');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 (async () => {
   const src = fs.readFileSync(__dirname + '/../index.html', 'utf8');
-  ok(/VERSION='v0\.16\.[4-9]'/.test(src), 'Version ab v0.16.4');
-  ok(/VERSION = '0\.16\.[4-9]'/.test(fs.readFileSync(__dirname + '/../sw.js', 'utf8')), 'sw.js 0.16.4');
-  ok(/v0\.16\.[4-9]<\/b>/.test(src), 'Startseite zeigt ab v0.16.4');
+  ok(/VERSION='v0\.16\.\d+'/.test(src), 'Version ab v0.16.4');
+  ok(/VERSION = '0\.16\.\d+'/.test(fs.readFileSync(__dirname + '/../sw.js', 'utf8')), 'sw.js 0.16.4');
+  ok(/v0\.16\.\d+<\/b>/.test(src), 'Startseite zeigt ab v0.16.4');
   ok(/sg\*\.1\*k,py\);/.test(src) && /x\.ellipse\(0,hipY,\.19\*k,\.12\*k/.test(src), '2D: Beine enden auf den Pedalen, Sattel unter den Hüften (Geometrie wie v0.16.3)');
   const b = await launch(9416);
   await b.size(412, 891, 1, true);
@@ -34,7 +34,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(res.every(r => r.light >= 40), '2D: helles Vorderrad (Felge) in allen Kurbelstellungen sichtbar ' + res.map(r => r.light).join(','));
   // v0.16.5: blauer Querrahmen zum versetzten Vorderrad bewusst entfernt (Räder jetzt in einer Linie, geprüft in run-test-v165.js)
   await b.ev("document.getElementById('toast').classList.remove('show');document.getElementById('pause').classList.remove('show');R.ph=1.2;render();true"); await sleep(500);
-  await b.shot('/workspace/velo-trainer/tests/shots/v164-raeder-2d-412x891.png');
+  await b.shot(__dirname + '/../tests/shots/v164-raeder-2d-412x891.png');
   b.close();
   console.log(fails ? 'FAILS ' + fails : 'ALL PASS');
   process.exit(fails ? 1 : 0);

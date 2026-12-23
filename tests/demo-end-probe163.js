@@ -10,7 +10,7 @@ const { launch, sleep } = require('./lib-cdp');
     console.log(path, 'start', JSON.stringify(await state()));
     if (path === 'end') await b.ev("document.getElementById('demoEnd').click();true");
     if (path === 'pauseEnd' || path === 'pauseDiscard') { await b.ev("document.getElementById('demoPause').click();true"); await sleep(500); console.log(path, 'pausemenu', JSON.stringify(await state()));
-      await b.shot('/workspace/velo-trainer/tests/shots/v163-before-pausemenu-' + path + '.png');
+      await b.shot(__dirname + '/../tests/shots/v163-before-pausemenu-' + path + '.png');
       await b.ev("document.querySelector('#pause [data-act=" + (path === 'pauseEnd' ? 'endsave' : 'enddiscard') + "]').click();true"); await sleep(300);
       console.log(path, 'nach 1. Klick', JSON.stringify(await state()));
       await b.ev("document.querySelector('#pause [data-act=" + (path === 'pauseEnd' ? 'endsave' : 'enddiscard') + "]').click();true"); }

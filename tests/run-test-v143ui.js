@@ -3,7 +3,7 @@ const { launch, sleep } = require('./lib-cdp');
 const fs = require('fs');
 const fail = [];
 const ok = (n, c, i) => { console.log((c ? '  ok  ' : '  FEHLER  ') + n + (i !== undefined ? ' ' + JSON.stringify(i).slice(0, 300) : '')); if (!c) fail.push(n); };
-const MOCK = fs.readFileSync('/workspace/velo-trainer/tests/bt-mock.js', 'utf8');
+const MOCK = fs.readFileSync(__dirname + '/../tests/bt-mock.js', 'utf8');
 (async () => {
   const b = await launch(9393); await b.size(412, 915, 2, true);
   await b.send('Page.addScriptToEvaluateOnNewDocument', { source: MOCK });
@@ -39,7 +39,7 @@ const MOCK = fs.readFileSync('/workspace/velo-trainer/tests/bt-mock.js', 'utf8')
   ok('Schritt 4 von 5: Gewicht/FTP', (await step()) === 'Schritt 4 von 5' && !!(await b.ev("!!document.getElementById('wzFtpEst')")), await step());
   await b.ev("document.querySelector('[data-wz=next]').click();true"); await sleep(200);
   ok('Schritt 5 von 5: Probefahrt', (await step()) === 'Schritt 5 von 5' && await b.ev("!!document.querySelector('[data-wz=trial]')"));
-  await b.shot('/workspace/velo-trainer/tests/shots/v143-wizard.png');
+  await b.shot(__dirname + '/../tests/shots/v143-wizard.png');
   const errs = b.errors.filter(e => !/NetworkError|nicht erreichbar/.test(e));
   ok('keine JS-Fehler', errs.length === 0, errs);
   b.close();

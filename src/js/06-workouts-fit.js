@@ -1,5 +1,5 @@
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.48';
+var VERSION='v0.16.49';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -186,7 +186,7 @@ document.addEventListener('change',function(e){if(e.target.id!=='fileIn')return;
  rd.onload=function(){try{var w=importWorkoutText(f.name,String(rd.result));toast('Importiert: '+w.name+' ('+w.steps.length+' Schritte)');ED.cur=null;renderEditor();focusFirst($('#editor'))}catch(err){toast('Import fehlgeschlagen: '+err.message,4000)}e.target.value=''};rd.readAsText(f)});
 /* --- Runden & Segmente --- */
 var SEGS={coast:[{n:'Sprint Leuchtturm',a:4100,b:4500,k:'Sprint'},{n:'Dünen-Hügel',a:8960,b:9800,k:'Berg'}],alp:[{n:'KOM Silberhorn',a:1400,b:9400,k:'Berg'}]};
-function m2Init(){R.start=Date.now();R.laps=[];R.lapStart={t:0,i:0,dist:0};R.lapN=0;R.lapFb=null;R.lastManualLap=0;R.segs=[];R.segOn={};R.prevS=0;R.fail=0;R.segCur=null}
+function m2Init(){R.start=Date.now();R.laps=[];R.lapStart={t:0,i:0,dist:0};R.lapN=0;R.lapFb=null;R.lastManualLap=0;R.segs=[];R.segOn={};R.gaps=[];R.gapAcc=0;R.prevS=0;R.fail=0;R.segCur=null}
 function lapStats(from,to){var sm=R.samples.slice(from,to),pw=sm.map(function(x){return x[0]}),hr=sm.map(function(x){return x[1]});
  return {avgP:Math.round(pw.length?sum(pw)/pw.length:0),maxP:pw.length?amax(pw):0,avgHr:Math.round(avgNZ(hr)),maxHr:hr.length?amax(hr):0,avgCad:Math.round(avgNZ(sm.map(function(x){return x[2]})))}}
 function newLap(kind){if(!R||(R.ended&&kind!=='Ende'))return false;if(kind==='manuell'&&!canManualLap())return false;var ls=R.lapStart,t=R.t-ls.t,now=performance.now();if(kind==='manuell'&&R.lastManualLap&&(now-R.lastManualLap)<3000)return false;if(t<(kind==='Ende'&&R.laps.length?1:3))return false;var st=lapStats(ls.i,R.samples.length);
@@ -377,7 +377,7 @@ function m2Finish(res,sm){newLap('Ende');var pw=sm.map(function(x){return x[0]})
  var zFb=zones(sm,S.ftp,S.maxhr);
  var pZ=(R&&Array.isArray(R.pZones)&&sum(R.pZones)>0)?roundZones(R.pZones,res.t):zFb.p;
  var hZ=(R&&Array.isArray(R.hZones)&&sum(R.hZones)>0)?roundZones(R.hZones):zFb.h;
- res.pZones=pZ;res.hZones=hZ;res.zones={p:pZ,h:hZ};res.laps=R.laps;res.segs=R.segs;res.bal=bal.length?Math.round(sum(bal)/bal.length):null;
+ res.pZones=pZ;res.hZones=hZ;res.zones={p:pZ,h:hZ};res.laps=R.laps;res.segs=R.segs;if(R.gaps&&R.gaps.length)res.gaps=R.gaps;res.bal=bal.length?Math.round(sum(bal)/bal.length):null;
  res.best={p5:bestAvg(pw,5),p60:bestAvg(pw,60),p300:bestAvg(pw,300),p1200:bestAvg(pw,1200)};if(pw.length>=60&&res.best.p60>0)res.best1=res.best.p60;if(pw.length>=300&&res.best.p300>0)res.best5=res.best.p300;if(pw.length>=1200&&res.best.p1200>0)res.best20=res.best.p1200;
  if(R.cfg.ftp){res.ftpTest=true;res.ftpNew=Math.round(res.best.p60*.75);res.mode='ftp';res.woDone=false}
  save('vt.ride.'+res.id,{s:sm});var keep=[res.id].concat(load('vt.rides',[]).slice(0,14).map(function(x){return x.id}));
@@ -464,21 +464,24 @@ function drawRideChart(c,sm,ftp){if(!c)return;sizeC(c);var x=c.getContext('2d'),
 /* --- FIT-Export (Garmin FIT, Activity) --- */
 var FCRC=[0x0000,0xCC01,0xD801,0x1400,0xF001,0x3C00,0x2800,0xE401,0xA001,0x6C00,0x7800,0xB401,0x5000,0x9C01,0x8801,0x4400];
 function fitCrc(bytes,from,to){var crc=0;for(var i=from;i<to;i++){var b=bytes[i],t=FCRC[crc&0xF];crc=(crc>>4)&0x0FFF;crc=crc^t^FCRC[b&0xF];t=FCRC[crc&0xF];crc=(crc>>4)&0x0FFF;crc=crc^t^FCRC[(b>>4)&0xF]}return crc}
+/* Pausen: r.gaps=[[Index des ersten Messwerts nach der Pause, Sekunden], …]. Liefert die Pausensekunden bis und mit Messwert i. */
+function gapsUpTo(r,i){var g=r&&Array.isArray(r.gaps)?r.gaps:[],n=0;for(var k=0;k<g.length;k++)if(g[k][0]<=i)n+=+g[k][1]||0;return n}
 function buildFIT(r,sm){var out=[],defs={};
  function put(v,size){var inv=size===1?0xFF:size===2?0xFFFF:0xFFFFFFFF;if(v==null||!isFinite(v))v=inv;v=Math.round(v);if(v<0)v=0;if(v>inv)v=inv;for(var i=0;i<size;i++)out.push(Math.floor(v/Math.pow(256,i))&255)}
  function def(local,global,fields){defs[local]=fields;out.push(0x40|local,0,0,global&255,(global>>8)&255,fields.length);fields.forEach(function(f){out.push(f[0],f[1],f[2])})}
  function msg(local,vals){out.push(local);defs[local].forEach(function(f,i){put(vals[i],f[1])})}
- var t0=Math.floor(r.start/1000)-631065600,end=t0+sm.length,U8=2,U16=0x84,U32=0x86,EN=0;
+ var t0=Math.floor(r.start/1000)-631065600,end=t0+sm.length+gapsUpTo(r,sm.length-1),U8=2,U16=0x84,U32=0x86,EN=0;
  def(0,0,[[0,1,EN],[1,2,U16],[2,2,U16],[3,4,0x8C],[4,4,U32]]);msg(0,[4,255,1,(r.start%2147483647)||1,t0]);
  def(1,21,[[253,4,U32],[0,1,EN],[1,1,EN]]);msg(1,[t0,0,0]);
  def(2,20,[[253,4,U32],[2,2,U16],[3,1,U8],[4,1,U8],[5,4,U32],[6,2,U16],[7,2,U16],[30,1,U8]]);
- sm.forEach(function(s,i){msg(2,[t0+i+1,(s[5]+500)*5,s[1]>0?s[1]:null,s[2],s[4]*100,s[3]/3.6*1000,s[0],s[6]>0?((100-s[6])|0x80):null])});
+ sm.forEach(function(s,i){var ts=t0+i+1+gapsUpTo(r,i);if(i>0&&gapsUpTo(r,i)>gapsUpTo(r,i-1)){msg(1,[t0+i+gapsUpTo(r,i-1),0,4]);msg(1,[ts-1,0,0])}
+  msg(2,[ts,(s[5]+500)*5,s[1]>0?s[1]:null,s[2],s[4]*100,s[3]/3.6*1000,s[0],s[6]>0?((100-s[6])|0x80):null])});
  var laps=r.laps&&r.laps.length?r.laps:[{startT:0,t:r.t,dist:r.dist,avgP:r.avgP,maxP:r.maxP,avgHr:r.avgHr,maxHr:r.maxHr,avgCad:r.avgCad}];
  def(3,19,[[253,4,U32],[2,4,U32],[7,4,U32],[8,4,U32],[9,4,U32],[19,2,U16],[20,2,U16],[15,1,U8],[16,1,U8],[17,1,U8],[0,1,EN],[1,1,EN],[25,1,EN],[254,2,U16]]);
- laps.forEach(function(l,i){msg(3,[t0+Math.round(l.startT+l.t),t0+Math.round(l.startT),l.t*1000,l.t*1000,l.dist*100,l.avgP,l.maxP,l.avgHr||null,l.maxHr||null,l.avgCad||null,9,1,2,i])});
+ laps.forEach(function(l,i){var a=Math.round(l.startT),z=Math.round(l.startT+l.t),ls=t0+a+gapsUpTo(r,a),le=Math.max(ls,t0+z+gapsUpTo(r,z-1));msg(3,[le,ls,(l.t+(le-ls)-(z-a))*1000,l.t*1000,l.dist*100,l.avgP,l.maxP,l.avgHr||null,l.maxHr||null,l.avgCad||null,9,1,2,i])});
  msg(1,[end,0,4]);
  def(4,18,[[253,4,U32],[2,4,U32],[7,4,U32],[8,4,U32],[9,4,U32],[5,1,EN],[6,1,EN],[20,2,U16],[21,2,U16],[16,1,U8],[17,1,U8],[18,1,U8],[22,2,U16],[34,2,U16],[35,2,U16],[45,2,U16],[26,2,U16],[25,2,U16],[0,1,EN],[1,1,EN],[11,2,U16],[14,2,U16],[254,2,U16]]);
- msg(4,[end,t0,r.t*1000,r.t*1000,r.dist*100,2,58,r.avgP,r.maxP,r.avgHr||null,r.maxHr||null,r.avgCad||null,r.elev,r.np,(r.tss||0)*10,r.ftpAt||S.ftp,laps.length,0,8,1,r.kj,r.t?r.dist/r.t*1000:0,0]);
+ msg(4,[end,t0,(r.t+gapsUpTo(r,sm.length-1))*1000,r.t*1000,r.dist*100,2,58,r.avgP,r.maxP,r.avgHr||null,r.maxHr||null,r.avgCad||null,r.elev,r.np,(r.tss||0)*10,r.ftpAt||S.ftp,laps.length,0,8,1,r.kj,r.t?r.dist/r.t*1000:0,0]);
  def(5,34,[[253,4,U32],[0,4,U32],[1,2,U16],[2,1,EN],[3,1,EN],[4,1,EN],[5,4,U32]]);msg(5,[end,r.t*1000,1,0,26,1,end-new Date(r.start).getTimezoneOffset()*60]);
  var n=out.length,hd=[14,0x10,0x54,0x08,n&255,(n>>8)&255,(n>>16)&255,(n>>24)&255,46,70,73,84];var hc=fitCrc(hd,0,12);hd.push(hc&255,hc>>8);
  var all=new Uint8Array(14+n+2);all.set(hd,0);all.set(out,14);var fc=fitCrc(all,0,14+n);all[14+n]=fc&255;all[15+n]=fc>>8;return all}

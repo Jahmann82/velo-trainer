@@ -1,9 +1,12 @@
 // IndoorWatt Service Worker – Offline-Cache mit Versionsnamen
-const VERSION = '0.16.48';
+const VERSION = '0.16.49';
 const BUILD = 'dev';
 const CACHE = 'indoorwatt-' + VERSION + '-' + BUILD;
 const ASSETS = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './vendor/three.module.min.js'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))); });
+self.addEventListener('install', e => { 
+  // cache: 'reload' umgeht den HTTP-Cache, sonst landet nach zwei schnellen Releases die alte App unter der neuen Version
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))));
+ });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => (k.startsWith('indoorwatt-') || k.startsWith('velo-trainer-')) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });

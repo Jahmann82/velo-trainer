@@ -82,7 +82,7 @@ function rideStep(h){
   var oth=[R.dist];for(var j=0;j<R.bots.length;j++)if(j!==i)oth.push(R.bots[j].dist);
   b.v=physStep(b.v,bp,b.mass,bg,1-draftOf(b.dist,oth,L),h);b.dist+=b.v*h;b.p=bp;b.ph+=(80+b.base/20)/60*h*2*Math.PI}
  woStep(h,P,C);m2Step(h,P,C,H);
- R.sAcc+=h;if(R.sAcc>=1){R.sAcc-=1;R.samples.push([Math.round(P),Math.round(H),Math.round(C),Math.round(R.v*36)/10,Math.round(R.dist),Math.round(e*10)/10,curBal()||0])}
+ R.sAcc+=h;if(R.sAcc>=1){R.sAcc-=1;if(R.gapAcc>=1){R.gaps.push([R.samples.length,Math.round(R.gapAcc)]);R.gapAcc=0}R.samples.push([Math.round(P),Math.round(H),Math.round(C),Math.round(R.v*36)/10,Math.round(R.dist),Math.round(e*10)/10,curBal()||0])}
 }
 function newWoBlk(){return {t:0,pSum:0,cSum:0,tgtSum:0,inT:0,totT:0,inAll:0}}
 function canSkipWo(){return !!(R&&!R.ended&&!(R.cfg&&R.cfg.demo)&&R.wo&&!R.wo.done&&R.wo.def&&R.wo.def.steps&&R.wo.i<R.wo.def.steps.length)}
@@ -282,7 +282,7 @@ function endRide(keep){if(!R)return;$('#toast').classList.remove('show');R.ended
    tzSum={z:R.tz,name:tbEnd.d.name,lo:tbEnd.loW,hi:tbEnd.hiW,inSec:tzInSec,totSec:tzTotSec,pct:Math.round(tzInSec/tzTotSec*100)};
   }
  }
- var res={date:new Date().toISOString(),route:R.route.name,mode:R.cfg.mode,wo:R.wo?R.wo.def.name:'',t:Math.round(R.t),dist:Math.round(R.dist),avgSpd:R.t?R.dist/R.t*3.6:0,avgP:Math.round(avg(pw)),maxP:pw.length?amax(pw):0,np:Math.round(NP),avgHr:Math.round(avg(hr)),maxHr:hr.length?amax(hr):0,avgCad:Math.round(avg(cd)),elev:Math.round(R.elevGain),kj:Math.round(pw.reduce(function(x,y){return x+y},0)/1000),tss:Math.round(R.t*NP*IF/(S.ftp*3600)*100),cmp:R.wo&&R.wo.n?Math.round(R.wo.ok/R.wo.n*100):null,woDone:R.wo?R.wo.done:null,woLog:woLog,rank:rank,of:R.bots.length+1};
+ var res={date:new Date(R.endAt||Date.now()).toISOString(),route:R.route.name,mode:R.cfg.mode,wo:R.wo?R.wo.def.name:'',t:Math.round(R.t),dist:Math.round(R.dist),avgSpd:R.t?R.dist/R.t*3.6:0,avgP:Math.round(avg(pw)),maxP:pw.length?amax(pw):0,np:Math.round(NP),avgHr:Math.round(avg(hr)),maxHr:hr.length?amax(hr):0,avgCad:Math.round(avg(cd)),elev:Math.round(R.elevGain),kj:Math.round(pw.reduce(function(x,y){return x+y},0)/1000),tss:Math.round(R.t*NP*IF/(S.ftp*3600)*100),cmp:R.wo&&R.wo.n?Math.round(R.wo.ok/R.wo.n*100):null,woDone:R.wo?R.wo.done:null,woLog:woLog,rank:rank,of:R.bots.length+1};
  if(tzSum)res.tzSum=tzSum;
  m2Finish(res,sm);m3Finish(res,sm);var h=load('vt.rides',[]);h.unshift(res);save('vt.rides',h.slice(0,500));
  window.lastRide=res;renderSummary(res,pw);R=null;show('summary')}

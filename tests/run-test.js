@@ -1,7 +1,7 @@
 // CDP-Test für Velo-Trainer (headless Chrome, Simulator)
 const { spawn } = require('child_process');
 const fs = require('fs');
-const OUT = '/workspace/velo-trainer/tests/shots';
+const OUT = __dirname + '/../tests/shots';
 fs.mkdirSync(OUT, { recursive: true });
 const errors = [], logs = [];
 const sleep = ms => new Promise(r => setTimeout(r, ms));

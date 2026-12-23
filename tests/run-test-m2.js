@@ -1,7 +1,7 @@
 // M2-Test: Import, Editor, Runden/Segmente, FTP-Test, Verlauf/Detail, FIT-Export
 const { spawn } = require('child_process');
 const fs = require('fs');
-const OUT = '/workspace/velo-trainer/tests/shots'; const FO = '/workspace/velo-trainer/tests/out';
+const OUT = __dirname + '/../tests/shots'; const FO = __dirname + '/../tests/out';
 fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(FO, { recursive: true });
 const errors = [], logs = [];
 const sleep = ms => new Promise(r => setTimeout(r, ms));

@@ -1,6 +1,6 @@
 // v0.8-Test: Statistik (Power-Kurve, FTP-Verlauf, CTL/ATL/TSB, Wochen, Pulszonen), Audio (Töne, Hysterese, Sprache), Auto-FTP-Vorschlag
 const { spawn } = require('child_process'); const fs = require('fs');
-const OUT = '/workspace/velo-trainer/tests/shots'; const sleep = ms => new Promise(r => setTimeout(r, ms));
+const OUT = __dirname + '/../tests/shots'; const sleep = ms => new Promise(r => setTimeout(r, ms));
 const errors = [], res = {}, fail = [];
 const ok = (name, cond, info) => { if (!cond) fail.push(name + (info !== undefined ? ' ' + JSON.stringify(info).slice(0, 300) : '')); };
 (async () => {

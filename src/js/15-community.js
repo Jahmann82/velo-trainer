@@ -17,13 +17,16 @@ function comSync(manual){var c=comCfg();if(!comOn())return Promise.resolve(null)
  function(e){c=comCfg();c.err=e.message;comSave(c);if(manual||e.status===401)toast(e.status===401?'Community: Anmeldung ungültig – bitte neu anmelden':e.message,4000);if(e.status===401){c=comCfg();delete c.token;comSave(c)}return null})}
 var _endRide12=endRide;endRide=function(keep){var had=!!R;var r=_endRide12.apply(this,arguments);if(had&&keep&&comOn())setTimeout(function(){comSync(false)},300);return r};
 /* URL-Parameter: ?join=CODE&srv=URL (Einladung) bzw. ?pair=CODE&srv=URL (TV-Anmeldung bestätigen) */
-function comHandleUrl(){var join=Q.get('join'),pair=Q.get('pair'),srv=Q.get('srv');if(!join&&!pair&&!srv)return;
+/* Einladungscode überlebt ein Neuladen in diesem Tab (die URL wird bereinigt) */
+function comKeepCode(){try{if(COM.joinCode)sessionStorage.setItem('iw.join',COM.joinCode);else sessionStorage.removeItem('iw.join')}catch(e){}}
+function comHandleUrl(){try{var kept=sessionStorage.getItem('iw.join');if(kept&&!Q.get('join')&&comCfg().url&&!comCfg().token){COM.joinCode=kept;show('community')}}catch(e){}
+ var join=Q.get('join'),pair=Q.get('pair'),srv=Q.get('srv');if(!join&&!pair&&!srv)return;
  if(srv){var c=comCfg(),nu=comNormUrl(srv);if(c.token&&c.url&&nu!==c.url)COM.srvAsk=nu;else if(nu!==c.url){c.url=nu;delete c.token;delete c.user;c.sent={};comSave(c)}}
  try{history.replaceState(null,'',location.pathname+(Q.get('tv')?'?tv=1':''))}catch(e){}
- if(join){COM.joinCode=String(join).toUpperCase().slice(0,20);show('community');return}
+ if(join){COM.joinCode=String(join).toUpperCase().slice(0,20);comKeepCode();show('community');return}
  if(pair){COM.pairCode=String(pair).toUpperCase().slice(0,20);show('community');return}}
 function comJoin(){var n=($('#comName')||{}).value||'',code=(($('#comCode')||{}).value||COM.joinCode||'').trim().toUpperCase();if(!/^[A-Z2-9]{8}$/.test(code)){toast('Beitritt nur mit Einladungscode (8 Zeichen) vom Admin',4000);return}if(!n.trim()){toast('Bitte einen Namen eingeben');return}
- comApi('/api/join',{method:'POST',noAuth:true,body:{code:code,name:n,label:navigator.userAgent.indexOf('Android')>=0?'Handy':'Browser'}}).then(function(j){var c=comCfg();c.token=j.token;c.user=j.user;c.sent={};comSave(c);COM.joinCode=null;toast('Willkommen, '+j.user.name+'!');comSync(false).then(comRender);comRender()},function(e){toast(e.message,4000)})}
+ comApi('/api/join',{method:'POST',noAuth:true,body:{code:code,name:n,label:navigator.userAgent.indexOf('Android')>=0?'Handy':'Browser'}}).then(function(j){var c=comCfg();c.token=j.token;c.user=j.user;c.sent={};comSave(c);COM.joinCode=null;comKeepCode();toast('Willkommen, '+j.user.name+'!');comSync(false).then(comRender);comRender()},function(e){toast(e.message,4000)})}
 function comPairStart(){var tok=comNewToken();comApi('/api/pair/start',{method:'POST',noAuth:true,body:{label:'TV/PC',token:tok}}).then(function(j){j.tok=tok;COM.pair=j;comRender();clearInterval(COM.pairT);
   COM.pairT=setInterval(function(){comApi('/api/pair/poll',{method:'POST',noAuth:true,body:{code:j.code,secret:j.secret}}).then(function(p){if(p.status==='ok'){clearInterval(COM.pairT);var c=comCfg();c.token=j.tok;c.user=p.user;c.sent={};comSave(c);COM.pair=null;toast('Angemeldet als '+p.user.name);comSync(false).then(comRender);comRender()}else if(p.status==='expired'||p.status==='claimed'){clearInterval(COM.pairT);COM.pair=null;COM.msg='Code abgelaufen – bitte neu starten';comRender()}},function(){})},2000)},function(e){toast(e.message,4000)})}
 var COM_ADM_WARN='⚠️ Du bist Admin. Das neue Gerät bekommt volle Admin-Rechte (Einladen, Nutzer entfernen).\n\nNur bestätigen, wenn genau dieser Code gerade auf DEINEM eigenen TV/PC angezeigt wird. Nie einen Code bestätigen, den dir jemand schickt.';

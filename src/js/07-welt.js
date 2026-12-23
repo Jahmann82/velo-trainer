@@ -35,7 +35,9 @@ function cdShow(){var el=$('#hCount');if(!R)return;if(R.cd>0){el.style.display='
 function m3Init(){resolveEnv();R.cd=3;R.cdDone=false;R.roll=0;R.attacks=0;var g=S.ghost?load('vt.ghost.'+R.route.id,null):null;R.ghost=g&&g.d&&g.d.length?g:null;cdShow()}
 function ghostDist(){var g=R.ghost,t=R.t-1;if(t<=0)return 0;var i=Math.floor(t);if(i>=g.d.length-1)return g.d[g.d.length-1];return g.d[i]+(g.d[i+1]-g.d[i])*(t-i)}
 function m3Finish(res,sm){if(sm.length<300||!R)return;var spd=res.dist/res.t,key='vt.ghost.'+R.route.id,g=load(key,null);
- if(!g||spd>g.spd){save(key,{spd:spd,t:res.t,avgP:res.avgP,date:res.date,d:sm.slice(0,7200).map(function(x){return x[4]})});res.ghostNew=true}}
+ /* Nur vergleichen, wenn mindestens eine ganze Runde oder gleich weit gefahren: ein kurzer Sprint ersetzt keine volle Runde */
+ var gd=g&&g.d&&g.d.length?g.d[g.d.length-1]:0,far=res.dist>=Math.min(gd,R.route.len)*.98;
+ if(!g||(far&&(spd>g.spd||gd<R.route.len*.98&&res.dist>gd*1.5))){save(key,{spd:spd,t:res.t,avgP:res.avgP,date:res.date,d:sm.slice(0,7200).map(function(x){return x[4]})});res.ghostNew=true}}
 /* --- Bot-Gruppen & Attacken --- */
 function onKom(d){var s=mod(d,R.route.len);return (SEGS[R.route.id]||[]).some(function(g){return g.k==='Berg'&&s>=g.a&&s<=g.b})}
 function botPower(b,i,bg){var L=R.route.len,bp=b.base*(1+.05*Math.sin(R.t/37+b.phase)+.03*Math.sin(R.t/11+b.phase*2));

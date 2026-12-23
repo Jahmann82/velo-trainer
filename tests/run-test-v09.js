@@ -1,6 +1,6 @@
 // v0.9-Test: «Aufs Handy» (QR-Code offline, dekodiert mit OpenCV), «App installieren» (beforeinstallprompt), Layout TV/Handy
 const { spawn, execFileSync } = require('child_process'); const fs = require('fs');
-const OUT = '/workspace/velo-trainer/tests/shots'; const sleep = ms => new Promise(r => setTimeout(r, ms));
+const OUT = __dirname + '/../tests/shots'; const sleep = ms => new Promise(r => setTimeout(r, ms));
 const errors = [], res = {}, fail = [];
 const ok = (name, cond, info) => { if (!cond) fail.push(name + (info !== undefined ? ' ' + JSON.stringify(info).slice(0, 300) : '')); };
 const decode = (pngs) => JSON.parse(execFileSync('python3', ['-c', [

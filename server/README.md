@@ -29,7 +29,7 @@ docker compose exec community node /app/server/server.js invite    # Einladungsc
 docker compose exec community node /app/server/server.js users     # Nutzer, Geräte, Fahrten
 docker compose exec community node /app/server/server.js remove 3  # Nutzer inkl. Fahrten löschen
 ~~~
-Der Link aus `invite` lässt sich in der App als QR zeigen (Community → «＋ Einladung (QR)», nur als Admin). Die erste Person, die beitritt, wird Admin.
+Der Link aus `invite` lässt sich in der App als QR zeigen (Community → «＋ Einladung (QR)», nur als Admin). Admin wird nur, wer mit einer Admin-Einladung beitritt (`server.js create-invite --admin`).
 
 ## Ablauf für Nutzer
 1. **Beitreten (Handy):** Einladungs-QR mit der Kamera scannen → App öffnet sich mit Server und Code → nur den Namen eingeben → «Beitreten». Das Gerät bekommt ein langlebiges Geräte-Token.
@@ -53,7 +53,15 @@ Kein Live-Fahren. Die Datenstruktur (Nutzer, Geräte, Fahrten mit Zeitstempel) i
 ~~~
 ./server/backup.sh            # legt ./backup/community-JJJJMMTT-HHMMSS.db an
 ~~~
-Wiederherstellen: `docker compose down`, Backup-Datei als `community.db` ins Volume kopieren, `docker compose up -d`.
+Wiederherstellen (die Dateien `-wal` und `-shm` müssen weg, sonst spielt SQLite den alten Stand wieder ein):
+~~~
+docker compose stop community
+docker compose run --rm --no-deps -T --user root -v "$PWD/backup:/restore:ro" community sh -c \
+  'rm -f /data/community.db-wal /data/community.db-shm && cp /restore/DATEI.db /data/community.db && chown node:node /data/community.db'
+docker compose up -d community
+~~~
+- **Strava-Schlüssel:** Das Backup enthält ihn nicht. `STRAVA_TOKEN_KEY` in `.env` setzen und getrennt aufbewahren.
+- **Zweiter Ort:** Die Backups liegen auf demselben Server. Regelmässig auf einen anderen Rechner kopieren.
 
 ## Hosting: lokal testen, später kleiner VPS
 
@@ -80,7 +88,7 @@ Wiederherstellen: `docker compose down`, Backup-Datei als `community.db` ins Vol
 git clone https://github.com/Jahmann82/velo-trainer.git && cd velo-trainer
 cp .env.example .env     # DOMAIN, PUBLIC_URL setzen, BIND=127.0.0.1 und TRUST_PROXY=1 aktivieren
 docker compose --profile vps up -d
-docker compose exec community node /app/server/server.js invite   # erste Einladung (du wirst Admin)
+docker compose exec community node /app/server/server.js create-invite --admin   # erste Einladung (du wirst Admin)
 ~~~
 Danach den Einladungslink als QR auf dem Handy öffnen (oder in der App unter Community die Adresse eintragen).
 

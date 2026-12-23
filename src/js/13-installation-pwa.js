@@ -87,12 +87,14 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   document.addEventListener('visibilitychange',function(){if(!document.hidden)reg.update().catch(function(){})})}
  navigator.serviceWorker.getRegistration().then(swSetup);
  navigator.serviceWorker.register('sw.js').then(swSetup).catch(function(e){console.warn('SW offline/Fehler',e&&e.message);navigator.serviceWorker.getRegistration().then(swSetup)});
- var swReloading=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(swReloading)return;swReloading=true;location.reload()});
+ /* Neu laden nur bei einem echten Versionswechsel, nie beim Erstbesuch und nie während einer Fahrt (z. B. Update aus einem anderen Tab) */
+ var swReloading=false,swHad=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(swReloading)return;if(!swHad){swHad=true;return}
+  if(R&&!R.ended){showUpd();return}swReloading=true;location.reload()});
 }
 
 /* ---------- Hauptschleifen ---------- */
 var last=performance.now(),uiN=0;
-setInterval(function(){var now=performance.now(),gap=(now-last)/1000,dt=Math.min(TS>1?.5:120,gap)*TS;last=now;if(gap>120&&R&&!R.ended&&!R.paused&&R.cd<=0){pause(true);dt=0;toast('Pause – die App war länger im Hintergrund',3500)}simFeed(Math.min(dt,.5));
+setInterval(function(){var now=performance.now(),gap=(now-last)/1000,dt=Math.min(TS>1?.5:120,gap)*TS;last=now;if(R&&!R.ended&&(R.paused||R.cd>0)&&R.samples.length)R.gapAcc+=gap;if(gap>120&&R&&!R.ended&&!R.paused&&R.cd<=0){if(R.samples.length)R.gapAcc+=gap;pause(true);dt=0;toast('Pause – die App war länger im Hintergrund',3500)}simFeed(Math.min(dt,.5));
  if(R&&!R.ended){
   if(R.cd>0&&!R.paused){var c0=Math.ceil(R.cd);R.cd-=dt;var c1=Math.ceil(R.cd);if(c1!==c0)beep(c1>0?660:990,c1>0?.12:.35);cdShow()}else if(!R.paused){var n=Math.ceil(dt/.1-1e-9)||1,h=dt/n;for(var i=0;i<n;i++)rideStep(h);trainerCtl();SIM15.t=performance.now();phys163()}}
  if(++uiN%3===0){if(curScreen==='ride')updHUD();if(curScreen==='sensors')updSensorVals();if(uiN%15===0&&curScreen==='home')$('#homeChips').innerHTML=chips()}},100);

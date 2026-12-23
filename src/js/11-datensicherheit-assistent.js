@@ -38,11 +38,11 @@ setInterval(function(){if(!R||R.ended||R.cd>0)return;var p=cur('power');R.hadPno
 /* --- Probefahrt-Ziel (10 min) --- */
 setInterval(function(){if(R&&R.cfg&&R.cfg.trial&&!R.trialDone&&R.t>=600){R.trialDone=true;beep(990,.3);toast('Probefahrt geschafft 🎉 Weiterfahren oder per Pause beenden',4000)}},1000);
 /* --- Gefährliche Knöpfe bestätigen (D-Pad: kein Verlust durch versehentliches OK) --- */
-document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;var a=b.dataset.act;if(a!=='clearhist'&&a!=='ride-del'&&a!=='enddiscard'&&a!=='data-imp-ok')return;if(a==='enddiscard'&&R&&(R.t<60||R.cfg.demo||DEMO.on))return; /* v0.16.3: Demo ohne Nachfrage */
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;var a=b.dataset.act;if(a!=='clearhist'&&a!=='ride-del'&&a!=='enddiscard'&&a!=='data-imp-ok'&&a!=='recdrop')return;if(a==='enddiscard'&&R&&(R.t<60||R.cfg.demo||DEMO.on))return; /* v0.16.3: Demo ohne Nachfrage */
  var now=Date.now();if(b._arm&&now-b._arm<4000){b._arm=0;if(b._txt)b.textContent=b._txt;return}b._arm=now;b._txt=b._txt||b.textContent;b.textContent='⚠ Nochmals = '+b._txt;e.stopImmediatePropagation();e.preventDefault();
  setTimeout(function(){if(b._arm&&Date.now()-b._arm>=3900){b._arm=0;b.textContent=b._txt}},4000)},true);
 /* --- Export / Import aller Daten (v0.16.41: JSON-Backup & duplikatfreier Restore) --- */
-var BACKUP_SKIP_KEYS={'vt.antkey':1,'vt.com':1};
+var BACKUP_SKIP_KEYS={'vt.antkey':1,'vt.com':1,'vt.stravaq':1};
 function isBackupKey1641(k){return !!k&&!BACKUP_SKIP_KEYS[k]&&(k.indexOf('vt.')===0||k===CUSTOM_WO_KEY)}
 function allData(){var d={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(isBackupKey1641(k))d[k]=localStorage.getItem(k)}return d}
 function buildBackup1641(){return {app:'IndoorWatt',schema:1,version:String(VERSION).replace(/^v/,''),exportedAt:new Date().toISOString(),data:allData()}}
@@ -53,6 +53,16 @@ function mergeWoArr1641(mine,theirs){var out=[],seen={};
  var added=0;
  (Array.isArray(theirs)?theirs:[]).forEach(function(w){if(w&&w.id&&!seen[w.id]){seen[w.id]=1;out.push(w);added++}});
  return {list:out,added:added}}
+/* Fremde Backup-Dateien: Zeichen für HTML/Attribute aus allen Texten entfernen, ausser aus Namensfeldern (die Anzeige escaped sie) */
+var IMP_NAME={route:1,wo:1,name:1,desc:1,title:1,n:1,l:1};
+function cleanImport(v,key){if(typeof v==='string')return IMP_NAME[key]?v:v.replace(/[<>&"'`]/g,'');
+ if(Array.isArray(v))return v.map(function(x){return cleanImport(x,key)});
+ if(v&&typeof v==='object'){var o={};Object.keys(v).forEach(function(k){if(k!=='__proto__')o[k.replace(/[<>&"'`]/g,'')]=cleanImport(v[k],k)});return o}
+ return v}
+function cleanSettings(o){if(o&&typeof o==='object')Object.keys(o).forEach(function(k){if(typeof DEF[k]==='number'){var n=typeof o[k]==='string'?parseFloat(o[k]):+o[k];if(isFinite(n))o[k]=n;else delete o[k]}});return o}
+/* Zahlenfelder einer Fahrt sind immer Zahlen (oder leer) */
+var RIDE_NUM=['start','t','dist','avgSpd','avgP','maxP','np','avgHr','maxHr','avgCad','elev','kj','tss','cmp','rank','of','ftpAt','maxhrAt','bal'];
+function cleanRide(r){if(r&&typeof r==='object')RIDE_NUM.forEach(function(k){if(r[k]!=null&&typeof r[k]!=='number'){var n=+r[k];r[k]=isFinite(n)?n:0}});return r}
 function importData(txt){var o;try{o=JSON.parse(txt)}catch(e){throw new Error('Keine gültige JSON-Datei')}
  var okApp=o&&(o.app==='IndoorWatt'||o.app==='velo-trainer');
  if(!okApp||!o.data||typeof o.data!=='object'||Array.isArray(o.data))throw new Error('Keine IndoorWatt-Sicherung');
@@ -63,6 +73,7 @@ function importData(txt){var o;try{o=JSON.parse(txt)}catch(e){throw new Error('K
   var raw=o.data[k];
   var v=typeof raw==='string'?raw:(raw!==undefined&&raw!==null?JSON.stringify(raw):null);
   if(typeof v!=='string')return;
+  try{v=cleanImport(JSON.parse(v));if(k==='vt.settings')v=cleanSettings(v);if(k==='vt.rides'&&Array.isArray(v))v=v.map(cleanRide);v=JSON.stringify(v)}catch(e){skipped++;return}
   if(k==='vt.rides'){
    var mine=load('vt.rides',[]),theirs=[];try{theirs=JSON.parse(v)||[]}catch(e){theirs=[]}
    if(!Array.isArray(mine))mine=[];if(!Array.isArray(theirs))theirs=[];

@@ -1,5 +1,19 @@
 # Changelog – IndoorWatt
 
+## v0.16.49 – 23.12.2026 (Robustheit: Fahrt geht nicht mehr verloren, Server stabil, Code aufgeteilt)
+- **Fahrt wiederherstellen:** Der Stand der laufenden Fahrt wird alle 10 s gesichert. Nach Absturz, leerem Akku oder Neuladen bietet die Startseite «Weiterfahren», «Speichern» oder «Verwerfen» an.
+- **Kein Neuladen während der Fahrt:** weder beim Erstbesuch noch durch ein Update aus einem anderen Tab. Der Einladungscode bleibt beim Neuladen erhalten.
+- **Server:** Fehlerhafte Anfragen beenden ihn nicht mehr, Fehler werden geloggt, SIGTERM schliesst die Datenbank sauber. Fremde Fehlversuche sperren den Admin nicht mehr aus.
+- **Backup:** Anleitung zum Wiederherstellen korrigiert (`-wal`/`-shm`), Hinweis zum Strava-Schlüssel, `.gitignore`.
+- **Strava:** Automatische Uploads werden nachgeholt, wenn man offline war. Hängende Uploads lösen sich auf. «Trennen» widerruft auch mit abgelaufenem Token. Die Verbindung schliesst nur noch das Gerät ab, das sie gestartet hat; der Rücksprung führt zur App, von der man kam. App und Server gemeinsam aktualisieren.
+- **Sicherheit:** Importierte Backups und Bluetooth-Gerätenamen können keinen Code mehr einschleusen.
+- **Update:** Der Service Worker umgeht den HTTP-Cache, damit nach zwei schnellen Releases nicht die alte App hängen bleibt.
+- **Export:** FIT und TCX enthalten Pausen, Endzeit und Uhr stimmen überein.
+- **Ghost:** Eine kurze schnelle Fahrt ersetzt keine volle Runde mehr.
+- **TV:** Pfeil runter/hoch scrollt, wenn kein Knopf mehr folgt (Statistik).
+- **Kombi-Sensoren:** Nach einem Abbruch verbinden alle Rollen neu.
+- **Code:** `index.html` wird aus `src/` gebaut (`node build.js`).
+
 ## v0.16.48 – 20.12.2026 (Multi-User Strava OAuth & automatischer .fit-Upload)
 - **Backend (server/server.js):** Pro Community-Nutzer getrennte Strava-Anbindung über OAuth2 (`/api/strava/status`, `/api/strava/connect`, `/api/strava/callback`, `/api/strava/settings`, `/api/strava/disconnect`, `/api/strava/upload`, `/api/strava/uploads`).
 - **Sicherheit:** Strava-Tokens werden mit **AES-256-GCM** verschlüsselt in `community.db` gespeichert; OAuth-CSRF-State ist One-Time-Use mit 10 min TTL; Tokens verlassen nie den Server. Automatischer Token-Refresh und Duplikatschutz pro Fahrt.

@@ -3,7 +3,7 @@ const { launch, sleep } = require('./lib-cdp');
 const fs = require('fs');
 const fail = [];
 const ok = (n, c, i) => { console.log((c ? '  ok  ' : '  FEHLER  ') + n + (i !== undefined ? ' ' + JSON.stringify(i).slice(0, 300) : '')); if (!c) fail.push(n); };
-let MOCK = fs.readFileSync('/workspace/velo-trainer/tests/bt-mock.js', 'utf8');
+let MOCK = fs.readFileSync(__dirname + '/../tests/bt-mock.js', 'utf8');
 MOCK = MOCK.replace("function mkDev(id,name,svcs){var d=new EventTarget();", "function mkDev(id,name,svcs){if(window.__stable&&window.__stable[id])return window.__stable[id];var d=new EventTarget();(window.__stable=window.__stable||{})[id]=d;")
  .replace("d.gatt={get connected(){return server.connected},connect:function(){", "d.gatt={get connected(){return server.connected},connect:function(){window.__gattConnects=(window.__gattConnects||0)+1;if(Date.now()-(d.__discAt||0)<250)return Promise.reject(new DOMException('GATT operation already in progress','NetworkError'));")
  .replace("disconnect:function(){server.connected=false;", "disconnect:function(){server.connected=false;d.__discAt=Date.now();")
@@ -64,7 +64,7 @@ const CLIP = "window.__clip=null;window.__clipFail=false;Object.defineProperty(n
   await click('#dgCopy'); await sleep(300);
   const c2 = await b.ev("({exec:window.__exec,toast:document.getElementById('toast').textContent})");
   ok('Kopieren: Fallback execCommand wenn Clipboard verweigert', c2.exec === 'copy' && /Protokoll kopiert/.test(c2.toast), c2);
-  await b.shot('/workspace/velo-trainer/tests/shots/v142-diag.png');
+  await b.shot(__dirname + '/../tests/shots/v142-diag.png');
   const errs = b.errors.filter(e => !/NetworkError|nicht erreichbar/.test(e));
   ok('keine JS-Fehler', errs.length === 0, errs);
   console.log(await b.ev('DLOG.join("\\n")'));

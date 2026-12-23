@@ -6,6 +6,7 @@ services:
     build: .
     image: velo-trainer-community
     restart: unless-stopped
+    init: true
     environment:
       PORT: "8787"
       TZ: ${TZ:-Europe/Zurich}

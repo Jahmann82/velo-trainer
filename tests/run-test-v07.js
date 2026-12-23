@@ -1,7 +1,7 @@
 // v0.7-Test: Härtung – 2D-Bilder, Speicher voll, Export/Import, Update behält Daten, Erste Fahrt, Sensor-Abbruch, Pause, Hintergrund, lange Fahrt, leerer Verlauf, Bestätigungen
 const { spawn } = require('child_process'); const fs = require('fs');
-const OUT = '/workspace/velo-trainer/tests/shots'; const sleep = ms => new Promise(r => setTimeout(r, ms));
-const SW = '/workspace/velo-trainer/sw.js'; const swOrig = fs.readFileSync(SW, 'utf8');
+const OUT = __dirname + '/../tests/shots'; const sleep = ms => new Promise(r => setTimeout(r, ms));
+const SW = __dirname + '/../sw.js'; const swOrig = fs.readFileSync(SW, 'utf8');
 const errors = [], res = {}; const DL = '/tmp/vt-dl-' + Date.now(); fs.mkdirSync(DL);
 (async () => {
   const chrome = spawn('google-chrome', ['--headless=new', '--no-sandbox', '--remote-debugging-port=9344', '--user-data-dir=/tmp/vt-chrome-v07-' + Date.now(), '--window-size=1920,1080', 'about:blank'], { stdio: 'ignore' });

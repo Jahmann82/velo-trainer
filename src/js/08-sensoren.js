@@ -47,7 +47,9 @@ function btPick(kind){
 function btAttach(kind,dev,auto){if(BT[kind]&&BT[kind].dev!==dev)btReset(kind,true);
  if(BT[kind]&&BT[kind].dev===dev){BT[kind].auto=auto;BT[kind].manual=false;return}
  BT[kind]={dev:dev,status:auto?'suche …':'verbinde …',retries:0,name:dev.name||'Gerät',auto:auto,subs:[],chars:[]};DG[kind]=DG[kind]||dgNew();LASTDEV[kind]=dev;
- if(!dev._vtL){dev._vtL=kind;dev.addEventListener('gattserverdisconnected',function(){onDisc(dev._vtL,dev)})}else dev._vtL=kind}
+ if(!dev._vtL){dev._vtL=kind;dev.addEventListener('gattserverdisconnected',function(){
+  /* Kombi-Sensor: ein Gerät kann mehrere Rollen haben, alle müssen neu verbinden */
+  var ks=Object.keys(BT).filter(function(k){return BT[k]&&BT[k].dev===dev});(ks.length?ks:[dev._vtL]).forEach(function(k){onDisc(k,dev)})})}else dev._vtL=kind}
 function btSetup(kind){var b=BT[kind];if(!b)return Promise.resolve();
  if(b.job)return b.job; /* läuft schon ein Verbindungsaufbau: nicht parallel starten */
  b.status='verbinde …';updSensorsUI();

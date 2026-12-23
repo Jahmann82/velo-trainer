@@ -141,7 +141,7 @@ function createInviteCli(dataDir, maxUses) {
     console.log('\n== 1. Statische Prüfungen ==');
     const idx = rd('index.html');
     ok(/var ANT_NETWORK_KEY\s*=\s*null\s*;/.test(idx), 'ANT_NETWORK_KEY=null');
-    ok(/var VERSION='v0\.16\.48'/.test(idx) && /const VERSION = '0\.16\.48'/.test(rd('sw.js')), 'Version 0.16.48 in index.html & sw.js');
+    ok((idx.match(/var VERSION='v([\d.]+)'/) || [])[1] === (rd('sw.js').match(/const VERSION = '([\d.]+)'/) || [])[1], 'Gleiche Version in index.html & sw.js');
     for (const f of ['index.html', 'sw.js', 'server/server.js', 'INSTALL.md', 'README.md', '.env.example', 'docker-compose.yml']) {
       ok(!rd(f).includes('ß'), f + ': 0 ß (Schweizer Rechtschreibung)');
     }
@@ -203,7 +203,18 @@ function createInviteCli(dataDir, maxUses) {
     ok(badCb.status === 302 && /strava=error/.test(badCb.headers.location || ''), 'Fremder/ungültiger State wird abgelehnt (strava=error)');
 
     const okCbA = await reqJson(PORT_APP, 'GET', '/api/strava/callback?code=codeA&state=' + encodeURIComponent(stateA));
-    ok(okCbA.status === 302 && /strava=connected#community/.test(okCbA.headers.location || ''), 'User A Callback erfolgreich (302 -> ?strava=connected#community)');
+    ok(okCbA.status === 302 && /strava=confirm&sc=[\w-]{40,}#community/.test(okCbA.headers.location || ''), 'User A Callback erfolgreich (302 -> ?strava=confirm&sc=…#community)');
+    const sc = r => new URL(r.headers.location).searchParams.get('sc');
+    const stPre = await reqJson(PORT_APP, 'GET', '/api/strava/status', undefined, uA.token);
+    ok(!stPre.json.connected, 'Ohne Bestätigung durch das Gerät noch nicht verbunden');
+    ok((await reqJson(PORT_APP, 'POST', '/api/strava/confirm', { code: sc(okCbA) })).status === 401, 'Bestätigung ohne Anmeldung -> 401');
+    const cfA = await reqJson(PORT_APP, 'POST', '/api/strava/confirm', { code: sc(okCbA) }, uA.token);
+    ok(cfA.status === 200 && cfA.json.ok, 'User A bestätigt die Verbindung');
+    ok((await reqJson(PORT_APP, 'POST', '/api/strava/confirm', { code: sc(okCbA) }, uA.token)).status === 410, 'Bestätigung gilt nur einmal');
+    // Angriff: Link von User A, zugestimmt im Browser von User B
+    const cX = await reqJson(PORT_APP, 'POST', '/api/strava/connect', {}, uA.token);
+    const cbX = await reqJson(PORT_APP, 'GET', '/api/strava/callback?code=codeB&state=' + encodeURIComponent(new URL(cX.json.url).searchParams.get('state')));
+    ok((await reqJson(PORT_APP, 'POST', '/api/strava/confirm', { code: sc(cbX) }, uB.token)).status === 403, 'Fremde Freigabe wird abgelehnt (403)');
 
     const replayCb = await reqJson(PORT_APP, 'GET', '/api/strava/callback?code=codeA&state=' + encodeURIComponent(stateA));
     ok(replayCb.status === 302 && /strava=error/.test(replayCb.headers.location || ''), 'State-Replay wird abgelehnt (One-Time-Use)');
@@ -211,7 +222,8 @@ function createInviteCli(dataDir, maxUses) {
     const cB = await reqJson(PORT_APP, 'POST', '/api/strava/connect', {}, uB.token);
     const stateB = new URL(cB.json.url).searchParams.get('state');
     const okCbB = await reqJson(PORT_APP, 'GET', '/api/strava/callback?code=codeB&state=' + encodeURIComponent(stateB));
-    ok(okCbB.status === 302 && /strava=connected#community/.test(okCbB.headers.location || ''), 'User B Callback erfolgreich');
+    ok(okCbB.status === 302 && /strava=confirm&/.test(okCbB.headers.location || ''), 'User B Callback erfolgreich');
+    ok((await reqJson(PORT_APP, 'POST', '/api/strava/confirm', { code: sc(okCbB) }, uB.token)).status === 200, 'User B bestätigt die Verbindung');
 
     const stA = await reqJson(PORT_APP, 'GET', '/api/strava/status', undefined, uA.token);
     const stB = await reqJson(PORT_APP, 'GET', '/api/strava/status', undefined, uB.token);

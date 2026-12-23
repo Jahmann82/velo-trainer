@@ -84,7 +84,7 @@ function buildTCX(r,sm){
   var avgCad=Math.round((lp.avgCad!=null&&lp.avgCad>0)?lp.avgCad:avgNZ(cdArr));
   var maxSpd=spArr.length?amax(spArr):0;
   var kcal=Math.max(0,Math.round((avgP*totSec)/1000));
-  var lapIso=new Date(startMs+Math.round(lp.startT*1000)).toISOString();
+  var lapIso=new Date(startMs+Math.round(lp.startT*1000)+gapsUpTo(r,iFrom)*1000).toISOString();
   xml.push('      <Lap StartTime="'+lapIso+'">');
   xml.push('        <TotalTimeSeconds>'+Number(totSec).toFixed(1)+'</TotalTimeSeconds>');
   xml.push('        <DistanceMeters>'+Number(distM).toFixed(1)+'</DistanceMeters>');
@@ -98,7 +98,7 @@ function buildTCX(r,sm){
   xml.push('        <Track>');
   for(var k=0;k<lsm.length;k++){
    var s=lsm[k],gi=iFrom+k;
-   var tpIso=new Date(startMs+(gi+1)*1000).toISOString();
+   var tpIso=new Date(startMs+(gi+1+gapsUpTo(r,gi))*1000).toISOString();
    var tpAlt=(+s[5]||0).toFixed(1);
    var tpDist=Math.max(0,+s[4]||0).toFixed(1);
    var tpHr=Math.round(+s[1]||0);

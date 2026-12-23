@@ -1,7 +1,7 @@
 // 3D-Screenshots: node tests/shots3d.js <präfix> [port] [basis-url]
 const { launch, sleep, START } = require('./lib-cdp');
 const P = process.argv[2] || 'x', PORT = +(process.argv[3] || 9360), BASE = process.argv[4] || 'http://localhost:8765/index.html';
-const OUT = '/workspace/velo-trainer/tests/shots/';
+const OUT = __dirname + '/../tests/shots/';
 (async () => {
   const b = await launch(PORT); await b.size(1920, 1080);
   await b.nav(BASE + '?sim=1&auto=1'); await b.ev("localStorage.clear();localStorage.setItem('vt.wiz','1');localStorage.setItem('vt.guide',JSON.stringify({done:true}));true"); await b.nav(BASE + '?sim=1&auto=1');

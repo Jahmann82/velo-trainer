@@ -9,12 +9,12 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   const state = () => J("({scr:curScreen,R:!!R,demo:DEMO.on,pauseShown:document.getElementById('pause').classList.contains('show'),rides:load('vt.rides',[]).length,summary:!!document.querySelector('#summary.show')})");
   const visible = sel => b.ev("(()=>{var e=document.querySelector(" + JSON.stringify(sel) + ");if(!e)return false;var r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility!=='hidden'})()");
   const key = async k => { await b.send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code: k }); await b.send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code: k }); await sleep(400); };
-  ok(/VERSION='v0.16.[3-9]'/.test(require('fs').readFileSync(__dirname+'/../index.html','utf8')), 'Version v0.16.3');
+  ok(/VERSION='v0\.16\.\d+'/.test(require('fs').readFileSync(__dirname+'/../index.html','utf8')), 'Version v0.16.3');
 
   // --- Demo: Ende über ✕ ---
   await fresh(false);
   await b.ev("document.getElementById('demoBtn').click();true"); await sleep(5000);
-  await b.shot('/workspace/velo-trainer/tests/shots/v163-demo-412x891.png');
+  await b.shot(__dirname + '/../tests/shots/v163-demo-412x891.png');
   await b.ev("document.getElementById('demoEnd').click();true"); await sleep(700);
   let s = await state(); ok(s.scr === 'home' && !s.R && !s.demo && s.rides === 0 && !s.pauseShown, 'Demo ✕: direkt zurück zum Start, nichts gespeichert ' + JSON.stringify(s));
 
@@ -25,7 +25,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   const saveVis = await visible('#pause [data-act=endsave]'), discVis = await visible('#pause [data-act=enddiscard]'), quitVis = await visible('#demoQuit');
   const ptxt = await b.ev("document.getElementById('pause').innerText");
   ok(!saveVis && !discVis && quitVis && !/speichern/i.test(ptxt), 'Demo-Pausenmenü: kein «Beenden & speichern», kein «Verwerfen», nur «Demo beenden»');
-  await b.shot('/workspace/velo-trainer/tests/shots/v163-demo-pause-412x891.png');
+  await b.shot(__dirname + '/../tests/shots/v163-demo-pause-412x891.png');
   await b.ev("document.getElementById('demoQuit').click();true"); await sleep(700);
   s = await state(); ok(s.scr === 'home' && !s.R && !s.demo && s.rides === 0 && !s.pauseShown && !s.summary, 'Demo beenden aus Pausenmenü: direkt Start, keine Nachfrage, nichts gespeichert ' + JSON.stringify(s));
 
@@ -72,7 +72,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     console.log((v3 ? '3D' : '2D'), JSON.stringify(sw));
     ok(Math.abs(sw.rock) === 0, (v3 ? '3D' : '2D') + ': kein Links-rechts-Pendeln mehr (' + sw.rock.toFixed(4) + ' rad, v0.16.2: .035)');
     ok(sw.span < 1.2, (v3 ? '3D' : '2D') + ': Oberkörper bleibt auf Geraden praktisch ruhig (' + sw.span.toFixed(2) + ' px, v0.16.2 ~7.5 px)');
-    await b.ev("R.ph=Math.PI/2;render();true"); await b.shot('/workspace/velo-trainer/tests/shots/v163-raeder-' + (v3 ? '3d' : '2d') + '-412x891.png');
+    await b.ev("R.ph=Math.PI/2;render();true"); await b.shot(__dirname + '/../tests/shots/v163-raeder-' + (v3 ? '3d' : '2d') + '-412x891.png');
   }
   const lean = await b.ev("(function(){var r=R.route,best=0,bd=0;for(var d=0;d<r.len;d+=20){var c=Math.abs(curv152(r,d));if(c>best){best=c;bd=d}}DYN152.st={};var L=0;for(var i=0;i<60;i++)L=dyn152('leanT',bd,10,150,0,.05).lean;return L})()");
   ok(Math.abs(lean) > 0.02, 'Kurvenneigung unverändert vorhanden (' + (+lean).toFixed(3) + ' rad)');
