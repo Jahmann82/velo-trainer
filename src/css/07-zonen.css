@@ -1,0 +1,129 @@
+/* v0.16.21: Leistungs- & Puls-Zonen-Karten (#summary & #detail) */
+.zc-stack{display:flex;flex-direction:column;gap:.8rem;margin:.8rem 0}
+.zc-card{padding:.85rem 1.05rem;min-width:0}
+.zc-head{display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;margin-bottom:.55rem;flex-wrap:wrap}
+.zc-head h2{margin:0;font-size:1.35rem;color:#eef3ff}
+.zc-sub{font-size:.98rem;color:var(--mut);font-variant-numeric:tabular-nums}
+.zc-list{display:flex;flex-direction:column;gap:.36rem}
+.zc-row{display:grid;grid-template-columns:11.4rem minmax(0,1fr) 4.8rem 3.7rem;gap:.65rem;align-items:center;font-size:1.02rem;font-variant-numeric:tabular-nums;min-width:0}
+.zc-row.zero{opacity:.48}
+.zc-lbl{display:flex;align-items:center;gap:.45rem;min-width:0;overflow:hidden}
+.zc-tag{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:2.1rem;padding:.1rem .38rem;border-radius:.42rem;font-size:.86rem;font-weight:700;letter-spacing:.01em;background:rgba(255,255,255,.06);border:.08rem solid currentColor}
+.zc-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#dfe6f3;font-weight:500}
+.zc-bar{height:.82rem;background:#1a2540;border-radius:999px;overflow:hidden;min-width:0}
+.zc-fill{height:100%;border-radius:999px;transition:width .25s ease}
+.zc-time{text-align:right;color:#dfe6f3;font-weight:600;white-space:nowrap}
+.zc-pct{text-align:right;color:var(--mut);font-weight:600;white-space:nowrap}
+.zc-row:not(.zero) .zc-pct{color:#eef3ff}
+@media (orientation:portrait) and (max-width:500px){
+ .zc-card{padding:.75rem .82rem}
+ .zc-head h2{font-size:1.25rem}
+ .zc-sub{font-size:.88rem}
+ .zc-row{grid-template-columns:9.6rem minmax(0,1fr) 4.1rem 3.3rem;gap:.42rem;font-size:.92rem}
+ .zc-tag{min-width:1.9rem;padding:.08rem .3rem;font-size:.8rem}
+ .zc-bar{height:.72rem}
+}
+/* v0.16.22: Statistik Leistungszonen-Bilanz & Polarisations-Check (#statZoneCard) */
+#statZoneCard{margin:.55rem 0 .8rem}
+#statZoneCard .sz-top{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:.6rem}
+#statZoneCard .sz-title{display:flex;flex-direction:column;gap:.12rem;min-width:0}
+#statZoneCard .sz-title h2{margin:0;font-size:1.35rem;color:#eef3ff}
+#statZoneCard .sz-tabs{display:inline-flex;gap:.45rem;flex-wrap:nowrap}
+#statZoneCard .sz-tab{min-height:40px;padding:.38rem .85rem;border-radius:999px;font-size:.98rem;font-weight:700;background:#16213a;border:.12rem solid var(--line);color:var(--mut);touch-action:manipulation;white-space:nowrap}
+#statZoneCard .sz-tab.sel{background:#22406e;border-color:var(--blue);color:#eef3ff}
+#statZoneCard .sz-tab.sel::before{content:""}
+#statZoneCard .sz-empty{margin:.2rem 0 .1rem;font-size:1rem;color:var(--mut)}
+.sz-pol{margin:.15rem 0 .75rem;padding:.65rem .8rem;border-radius:.8rem;background:rgba(255,255,255,.035);border:.08rem solid rgba(159,178,210,.16)}
+.sz-pol-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;margin-bottom:.45rem}
+.sz-pol-lbl{font-size:.96rem;font-weight:700;color:#dfe6f3}
+.sz-pol-badge{display:inline-block;padding:.16rem .6rem;border-radius:999px;font-size:.88rem;font-weight:700;white-space:nowrap}
+.sz-pol-good{background:rgba(61,220,132,.18);color:#3ddc84;border:.08rem solid rgba(61,220,132,.48)}
+.sz-pol-warn{background:rgba(255,200,61,.18);color:#ffc83d;border:.08rem solid rgba(255,200,61,.48)}
+.sz-pol-hot{background:rgba(255,138,31,.2);color:#ff8a1f;border:.08rem solid rgba(255,138,31,.52)}
+.sz-pol-bal{background:rgba(62,166,255,.18);color:#60b8ff;border:.08rem solid rgba(62,166,255,.45)}
+.sz-pol-low{background:rgba(138,150,168,.16);color:#b7c3d6;border:.08rem solid rgba(138,150,168,.38)}
+.sz-pol-bar{display:flex;height:.88rem;border-radius:999px;overflow:hidden;background:#1a2540;gap:2px}
+.sz-pol-seg{height:100%;transition:width .25s ease}
+.sz-pol-seg.g{background:#3ea6ff}
+.sz-pol-seg.m{background:#3ddc84}
+.sz-pol-seg.h{background:#ff8a1f}
+.sz-pol-leg{display:flex;flex-wrap:wrap;gap:.35rem 1.1rem;margin-top:.45rem;font-size:.94rem;color:#dfe6f3;font-variant-numeric:tabular-nums}
+.sz-pol-item{display:inline-flex;align-items:center;gap:.36rem;white-space:nowrap}
+.sz-dot{width:.62rem;height:.62rem;border-radius:50%;display:inline-block;flex:0 0 auto}
+@media (orientation:portrait) and (max-width:500px){
+ #statZoneCard .sz-title h2{font-size:1.25rem}
+ #statZoneCard .sz-tab{min-height:40px;padding:.35rem .72rem;font-size:.92rem}
+ .sz-pol{padding:.55rem .65rem}
+ .sz-pol-leg{gap:.28rem .75rem;font-size:.88rem}
+ .sz-pol-badge{font-size:.84rem;padding:.14rem .5rem}
+}
+/* v0.16.23: Live-Zonenbalken in #tPow & Freie-Fahrt Zielzone (#hTz / #pauseTz) */
+#tPow .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pow-zbar{display:flex;height:5px;width:100%;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.11);margin-top:.28rem}
+.pow-zbar span{height:100%;width:0%;transition:width .25s ease}
+#hTz{left:50%;top:10.2rem;transform:translateX(-50%);display:none;align-items:center;gap:.4rem;padding:.38rem 1rem;border-radius:999px;background:rgba(10,16,28,.9);border:.12rem solid var(--line);font-size:1.12rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;max-width:calc(100vw - 2.4rem);overflow:hidden;text-overflow:ellipsis;z-index:6;box-shadow:0 .2rem .8rem rgba(0,0,0,.4)}
+#hTz.show{display:flex}
+#hTz.tz-ok{border-color:#3ddc84;color:#d9ffe9}
+#hTz.tz-low{border-color:#3ea6ff;color:#d8f0ff}
+#hTz.tz-high{border-color:#ff8a1f;color:#ffe6cc}
+body.hn1611:not(.wo166) #hTz{top:13.4rem}
+body.tz1623:not(.wo166) #hDraft{top:13.4rem}
+body.tz1623.hn1611:not(.wo166) #hDraft{top:16.4rem}
+@media (orientation:portrait) and (max-width:500px){
+ #tPow .sub{font-size:.82rem}
+ .pow-zbar{height:5px;margin-top:.2rem}
+ html body:not(.tv) #hTz{top:calc(14.8rem + env(safe-area-inset-top,0px));font-size:.94rem;padding:.32rem .75rem;max-width:calc(100vw - 1.2rem)}
+ html body:not(.tv).hn1611:not(.wo166) #hTz{top:calc(18.2rem + env(safe-area-inset-top,0px))}
+ html body:not(.tv).tz1623:not(.wo166) #hDraft{top:calc(18.2rem + env(safe-area-inset-top,0px))}
+}
+/* v0.16.24: Zielzone im Freie-Fahrt-Setup (#tzWrap) & Trefferquote-Karte (#tzSumCard) */
+#tzWrap{margin-top:.2rem}
+.tz-row{display:flex;flex-wrap:wrap;gap:.55rem;align-items:stretch}
+.tz-pill{display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:.12rem;min-height:46px;padding:.52rem .92rem;border-radius:.85rem;background:#162138;border:.12rem solid #2a3a56;color:#dbe6f8;font-size:1.05rem;font-weight:700;text-align:left;cursor:pointer;touch-action:manipulation;min-width:0;max-width:100%}
+.tz-pill:hover,.tz-pill:focus-visible{border-color:#ff8a1f;background:#1d2c4a}
+.tz-pill.sel{border-color:#ff8a1f;background:linear-gradient(135deg,#2b2018,#1d2945);color:#fff;box-shadow:0 0 0 .14rem rgba(255,138,31,.28)}
+.tz-pill.sel::before{content:none}
+.tz-pill-top{display:inline-flex;align-items:center;gap:.42rem;line-height:1.2}
+.tz-pill-dot{width:.68rem;height:.68rem;border-radius:50%;flex:0 0 auto;border:.08rem solid rgba(255,255,255,.45)}
+.tz-pill small{display:block;font-size:.86rem;font-weight:500;color:var(--mut);font-variant-numeric:tabular-nums;line-height:1.2}
+.tz-pill.sel small{color:#ffd8b0}
+.tz-sum-card{padding:.9rem 1.05rem;margin:.8rem 0;border-color:rgba(255,138,31,.38);min-width:0}
+.tz-sum-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:.42rem}
+.tz-sum-head h2{margin:0;font-size:1.28rem;color:#eef3ff;line-height:1.25}
+.tz-badge{display:inline-flex;align-items:center;padding:.2rem .62rem;border-radius:999px;font-size:.96rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tz-badge.tz-good{background:rgba(61,220,132,.18);color:#3ddc84;border:.08rem solid rgba(61,220,132,.48)}
+.tz-badge.tz-mid{background:rgba(255,200,61,.18);color:#ffc83d;border:.08rem solid rgba(255,200,61,.48)}
+.tz-badge.tz-low{background:rgba(255,138,31,.2);color:#ff9f43;border:.08rem solid rgba(255,138,31,.52)}
+.tz-sum-meta{font-size:.98rem;color:#c9d5ea;font-variant-numeric:tabular-nums;margin-bottom:.48rem}
+.tz-sum-meta b{color:#fff}
+.tz-sum-bar{height:.62rem;background:#1a2540;border-radius:999px;overflow:hidden}
+.tz-sum-fill{height:100%;border-radius:999px;transition:width .25s ease}
+.tz-sum-fill.tz-good{background:#3ddc84}
+.tz-sum-fill.tz-mid{background:#ffc83d}
+.tz-sum-fill.tz-low{background:#ff8a1f}
+@media (max-width:600px){
+ .tz-row{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;width:100%}
+ .tz-pill{width:100%;min-height:48px;padding:.5rem .68rem;font-size:.94rem}
+ .tz-pill small{font-size:.78rem}
+ .tz-sum-card{padding:.75rem .82rem}
+ .tz-sum-head h2{font-size:1.1rem}
+ .tz-badge{font-size:.86rem;padding:.16rem .52rem}
+ .tz-sum-meta{font-size:.88rem}
+}
+/* v0.16.25: Verlauf Zielzonen-Badge (.hist-row / .hist-tz) & #hTz Korridor-Puls (.tz-pulse) */
+@keyframes tzPulse1625{0%{transform:translateX(-50%) scale(1);box-shadow:0 .2rem .8rem rgba(0,0,0,.4)}35%{transform:translateX(-50%) scale(1.06);box-shadow:0 0 0 .32rem rgba(255,138,31,.45),0 .25rem 1.1rem rgba(0,0,0,.5)}100%{transform:translateX(-50%) scale(1);box-shadow:0 .2rem .8rem rgba(0,0,0,.4)}}
+#hTz.tz-pulse{animation:tzPulse1625 1s ease-out}
+#hTz.tz-low.tz-pulse{box-shadow:0 0 0 .28rem rgba(62,166,255,.45)}
+.hist-row{text-align:left;display:grid;grid-template-columns:9.6rem minmax(9.5rem,1.25fr) minmax(10.5rem,1.15fr) 4.6rem 5.4rem 5.8rem 5.2rem;gap:.55rem;align-items:center;min-width:0;width:100%}
+.hist-row>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hist-mode{display:flex;align-items:center;gap:.38rem;flex-wrap:wrap;white-space:normal!important;overflow:visible!important}
+.hist-tz{font-size:.82rem;padding:.1rem .48rem;line-height:1.25}
+@media (max-width:720px){
+ .hist-row{display:flex;flex-wrap:wrap;gap:.28rem .65rem;padding:.68rem .82rem;font-size:.92rem}
+ .hist-row>span{white-space:normal}
+ .hist-date{font-size:.82rem;color:var(--mut);flex:0 0 auto}
+ .hist-route{font-weight:700;color:#eef3ff;flex:1 1 auto}
+ .hist-mode{flex:1 0 100%;font-size:.86rem;color:#c9d5ea}
+ .hist-stat{font-size:.84rem;color:#c9d5ea;font-variant-numeric:tabular-nums}
+ .hist-tz{font-size:.78rem;padding:.08rem .42rem}
+}

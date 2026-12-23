@@ -1,0 +1,68 @@
+/* v0.8 Statistik */
+#stats .sgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;margin-top:.4rem}
+#stats .sc{background:var(--panel);border-radius:1rem;padding:.45rem .7rem;min-width:0}
+#stats .sc h3{margin:.1rem 0 .3rem;font-size:1.15rem;color:#dfe6f3}
+#stats canvas{display:block;width:100%;height:calc(50vh - 9.5rem);min-height:8rem}
+#stats #stSug button{margin-top:.3rem}
+body.tv #stats canvas{height:calc(50vh - 12rem)}
+@media (orientation:portrait){html body #stats .sgrid{grid-template-columns:1fr}html body #stats canvas{height:58vw}}
+/* v0.9 Aufs Handy */
+.hgrid button.big{padding:.62rem 1.1rem;font-size:1.5rem}
+#phone .qrwrap{display:flex;gap:2rem;align-items:center;flex-wrap:wrap;margin-top:1rem}
+#qrC{width:min(58vh,80vw);aspect-ratio:1;height:auto;background:#fff;border-radius:.8rem;image-rendering:pixelated;flex:none}
+#phone .qrtxt{flex:1;min-width:16rem;font-size:1.2rem}
+#phone .qrurl{font-weight:700;color:#ffc83d;word-break:break-all;font-size:1.3rem}
+#phone ol{padding-left:1.4rem;line-height:1.6}
+@media (orientation:portrait){html body #qrC{width:min(80vw,46vh)}html body #phone .qrwrap{gap:1rem}}
+.comfeed{padding:.5rem .2rem;border-bottom:1px solid #2a3550}.comtab{width:100%;border-collapse:collapse}.comtab td,.comtab th{padding:.3rem .5rem;text-align:right}.comtab td:nth-child(2),.comtab th:nth-child(2){text-align:left}
+
+/* v0.14.2: Hochformat-Handy (z. B. Galaxy S25 Edge, 412×891) – Fahrer und Strasse in der Mitte frei halten */
+@media (orientation:portrait) and (max-width:500px){
+ html body:not(.tv) #ride .topbar{display:grid;grid-template-columns:repeat(4,1fr);gap:.3rem;top:calc(.4rem + env(safe-area-inset-top,0px));left:calc(.4rem + env(safe-area-inset-left,0px));right:calc(.4rem + env(safe-area-inset-right,0px))}
+ html body:not(.tv) #ride .topbar .grp{display:contents}
+ html body:not(.tv) #ride .topbar .tile{min-width:0;padding:.2rem .2rem .25rem;border-radius:.7rem;border-bottom-width:.2rem}
+ html body:not(.tv) #ride .topbar .tile .lab{font-size:.8rem}
+ html body:not(.tv) #ride .topbar .tile .sub{font-size:.75rem}
+ html body:not(.tv) #ride .topbar .tile .val,html body:not(.tv) #ride .topbar .tile.main .val{font-size:2.1rem}
+ html body:not(.tv) #tPow{order:1}html body:not(.tv) #tHr{order:2}html body:not(.tv) #tCad{order:3}html body:not(.tv) #ride .topbar .grp:nth-child(2) .tile:nth-child(1){order:4}
+ html body:not(.tv) #ride .topbar .grp:nth-child(2) .tile:nth-child(2){order:5}
+ html body:not(.tv) #ride .topbar .grp:nth-child(2) .tile:nth-child(3){order:6}
+ html body:not(.tv) #ride .topbar .grp:nth-child(3) .tile{order:7}
+ html body:not(.tv) #ride .topbar .grp:nth-child(2) .tile:nth-child(n+2),html body:not(.tv) #ride .topbar .grp:nth-child(3) .tile{padding:.1rem .2rem;background:rgba(14,22,40,.55)}
+ html body:not(.tv) #ride .topbar .grp:nth-child(2) .tile:nth-child(n+2) .val,html body:not(.tv) #ride .topbar .grp:nth-child(3) .tile .val{font-size:1.35rem}
+ html body:not(.tv) #ride .topbar .grp:nth-child(2) .tile:nth-child(n+2) .sub,html body:not(.tv) #ride .topbar .grp:nth-child(3) .tile .sub{display:none}
+ html body:not(.tv) #hWo{top:calc(9.6rem + env(safe-area-inset-top,0px));left:calc(.4rem + env(safe-area-inset-left,0px));width:calc(100% - .8rem);padding:.3rem .6rem .25rem;border-radius:.7rem;background:rgba(14,22,40,.72)}
+ html body:not(.tv) #hWo .wl{display:inline;font-size:.95rem;margin-right:.5rem}
+ html body:not(.tv) #hWo .wr{display:inline-flex;gap:.6rem;font-size:.95rem;margin:0}
+ html body:not(.tv) #hWo .wt{display:inline;font-size:1.35rem;margin-left:.6rem}
+ html body:not(.tv) #hWo .cmp{display:inline;font-size:.9rem;margin-left:.6rem}
+ html body:not(.tv) #hWo #woBar{height:1.3rem;margin-top:.15rem}
+ html body:not(.tv) #hCue{top:calc(14.2rem + env(safe-area-inset-top,0px));font-size:1.25rem;padding:.15rem .8rem;background:rgba(14,22,40,.7)}
+ html body:not(.tv) #hCue div{display:none}
+ html body:not(.tv) #hDraft{top:calc(14.2rem + env(safe-area-inset-top,0px));font-size:1rem}
+ html body:not(.tv) #touchbar{bottom:calc(9.2rem + env(safe-area-inset-bottom,0px))}
+ html body:not(.tv) #touchbar button{width:3.9rem;height:3.9rem;font-size:1.7rem}
+ html body:not(.tv) #hBots{top:auto;bottom:calc(13.8rem + env(safe-area-inset-bottom,0px));right:calc(.4rem + env(safe-area-inset-right,0px));width:auto;min-width:9rem;font-size:.95rem;padding:.3rem .6rem;background:rgba(14,22,40,.7)}
+ html body:not(.tv) #hBots:not(.open) .b:not(.me){display:none}
+ html body:not(.tv) #hBots .mut{font-size:.8rem!important;margin-bottom:0!important}
+ html body:not(.tv) #hBots .mut::after{content:' ▾'}
+ html body:not(.tv) #hBots.open .mut::after{content:' ▴'}
+ html body:not(.tv) #hBots .b{grid-template-columns:.8rem 1fr 3.6rem 3.8rem;gap:.35rem;padding:.08rem 0}
+ html body:not(.tv) #prof{left:calc(.4rem + env(safe-area-inset-left,0px));width:calc(100% - .8rem - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));height:5.2rem;bottom:calc(.5rem + env(safe-area-inset-bottom,0px))}
+ html body:not(.tv) #hSim{bottom:calc(13.8rem + env(safe-area-inset-bottom,0px));top:auto;left:calc(.4rem + env(safe-area-inset-left,0px));max-width:60%;font-size:.8rem;padding:.15rem .4rem;opacity:.85}
+}
+/* v0.16.2 Ton: Stummschalt-Knopf während der Fahrt */
+#sndBtn{position:absolute;left:calc(.5rem + env(safe-area-inset-left,0px));bottom:10.6rem;display:none;align-items:center;justify-content:center;width:3rem;height:3rem;min-width:44px;min-height:44px;padding:0;border-radius:50%;font-size:1.35rem;background:rgba(14,22,40,.72);z-index:6}
+body[data-scr=ride] #sndBtn{display:flex}
+body[data-scr=ride] #sndBtn.off{opacity:.75}
+@media (orientation:portrait){html body #sndBtn{bottom:calc(28% + 5.2rem)}}
+@media (orientation:portrait) and (max-width:500px){html body:not(.tv) #sndBtn{bottom:calc(13.9rem + env(safe-area-inset-bottom,0px));width:2.8rem;height:2.8rem;font-size:1.25rem}}
+
+/* v0.16.20: Pro-Team-Kit Farb-Pills in den Einstellungen */
+.kit-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.55rem;padding:.65rem .85rem;margin:.35rem 0 .55rem;border-radius:.75rem;background:rgba(255,255,255,.04);border:.08rem solid rgba(255,255,255,.09)}
+.kit-row .kit-lbl{font-weight:700;font-size:1.05rem;min-width:9rem}
+.kit-pills{display:flex;flex-wrap:wrap;gap:.4rem}
+.kit-pill{display:inline-flex;align-items:center;gap:.4rem;padding:.38rem .72rem;border-radius:999px;font-size:.92rem;font-weight:700;background:#162138;border:.12rem solid #2a3a56;color:#dbe6f8;cursor:pointer;min-height:2.2rem}
+.kit-pill .kit-dot{width:.85rem;height:.85rem;border-radius:50%;border:.1rem solid rgba(255,255,255,.55);flex:0 0 auto}
+.kit-pill.sel{border-color:#fff;background:#223458;color:#fff;box-shadow:0 0 0 .14rem rgba(255,255,255,.22)}
+

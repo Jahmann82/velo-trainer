@@ -1,0 +1,230 @@
+/* v0.16.43: Live-Zonen-Vorschau in #settings (#setPowZones / #setHrZones) & kompakter Wochenziel-Fortschritt (#homeWeekGoal) */
+function calcPowZoneBounds1643(ftp){
+ var f=Math.max(50,Math.round(+ftp||S.ftp||220));
+ var b1=Math.ceil(0.55*f-1e-9),b2=Math.ceil(0.76*f-1e-9),b3=Math.ceil(0.91*f-1e-9),b4=Math.ceil(1.06*f-1e-9),b5=Math.ceil(1.21*f-1e-9);
+ return [
+  {z:'Z1',c:PZC[0],t:'<'+b1},
+  {z:'Z2',c:PZC[1],t:b1+'–'+(b2-1)},
+  {z:'Z3',c:PZC[2],t:b2+'–'+(b3-1)},
+  {z:'Z4',c:PZC[3],t:b3+'–'+(b4-1)},
+  {z:'Z5',c:PZC[4],t:b4+'–'+(b5-1)},
+  {z:'Z6',c:PZC[5],t:'>'+(b5-1)+' W'}
+ ];
+}
+function calcHrZoneBounds1643(maxhr){
+ var m=Math.max(100,Math.round(+maxhr||S.maxhr||185));
+ var b1=Math.ceil(0.60*m-1e-9),b2=Math.ceil(0.70*m-1e-9),b3=Math.ceil(0.80*m-1e-9),b4=Math.ceil(0.90*m-1e-9);
+ return [
+  {z:'Z1',c:HZC[0],t:'<'+b1},
+  {z:'Z2',c:HZC[1],t:b1+'–'+(b2-1)},
+  {z:'Z3',c:HZC[2],t:b2+'–'+(b3-1)},
+  {z:'Z4',c:HZC[3],t:b3+'–'+(b4-1)},
+  {z:'Z5',c:HZC[4],t:'>'+(b4-1)+' bpm'}
+ ];
+}
+function renderSettingsZones1643(){
+ var ftpBtn=document.getElementById('s-ftp-m');
+ if(ftpBtn){
+  var ftpRow=ftpBtn.closest('.step');
+  if(ftpRow){
+   var pzEl=document.getElementById('setPowZones');
+   if(!pzEl){
+    pzEl=document.createElement('div');
+    pzEl.id='setPowZones';
+    pzEl.className='set-zones';
+    pzEl.setAttribute('aria-label','Leistungszonen Z1 bis Z6');
+    ftpRow.insertAdjacentElement('afterend',pzEl);
+   }
+   pzEl.innerHTML=calcPowZoneBounds1643(S.ftp).map(function(b){
+    return '<span class="sz-chip" style="--zc:'+b.c+'"><b class="sz-z">'+b.z+'</b> '+b.t+'</span>';
+   }).join('');
+  }
+ }
+ var hrBtn=document.getElementById('s-maxhr-m');
+ if(hrBtn){
+  var hrRow=hrBtn.closest('.step');
+  if(hrRow){
+   var hzEl=document.getElementById('setHrZones');
+   if(!hzEl){
+    hzEl=document.createElement('div');
+    hzEl.id='setHrZones';
+    hzEl.className='set-zones';
+    hzEl.setAttribute('aria-label','Pulszonen Z1 bis Z5');
+    hrRow.insertAdjacentElement('afterend',hzEl);
+   }
+   hzEl.innerHTML=calcHrZoneBounds1643(S.maxhr).map(function(b){
+    return '<span class="sz-chip" style="--zc:'+b.c+'"><b class="sz-z">'+b.z+'</b> '+b.t+'</span>';
+   }).join('');
+  }
+ }
+}
+var _renderSettings1643=renderSettings;
+renderSettings=function(){
+ var res=_renderSettings1643.apply(this,arguments);
+ try{renderSettingsZones1643()}catch(e){console.error(e)}
+ return res;
+};
+
+function fmtHMCompact1643(min){
+ min=Math.max(0,Math.round(min));
+ var h=Math.floor(min/60),m=min%60;
+ if(h&&m)return h+'h '+m+'m';
+ if(h)return h+'h';
+ return m+'m';
+}
+var _renderWeekCard1643=renderWeekCard;
+renderWeekCard=function(rides){
+ var el=document.getElementById('weekCard');
+ if(!el)return;
+ var st=weekStats(rides||load('vt.rides',[]));
+ el.classList.toggle('done',st.done);
+ var doneStr=fmtHMCompact1643(st.min),goalStr=fmtHMCompact1643(st.goalMin);
+ var ridesPart=st.cnt>0?(' · '+(st.cnt===1?'1 Fahrt':st.cnt+' Fahrten')):'';
+ var txt='Wochenziel: '+doneStr+' / '+goalStr+' · '+st.pct+' %'+ridesPart;
+ var okHtml=st.done?'<span class="hwg-ok">✓ Wochenziel erreicht</span>':'';
+ el.innerHTML='<div id="homeWeekGoal"'+(st.done?' class="done"':'')+'>'
+  +'<div class="hwg-row"><span class="hwg-txt">'+txt+'</span>'+okHtml+'</div>'
+  +'<div class="hwg-bar"><div class="hwg-fill" style="width:'+Math.min(100,st.pct)+'%"></div></div>'
+  +'</div>';
+};
+try{renderWeekCard()}catch(e){}
+/* v0.16.44: Klickbare Home-Quicklinks (#homeRides / #homeWeekGoal), 3D-Kamera (Taste C & Pause-Button) & ruhige Summary-Einordnung (#sumNote) */
+function escAttr1644(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function cam3dName1644(){return S.cam3d===1?'Hoch hinten':'Verfolger'}
+function syncPauseCam1644(){
+ var b=document.getElementById('pauseCam');
+ if(!b)return;
+ var on3d=!!(S.v3d&&!(typeof G!=='undefined'&&G&&G.fail));
+ b.style.display=on3d?'block':'none';
+ b.textContent='📷 Kamera: '+cam3dName1644();
+}
+function cycleCam3d1644(){
+ if(!(S.v3d&&!(typeof G!=='undefined'&&G&&G.fail))){
+  toast('3D-Kamera nur in 3D verfügbar',1800);
+  return false;
+ }
+ S.cam3d=S.cam3d?0:1;
+ if(typeof G!=='undefined'&&G)G.cam=null;
+ saveS();
+ syncPauseCam1644();
+ if(R&&typeof render==='function'){try{render()}catch(e){}}
+ toast('📷 Kamera: '+cam3dName1644(),1500);
+ return true;
+}
+var _toggle3d1644=toggle3d;
+toggle3d=function(){var res=_toggle3d1644.apply(this,arguments);syncPauseCam1644();return res};
+var _pause1644=pause;
+pause=function(on){var res=_pause1644.apply(this,arguments);syncPauseCam1644();return res};
+var _rideKey1644=rideKey;
+rideKey=function(e,back){
+ if(!back&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='c'||e.key==='C')){
+  var tg=(e.target&&e.target.tagName||'').toUpperCase();
+  if(tg!=='INPUT'&&tg!=='TEXTAREA'&&tg!=='SELECT'&&!(e.target&&e.target.isContentEditable)){
+   e.preventDefault();
+   cycleCam3d1644();
+   return;
+  }
+ }
+ return _rideKey1644(e,back);
+};
+document.addEventListener('click',function(e){
+ var cb=e.target.closest&&e.target.closest('#pauseCam,[data-act="cam3d"]');
+ if(cb){e.preventDefault();cycleCam3d1644();return}
+ var hr=e.target.closest&&e.target.closest('#homeRides .hr-row[data-hrid]');
+ if(hr&&curScreen==='home'){
+  e.preventDefault();
+  DET.id=hr.dataset.hrid;
+  DET.from='home';
+  show('detail');
+  return;
+ }
+ var wg=e.target.closest&&e.target.closest('#weekCard,#homeWeekGoal');
+ if(wg&&curScreen==='home'){
+  e.preventDefault();
+  show('stats');
+  return;
+ }
+});
+document.addEventListener('keydown',function(e){
+ if(curScreen!=='home')return;
+ if(e.key!=='Enter'&&e.key!==' ')return;
+ var t=e.target;
+ if(!t)return;
+ var hr=t.closest&&t.closest('#homeRides .hr-row[data-hrid]');
+ if(hr){e.preventDefault();DET.id=hr.dataset.hrid;DET.from='home';show('detail');return}
+ var wg=t.closest&&t.closest('#homeWeekGoal');
+ if(wg){e.preventDefault();show('stats');return}
+});
+var _renderHome1644=renderHome;
+renderHome=function(){
+ var res=_renderHome1644.apply(this,arguments);
+ try{
+  var h=load('vt.rides',[]),el=document.getElementById('homeRides');
+  if(el){
+   el.innerHTML=h.length?h.slice(0,4).map(function(r){
+    var line=new Date(r.date).toLocaleDateString('de-CH')+' · '+escHtml(r.route)+' · '+(r.dist/1000).toFixed(1)+' km · '+fmtT(r.t)+' · Ø '+r.avgP+' W';
+    return '<div class="hr-row" role="button" tabindex="0" data-hrid="'+escHtml(r.id)+'" title="Fahrt-Details öffnen"><span class="hr-txt">'+line+'</span><span class="hr-chev" aria-hidden="true">›</span></div>';
+   }).join(''):'Noch keine Fahrten.';
+  }
+ }catch(e){console.error(e)}
+ return res;
+};
+var _renderWeekCard1644=renderWeekCard;
+renderWeekCard=function(rides){
+ var res=_renderWeekCard1644.apply(this,arguments);
+ try{
+  var wg=document.getElementById('homeWeekGoal');
+  if(wg){
+   wg.setAttribute('role','button');
+   wg.setAttribute('tabindex','0');
+   wg.setAttribute('title','Statistik öffnen');
+   wg.setAttribute('aria-label','Wochenziel – Statistik öffnen');
+   var row=wg.querySelector('.hwg-row');
+   if(row&&!row.querySelector('.hwg-chev')){
+    var okEl=row.querySelector('.hwg-ok');
+    var right=document.createElement('span');
+    right.className='hwg-right';
+    if(okEl)right.appendChild(okEl);
+    var ch=document.createElement('span');
+    ch.className='hwg-chev';
+    ch.setAttribute('aria-hidden','true');
+    ch.textContent='›';
+    right.appendChild(ch);
+    row.appendChild(right);
+   }
+  }
+ }catch(e){console.error(e)}
+ return res;
+};
+function summaryNote1644(r){
+ if(!r||(+r.t||0)<60)return null;
+ var tss=Math.round(Math.max(0,+r.tss||0));
+ var ftp=Math.max(50,+S.ftp||200);
+ var refP=(+r.np>0?+r.np:+r.avgP)||0;
+ var ifv=refP>0?refP/ftp:0;
+ if(tss>60||ifv>=0.85){
+  return {cls:'hard',txt:'Intensive Belastung ('+tss+' TSS) · morgen ideal für lockere Z2-Fahrt oder Ruhetag.'};
+ }
+ if(tss<25||ifv<0.68){
+  return {cls:'easy',txt:'Lockere Einheit · gut für aktive Erholung, morgen bereit für Intervalle.'};
+ }
+ return {cls:'base',txt:'Solide Grundlage · nachhaltiger Ausdauerreiz ohne hohe Ermüdung.'};
+}
+var _renderSummary1644=renderSummary;
+renderSummary=function(r,pw){
+ var res=_renderSummary1644.apply(this,arguments);
+ try{
+  var el=document.getElementById('sumNote');
+  if(el){
+   var n=summaryNote1644(r);
+   el.classList.remove('show','easy','base','hard');
+   if(n){
+    el.textContent=n.txt;
+    el.classList.add('show',n.cls);
+   }else{
+    el.textContent='';
+   }
+  }
+ }catch(e){console.error(e)}
+ return res;
+};

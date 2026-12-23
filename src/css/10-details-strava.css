@@ -1,0 +1,54 @@
+/* v0.16.39: KOM-Box & Toast kollisionsfrei, Detail-Chart-Fix & aufklappbare Runden-Tabelle */
+html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:1px solid rgba(196,132,252,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:.8rem;padding:.45rem .9rem;font-size:1.05rem;line-height:1.25;z-index:7;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+@media (orientation:portrait) and (max-width:500px){
+ html body:not(.tv) #hSeg{left:calc(.6rem + env(safe-area-inset-left,0px));bottom:calc(32.5rem + env(safe-area-inset-bottom,0px));font-size:.92rem;padding:.35rem .72rem;max-width:calc(100vw - 1.2rem)}
+ html body:not(.tv).climb-on #toast{top:calc(21rem + env(safe-area-inset-top,0px))}
+}
+.laps-card{margin:.7rem 0;padding:0;overflow:hidden}
+.laps-btn{width:100%;margin:0;padding:.72rem 1rem;background:transparent;border:none;border-radius:1rem;color:#eef3ff;font-size:1.05rem;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:.6rem;text-align:left;cursor:pointer;min-height:44px;font-variant-numeric:tabular-nums}
+.laps-btn:hover,.laps-btn:focus-visible{background:rgba(255,255,255,.05);transform:none}
+.laps-chv{color:var(--mut);font-size:.95rem;flex:0 0 auto}
+.laps-list{padding:.55rem .9rem .8rem;border-top:1px solid rgba(255,255,255,.08);overflow-x:auto}
+.laps-list[hidden]{display:none}
+.laps-tbl{width:100%;margin:0;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.laps-tbl th,.laps-tbl td{padding:.42rem .55rem;text-align:left;white-space:nowrap}
+.laps-tbl th{font-size:.9rem;color:var(--mut);font-weight:700}
+@media (max-width:500px){
+ .laps-btn{padding:.62rem .8rem;font-size:.96rem}
+ .laps-list{padding:.45rem .6rem .65rem}
+ .laps-tbl th,.laps-tbl td{padding:.35rem .38rem;font-size:.88rem}
+}
+
+/* v0.16.41: Eigene Workouts Bearbeiten/2-Klick-Löschen & Datensicherung */
+.wo-edit{position:absolute;top:.45rem;right:2.75rem;width:2rem;height:2rem;min-width:0;min-height:0;padding:0;border-radius:999px;background:rgba(255,255,255,.06);border:.08rem solid rgba(255,255,255,.16);color:#cbd5e1;font-size:.95rem;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;z-index:2;touch-action:manipulation;transition:background .12s,color .12s,border-color .12s}
+.wo-edit:hover,.wo-edit:focus-visible{background:rgba(255,138,31,.22);color:#fff;border-color:#ff8a1f}
+.wo-del.arm{width:auto;padding:0 .65rem;font-size:.78rem;font-weight:700;background:rgba(255,77,94,.88);color:#fff;border-color:#ff4d5e;z-index:3}
+.wo-item.wo-has-del .wo-fav-btn{right:5.05rem}
+.wo-item.wo-has-del .opt{padding-right:7.4rem}
+@media (max-width:720px){
+ .wo-edit{width:34px;height:34px;font-size:15px;right:calc(34px + .8rem)}
+ .wo-del.arm{width:auto;padding:0 10px;font-size:12px}
+ .wo-item.wo-has-del .wo-fav-btn{right:calc(68px + 1.15rem)}
+ .wo-item.wo-has-del .opt{padding-right:122px}
+}
+#dataBox.bak-card{background:var(--card);border:.08rem solid rgba(255,255,255,.1);border-radius:.9rem;padding:1rem 1.1rem;margin-top:1rem}
+#dataBox.bak-card h2{margin:0 0 .35rem;font-size:1.15rem}
+#dataBox.bak-card .bak-meta{margin:0 0 .75rem;font-size:.9rem;color:var(--mut)}
+#dataBox.bak-card .bak-warn{margin:0 0 .7rem;font-size:.9rem;color:#ffb35c}
+
+/* v0.16.48: Strava Multi-User UI */
+.strava-card{background:#141e33;border:1px solid #263554;border-radius:1rem;padding:.9rem 1.1rem;margin:.85rem 0}
+.strava-card-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:.45rem}
+.strava-card-title{font-weight:700;font-size:1.12rem;display:inline-flex;align-items:center;gap:.45rem}
+.strava-brand{font-size:.82rem;color:#9eb0cc;letter-spacing:.02em}
+.strava-btn{background:#FC4C02 !important;color:#fff !important;border:none !important;font-weight:700;display:inline-flex;align-items:center;gap:.45rem}
+.strava-btn:hover,.strava-btn:focus{filter:brightness(1.08)}
+.strava-toggle{display:inline-flex;align-items:center;gap:.55rem;cursor:pointer;font-size:1rem;margin:.35rem 0}
+.strava-toggle input{width:1.15rem;height:1.15rem;accent-color:#FC4C02}
+.strava-bar{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;margin:.55rem 0}
+.strava-bar:empty{display:none;margin:0}
+.strava-chip{display:inline-flex;align-items:center;gap:.4rem;padding:.32rem .75rem;border-radius:999px;font-size:.95rem;font-weight:600;background:#1c2944;border:1px solid #2d4066;color:#dbe7ff}
+.strava-chip.ok{background:rgba(46,204,113,.15);border-color:rgba(46,204,113,.45);color:#7ef2ad}
+.strava-chip.err{background:rgba(255,77,94,.14);border-color:rgba(255,77,94,.45);color:#ff9aa4}
+.strava-link{color:#ff8a4c;font-weight:700;text-decoration:none;padding:.25rem .4rem;border-radius:.45rem}
+.strava-link:hover,.strava-link:focus{text-decoration:underline}

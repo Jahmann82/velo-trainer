@@ -1,4 +1,4 @@
-# IndoorWatt (v0.14)
+# IndoorWatt
 
 **Installieren: siehe [INSTALL.md](INSTALL.md)** (Handy: Link → Installieren → Pedale; TV-PC: ein Befehl).
 
@@ -121,3 +121,11 @@ Am einfachsten mit einem Befehl: `install-tv-pc.sh` (siehe INSTALL.md). Von Hand
 
 ## 🟠 Strava-Direktupload (Community)
 Mit eigenem Community-Server kann jedes Mitglied unter **Community → Strava** sein Strava-Konto per OAuth verbinden und Fahrten automatisch als `.fit` hochladen. Einrichtung in 3 Schritten: siehe [INSTALL.md](INSTALL.md).
+
+## Entwickeln
+Der App-Code liegt in `src/` (`src/js`, `src/css`, Gerüst in `src/index.html`). `index.html` ist das gebaute Ergebnis und wird nie von Hand geändert:
+~~~
+node build.js            # baut index.html aus src/
+node build.js --check    # prüft, ob index.html aktuell ist
+~~~
+Alle Script-Teile landen in einem gemeinsamen `<script>`-Block. Die Reihenfolge der Dateien ist wichtig, weil spätere Teile Funktionen aus früheren erweitern.
