@@ -12,10 +12,10 @@ function updHUD(){if(!R)return;m2HUD();updNext1611();
  $('#hDraft').style.display=R.draft>.05?'block':'none';
  var sm=$('#hSim');if(sim.on){sm.style.display='block';sm.textContent='SIMULATOR '+sim.eff+' W · '+sim.effCad+' U/min'+(sim.auto?' · AUTO':'')+(document.body.classList.contains('touch')?'':'  (↑↓ Watt · ←→ Kadenz · A Auto)')}else sm.style.display='none';
  // Bots
- var L=R.route.len,list=R.bots.map(function(b){return{n:b.name,c:b.col,g:b.dist-R.dist,p:b.p}});list.push({n:'Du',c:myKitCol(),g:0,p:pDisp,me:true});if(R.ghost)list.push({n:'👻 Ghost',c:'#bff4ff',g:ghostDist()-R.dist,p:R.ghost.avgP||0});
+ var L=R.route.len,list=R.bots.map(function(b){return{n:b.name,c:b.col,g:b.dist-R.dist,p:b.p,kg:botKg50(b)}});list.push({n:'Du',c:myKitCol(),g:0,p:pDisp,me:true,kg:S.weight});if(R.ghost)list.push({n:'👻 Ghost',c:'#bff4ff',g:ghostDist()-R.dist,p:R.ghost.avgP||0,kg:S.weight});
  list.sort(function(a,b){return b.g-a.g});var hb='<div class="mut" style="font-size:1rem;margin-bottom:.2rem">FAHRER'+groupTxt()+'</div>';
  list.forEach(function(e){var gs=e.me?'':(Math.abs(e.g)<1000?(e.g>0?'+':'−')+Math.round(Math.abs(e.g))+' m':(e.g>0?'+':'−')+(Math.abs(e.g)/1000).toFixed(1)+' km');
-  hb+='<div class="b'+(e.me?' me':'')+'"><span class="dot" style="background:'+e.c+'"></span><span>'+escHtml(e.n)+'</span><span class="g">'+Math.round(e.p)+' W</span><span class="g">'+gs+'</span></div>'});
+  hb+='<div class="b'+(e.me?' me':'')+'"><span class="dot" style="background:'+e.c+'"></span><span>'+escHtml(e.n)+'</span><span class="g pw50"><b>'+Math.round(e.p)+' W</b><small>'+wkg50(e.p,e.kg)+'</small></span><span class="g">'+gs+'</span></div>'});
  $('#hBots').innerHTML=hb;$('#hBots').style.display=R.bots.length?'block':'none';
  // Workout
  var w=R.wo,box=$('#hWo');if(!w||w.done||R.cfg.mode!=='erg')cue(0,0);if(!w){box.style.display='none';document.body.classList.remove('wo166');return}document.body.classList.add('wo166');box.style.display='block';
@@ -149,3 +149,8 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
   x.strokeStyle='rgba(255,255,255,.5)';x.setLineDash([6,6]);var fy=H-S.ftp/mxp*H;x.beginPath();x.moveTo(0,fy);x.lineTo(W,fy);x.stroke();x.setLineDash([]);x.fillStyle='#fff';x.font=Math.round(H*.1)+'px sans-serif';x.fillText('FTP',6,fy-6)},30)}
 
 
+
+/* v0.16.50: W/kg (aktuelle Leistung / Körpergewicht) in der Fahrerliste, wie bei Zwift.
+   Bot-Masse = Körpergewicht 62–88 kg + 8.5 kg Velo; für W/kg zählt nur das Körpergewicht (bw). */
+function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
+function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}

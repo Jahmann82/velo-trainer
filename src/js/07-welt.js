@@ -41,12 +41,12 @@ function m3Finish(res,sm){if(sm.length<300||!R)return;var spd=res.dist/res.t,key
 /* --- Bot-Gruppen & Attacken --- */
 function onKom(d){var s=mod(d,R.route.len);return (SEGS[R.route.id]||[]).some(function(g){return g.k==='Berg'&&s>=g.a&&s<=g.b})}
 function botPower(b,i,bg){var L=R.route.len,bp=b.base*(1+.05*Math.sin(R.t/37+b.phase)+.03*Math.sin(R.t/11+b.phase*2));
- if(bg>.02)bp*=1+Math.min(.12,bg*1.5);if(bg<-.03)bp*=.55;
+ if(bg>.02)bp*=1+Math.min(.08,bg);if(bg<-.03)bp*=.55; /* v0.16.50: Steigung höchstens +8 % */
  var gap=1e9;var chk=function(d){var g=mod(d-b.dist,L);if(g<gap)gap=g};chk(R.dist);for(var j=0;j<R.bots.length;j++)if(j!==i)chk(R.bots[j].dist);
- if(gap>2&&gap<30)bp*=1+Math.min(.22,(gap-2)/40);else if(gap<=1.2)bp*=.93;
- if(b.att>R.t)bp*=1.4;else if(b.tired>R.t)bp*=.82;
+ if(gap>2&&gap<30)bp*=1+Math.min(.10,(gap-2)/80);else if(gap<=1.2)bp*=.93; /* v0.16.50: Aufholen höchstens +10 % */
+ if(b.att>R.t)bp*=(+S.botlvl>=2?1.4:1.25);else if(b.tired>R.t)bp*=.82;
  else if(R.t>45&&Math.random()<(1/3000)*(onKom(b.dist)?2.5:1)*clamp(b.base/S.ftp,.6,1.3)){b.att=R.t+15+Math.random()*25;b.tired=b.att+40;R.attacks++;var dp=mod(b.dist-R.dist+L/2,L)-L/2;if(Math.abs(dp)<300)toast('⚡ '+b.name+' greift an!',2000)}
- return bp}
+ return Math.min(bp,(BOTCAP50[S.botlvl]||BOTCAP50[1]))} /* v0.16.50: nie über der Obergrenze der Stufe */
 function groupTxt(){if(!R.bots.length)return '';var L=R.route.len,n=R.bots.filter(function(b){var g=mod(b.dist-R.dist+L/2,L)-L/2;return Math.abs(g)<15}).length;return n?' · GRUPPE '+(n+1):' · SOLO'}
 /* --- Bestenlisten --- */
 function lbAdd(key,t){var a=load(key,[]),e={t:Math.round(t*10)/10,d:Date.now()};a.push(e);a.sort(function(x,y){return x.t-y.t});var rk=a.indexOf(e)+1;save(key,a.slice(0,10));return rk}

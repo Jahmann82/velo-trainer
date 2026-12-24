@@ -38,6 +38,8 @@ function rsRender(){var el=$('#rideRecover');if(!el)return;var s=RS.cur;el.style
 function rsCheck(){if(R)return Promise.resolve(null);return rsFind().then(function(s){if(R)return null;RS.cur=s;rsRender();if(s&&curScreen==='home'){var b=$('#rsResume');if(b)b.focus()}return s})}
 function rsRestore(){var s=RS.cur;if(!s||R)return false;RS.cur=null;rsRender();
  startRide(s.cfg);if(s.env)ENV=s.env;Object.assign(R,s.r);
+ /* v0.16.50: gesicherte Bots aus älteren Versionen auf die neuen Trainingswatt umstellen und Körpergewicht ergänzen */
+ (function(){var lv=BOTW50[S.botlvl]||BOTW50[1],n=(R.bots||[]).length;R.bots.forEach(function(b,i){b.base=n>1?lv[0]+(lv[1]-lv[0])*i/(n-1):(lv[0]+lv[1])/2;if(b.bw==null)b.bw=botKg50(b)})})();
  if(R.wo&&s.wo){if(s.wo.name===R.wo.def.name&&(s.wo.done||s.wo.i<R.wo.def.steps.length))Object.assign(R.wo,rsPick(s.wo,RS_WO));else R.wo.done=true}
  R.head=headAt(R.route,R.dist);R.cd=0;R.cdDone=true;$('#hCount').style.display='none';
  R.gapAcc=Math.max(0,(Date.now()-s.at)/1000);RS.saved=R.samples.length;rsLock(R.start);return s}

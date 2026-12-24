@@ -1,5 +1,10 @@
 # Changelog – IndoorWatt
 
+## v0.16.50 – 25.12.2026 (Bot-Gegner in realistischen Trainingswatt, W/kg in der Fahrerliste)
+- **Bot-Stärke:** Die Bots fahren jetzt in absoluten Trainingswatt statt relativ zur eigenen FTP. Leicht 70–100 W, mittel (Standard) 85–120 W (Schnitt um 100 W), stark 120–160 W. Steigung höchstens +8 %, Aufholen höchstens +10 %, Antritte ×1.25 (stark ×1.4). Harte Obergrenze: leicht 115 W, mittel 150 W, stark 250 W. Gespeicherte Einstellung «Bot-Stärke» (leicht/mittel/stark) gilt weiter; wiederhergestellte Fahrten aus älteren Versionen werden umgestellt.
+- **W/kg:** Die Fahrerliste zeigt für jeden Bot, «Du» und den Ghost die Watt und darunter bzw. daneben die W/kg (aktuelle Leistung geteilt durch Körpergewicht). Eigenes Gewicht aus dem Profil, Bots mit ihrem Körpergewicht ohne Velo (Gesamtmasse minus 8.5 kg Velo).
+- **Tempo:** Unverändert. Flach mit 75 kg + 9 kg Velo: 100 W ≈ 26.2 km/h, 150 W ≈ 30.7 km/h, 200 W ≈ 34.2 km/h.
+
 ## v0.16.49 – 23.12.2026 (Robustheit: Fahrt geht nicht mehr verloren, Server stabil, Code aufgeteilt)
 - **Fahrt wiederherstellen:** Der Stand der laufenden Fahrt wird alle 10 s gesichert. Nach Absturz, leerem Akku oder Neuladen bietet die Startseite «Weiterfahren», «Speichern» oder «Verwerfen» an.
 - **Kein Neuladen während der Fahrt:** weder beim Erstbesuch noch durch ein Update aus einem anderen Tab. Der Einladungscode bleibt beim Neuladen erhalten.

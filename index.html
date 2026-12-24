@@ -1098,6 +1098,18 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
 .strava-chip.err{background:rgba(255,77,94,.14);border-color:rgba(255,77,94,.45);color:#ff9aa4}
 .strava-link{color:#ff8a4c;font-weight:700;text-decoration:none;padding:.25rem .4rem;border-radius:.45rem}
 .strava-link:hover,.strava-link:focus{text-decoration:underline}
+/* v0.16.50: W/kg unter den Watt in der Fahrerliste */
+#hBots .pw50{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1;white-space:nowrap}
+#hBots .pw50 b{font-weight:inherit}
+#hBots .pw50 small{font-size:.72em;opacity:.85;font-weight:600}
+#hBots .b>span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (min-width:900px){#hBots{width:20.5rem}#hBots .b{grid-template-columns:1rem minmax(0,1fr) 5.2rem 4.4rem}}
+@media (orientation:landscape) and (max-height:500px){html body:not(.tv) #hBots{width:206px}html body:not(.tv) #hBots .b{grid-template-columns:8px minmax(0,1fr) 52px 44px}html body:not(.tv) #hBots .g{white-space:nowrap}}
+@media (orientation:portrait) and (max-width:500px){html body:not(.tv) #hBots{min-width:176px}html body:not(.tv) #hBots .b{grid-template-columns:10px minmax(0,1fr) 56px 46px}html body:not(.tv) #hBots .g{white-space:nowrap}}
+/* Hochformat: Watt und W/kg in einer Zeile, damit die Liste gleich hoch bleibt wie bisher */
+@media (orientation:portrait) and (max-width:500px){html body:not(.tv) #hBots{min-width:0;max-width:calc(100vw - 64px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}html body:not(.tv) #hBots .b{grid-template-columns:10px minmax(0,auto) auto 44px;column-gap:8px}html body:not(.tv) #hBots .pw50{flex-direction:row;align-items:baseline;gap:5px}html body:not(.tv) #hBots .pw50 small{font-size:.78em}}
+/* Hochformat: Fahrerliste sitzt über dem Simulator-Hinweis (links unten), damit die breitere W/kg-Liste ihn nicht überdeckt */
+@media (orientation:portrait) and (max-width:500px){html body:not(.tv) #hBots{bottom:calc(15.2rem + env(safe-area-inset-bottom,0px))}}
 </style>
 </head>
 <body>
@@ -1107,7 +1119,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.49</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.50</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -1601,15 +1613,17 @@ function crankUpd(src,revs,time){var now=performance.now(),c=crank[src];
  feed('cad',src,c.rpm)}
 
 /* ---------- Fahrt ---------- */
+var BOTW50=[[70,100],[85,120],[120,160]],BOTCAP50=[115,150,250]; /* v0.16.50: Bot-Grundwatt je Stufe und harte Obergrenze (Antritte) */
 var R=null,tc={lastP:-1,lastG:-99,tP:0,tG:0};
 var BOTN=['Anna','Beat','Chiara','Dario','Elena','Fabio','Gian','Heidi','Ivo','Jana'],BOTC=['#e63946','#2a9df4','#ffd23f','#9b5de5','#06d6a0','#f15bb5','#ff9f1c','#8ecae6','#bc4749','#f4f1de'],LANES=[-1.9,1.7,-1.0,2.3,-2.6,1.0,-.3,2.8,-2.2,.4];
 function startRide(cfg){
  var route=ROUTES[cfg.route]||ROUTES.coast;
  R={cfg:cfg,mode:cfg.mode,route:route,s:0,dist:0,v:0,t:0,elevGain:0,lastElev:elevAt(route,0),samples:[],sAcc:0,pZones:[0,0,0,0,0,0],hZones:[0,0,0,0,0],tz:(cfg.mode==='free'&&!cfg.demo)?normFreeTz(cfg.tz):0,tzIn:0,tzTot:0,tzOutSec:0,tzCueCd:0,tzCueCount:0,tzLastCueDir:null,paused:false,autoPaused:false,idleSec:0,hasPedaled:false,ended:false,draft:0,ph:0,pw:[],pwBuf:[],drinkNext:S.drinkMin>0?S.drinkMin*60:0,drinkCue:null,int:1,head:headAt(route,0),bots:[]};
  if(!cfg.demo)saveLastCfg(cfg);
- var lv=[[.55,.85],[.65,1.05],[.8,1.25]][S.botlvl]||[.65,1.05];
+ /* v0.16.50: Bots in absoluten Trainingswatt (leicht 70–100, mittel 85–120, stark 120–160 W), unabhängig von der eigenen FTP. Gespeichertes botlvl 0/1/2 bleibt gültig. */
+ var lv=BOTW50[S.botlvl]||BOTW50[1];
  for(var i=0;i<S.bots;i++){var f=S.bots>1?lv[0]+(lv[1]-lv[0])*i/(S.bots-1):(lv[0]+lv[1])/2;
-  R.bots.push({name:BOTN[i],col:BOTC[i],base:S.ftp*f,mass:62+hash(i+9)*26+8.5,dist:-12+i*7,v:0,lane:LANES[i],phase:hash(i*31)*6.28,ph:0,p:0})}
+  R.bots.push({name:BOTN[i],col:BOTC[i],base:f,mass:62+hash(i+9)*26+8.5,bw:62+hash(i+9)*26,dist:-12+i*7,v:0,lane:LANES[i],phase:hash(i*31)*6.28,ph:0,p:0})}
  if(cfg.mode!=='free'){var def=findWo(cfg.mode,cfg.wo);R.wo={def:def,i:0,t:0,ok:0,n:0,done:false,beeped:0,el:0,blk:newWoBlk(),fb:null,log:[]}}
  tc={lastP:-1,lastG:-99,tP:0,tG:0};
  G1610.woI=-1;m2Init();m3Init();syncPwAvgUI();syncTzUI();show('ride');if(typeof sync3dBtn==='function')sync3dBtn();resize();prepCanvases();
@@ -2467,10 +2481,10 @@ function updHUD(){if(!R)return;m2HUD();updNext1611();
  $('#hDraft').style.display=R.draft>.05?'block':'none';
  var sm=$('#hSim');if(sim.on){sm.style.display='block';sm.textContent='SIMULATOR '+sim.eff+' W · '+sim.effCad+' U/min'+(sim.auto?' · AUTO':'')+(document.body.classList.contains('touch')?'':'  (↑↓ Watt · ←→ Kadenz · A Auto)')}else sm.style.display='none';
  // Bots
- var L=R.route.len,list=R.bots.map(function(b){return{n:b.name,c:b.col,g:b.dist-R.dist,p:b.p}});list.push({n:'Du',c:myKitCol(),g:0,p:pDisp,me:true});if(R.ghost)list.push({n:'👻 Ghost',c:'#bff4ff',g:ghostDist()-R.dist,p:R.ghost.avgP||0});
+ var L=R.route.len,list=R.bots.map(function(b){return{n:b.name,c:b.col,g:b.dist-R.dist,p:b.p,kg:botKg50(b)}});list.push({n:'Du',c:myKitCol(),g:0,p:pDisp,me:true,kg:S.weight});if(R.ghost)list.push({n:'👻 Ghost',c:'#bff4ff',g:ghostDist()-R.dist,p:R.ghost.avgP||0,kg:S.weight});
  list.sort(function(a,b){return b.g-a.g});var hb='<div class="mut" style="font-size:1rem;margin-bottom:.2rem">FAHRER'+groupTxt()+'</div>';
  list.forEach(function(e){var gs=e.me?'':(Math.abs(e.g)<1000?(e.g>0?'+':'−')+Math.round(Math.abs(e.g))+' m':(e.g>0?'+':'−')+(Math.abs(e.g)/1000).toFixed(1)+' km');
-  hb+='<div class="b'+(e.me?' me':'')+'"><span class="dot" style="background:'+e.c+'"></span><span>'+escHtml(e.n)+'</span><span class="g">'+Math.round(e.p)+' W</span><span class="g">'+gs+'</span></div>'});
+  hb+='<div class="b'+(e.me?' me':'')+'"><span class="dot" style="background:'+e.c+'"></span><span>'+escHtml(e.n)+'</span><span class="g pw50"><b>'+Math.round(e.p)+' W</b><small>'+wkg50(e.p,e.kg)+'</small></span><span class="g">'+gs+'</span></div>'});
  $('#hBots').innerHTML=hb;$('#hBots').style.display=R.bots.length?'block':'none';
  // Workout
  var w=R.wo,box=$('#hWo');if(!w||w.done||R.cfg.mode!=='erg')cue(0,0);if(!w){box.style.display='none';document.body.classList.remove('wo166');return}document.body.classList.add('wo166');box.style.display='block';
@@ -2604,8 +2618,13 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
   x.strokeStyle='rgba(255,255,255,.5)';x.setLineDash([6,6]);var fy=H-S.ftp/mxp*H;x.beginPath();x.moveTo(0,fy);x.lineTo(W,fy);x.stroke();x.setLineDash([]);x.fillStyle='#fff';x.font=Math.round(H*.1)+'px sans-serif';x.fillText('FTP',6,fy-6)},30)}
 
 
+
+/* v0.16.50: W/kg (aktuelle Leistung / Körpergewicht) in der Fahrerliste, wie bei Zwift.
+   Bot-Masse = Körpergewicht 62–88 kg + 8.5 kg Velo; für W/kg zählt nur das Körpergewicht (bw). */
+function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
+function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.49';
+var VERSION='v0.16.50';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -3143,12 +3162,12 @@ function m3Finish(res,sm){if(sm.length<300||!R)return;var spd=res.dist/res.t,key
 /* --- Bot-Gruppen & Attacken --- */
 function onKom(d){var s=mod(d,R.route.len);return (SEGS[R.route.id]||[]).some(function(g){return g.k==='Berg'&&s>=g.a&&s<=g.b})}
 function botPower(b,i,bg){var L=R.route.len,bp=b.base*(1+.05*Math.sin(R.t/37+b.phase)+.03*Math.sin(R.t/11+b.phase*2));
- if(bg>.02)bp*=1+Math.min(.12,bg*1.5);if(bg<-.03)bp*=.55;
+ if(bg>.02)bp*=1+Math.min(.08,bg);if(bg<-.03)bp*=.55; /* v0.16.50: Steigung höchstens +8 % */
  var gap=1e9;var chk=function(d){var g=mod(d-b.dist,L);if(g<gap)gap=g};chk(R.dist);for(var j=0;j<R.bots.length;j++)if(j!==i)chk(R.bots[j].dist);
- if(gap>2&&gap<30)bp*=1+Math.min(.22,(gap-2)/40);else if(gap<=1.2)bp*=.93;
- if(b.att>R.t)bp*=1.4;else if(b.tired>R.t)bp*=.82;
+ if(gap>2&&gap<30)bp*=1+Math.min(.10,(gap-2)/80);else if(gap<=1.2)bp*=.93; /* v0.16.50: Aufholen höchstens +10 % */
+ if(b.att>R.t)bp*=(+S.botlvl>=2?1.4:1.25);else if(b.tired>R.t)bp*=.82;
  else if(R.t>45&&Math.random()<(1/3000)*(onKom(b.dist)?2.5:1)*clamp(b.base/S.ftp,.6,1.3)){b.att=R.t+15+Math.random()*25;b.tired=b.att+40;R.attacks++;var dp=mod(b.dist-R.dist+L/2,L)-L/2;if(Math.abs(dp)<300)toast('⚡ '+b.name+' greift an!',2000)}
- return bp}
+ return Math.min(bp,(BOTCAP50[S.botlvl]||BOTCAP50[1]))} /* v0.16.50: nie über der Obergrenze der Stufe */
 function groupTxt(){if(!R.bots.length)return '';var L=R.route.len,n=R.bots.filter(function(b){var g=mod(b.dist-R.dist+L/2,L)-L/2;return Math.abs(g)<15}).length;return n?' · GRUPPE '+(n+1):' · SOLO'}
 /* --- Bestenlisten --- */
 function lbAdd(key,t){var a=load(key,[]),e={t:Math.round(t*10)/10,d:Date.now()};a.push(e);a.sort(function(x,y){return x.t-y.t});var rk=a.indexOf(e)+1;save(key,a.slice(0,10));return rk}
@@ -7243,6 +7262,8 @@ function rsRender(){var el=$('#rideRecover');if(!el)return;var s=RS.cur;el.style
 function rsCheck(){if(R)return Promise.resolve(null);return rsFind().then(function(s){if(R)return null;RS.cur=s;rsRender();if(s&&curScreen==='home'){var b=$('#rsResume');if(b)b.focus()}return s})}
 function rsRestore(){var s=RS.cur;if(!s||R)return false;RS.cur=null;rsRender();
  startRide(s.cfg);if(s.env)ENV=s.env;Object.assign(R,s.r);
+ /* v0.16.50: gesicherte Bots aus älteren Versionen auf die neuen Trainingswatt umstellen und Körpergewicht ergänzen */
+ (function(){var lv=BOTW50[S.botlvl]||BOTW50[1],n=(R.bots||[]).length;R.bots.forEach(function(b,i){b.base=n>1?lv[0]+(lv[1]-lv[0])*i/(n-1):(lv[0]+lv[1])/2;if(b.bw==null)b.bw=botKg50(b)})})();
  if(R.wo&&s.wo){if(s.wo.name===R.wo.def.name&&(s.wo.done||s.wo.i<R.wo.def.steps.length))Object.assign(R.wo,rsPick(s.wo,RS_WO));else R.wo.done=true}
  R.head=headAt(R.route,R.dist);R.cd=0;R.cdDone=true;$('#hCount').style.display='none';
  R.gapAcc=Math.max(0,(Date.now()-s.at)/1000);RS.saved=R.samples.length;rsLock(R.start);return s}
