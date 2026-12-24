@@ -8,8 +8,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   const chrome = spawn('google-chrome', ['--headless=new', '--no-sandbox', '--disable-gpu-sandbox', '--remote-debugging-port=9333', '--user-data-dir=/tmp/vt-chrome-' + Date.now(), '--window-size=1920,1080', '--autoplay-policy=no-user-gesture-required', 'about:blank'], { stdio: 'ignore' });
   let list;
-  for (let i = 0; i < 40; i++) { try { list = await (await fetch('http://127.0.0.1:9333/json')).json(); if (list.length) break; } catch (e) {} await sleep(250); }
+  for (let i = 0; i < 80; i++) { try { list = await (await fetch('http://127.0.0.1:9333/json')).json(); if (list && list.length) break; } catch (e) {} await sleep(250); }
+  if (!list || !list.length) throw new Error('Chrome DevTools nicht erreichbar auf Port 9333');
   const page = list.find(p => p.type === 'page');
+  if (!page) throw new Error('Keine Chrome-Seite auf Port 9333');
   const ws = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise(r => ws.onopen = r);
   let id = 0; const pend = {};
