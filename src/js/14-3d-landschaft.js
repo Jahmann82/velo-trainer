@@ -136,51 +136,70 @@ buildChunk=function(r,c){var A=[],i0=c*CH,i1=Math.min(r.n,i0+CH),O=rpos(r,i0),th
   if(G.spr){var sp=r.sp[i];for(var q=0;q<sp.length;q++){var sx=sp[q].x;if(sx!=null){var asx=Math.abs(sx),limS=sx<0?cutL:cutR;if(Math.abs(terrClamp1651(r,i,sx)-sx)>.01||asx>limS-1)continue;var md=(sp[q].t==='house'||sp[q].t==='chalet')?12.5:8;if(houseOnOtherRoad1651(r,i,sx,md))continue}spr3(A,r,i,sp[q],O,water,hgt)}}
  }
  return {o:O,buf:mkBuf(A),used:performance.now()}};
-/* Bergkulisse: drei gestaffelte Ketten mit weich schattierten Silhouetten und nahtlosem Taldunst am Horizont (v0.16.52) */
-ringMesh=function(th){var A=[],bg=th.bg,far=c3(th.far),haze=cmix(far,c3(th.fog),.42),alpBlue=[.46,.58,.74];
- var LAY=bg==='sea'?[[2200,[30,150]],[2700,[15,75]]]:bg==='alps'?[[2100,[65,280]],[2500,[125,430]],[2900,[200,620]]]:bg==='lake'?[[2150,[45,210]],[2700,[110,390]]]:bg==='desert'?[[2200,[35,165]],[2700,[80,295]]]:[[2150,[30,135]],[2700,[65,245]]];
- function hz(a,L){return fbm2(Math.cos(a)*6+L*11,Math.sin(a)*6+L*5)*.65+fbm2(Math.cos(a)*14+L*3+4.1,Math.sin(a)*14+L*7+2.3)*.35}
+/* Bergkulisse: gestaffelte Alpenketten + tiefere Talhügel unterhalb des Horizonts für echte 3D-Tiefe ohne weisse Nebelwand (v0.16.53) */
+ringMesh=function(th){var A=[],bg=th.bg,far=c3(th.far),gr=c3(th.grass[0]),gr2=c3(th.grass[1]),haze=cmix(far,c3(th.fog),.28),alpBlue=[.30,.46,.68],slate=[.36,.44,.52];
+ /* Für alps 4 Tiefenstufen: L=3 hohe Schneegipfel, L=2 blaue Alpenkette, L=1 mittlere Bergflanken, L=0 tiefere grüne Talhügel + Talboden */
+ var LAY=bg==='sea'?[[2200,[30,150]],[2700,[15,75]]]:bg==='alps'?[[1750,[-135,35]],[2150,[30,185]],[2550,[100,320]],[2950,[175,470]]]:bg==='lake'?[[1850,[-90,25]],[2250,[40,190]],[2750,[100,340]]]:bg==='desert'?[[1850,[-90,30]],[2250,[40,165]],[2750,[85,290]]]:[[1850,[-85,28]],[2250,[35,140]],[2750,[75,245]]];
+ function hz(a,L){return fbm2(Math.cos(a)*(5.5+L*.6)+L*11,Math.sin(a)*(5.5+L*.6)+L*5)*.62+fbm2(Math.cos(a)*13+L*3+4.1,Math.sin(a)*13+L*7+2.3)*.38}
  function V(p,c,f){A.push(p[0],p[1],p[2],c[0],c[1],c[2],f)}
  function Q(p0,p1,p2,p3,c0,c1,c2,c3b){V(p0,c0,0);V(p1,c1,0);V(p2,c2,0);V(p0,c0,0);V(p2,c2,0);V(p3,c3b,0)}
- var ST=[0,.35,.62,.80,.92,1];
- for(var L=LAY.length-1;L>=0;L--){var Rr=LAY[L][0],H=LAY[L][1],N=L===0?360:300;
-  var base0=bg==='alps'?cmix(far,alpBlue,L===0?.30:L===1?.48:.65):far;
-  var base=L===0?base0:L===1?cmix(base0,haze,.38):cmix(base0,haze,.64);
+ var ST_BACK=[0,.38,.70,.88,1];
+ var ST_FRONT=[0,.28,.54,.76,.90,1];
+ for(var L=LAY.length-1;L>=0;L--){var Rr=LAY[L][0],H=LAY[L][1],N=L===0?320:280;
+  var base;
+  if(bg==='alps'){
+   if(L===0)base=cmix(gr,far,.32);
+   else if(L===1)base=cmix(far,slate,.36);
+   else if(L===2)base=cmix(slate,alpBlue,.55);
+   else base=cmix(alpBlue,haze,.38);
+  }else{
+   base=L===0?cmix(gr,far,.38):L===1?far:cmix(far,haze,.42);
+  }
+  var valDeep=bg==='alps'?sh(cmix(gr2,[.22,.38,.25],.32),.88):bg==='desert'?sh(cmix(gr,far,.4),.88):sh(cmix(gr2,far,.35),.88);
+  var yBot=(L===0&&bg!=='sea')?-1800:(L===0?-600:-340);
+  var ST=L===0?ST_FRONT:ST_BACK;
   var dArc=Rr*2*Math.PI/N,hA=new Float32Array(N+1),aA=new Float32Array(N+1),k;
   for(k=0;k<=N;k++){var a0=k/N*2*Math.PI;aA[k]=a0;var hn=hz(a0,L)*.6+hz(a0-Math.PI/N,L)*.2+hz(a0+Math.PI/N,L)*.2;
-   var rg=.14+.86*Math.pow(clamp((hn-.18)/.64,0,1),bg==='alps'?1.28:1.05),h0=H[0]+(H[1]-H[0])*rg;
+   var rg=.12+.88*Math.pow(clamp((hn-.18)/.64,0,1),bg==='alps'&&L>=2?1.30:1.08),h0=H[0]+(H[1]-H[0])*rg;
    if(bg==='sea'){var cs0=Math.cos(a0);if(cs0>0)h0=-5;else{var ed=clamp((-cs0)/.22,0,1);ed=ed*ed*(3-2*ed);h0=-5+(h0+5)*ed;if(h0<1)h0=-5}}
    hA[k]=h0}
-  function vCol(idx,t){var hV=hA[idx],hp=hA[(idx-1+N)%N],hn2=hA[(idx+1)%N],slp=clamp((hn2-hp)/(2*dArc*.85),-.45,.45);
-   var lit=1+.09*slp+.02*Math.sin(aA[idx]*2+L),col=sh(base,lit);
-   var snAmt=(bg==='alps'||bg==='lake')?clamp((hV-(H[0]+(H[1]-H[0])*(bg==='alps'?.58:.75)))/((H[1]-H[0])*.26),0,1):0;
-   return snAmt>0&&t>.72?cmix(col,sh([.93,.96,.99],lit),snAmt*clamp((t-.72)/.28,0,1)*.52):col}
-  for(k=1;k<=N;k++){var hP=hA[k-1],hC=hA[k];if(hP<=-4||hC<=-4)continue;
+  function vCol(idx,y){var hV=hA[idx],hp=hA[(idx-1+N)%N],hn2=hA[(idx+1)%N],slp=clamp((hn2-hp)/(2*dArc*.75),-.5,.5);
+   var lit=1+.15*slp+.03*Math.sin(aA[idx]*2+L);
+   if(L===0&&bg!=='sea'){
+    var tv=clamp((hV-y)/650,0,1);tv=tv*tv*(3-2*tv);
+    var vn=(fbm2(Math.cos(aA[idx])*12+y*.004,Math.sin(aA[idx])*12+y*.004)-.5)*.14;
+    return cmix(sh(base,lit+vn*.6),sh(valDeep,1+vn),tv*.92);
+   }
+   var col=sh(base,lit);
+   var tRidge=clamp((y-H[0])/Math.max(hV-H[0],1),0,1);
+   var snAmt=(bg==='alps'&&L>=2)?clamp((hV-(H[0]+(H[1]-H[0])*.48))/((H[1]-H[0])*.30),0,1):(bg==='lake'&&L>=2)?clamp((hV-(H[0]+(H[1]-H[0])*.72))/((H[1]-H[0])*.25),0,1):0;
+   return snAmt>0&&tRidge>.66?cmix(col,sh([.95,.97,1],lit),snAmt*clamp((tRidge-.66)/.34,0,1)*.68):col}
+  for(k=1;k<=N;k++){var hP=hA[k-1],hC=hA[k];if(hP<=-4&&bg==='sea'||hC<=-4&&bg==='sea')continue;
    var x0=Math.cos(aA[k-1])*Rr,z0=Math.sin(aA[k-1])*Rr,x1=Math.cos(aA[k])*Rr,z1=Math.sin(aA[k])*Rr;
    for(var q=0;q<ST.length-1;q++){var t0=ST[q],t1=ST[q+1];
-    var y0a=-240+(hP+240)*t0,y1a=-240+(hC+240)*t0,y0b=-240+(hP+240)*t1,y1b=-240+(hC+240)*t1;
-    Q([x0,y0a,z0],[x1,y1a,z1],[x1,y1b,z1],[x0,y0b,z0],vCol(k-1,t0),vCol(k,t0),vCol(k,t1),vCol(k-1,t1))}}}
+    var y0a=yBot+(hP-yBot)*t0,y1a=yBot+(hC-yBot)*t0,y0b=yBot+(hP-yBot)*t1,y1b=yBot+(hC-yBot)*t1;
+    Q([x0,y0a,z0],[x1,y1a,z1],[x1,y1b,z1],[x0,y0b,z0],vCol(k-1,y0a),vCol(k,y1a),vCol(k,y1b),vCol(k-1,y0b))}}}
  return A};
 
-/* v0.16.52: Horizont-Kulisse mit klarer Bergsilhouette oben und nahtlosem Taldunst am Horizont (keine waagrechten Nebelbänder) */
+/* v0.16.53: Horizont-Kulisse mit farbigen Bergen & gestaffelten Talhügeln – feiner atmosphärischer Dunstsaum statt weisser Nebelwand */
 var RING_VS='attribute vec3 aP;attribute vec4 aC;uniform mat4 uM;uniform mat4 uVP;varying vec3 vC;varying float vD;varying float vEl;void main(){vec4 w=uM*vec4(aP,1.0);vC=aC.rgb;vEl=w.y/max(length(w.xz),1.0);vD=length(w.xyz);gl_Position=uVP*w;}';
 var RING_FS='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec3 vC;varying float vD;varying float vEl;uniform vec3 uFog;uniform vec2 uFogR;uniform float uFogMax;uniform float uA;uniform float uDark;uniform vec3 uHzC;'+
  'void main(){vec3 c=vC;float f=clamp((vD-uFogR.x)/(uFogR.y-uFogR.x),0.0,1.0);f=f*f*(3.0-2.0*f)*uFogMax;c=mix(c*uDark,uFog,f);'+
- ' c=mix(c,c*(2.51*c+0.03)/(c*(2.43*c+0.59)+0.14),0.45);'+
- ' float hz=1.0-smoothstep(-0.01,0.11,vEl);c=mix(c,uHzC,hz);'+
- ' float bot=smoothstep(-0.04,0.01,vEl);gl_FragColor=vec4(clamp(c,0.0,1.0),uA*bot);}';
+ ' c=mix(c,c*(2.51*c+0.03)/(c*(2.43*c+0.59)+0.14),0.32);'+
+ ' float hz=exp(-pow((vEl-0.015)/0.075,2.0))*0.10;c=mix(c,uHzC,hz);'+
+ ' gl_FragColor=vec4(clamp(c,0.0,1.0),uA);}';
 function ringMat1626(){if(!T3.mats.ring){var I=m4(),z=[0,0,0];T3.mats.ring=t3Mat(RING_VS,RING_FS,t3Uni([['uM',I],['uVP',I],['uFog',z],['uFogR',[0,1]],['uFogMax',1],['uA',1],['uDark',1],['uHzC',z]]),{blend:1});T3.mats.ring.depthWrite=false}
  var u=t3U();u.uHzC=G.hzC||[.8,.88,.95];return u}
 function drawRing1626(o,M){var u=ringMat1626();u.uM=M;t3Push(o.geo,T3.mats.ring,u)}
-/* Himmel: Verlauf, Sonne, weiche Wolken ohne harte Horizont-Kante, Dunst am Horizont (v0.16.52) */
+/* Himmel: klarer blauer Verlauf, Sonne, weiche Wolken ohne harte Horizont-Kante, dezenter Horizontdunst (v0.16.53) */
 var SKY_VS='attribute vec2 aS;varying vec2 vS;void main(){vS=aS;gl_Position=vec4(aS,0.9999,1.0);}';
 var SKY_FS=['precision mediump float;varying vec2 vS;uniform vec3 uTop,uHor,uSunC,uCld;uniform vec2 uSun;uniform float uT,uCov,uAsp,uHaze,uNight,uHy;',
 'float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
 'float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h21(i),h21(i+vec2(1.0,0.0)),f.x),mix(h21(i+vec2(0.0,1.0)),h21(i+vec2(1.0,1.0)),f.x),f.y);}',
 'float fb(vec2 p){return vn(p)*0.55+vn(p*2.03+1.7)*0.28+vn(p*4.07+3.1)*0.17;}',
-'void main(){float y=vS.y;float t=clamp((y-uHy)/(1.05-uHy),0.0,1.0);vec3 col=mix(uHor,uTop,pow(t,0.62));',
+'void main(){float y=vS.y;float t=clamp((y-uHy)/(1.05-uHy),0.0,1.0);vec3 col=mix(uHor,uTop,pow(t,0.58));',
 ' vec2 d=(vS-uSun)*vec2(uAsp,1.0);float sd=length(d);float sun=(1.0-smoothstep(0.035,0.05,sd))+0.35*exp(-sd*7.0);col=mix(col,uSunC,clamp(sun,0.0,1.0)*(1.0-uNight*0.6));',
-' float hz=1.0-smoothstep(uHy-0.02,uHy+0.42,y);col=mix(col,uHor,hz*uHaze);',
+' float hz=1.0-smoothstep(uHy-0.02,uHy+0.24,y);col=mix(col,uHor,hz*uHaze);',
 ' if(y>uHy+0.16&&uCov>0.0){vec2 p=vec2(vS.x*uAsp,y)*vec2(1.7,2.1)+vec2(uT*0.004,0.0);float n=fb(p);float c=smoothstep(1.0-uCov-0.18,1.0-uCov+0.22,n);',
 '  float n2=fb(p+vec2(0.06,0.08));float shade=clamp((n-n2)*1.6+0.84,0.72,1.0);c*=smoothstep(uHy+0.16,uHy+0.60,y);col=mix(col,uCld*shade,c*0.55);}',
 ' gl_FragColor=vec4(col,1.0);}'].join('\n');
@@ -189,7 +208,7 @@ function sky10Draw(W,H,hy,s0,s1,fog,now){var p=sky10Init();if(!p)return false;
  var night=ENV.tod==='nacht',sunC=night?[.75,.8,.95]:ENV.tod==='abend'?[1,.75,.5]:ENV.tod==='morgen'?[1,.9,.75]:[1,.98,.9];
  var cov={klar:.42,wolkig:.78,regen:.95,nebel:0}[ENV.wx];if(cov==null)cov=.42;if(G.spr===false)cov=0;
  var sx=ENV.tod==='morgen'?-.55:ENV.tod==='abend'?.55:ENV.tod==='nacht'?.35:.25,sy=hy+(night?.55:ENV.tod==='tag'?.62:.28);
- t3Push(G.skyGeo,p,{uTop:s0,uHor:s1,uSunC:sunC,uCld:night?[.16,.18,.26]:ENV.wx==='regen'?[.55,.57,.62]:[.98,.98,1],uSun:[sx,sy],uT:now/1000,uCov:cov,uAsp:W/H,uHaze:ENV.wx==='nebel'?.9:.8,uNight:night?1:0,uHy:hy});return true}
+ t3Push(G.skyGeo,p,{uTop:s0,uHor:s1,uSunC:sunC,uCld:night?[.16,.18,.26]:ENV.wx==='regen'?[.55,.57,.62]:[.98,.98,1],uSun:[sx,sy],uT:now/1000,uCov:cov,uAsp:W/H,uHaze:ENV.wx==='nebel'?.9:ENV.wx==='klar'?.32:.6,uNight:night?1:0,uHy:hy});return true}
 
 
 /* ========== v0.11 Grafik: Vegetation per Instancing (Bäume, Wiesen, Felsen, Zäune), Schattenflecken, Fahrer mit Kurbel/Trittanimation, LOD ========== */

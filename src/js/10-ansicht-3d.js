@@ -343,11 +343,11 @@ function render3d(){var r=R.route,th=envTheme(r.theme),now=performance.now(),dt=
  var V=mLook([0,0,0],[tgt[0]-cam[0],tgt[1]-cam[1],tgt[2]-cam[2]],[0,1,0]),Pm=mPersp(1.05,W/H,.7,3200);if(portraitPhone())Pm[9]=-.22;var VP=mMul(Pm,V);
  U.uM=m4();U.uTint=[1,1,1];U.uVP=VP;U.uFog=fog;U.uFogR=FR;U.uA=1;U.uDark=1;U.uFogMax=0;U.uCam=cam;U.uTex=0;
  /* Himmel */
- var dfw=[tgt[0]-cam[0],0,tgt[2]-cam[2]],dl=Math.hypot(dfw[0],dfw[2])||1,hz=mXV(VP,[dfw[0]/dl*2000,0,dfw[2]/dl*2000]),hy=clamp(hz[1]/hz[3],-.9,.95),s0=c3(th.sky[0]),s1=c3(th.sky[1]);if(ENV.wx==='nebel'){s0=cmix(s0,fog,.75);s1=fog}else s1=cmix(s1,fog,ENV.wx==='regen'?.85:.8);
+ var dfw=[tgt[0]-cam[0],0,tgt[2]-cam[2]],dl=Math.hypot(dfw[0],dfw[2])||1,hz=mXV(VP,[dfw[0]/dl*2000,0,dfw[2]/dl*2000]),hy=clamp(hz[1]/hz[3],-.9,.95),s0=c3(th.sky[0]),s1=c3(th.sky[1]);if(ENV.wx==='nebel'){s0=cmix(s0,fog,.75);s1=fog}else s1=cmix(s1,fog,ENV.wx==='regen'?.8:ENV.wx==='wolkig'?.55:.22);
  if(!sky10Draw(W,H,hy,s0,s1,fog,now)){var SK=[];function sv(x,y,c){SK.push(x,y,.9999,c[0],c[1],c[2],0)}sv(-1,1,s0);sv(1,1,s0);sv(1,hy,s1);sv(-1,1,s0);sv(1,hy,s1);sv(-1,hy,s1);sv(-1,hy,s1);sv(1,hy,s1);sv(1,-1,fog);sv(-1,hy,s1);sv(1,-1,fog);sv(-1,-1,fog);
   if(!T3.skyFb)T3.skyFb=mkBuf(new Float32Array(84));var sb=T3.skyFb.geo.attributes.aP.data;sb.array.set(SK);sb.needsUpdate=true;var su=t3U();su.uVP=m4();t3Push(T3.skyFb.geo,T3.mats.flat,su)}
  U.uDark=dark;U.uTex=(S.q3d===1||(S.q3d===0&&G.lvl>=3))?0:1;
- U.uFogMax=ENV.wx==='nebel'?1:ENV.wx==='regen'?.9:.68;U.uFogR=[400,4200];G.hzC=s1;if(ENV.wx!=='nebel')drawRing1626(G.ring,mT(0,me.p[1]-cam[1]-20,0)); /* v0.16.52 */
+ U.uFogMax=ENV.wx==='nebel'?1:ENV.wx==='regen'?.85:ENV.wx==='wolkig'?.52:.26;U.uFogR=[400,4200];G.hzC=s1;if(ENV.wx!=='nebel')drawRing1626(G.ring,mT(0,me.p[1]-cam[1]-20,0)); /* v0.16.53 */
  /* v0.16.51: Welt-Raster nicht zeichnen – es lag als grüne Wand neben den Kehren und über der Strasse. Lücken schliesst das begrenzte Gelände. */
  U.uFogR=FR;U.uFogMax=1;
  /* Strasse + Gelände in Stücken */

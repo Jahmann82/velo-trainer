@@ -1,5 +1,10 @@
 # Changelog – IndoorWatt
 
+## v0.16.53 – 25.12.2026 (3D-Kehren ohne weisse Nebelwand, gestaffelte Alpen- und Talkulisse)
+- **3D-Berg- und Talkulisse (`ringMesh`, `RING_FS`):** Die Alpenkulisse nutzt neu vier gestaffelte Ebenen (grüne Voralpen-Hügel bis weit ins Tal `y = -1800`, bewaldete Mittelgebirgszüge, schieferblaue Alpenkämme und schneebedeckte Hochgipfel). Dadurch füllt bei Abfahrten und Kehren (Gotthard km 13.83–15.20) nicht mehr die weisse Nebelwand den Hintergrund, sondern farbige Täler, Berge und blauer Himmel.
+- **Horizont-Dunst & Nebel (`RING_FS`, `SKY_FS`, `10-ansicht-3d.js`):** Der maximale Nebel-Anteil auf den fernen Bergketten (`uFogMax`) wurde bei klarem Wetter von `0.68` auf `0.26` reduziert, der Horizont-Nebelmix (`s1`) von `0.80` auf `0.22` und der Himmels-Dunst (`uHaze`) auf `0.32` abgesenkt. Die Gauss-Dunstglocke im Ring-Shader bleibt weich (`0.10`), sodass keine waagrechten Bänder zurückkehren.
+- **Ohne Regressionen:** Strasse unter allen Fahrern, keine schwebenden Stücke, 2D/3D-Schalter unverändert; Küste, Wald und Alpenpass Querformat unverändert sauber.
+
 ## v0.16.52 – 25.12.2026 (3D-Bergkulisse und Himmel ohne waagrechte Nebelbänder)
 - **3D-Bergkulisse (`ringMesh`, `RING_FS`):** Die drei gestaffelten Bergketten zeigen jetzt echte, weich schattierte Alpensilhouetten mit bläulich-kühler Luftperspektive statt verwaschener waagrechter Bänder. Am Horizont gehen die Hänge nahtlos in den Taldunst (`uHzC`) über; der untere Ausblendbereich liegt unterhalb des Horizonts, sodass bei Abfahrten und Kehren (Gotthard km 14.00–15.20, 13.83) kein blasses waagrechtes Band mehr quer durch den Himmel läuft.
 - **3D-Himmel & Wolken (`SKY_FS`):** Weicher vertikaler Wolken-Übergang oberhalb des Horizonts statt harter Abschneidekante auf Sonnenhöhe, hellere und natürlichere Wolkenschattierung. Die hellen waagrechten Bänder rechts am Gotthard-Anstieg (km 11.38) sind damit vollständig behoben.
