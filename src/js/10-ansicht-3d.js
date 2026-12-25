@@ -448,3 +448,4 @@ function wlGet(){if(!navigator.wakeLock){WL.state='nicht unterstützt';return}if
 document.addEventListener('visibilitychange',function(){if(!document.hidden)wlGet()});setInterval(wlGet,5000);
 var _startRide=startRide;startRide=function(cfg){_startRide(cfg);G.cam=null;G.lvl=0;setTimeout(wlGet,300)};
 var _endRide=endRide;endRide=function(keep){var rr=R;_endRide(keep);if(rr&&rr.wl&&!rr.wl.released){try{rr.wl.release()}catch(e){}}WL.state='–'};
+var M6API={toggle3d:toggle3d,G:G,dpadCover:dpadCover,WL:WL,glInit:glInit,wlGet:wlGet};
