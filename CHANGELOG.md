@@ -1,3 +1,7 @@
+## v0.16.57 – 25.12.2026 (schwarzer Bildschirm beim Start behoben)
+
+- Die seit v0.16.52 fehlende Zeile `var M6API=...` ist wieder da. Ohne sie brach der Start mit `M6API is not defined` ab, und die Seite blieb schwarz.
+
 # Changelog – IndoorWatt
 
 ## v0.16.53 – 25.12.2026 (3D-Kehren ohne weisse Nebelwand, gestaffelte Alpen- und Talkulisse)
