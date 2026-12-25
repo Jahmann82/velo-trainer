@@ -1,5 +1,10 @@
 # Changelog – IndoorWatt
 
+## v0.16.55 (2026-12-25, nur lokal)
+- **3D-Alpen in den Gotthard-Kehren klarer:** wärmere Felsfarben, fleckiger Fels an steilen Flanken, dunklere bewaldete Tallagen, schwächere Luftperspektive und weniger Ring-Nebel, dazu unregelmässige Vorberge. Die grau-grün vernebelte Wand aus v0.16.54 ist farbiger und gestaffelter, der helle Querstreifen bei km 14.00 ist weitgehend weg.
+- **Felsen in den Alpen** moosig-oliv statt grau. Das angeschnittene Dreieck bei km 14.80 bleibt in der Form sichtbar.
+- Offen: harte Silhouette und dunkler Gipfel bei km 15.00, Böschungskante links bei km 14.60/14.70.
+
 ## v0.16.54 (2026-12-25)
 - **3D-Bergkulisse als echtes durchgehendes 3D-Höhenfeld (`src/js/14-3d-landschaft.js`):** Gestapelte Ring-Bänder vollständig durch ein kontinuierliches 3D-Polar-Höhenfeld (`NR=38`, `NA=240`) mit tiefem Alpental, gestaffelten Fels- und Schneegipfeln, echten 3D-Oberflächennormalen, gerichteter Sonnen-/Schattenmodellierung und sanfter Luftperspektive ersetzt. Waagrechte Farbbänder und eintönige Hintergrundwände in den Gotthard-Kehren sind aufgelöst; die fernen Berge bei km 11.38 bleiben klar sichtbar.
 - **Kamera-Nickwinkel in engen Kehren (`src/js/10-ansicht-3d.js`):** Extremes Abwärtskippen der Kamera in engen Serpentinen begrenzt, sodass Himmel und Bergkulisse auch bei km 15.10 im Bild bleiben.
