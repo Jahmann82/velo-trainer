@@ -1,5 +1,10 @@
 # Changelog – IndoorWatt
 
+## v0.16.52 – 25.12.2026 (3D-Bergkulisse und Himmel ohne waagrechte Nebelbänder)
+- **3D-Bergkulisse (`ringMesh`, `RING_FS`):** Die drei gestaffelten Bergketten zeigen jetzt echte, weich schattierte Alpensilhouetten mit bläulich-kühler Luftperspektive statt verwaschener waagrechter Bänder. Am Horizont gehen die Hänge nahtlos in den Taldunst (`uHzC`) über; der untere Ausblendbereich liegt unterhalb des Horizonts, sodass bei Abfahrten und Kehren (Gotthard km 14.00–15.20, 13.83) kein blasses waagrechtes Band mehr quer durch den Himmel läuft.
+- **3D-Himmel & Wolken (`SKY_FS`):** Weicher vertikaler Wolken-Übergang oberhalb des Horizonts statt harter Abschneidekante auf Sonnenhöhe, hellere und natürlichere Wolkenschattierung. Die hellen waagrechten Bänder rechts am Gotthard-Anstieg (km 11.38) sind damit vollständig behoben.
+- **Verifiziert ohne Regression:** Komplette 3D-Gruppenserie (Gotthard km 11.38, 13.83, 14.00–15.20, Küste km 9.21 & 12.71, Wald km 2.50, Alpenpass Querformat km 7.89).
+
 ## v0.16.51 – 25.12.2026 (3D-Grafikfehler in Kehren, Horizont und Gelände behoben)
 - **3D-Gelände in Kehren:** Seitliche Geländegrenze (`terrLim1651`) mit gleichmässiger Vorwärts-/Rückwärts-Glättung statt hartem Sprung, gemeinsame Geländehöhe (`terrHgt1651`) für Stücke und Instanzen (sanftes Auslaufen gegen 0 bei engen Kehren) und Abbruch der Geländestreifen bei Überdeckung anderer Fahrbahnen (`triCoversRoad1651`). Keine grünen Dreiecke im Himmel, keine schmalen grünen Streifen und keine überhängenden Hänge mehr.
 - **Keine schwebenden Objekte oder Strassenstücke:** Feinere Stückgrösse (`CH = 8`, nur 15 m hinter dem Fahrer geladen) sowie Filterung von Häusern, Pfosten, Felsen, Bäumen, Büschen und Zäunen auf den tatsächlich gezeichneten Geländebereich abseits anderer Spuren. Keine schwebenden Häuser, Pfosten, Bäume, Felsen oder obere Kehrenstrassen mehr im Himmel.

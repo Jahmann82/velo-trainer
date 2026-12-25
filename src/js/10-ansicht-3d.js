@@ -347,7 +347,7 @@ function render3d(){var r=R.route,th=envTheme(r.theme),now=performance.now(),dt=
  if(!sky10Draw(W,H,hy,s0,s1,fog,now)){var SK=[];function sv(x,y,c){SK.push(x,y,.9999,c[0],c[1],c[2],0)}sv(-1,1,s0);sv(1,1,s0);sv(1,hy,s1);sv(-1,1,s0);sv(1,hy,s1);sv(-1,hy,s1);sv(-1,hy,s1);sv(1,hy,s1);sv(1,-1,fog);sv(-1,hy,s1);sv(1,-1,fog);sv(-1,-1,fog);
   if(!T3.skyFb)T3.skyFb=mkBuf(new Float32Array(84));var sb=T3.skyFb.geo.attributes.aP.data;sb.array.set(SK);sb.needsUpdate=true;var su=t3U();su.uVP=m4();t3Push(T3.skyFb.geo,T3.mats.flat,su)}
  U.uDark=dark;U.uTex=(S.q3d===1||(S.q3d===0&&G.lvl>=3))?0:1;
- U.uFogMax=ENV.wx==='nebel'?1:ENV.wx==='regen'?.9:.55;U.uFogR=[400,4200];G.hzC=s1;if(ENV.wx!=='nebel')drawRing1626(G.ring,mT(0,me.p[1]-cam[1]-20,0)); /* v0.16.51 */
+ U.uFogMax=ENV.wx==='nebel'?1:ENV.wx==='regen'?.9:.68;U.uFogR=[400,4200];G.hzC=s1;if(ENV.wx!=='nebel')drawRing1626(G.ring,mT(0,me.p[1]-cam[1]-20,0)); /* v0.16.52 */
  /* v0.16.51: Welt-Raster nicht zeichnen – es lag als grüne Wand neben den Kehren und über der Strasse. Lücken schliesst das begrenzte Gelände. */
  U.uFogR=FR;U.uFogMax=1;
  /* Strasse + Gelände in Stücken */
@@ -448,7 +448,3 @@ function wlGet(){if(!navigator.wakeLock){WL.state='nicht unterstützt';return}if
 document.addEventListener('visibilitychange',function(){if(!document.hidden)wlGet()});setInterval(wlGet,5000);
 var _startRide=startRide;startRide=function(cfg){_startRide(cfg);G.cam=null;G.lvl=0;setTimeout(wlGet,300)};
 var _endRide=endRide;endRide=function(keep){var rr=R;_endRide(keep);if(rr&&rr.wl&&!rr.wl.released){try{rr.wl.release()}catch(e){}}WL.state='–'};
-var _renderDiag6=renderDiag;renderDiag=function(){_renderDiag6();var g=G.ok===null?'noch nicht geprüft':(G.ok?'ja · '+(G.renderer||''):'nein (2D)');$('#diagTop').insertAdjacentHTML('beforeend','<div class="dgrid" style="margin-top:.3rem"><span>3D (WebGL)</span><b>'+g+'</b><span>3D-fps / Stufe</span><b>'+(G.fps||'–')+' fps · Stufe '+G.lvl+'</b><span>Wake Lock während Fahrt</span><b>'+WL.state+'</b></div>')};
-var M6API={toggle3d:toggle3d,G:G,dpadCover:dpadCover,WL:WL,glInit:glInit,wlGet:wlGet};
-
-
