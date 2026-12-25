@@ -382,7 +382,7 @@ function m2Finish(res,sm){newLap('Ende');var pw=sm.map(function(x){return x[0]})
  if(R.cfg.ftp){res.ftpTest=true;res.ftpNew=Math.round(res.best.p60*.75);res.mode='ftp';res.woDone=false}
  save('vt.ride.'+res.id,{s:sm});var keep=[res.id].concat(load('vt.rides',[]).slice(0,14).map(function(x){return x.id}));
  for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(k&&k.indexOf('vt.ride.')===0&&keep.indexOf(k.slice(8))<0)localStorage.removeItem(k)}}
-function delRide(id){save('vt.rides',load('vt.rides',[]).filter(function(x){return x.id!==id}));localStorage.removeItem('vt.ride.'+id);toast('Fahrt gelöscht')}
+function delRide(id){save('vt.rides',load('vt.rides',[]).filter(function(x){return x.id!==id}));localStorage.removeItem('vt.ride.'+id);if(comOn()&&typeof syncEnqueueDel==='function')syncEnqueueDel(id);if(comOn()&&typeof syncFlushQueue==='function')syncFlushQueue().catch(function(){});toast('Fahrt gelöscht')}
 function woLogHtml(r){if(!r||!r.woLog||!r.woLog.length)return '';
  var esc=function(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')};
  var rows=r.woLog.map(function(b){

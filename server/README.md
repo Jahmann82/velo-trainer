@@ -1,7 +1,7 @@
 # IndoorWatt Community-Server
 
-Kleiner Server für die Mini-Community (höchstens 5 Nutzer). Er speichert nur Zusammenfassungen der Fahrten (Datum, Route, Zeit, Distanz, Höhenmeter, Watt, TSS), keine Sekundendaten.
-Node.js ohne externe Abhängigkeiten (eingebautes `node:sqlite`), Daten in einer SQLite-Datei im Volume.
+Kleiner Server für die Mini-Community (höchstens 5 Nutzer). Für den Community-Feed und die Rangliste reichen Zusammenfassungen; angemeldete Nutzer können zusätzlich Fahrten inkl. Sekundendaten und Einstellungen serverseitig ablegen (Variante B).
+Node.js ohne externe Abhängigkeiten (eingebautes `node:sqlite`), Daten in einer SQLite-Datei im Volume. Beim Start werden fehlende Tabellen/Spalten automatisch angelegt (`CREATE IF NOT EXISTS`, `ALTER TABLE` im Try/Catch) – vor grösseren Umstellungen wie üblich `./server/backup.sh` ausführen.
 
 App und Server laufen zusammen auf https://indoorwatt.jahmann.ch (`SERVE_APP=1`). Das GitHub-Repo ist nur die Quelle.
 Der Community-Teil wird erst aktiv, wenn in der App eine Server-Adresse eingetragen ist (oder per Einladungs-/Pairing-Link übernommen wird). Ohne Server läuft alles wie bisher offline.
@@ -34,8 +34,22 @@ Der Link aus `invite` lässt sich in der App als QR zeigen (Community → «＋ 
 ## Ablauf für Nutzer
 1. **Beitreten (Handy):** Einladungs-QR mit der Kamera scannen → App öffnet sich mit Server und Code → nur den Namen eingeben → «Beitreten». Das Gerät bekommt ein langlebiges Geräte-Token.
 2. **TV/PC anmelden:** Dort Community öffnen → «QR-Code zum Anmelden zeigen». Mit dem angemeldeten Handy scannen → «Bestätigen». Alternativ den angezeigten Code im Handy unter Community → «Gerät anmelden» eintippen. Der Code gilt 5 Minuten und nur einmal.
-3. **Fahrten:** werden nach dem Speichern automatisch hochgeladen, zusätzlich über «↻ Fahrten hochladen». Mehrfaches Hochladen erzeugt keine Duplikate.
-4. **Ansehen:** Feed (neueste Fahrten aller) und Rangliste Woche/Monat nach Distanz.
+3. **Fahrten:** werden nach dem Speichern automatisch hochgeladen, zusätzlich über «↻ Fahrten hochladen» bzw. «Abgleichen». Mehrfaches Hochladen erzeugt keine Duplikate; gelöschte Fahrten erscheinen nicht mehr im Feed.
+4. **Ansehen:** Feed (neueste Fahrten aller) und Rangliste Woche/Monat nach Distanz. Eigene Daten (Fahrten, Einstellungen) nur über `/api/me/*` mit Geräte-Token – Admin sieht nur Anzahlen, keine Trainingsdetails anderer.
+
+## Sync-API (Variante B, Kurzüberblick)
+| Endpunkt | Zweck |
+|----------|--------|
+| `POST /api/rides` | Wie bisher Zusammenfassungen für den Feed; optional `summary` |
+| `POST /api/me/rides` | Volle Fahrten inkl. `summary` / `samples` (Body bis 2,5 MB) |
+| `GET /api/me/rides` | Eigene Fahrtenliste (ohne Samples); optional `?since=` |
+| `GET /api/me/rides/:id` | Eine Fahrt inkl. Samples |
+| `POST /api/me/rides/delete` | Soft-Delete (`deleted_at`) |
+| `GET/POST /api/me/store` | Schlüssel-Wert-Einstellungen (Whitelist) |
+| `GET /api/me/sync` | Kombi-Pull Fahrten + Store |
+| `GET /api/me/download` | JSON-Backup nur für den angemeldeten Nutzer |
+
+Nutzer-ID kommt immer aus dem Geräte-Token, nie aus dem Request-Body. Spezialtabellen: `rides` (erweitert um `summary_json`, `samples_json`, `updated_at`, `deleted_at`) und `user_kv`. Die Schema-Änderung ist additiv und läuft beim Serverstart. Vor dem späteren Deploy: `./server/backup.sh`. Es gibt keine einmalige Übernahme alter lokaler Daten.
 
 Kein Live-Fahren. Die Datenstruktur (Nutzer, Geräte, Fahrten mit Zeitstempel) ist so angelegt, dass später Live-Status oder gemeinsame Fahrten ergänzt werden können.
 
