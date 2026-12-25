@@ -11,6 +11,12 @@ function zwStepTxt(st,forList){if(!st)return '';var parts=[],w=zwWattTxt(st),c=z
  if(R.cfg.mode==='cad'){if(c)parts.push(c);if(w)parts.push(w)}
  else{if(w)parts.push(w);if(c)parts.push(c)}
  return parts.join(' · ')}
+/* Live-Ziel wie zbTgt/zbCad (Rampen: aktuelle Watt aus curTarget, nicht p0→p1-Spanne) */
+function zwLiveTxt(st,tg){if(!st)return '';var parts=[],c=zwCadTxt(st),cad=R.cfg.mode==='cad';
+ if(cad){if(tg&&tg.c)parts.push(tg.c[0]===tg.c[1]?tg.c[0]+' U/min':tg.c[0]+'–'+tg.c[1]+' U/min');else if(c)parts.push(c);if(tg&&tg.p!=null)parts.push(tg.p+' W');else{var w0=zwWattTxt(st);if(w0)parts.push(w0)}}
+ else{if(tg&&tg.p!=null)parts.push(tg.p+' W');else{var w1=zwWattTxt(st);if(w1)parts.push(w1)}if(c)parts.push(c)}
+ return parts.join(' · ')}
+function zwSegLine(name,dur,goal){var parts=[];if(name)parts.push(name);if(dur)parts.push(dur);if(goal)parts.push(goal);return parts.join(' · ')}
 function zwZoneCol(st){if(R.cfg.mode==='cad'&&st.c&&st.p==null){var v=(st.c[0]+st.c[1])/2;return v>105?'#ff8a1f':v<65?'#9b5de5':'#3ea6ff'}var w=st.p==null?0:(Array.isArray(st.p)?Math.max(st.p[0],st.p[1]):st.p)*(R.cfg.mode==='erg'?(R.int||1):1);return pZone(w*S.ftp)[1]}
 function zwHideAll(){var l=$('#woList'),c=$('#woListChip');if(l)l.classList.remove('show');if(c)c.classList.remove('show','on')}
 function updZw1627(){
@@ -32,8 +38,9 @@ function updZw1627(){
  }else{
   var st=steps[w.i],tg=curTarget(),rem=Math.max(0,st.d-w.t),col=zwZoneCol(st);
   var tot=rem;for(var k=w.i+1;k<n;k++)tot+=steps[k].d;
+  var curNm=st.l||w.def.name,curGoal=zwLiveTxt(st,tg);
   dot.style.background=col;$('#zbBarF').style.background=col;
-  nameEl.textContent=st.l||w.def.name;progEl.textContent='· Abschnitt '+(w.i+1)+'/'+n;
+  nameEl.textContent=curNm;progEl.textContent='· Abschnitt '+(w.i+1)+'/'+n;
   totEl.textContent='Gesamt noch '+fmtT(tot);
   remEl.textContent=fmtT(rem);
   $('#zbBarF').style.width=(clamp(w.t/st.d,0,1)*100).toFixed(1)+'%';
@@ -66,15 +73,16 @@ function updZw1627(){
   $('#zbBand').style.left=bl.toFixed(1)+'%';$('#zbBand').style.width=Math.max(2,br-bl).toFixed(1)+'%';
   var mk=$('#zbMark');mk.style.left=clamp(50+(val-mid)/span*50,1,99).toFixed(1)+'%';mk.className='zb-mark '+(state==='mut'?'':state);
   var last=w.i>=n-1,nx=last?null:steps[w.i+1],soon=rem<=15;
+  var nxNm=nx?(nx.l||('Abschnitt '+(w.i+2))):'',nxGoal=nx?zwStepTxt(nx):'',nxLine=nx?zwSegLine(nxNm,fmtT(nx.d),nxGoal):'';
   if(cdEl){if(rem>0&&rem<=3){var sCd=Math.ceil(rem),cCd=nx?zwZoneCol(nx):'#ffc83d';cdEl.style.setProperty('--cd',cCd);cdEl.textContent=nx?String(sCd):('ZIEL '+sCd);cdEl.classList.add('on')}else{cdEl.classList.remove('on');cdEl.textContent=''}}
   nxEl.className='zb-next'+(soon?' soon':'');
   if(!nx)nxEl.innerHTML=(soon?'Gleich fertig in '+Math.max(1,Math.ceil(rem))+' s · ':'')+'<b>Letzter Abschnitt</b>';
-  else nxEl.innerHTML=(soon?'Gleich in '+Math.max(1,Math.ceil(rem))+' s · ':'')+'<b>'+zwEsc(nx.l||('Abschnitt '+(w.i+2)))+' · '+fmtT(nx.d)+' · '+zwEsc(zwStepTxt(nx))+'</b>';
-  /* Jetzt / Danach-Chips: aktuelles und nächstes Watt- + Kadenz-Ziel klar lesbar */
+  else nxEl.innerHTML=(soon?'Gleich in '+Math.max(1,Math.ceil(rem))+' s · ':'Danach: ')+'<b>'+zwEsc(nxLine)+'</b>';
+  /* Jetzt / Danach: Name + Dauer + Watt/Kadenz (Jetzt = Live wie zbTgt/zbCad) */
   if(pairEl&&nowV&&nextV){
    pairEl.classList.toggle('soon',soon);
-   nowV.textContent=fmtT(rem)+' · '+(zwStepTxt(st)||(st.l||'Ziel'));
-   nextV.textContent=nx?(fmtT(nx.d)+' · '+(zwStepTxt(nx)||(nx.l||'nächstes Ziel'))):(soon?'Gleich fertig':'–');
+   nowV.textContent=zwSegLine(curNm,fmtT(rem),curGoal||'Ziel');
+   nextV.textContent=nx?nxLine:(soon?'Gleich fertig':'–');
   }
  }
  /* Abschnittsliste */
