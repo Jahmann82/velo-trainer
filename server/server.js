@@ -46,6 +46,74 @@ db.exec("CREATE TABLE IF NOT EXISTS strava_tokens(user_id INTEGER PRIMARY KEY RE
 db.exec("CREATE TABLE IF NOT EXISTS strava_states(state_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL);");
 try { db.exec("ALTER TABLE strava_states ADD COLUMN ret TEXT"); } catch (e) { /* Spalte existiert schon */ }
 db.exec("CREATE TABLE IF NOT EXISTS strava_uploads(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, client_id TEXT NOT NULL, upload_id TEXT, activity_id TEXT, status TEXT NOT NULL, error TEXT, updated_at INTEGER NOT NULL, UNIQUE(user_id, client_id));");
+for (const c of ['summary_json TEXT', 'samples_json TEXT', 'updated_at INTEGER', 'deleted_at INTEGER']) { try { db.exec('ALTER TABLE rides ADD COLUMN ' + c); } catch (e) { /* Spalte existiert schon */ } }
+db.exec('CREATE TABLE IF NOT EXISTS user_kv(user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, k TEXT NOT NULL, v TEXT NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(user_id, k));');
+
+const BODY_RIDE_MAX = 2500000;
+const STORE_KEYS_EXACT = new Set(['vt.settings', 'vt.sel', 'vt_last_cfg_v1', 'vt_custom_wo_v1', 'vt.wos', 'vt.wofav', 'vt.gpx', 'vt.plan', 'vt.ach', 'vt.ftpHist', 'vt.ftpDecl']);
+const STORE_KEY_PREF = ['vt.best.', 'vt.lb.', 'vt.ghost.'];
+function storeKeyOk(k) { return typeof k === 'string' && k.length >= 3 && k.length <= 120 && (STORE_KEYS_EXACT.has(k) || STORE_KEY_PREF.some(p => k.startsWith(p))); }
+function rideNum(v, max) { v = Math.round(+v); return Number.isFinite(v) && v >= 0 ? Math.min(v, max) : 0; }
+// parseRideIn läuft vor main(); dort ist clean() noch nicht definiert
+const cleanSync = (s, n) => String(s == null ? '' : s).replace(/[<>&"'\\\u0000-\u001f]/g, '').trim().slice(0, n);
+function parseRideIn(r) {
+  const cid = cleanSync(r && r.id, 64), d = Date.parse(r && r.date);
+  if (!cid || !Number.isFinite(d) || d > now() + 864e5) return null;
+  const t = rideNum(r.t, 86400), dist = rideNum(r.dist, 1000000);
+  if (t < 30 || dist < 100) return null;
+  let summaryJson = null; if (r.summary != null) { try { summaryJson = JSON.stringify(r.summary); } catch (e) { summaryJson = null; } }
+  let samplesJson = null; if (r.samples != null) { try { samplesJson = JSON.stringify(r.samples); } catch (e) { samplesJson = null; } }
+  const updatedAt = Number.isFinite(+r.updatedAt) ? +r.updatedAt : now();
+  return { cid, d, route: cleanSync(r.route, 60), mode: cleanSync(r.mode, 20), t, dist, elev: rideNum(r.elev, 30000), avgP: rideNum(r.avgP, 2500), np: rideNum(r.np, 2500), tss: rideNum(r.tss, 2000), avgHr: rideNum(r.avgHr, 250), summaryJson, samplesJson, updatedAt };
+}
+function synthSummary(r) {
+  if (r.summary_json) try { return JSON.parse(r.summary_json); } catch (e) { /* unten Fallback */ }
+  return { id: r.client_id, date: new Date(r.date).toISOString(), route: r.route || '', mode: r.mode || '', t: r.t, dist: r.dist, elev: r.elev, avgP: r.avg_p, np: r.np, tss: r.tss, avgHr: r.avg_hr };
+}
+function rideListItem(r) {
+  return { id: r.client_id, date: r.date, route: r.route, mode: r.mode, t: r.t, dist: r.dist, elev: r.elev, avgP: r.avg_p, np: r.np, tss: r.tss, avgHr: r.avg_hr, summary: synthSummary(r), hasSamples: !!(r.samples_json && r.samples_json.length > 2), updatedAt: r.updated_at || r.uploaded, deletedAt: r.deleted_at || null };
+}
+function storeItemsFor(uid) {
+  const items = {};
+  for (const row of db.prepare('SELECT k,v,updated_at FROM user_kv WHERE user_id=?').all(uid)) items[row.k] = { v: row.v, updatedAt: row.updated_at };
+  return items;
+}
+function mergeStoreItems(uid, items, st) {
+  if (!items || typeof items !== 'object' || Array.isArray(items)) return;
+  const ups = db.prepare('INSERT INTO user_kv(user_id,k,v,updated_at) VALUES(?,?,?,?) ON CONFLICT(user_id,k) DO UPDATE SET v=excluded.v, updated_at=excluded.updated_at WHERE excluded.updated_at>=user_kv.updated_at');
+  const get = db.prepare('SELECT v,updated_at FROM user_kv WHERE user_id=? AND k=?');
+  for (const k of Object.keys(items)) {
+    if (!storeKeyOk(k)) { st.skipped++; continue; }
+    const it = items[k]; if (!it || typeof it !== 'object') { st.skipped++; continue; }
+    const v = it.v, ut = +it.updatedAt;
+    if (typeof v !== 'string' || !Number.isFinite(ut)) { st.skipped++; continue; }
+    const ex = get.get(uid, k);
+    if (ex && ex.updated_at > ut) { st.skipped++; continue; }
+    if (ex && ex.updated_at === ut && ex.v === v) { st.skipped++; continue; }
+    const ch = ups.run(uid, k, v.slice(0, 4000000), ut).changes;
+    if (ch) st.saved++; else st.skipped++;
+  }
+}
+function upsertMeRides(uid, list, st) {
+  const ins = db.prepare('INSERT INTO rides(user_id,client_id,date,route,mode,t,dist,elev,avg_p,np,tss,avg_hr,uploaded,summary_json,samples_json,updated_at,deleted_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL)');
+  const upd = db.prepare('UPDATE rides SET date=?,route=?,mode=?,t=?,dist=?,elev=?,avg_p=?,np=?,tss=?,avg_hr=?,summary_json=?,samples_json=?,updated_at=?,uploaded=? WHERE id=?');
+  for (const raw of list) {
+    const s = parseRideIn(raw); if (!s) { st.bad++; continue; }
+    const ex = db.prepare('SELECT * FROM rides WHERE user_id=? AND client_id=?').get(uid, s.cid);
+    if (ex && ex.deleted_at != null) { st.skippedDeleted = (st.skippedDeleted || 0) + 1; continue; }
+    if (!ex) { ins.run(uid, s.cid, s.d, s.route, s.mode, s.t, s.dist, s.elev, s.avgP, s.np, s.tss, s.avgHr, now(), s.summaryJson, s.samplesJson, s.updatedAt); st.added++; continue; }
+    const exUpd = ex.updated_at || ex.uploaded || 0;
+    let summaryJson = ex.summary_json, samplesJson = ex.samples_json, changed = false;
+    if (s.summaryJson && (!ex.summary_json || s.updatedAt >= exUpd)) { summaryJson = s.summaryJson; changed = true; }
+    if (s.samplesJson && (!ex.samples_json || s.updatedAt >= exUpd)) { samplesJson = s.samplesJson; changed = true; }
+    const scalarsNew = s.updatedAt > exUpd; if (scalarsNew) changed = true;
+    if (!changed) { st.dup++; continue; }
+    const newUpd = Math.max(exUpd, s.updatedAt);
+    upd.run(scalarsNew ? s.d : ex.date, scalarsNew ? s.route : ex.route, scalarsNew ? s.mode : ex.mode, scalarsNew ? s.t : ex.t, scalarsNew ? s.dist : ex.dist, scalarsNew ? s.elev : ex.elev, scalarsNew ? s.avgP : ex.avg_p, scalarsNew ? s.np : ex.np, scalarsNew ? s.tss : ex.tss, scalarsNew ? s.avgHr : ex.avg_hr, summaryJson, samplesJson, newUpd, now(), ex.id);
+    st.updated++;
+  }
+}
+const RIDE_COUNT_SQL = '(SELECT COUNT(*) FROM rides r WHERE r.user_id=u.id AND r.deleted_at IS NULL)';
 
 const sha = s => crypto.createHash('sha256').update(String(s)).digest('hex');
 const rnd = (n = 32) => crypto.randomBytes(n).toString('base64url');
@@ -120,7 +188,7 @@ if (cmd && cmd !== 'serve') {
     }
     else if (cmd === 'invites') { const l = db.prepare('SELECT id,created,expires,uses,max_uses,role,revoked FROM invites ORDER BY id').all(); console.log(l.map(i => i.id + '\t' + i.role + '\t' + i.uses + '/' + i.max_uses + '\t' + (i.revoked ? 'widerrufen' : i.expires < now() ? 'abgelaufen' : i.uses >= i.max_uses ? 'verbraucht' : 'OFFEN bis ' + fmt(i.expires))).join('\n') || 'Keine Einladungen'); }
     else if (cmd === 'revoke-invite') { const r = flag('--all') ? db.prepare('UPDATE invites SET revoked=1 WHERE revoked=0 AND uses<max_uses').run() : db.prepare('UPDATE invites SET revoked=1 WHERE id=?').run(+A[0]); audit('cli', 'invite-revoke', flag('--all') ? 'alle offenen' : 'id ' + A[0]); console.log('Widerrufen: ' + r.changes); }
-    else if (cmd === 'users') { const l = db.prepare('SELECT u.id,u.name,u.admin,(SELECT COUNT(*) FROM devices d WHERE d.user_id=u.id) devices,(SELECT COUNT(*) FROM rides r WHERE r.user_id=u.id) rides FROM users u ORDER BY u.id').all(); console.log(l.map(u => u.id + '\t' + u.name + (u.admin ? ' (Admin)' : '') + '\tGeräte: ' + u.devices + '\tFahrten: ' + u.rides).join('\n') || 'Keine Nutzer'); console.log('Plätze: ' + l.length + '/' + MAX_USERS); }
+    else if (cmd === 'users') { const l = db.prepare('SELECT u.id,u.name,u.admin,(SELECT COUNT(*) FROM devices d WHERE d.user_id=u.id) devices,' + RIDE_COUNT_SQL + ' rides FROM users u ORDER BY u.id').all(); console.log(l.map(u => u.id + '\t' + u.name + (u.admin ? ' (Admin)' : '') + '\tGeräte: ' + u.devices + '\tFahrten: ' + u.rides).join('\n') || 'Keine Nutzer'); console.log('Plätze: ' + l.length + '/' + MAX_USERS); }
     else if (cmd === 'remove') { const r = db.prepare('DELETE FROM users WHERE id=?').run(+A[0]); audit('cli', 'user-remove', 'id ' + A[0]); console.log(r.changes ? 'Nutzer entfernt' : 'Nicht gefunden'); }
     else if (cmd === 'devices') { console.log(db.prepare('SELECT d.id,u.name,d.label,d.created,d.last_seen FROM devices d JOIN users u ON u.id=d.user_id ORDER BY d.id').all().map(d => d.id + '\t' + d.name + '\t' + (d.label || '') + '\tzuletzt ' + fmt(d.last_seen || d.created)).join('\n') || 'Keine Geräte'); }
     else if (cmd === 'remove-device') { const r = db.prepare('DELETE FROM devices WHERE id=?').run(+A[0]); audit('cli', 'device-remove', 'id ' + A[0]); console.log(r.changes ? 'Gerät entfernt' : 'Nicht gefunden'); }
@@ -308,7 +376,7 @@ const server = http.createServer(async (req, res) => {
         const j = createInvite({ role: b.role, maxUses: b.maxUses, by: actor, ip });
         return send(res, 200, { code: j.code, expires: j.expires, maxUses: j.maxUses, role: j.role, link: appLink(req, { join: j.code, srv: serverUrlFor(req) }) });
       }
-      if (p === '/api/admin/users') { const users = db.prepare('SELECT u.id,u.name,u.created,u.admin,(SELECT COUNT(*) FROM devices d WHERE d.user_id=u.id) devices,(SELECT COUNT(*) FROM rides r WHERE r.user_id=u.id) rides FROM users u ORDER BY u.id').all(); return send(res, 200, { users, max: MAX_USERS, me: du ? du.id : null }); }
+      if (p === '/api/admin/users') { const users = db.prepare('SELECT u.id,u.name,u.created,u.admin,(SELECT COUNT(*) FROM devices d WHERE d.user_id=u.id) devices,' + RIDE_COUNT_SQL + ' rides FROM users u ORDER BY u.id').all(); return send(res, 200, { users, max: MAX_USERS, me: du ? du.id : null }); }
       if (p === '/api/admin/invites') return send(res, 200, { invites: db.prepare('SELECT id,created,expires,uses,max_uses,role,revoked FROM invites WHERE revoked=0 AND uses<max_uses AND expires>? ORDER BY id').all(now()) });
       if (p === '/api/admin/devices') return send(res, 200, { devices: db.prepare('SELECT d.id,d.user_id,u.name,d.label,d.created,d.last_seen FROM devices d JOIN users u ON u.id=d.user_id ORDER BY d.id').all(), me: du ? du.did : null });
       if (p === '/api/admin/audit') return send(res, 200, { audit: db.prepare('SELECT ts,actor,action,detail FROM audit ORDER BY id DESC LIMIT 50').all() });
@@ -552,23 +620,101 @@ const server = http.createServer(async (req, res) => {
 
     if (p === '/api/rides' && req.method === 'POST') {
       if (limited('u' + u.id, 'rides', 120, 3600e3)) return send(res, 429, { error: 'Zu viele Uploads' });
-      const b = await body(req, 200000); const list = Array.isArray(b.rides) ? b.rides.slice(0, 500) : [b];
+      const b = await body(req, BODY_RIDE_MAX); const list = Array.isArray(b.rides) ? b.rides.slice(0, 500) : [b];
       let added = 0, dup = 0, bad = 0;
-      const ins = db.prepare('INSERT OR IGNORE INTO rides(user_id,client_id,date,route,mode,t,dist,elev,avg_p,np,tss,avg_hr,uploaded) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)');
-      const num = (v, max) => { v = Math.round(+v); return Number.isFinite(v) && v >= 0 ? Math.min(v, max) : 0; };
+      const ins = db.prepare('INSERT OR IGNORE INTO rides(user_id,client_id,date,route,mode,t,dist,elev,avg_p,np,tss,avg_hr,uploaded,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+      const fillSummary = db.prepare('UPDATE rides SET summary_json=?, updated_at=? WHERE user_id=? AND client_id=? AND deleted_at IS NULL AND (summary_json IS NULL OR summary_json=\'\')');
+      const getEx = db.prepare('SELECT deleted_at, summary_json FROM rides WHERE user_id=? AND client_id=?');
       for (const r of list) {
-        const cid = clean(r && r.id, 64); const d = Date.parse(r && r.date);
-        if (!cid || !Number.isFinite(d) || d > now() + 864e5) { bad++; continue; }
-        const t = num(r.t, 86400), dist = num(r.dist, 1000000);
-        if (t < 30 || dist < 100) { bad++; continue; }
-        const c = ins.run(u.id, cid, d, clean(r.route, 60), clean(r.mode, 20), t, dist, num(r.elev, 30000), num(r.avgP, 2500), num(r.np, 2500), num(r.tss, 2000), num(r.avgHr, 250), now());
-        if (c.changes) added++; else dup++;
+        const s = parseRideIn(r); if (!s) { bad++; continue; }
+        const ex = getEx.get(u.id, s.cid);
+        if (ex && ex.deleted_at != null) { bad++; continue; }
+        const ts = now();
+        const c = ins.run(u.id, s.cid, s.d, s.route, s.mode, s.t, s.dist, s.elev, s.avgP, s.np, s.tss, s.avgHr, ts, ts);
+        if (c.changes) {
+          added++;
+          if (s.summaryJson) db.prepare('UPDATE rides SET summary_json=?, updated_at=? WHERE user_id=? AND client_id=?').run(s.summaryJson, ts, u.id, s.cid);
+        } else {
+          dup++;
+          if (s.summaryJson && ex && !ex.summary_json) fillSummary.run(s.summaryJson, ts, u.id, s.cid);
+        }
       }
       return send(res, 200, { added, dup, bad });
     }
+
+    if (p === '/api/me/rides/delete' && req.method === 'POST') {
+      if (limited('u' + u.id, 'me-del', 60, 3600e3)) return send(res, 429, { error: 'Zu viele Anfragen' });
+      const b = await body(req);
+      if (!b || typeof b !== 'object' || !Array.isArray(b.ids)) return send(res, 400, { error: 'Ungültige Anfrage' });
+      const ts = now(), mark = db.prepare('UPDATE rides SET deleted_at=?, updated_at=? WHERE user_id=? AND client_id=? AND deleted_at IS NULL');
+      let deleted = 0;
+      for (const raw of b.ids.slice(0, 500)) {
+        const cid = clean(raw, 64); if (!cid) continue;
+        deleted += mark.run(ts, ts, u.id, cid).changes;
+      }
+      return send(res, 200, { deleted });
+    }
+    if (p === '/api/me/rides' && req.method === 'POST') {
+      if (limited('u' + u.id, 'me-rides', 120, 3600e3)) return send(res, 429, { error: 'Zu viele Uploads' });
+      const b = await body(req, BODY_RIDE_MAX);
+      if (!b || typeof b !== 'object' || !Array.isArray(b.rides)) return send(res, 400, { error: 'Ungültige Anfrage' });
+      const st = { added: 0, updated: 0, dup: 0, bad: 0, skippedDeleted: 0 };
+      upsertMeRides(u.id, b.rides.slice(0, 500), st);
+      return send(res, 200, st);
+    }
+    if (p === '/api/me/rides' && req.method === 'GET') {
+      const since = +(url.searchParams.get('since') || 0);
+      const lim = Math.max(1, Math.min(500, Math.floor(+(url.searchParams.get('limit')) || 500)));
+      const sinceOk = Number.isFinite(since) && since > 0 ? since : 0;
+      const rows = sinceOk
+        ? db.prepare('SELECT * FROM rides WHERE user_id=? AND COALESCE(updated_at,uploaded)>=? ORDER BY date DESC LIMIT ?').all(u.id, sinceOk, lim)
+        : db.prepare('SELECT * FROM rides WHERE user_id=? ORDER BY date DESC LIMIT ?').all(u.id, lim);
+      return send(res, 200, { rides: rows.map(rideListItem) });
+    }
+    if (p.startsWith('/api/me/rides/') && req.method === 'GET') {
+      const cid = clean(decodeURIComponent(p.slice('/api/me/rides/'.length)), 64);
+      if (!cid || cid === 'delete') return send(res, 400, { error: 'Ungültige Anfrage' });
+      const row = db.prepare('SELECT * FROM rides WHERE user_id=? AND client_id=?').get(u.id, cid);
+      if (!row) return send(res, 404, { error: 'Nicht gefunden' });
+      const out = rideListItem(row);
+      let samples = null;
+      if (row.samples_json) try { samples = JSON.parse(row.samples_json); } catch (e) { samples = null; }
+      out.samples = samples;
+      return send(res, 200, Object.assign({ ride: out, samples }, out));
+    }
+    if (p === '/api/me/store' && req.method === 'GET') return send(res, 200, { items: storeItemsFor(u.id) });
+    if (p === '/api/me/store' && req.method === 'POST') {
+      if (limited('u' + u.id, 'me-store', 120, 3600e3)) return send(res, 429, { error: 'Zu viele Anfragen' });
+      const b = await body(req, BODY_RIDE_MAX);
+      if (!b || typeof b !== 'object' || !b.items || typeof b.items !== 'object' || Array.isArray(b.items)) return send(res, 400, { error: 'Ungültige Anfrage' });
+      const st = { saved: 0, skipped: 0 };
+      mergeStoreItems(u.id, b.items, st);
+      return send(res, 200, st);
+    }
+    if (p === '/api/me/sync' && req.method === 'GET') {
+      const includeDeleted = url.searchParams.get('includeDeleted') !== '0';
+      const rows = includeDeleted
+        ? db.prepare('SELECT * FROM rides WHERE user_id=? ORDER BY date DESC LIMIT 500').all(u.id)
+        : db.prepare('SELECT * FROM rides WHERE user_id=? AND deleted_at IS NULL ORDER BY date DESC LIMIT 500').all(u.id);
+      return send(res, 200, { rides: rows.map(rideListItem), store: storeItemsFor(u.id), serverTime: now() });
+    }
+    if (p === '/api/me/download' && req.method === 'GET') {
+      if (limited('u' + u.id, 'me-dl', 30, 3600e3)) return send(res, 429, { error: 'Zu viele Anfragen' });
+      const data = {};
+      for (const [k, it] of Object.entries(storeItemsFor(u.id))) data[k] = it.v;
+      const summaries = [];
+      for (const row of db.prepare('SELECT * FROM rides WHERE user_id=? AND deleted_at IS NULL ORDER BY date DESC').all(u.id)) {
+        const sum = synthSummary(row);
+        summaries.push(sum);
+        if (row.samples_json) data['vt.ride.' + row.client_id] = row.samples_json;
+      }
+      data['vt.rides'] = JSON.stringify(summaries);
+      return send(res, 200, { app: 'IndoorWatt', schema: 1, version: '0.16.53', exportedAt: new Date().toISOString(), data });
+    }
+
     if (p === '/api/feed') {
       const lim = Math.max(1, Math.min(100, Math.floor(+(url.searchParams.get('limit')) || 30)));
-      return send(res, 200, { rides: db.prepare('SELECT r.id, r.user_id, u.name, r.date, r.route, r.mode, r.t, r.dist, r.elev, r.avg_p, r.np, r.tss FROM rides r JOIN users u ON u.id=r.user_id ORDER BY r.date DESC LIMIT ?').all(lim) });
+      return send(res, 200, { rides: db.prepare('SELECT r.id, r.user_id, u.name, r.date, r.route, r.mode, r.t, r.dist, r.elev, r.avg_p, r.np, r.tss FROM rides r JOIN users u ON u.id=r.user_id WHERE r.deleted_at IS NULL ORDER BY r.date DESC LIMIT ?').all(lim) });
     }
     if (p === '/api/leaderboard') {
       const per = url.searchParams.get('period') === 'month' ? 'month' : 'week';
@@ -577,7 +723,7 @@ const server = http.createServer(async (req, res) => {
       if (per === 'month') start = new Date(ref.getFullYear(), ref.getMonth(), 1);
       else { start = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate()); start.setDate(start.getDate() - (start.getDay() + 6) % 7); }
       const end = per === 'month' ? new Date(start.getFullYear(), start.getMonth() + 1, 1) : new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7);
-      const rows = db.prepare('SELECT u.id user_id, u.name, COUNT(r.id) rides, COALESCE(SUM(r.dist),0) dist, COALESCE(SUM(r.t),0) t, COALESCE(SUM(r.elev),0) elev, COALESCE(SUM(r.tss),0) tss FROM users u LEFT JOIN rides r ON r.user_id=u.id AND r.date>=? AND r.date<? GROUP BY u.id ORDER BY dist DESC, t ASC').all(+start, +end);
+      const rows = db.prepare('SELECT u.id user_id, u.name, COUNT(r.id) rides, COALESCE(SUM(r.dist),0) dist, COALESCE(SUM(r.t),0) t, COALESCE(SUM(r.elev),0) elev, COALESCE(SUM(r.tss),0) tss FROM users u LEFT JOIN rides r ON r.user_id=u.id AND r.deleted_at IS NULL AND r.date>=? AND r.date<? GROUP BY u.id ORDER BY dist DESC, t ASC').all(+start, +end);
       return send(res, 200, { period: per, start: +start, end: +end, rows });
     }
     if (p === '/api/members') return send(res, 200, { users: db.prepare('SELECT id,name FROM users ORDER BY name').all(), max: MAX_USERS });
