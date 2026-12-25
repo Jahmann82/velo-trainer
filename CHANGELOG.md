@@ -1,3 +1,7 @@
+## v0.16.62 – 25.12.2026 (Workout-HUD: Abschnittsnamen konsistent)
+
+- **Jetzt/Danach-Chips & Fusszeile:** Abschnittsname + Dauer + Watt/Kadenz überall gleich. «Jetzt» nutzt dasselbe Live-Ziel wie `#zbTgt`/`#zbCad` (Rampen nicht mehr als Spanne vs. Momentanwert). «Danach»-Chip und `#zbNext` teilen dieselbe Zeile; `#zbNext` trägt wieder das Präfix «Danach:», damit der nächste Name nicht wie der aktuelle wirkt (v0.16.61-Regression neben dem Abschluss-Banner).
+
 ## v0.16.61 – 25.12.2026 (nur 3D, Kehren-Kulisse, spielerische Intervall-Ziele)
 
 - **2D-Ansicht entfernt:** Schalter in Touchbar, Demo-Leiste und Desktop-Knopf, Einstellung «Ansicht 2D/3D» und Taste V sind weg. Die App startet immer in 3D; alte gespeicherte `v3d=0`-Werte öffnen in 3D. Geteilte Teile bleiben (Tore/`gates1610`, Profil/Karte, HUD, Workouts, Demo, Server-Sync, `M6API`). Fehlt WebGL2 oder bricht 3D ab, erscheint eine klare Notmeldung statt schwarzem Bildschirm – HUD und Training laufen weiter.
