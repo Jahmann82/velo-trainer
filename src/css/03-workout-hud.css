@@ -25,6 +25,18 @@ body.wo166 #hWo,html body:not(.tv).wo166 #hWo{left:50%;right:auto;transform:tran
 .zb-mark.ok{background:#3ddc84}.zb-mark.lo{background:#7cc8ff}.zb-mark.hi{background:#ffb35c}
 .zb-bar{height:.2rem;border-radius:999px;background:rgba(255,255,255,.10);overflow:hidden}
 .zb-barF{height:100%;width:0;background:#8a96a8;border-radius:999px;transition:width .3s linear}
+.zb-cad{flex:none;font-size:1.35rem;font-weight:800;line-height:1.1;color:#9ed0ff;white-space:nowrap}
+.zb-cad small{font-size:.55em;font-weight:700;color:#8eb0d4;margin-left:.08em}
+.zb-cad:empty{display:none}
+.zb-pair{display:grid;grid-template-columns:1fr 1fr;gap:.35rem;min-width:0}
+.zb-chip{display:flex;flex-direction:column;gap:.08rem;min-width:0;padding:.28rem .55rem;border-radius:.55rem;background:rgba(255,255,255,.06);border:.06rem solid rgba(255,255,255,.10)}
+.zb-chip.now{border-color:rgba(61,220,132,.35);background:rgba(61,220,132,.10)}
+.zb-chip.next{border-color:rgba(255,200,61,.35);background:rgba(255,200,61,.10)}
+.zb-chip-k{font-size:.72rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#9facc0}
+.zb-chip.now .zb-chip-k{color:#3ddc84}
+.zb-chip.next .zb-chip-k{color:#ffc83d}
+.zb-chip-v{font-size:.98rem;font-weight:700;color:#eef3ff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.zb-pair.soon .zb-chip.next{box-shadow:0 0 0 1px rgba(255,200,61,.45),0 0 .6rem rgba(255,200,61,.25)}
 .zb-foot{display:flex;align-items:center;gap:.5rem;min-width:0;font-size:.98rem;color:#b9c4d6}
 .zb-next{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:color .2s}
 .zb-next b{color:#dfe6f3;font-weight:700}
@@ -79,6 +91,8 @@ body.wo166 #hNext.wo-up,body.wo166 #hNext.wo-down,body.wo166 #hNext.wo-hold,body
  html body:not(.tv) .zb{gap:.22rem}
  html body:not(.tv) .zb-head{font-size:.86rem;gap:.35rem}
  html body:not(.tv) .zb-tgt{font-size:1.75rem}
+ html body:not(.tv) .zb-cad{font-size:1.15rem}
+ html body:not(.tv) .zb-chip-v{font-size:.88rem}
  html body:not(.tv) .zb-rem{font-size:1.9rem}
  html body:not(.tv) .zb-delta{font-size:.86rem;padding:.08rem .45rem}
  html body:not(.tv) .zb-foot{font-size:.84rem;gap:.35rem}
@@ -90,6 +104,9 @@ body.wo166 #hNext.wo-up,body.wo166 #hNext.wo-down,body.wo166 #hNext.wo-hold,body
  body.wo166 .zb{gap:.16rem}
  body.wo166 .zb-head{font-size:.82rem}
  body.wo166 .zb-tgt{font-size:1.5rem}
+ body.wo166 .zb-cad{font-size:1.05rem}
+ body.wo166 .zb-chip{padding:.2rem .4rem}
+ body.wo166 .zb-chip-v{font-size:.82rem}
  body.wo166 .zb-rem{font-size:1.6rem}
  body.wo166 .zb-delta{font-size:.82rem}
  body.wo166 .zb-foot{font-size:.8rem}
@@ -118,7 +135,7 @@ body.wo166 #hNext.wo-up,body.wo166 #hNext.wo-down,body.wo166 #hNext.wo-hold,body
 body[data-scr=ride] #hudFocusBtn{display:flex}
 body.hud-focus #hudFocusBtn{border-color:var(--acc);box-shadow:0 0 .5rem rgba(255,138,31,.35)}
 @media (orientation:portrait){html body #hudFocusBtn{bottom:calc(28% + 12.8rem)}}
-@media (orientation:landscape){html body:not(.tv) #sndBtn{bottom:12.4rem}html body:not(.tv) #desk3d{bottom:16.2rem}}
+@media (orientation:landscape){html body:not(.tv) #sndBtn{bottom:12.4rem}}
 @media (orientation:portrait) and (max-width:500px){html body:not(.tv) #sndBtn{bottom:calc(15.6rem + env(safe-area-inset-bottom,0px))}html body:not(.tv) #hudFocusBtn{bottom:calc(28% + env(safe-area-inset-bottom,0px));width:2.8rem;height:2.8rem;font-size:1.2rem}}
 #hBots,#mini,#woList,#woListChip{transition:opacity .35s}
 body.hud-focus #hBots,body.hud-focus #mini,body.hud-focus #woList,body.hud-focus #woListChip{opacity:0!important;pointer-events:none!important;visibility:hidden!important}

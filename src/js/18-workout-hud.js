@@ -3,8 +3,14 @@ var ZW1627={deskOpen:true,mobOpen:false,sig:'',actI:-1,ride:null};
 function zw1627Wide(){return window.innerWidth>=900}
 function zwEsc(s){return String(s==null?'':s).replace(/[<>&]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;'}[c]})}
 function zwStepW(st,frac){if(!st||st.p==null)return 0;var p=Array.isArray(st.p)?(frac==null?(st.p[0]+st.p[1])/2:st.p[0]+(st.p[1]-st.p[0])*frac):st.p;return Math.round(p*S.ftp*(R&&R.cfg.mode==='erg'?(R.int||1):1))}
-function zwStepTxt(st,forList){var cad=R.cfg.mode==='cad'&&st.c;if(cad){var ct=st.c[0]===st.c[1]?st.c[0]+' U/min':st.c[0]+'–'+st.c[1]+' U/min';return ct+(st.p!=null?(forList?'':' · '+zwStepW(st)+' W'):'')}
- if(st.p==null)return '';if(Array.isArray(st.p)&&Math.round(st.p[0]*1000)!==Math.round(st.p[1]*1000))return zwStepW(st,0)+'→'+zwStepW(st,1)+' W';return zwStepW(st)+' W'}
+function zwCadRange(st){if(!st)return null;if(Array.isArray(st.cad)&&st.cad.length===2)return st.cad;if(Array.isArray(st.c)&&st.c.length===2)return st.c;return null}
+function zwCadTxt(st){var c=zwCadRange(st);if(!c)return '';return c[0]===c[1]?c[0]+' U/min':c[0]+'–'+c[1]+' U/min'}
+function zwWattTxt(st){if(!st||st.p==null)return '';if(Array.isArray(st.p)&&Math.round(st.p[0]*1000)!==Math.round(st.p[1]*1000))return zwStepW(st,0)+'→'+zwStepW(st,1)+' W';return zwStepW(st)+' W'}
+/* v0.16.61: Watt- und Kadenz-Ziel immer gemeinsam lesbar (Intervall-Feeling) */
+function zwStepTxt(st,forList){if(!st)return '';var parts=[],w=zwWattTxt(st),c=zwCadTxt(st);
+ if(R.cfg.mode==='cad'){if(c)parts.push(c);if(w)parts.push(w)}
+ else{if(w)parts.push(w);if(c)parts.push(c)}
+ return parts.join(' · ')}
 function zwZoneCol(st){if(R.cfg.mode==='cad'&&st.c&&st.p==null){var v=(st.c[0]+st.c[1])/2;return v>105?'#ff8a1f':v<65?'#9b5de5':'#3ea6ff'}var w=st.p==null?0:(Array.isArray(st.p)?Math.max(st.p[0],st.p[1]):st.p)*(R.cfg.mode==='erg'?(R.int||1):1);return pZone(w*S.ftp)[1]}
 function zwHideAll(){var l=$('#woList'),c=$('#woListChip');if(l)l.classList.remove('show');if(c)c.classList.remove('show','on')}
 function updZw1627(){
@@ -15,12 +21,14 @@ function updZw1627(){
  var steps=w.def.steps||[],n=steps.length,cad=R.cfg.mode==='cad';
  var skipped={};(w.log||[]).forEach(function(e){if(e&&e.skipped)skipped[e.i]=1});
  box.classList.toggle('done',!!w.done);
- var nameEl=$('#zbName'),progEl=$('#zbProg'),totEl=$('#zbTot'),tgtEl=$('#zbTgt'),dEl=$('#zbDelta'),remEl=$('#zbRem'),nxEl=$('#zbNext'),dot=$('#zbDot');
+ var nameEl=$('#zbName'),progEl=$('#zbProg'),totEl=$('#zbTot'),tgtEl=$('#zbTgt'),cadEl=$('#zbCad'),dEl=$('#zbDelta'),remEl=$('#zbRem'),nxEl=$('#zbNext'),dot=$('#zbDot');
+ var pairEl=$('#zbPair'),nowV=$('#zbNowV'),nextV=$('#zbNextV');
  var sk=$('#zbSkip');if(sk)sk.hidden=!canSkipWo();var pvB=$('#woPrevBtn');if(pvB)pvB.hidden=!canPrevWo();
  if(w.done||!steps[w.i]){
   dot.style.background='#3ddc84';nameEl.textContent=w.def.name;progEl.textContent='· '+n+'/'+n;totEl.textContent='';
-  tgtEl.innerHTML='Geschafft 🎉';dEl.className='zb-delta mut';dEl.textContent='Weiter in freier Fahrt';remEl.textContent='';
+  tgtEl.innerHTML='Geschafft 🎉';if(cadEl)cadEl.textContent='';dEl.className='zb-delta mut';dEl.textContent='Weiter in freier Fahrt';remEl.textContent='';
   $('#zbBarF').style.width='100%';$('#zbMark').style.left='50%';nxEl.className='zb-next';nxEl.textContent='Workout beendet';if(cdEl){cdEl.classList.remove('on');cdEl.textContent=''}
+  if(pairEl){pairEl.classList.remove('soon');if(nowV)nowV.textContent='Fertig';if(nextV)nextV.textContent='Freie Fahrt'}
  }else{
   var st=steps[w.i],tg=curTarget(),rem=Math.max(0,st.d-w.t),col=zwZoneCol(st);
   var tot=rem;for(var k=w.i+1;k<n;k++)tot+=steps[k].d;
@@ -32,7 +40,8 @@ function updZw1627(){
   var paused=!!(R.paused||R.autoPaused),state='mut',val=0,tgt=0,tol=1,lo=0,hi=0;
   if(cad&&tg.c){
    var c=cur('cad').v||0;tgt=(tg.c[0]+tg.c[1])/2;lo=tg.c[0]-2;hi=tg.c[1]+2;tol=Math.max(1,(hi-lo)/2);val=c;
-   tgtEl.innerHTML='Ziel '+zwEsc(tg.c[0]===tg.c[1]?tg.c[0]:tg.c[0]+'–'+tg.c[1])+'<small> U/min</small>'+(tg.p?'<small> · '+tg.p+' W</small>':'');
+   tgtEl.innerHTML='Ziel '+zwEsc(tg.c[0]===tg.c[1]?tg.c[0]:tg.c[0]+'–'+tg.c[1])+'<small> U/min</small>';
+   if(cadEl)cadEl.innerHTML=tg.p?('· '+tg.p+'<small>W</small>'):'';
    if(c>=lo&&c<=hi){state='ok';dEl.textContent='✓ im Ziel'}
    else if(c<lo){state='lo';dEl.textContent='−'+Math.round(lo-c)+' U/min · ↑ schneller'}
    else{state='hi';dEl.textContent='+'+Math.round(c-hi)+' U/min · ↓ ruhiger'}
@@ -40,6 +49,7 @@ function updZw1627(){
    var P=R.p3!=null&&isFinite(R.p3)?R.p3:0;P=normPwAvg(S.pwAvg)===3?P:(R.pwBuf&&R.pwBuf.length?powAvg(S.pwAvg):P);
    tgt=tg.p;tol=Math.max(10,tg.p*.1);lo=tgt-tol;hi=tgt+tol;val=P;
    tgtEl.innerHTML='Ziel '+tg.p+'<small>W</small>';
+   if(cadEl){var ct=zwCadTxt(st);cadEl.innerHTML=ct?('· '+zwEsc(ct.replace(' U/min',''))+'<small> U/min</small>'):''}
    var d=Math.round(P-tgt);
    if(Math.abs(P-tgt)<=tol){state='ok';dEl.textContent='✓ im Ziel'}
    else{
@@ -47,7 +57,7 @@ function updZw1627(){
     if(P<tgt){state='lo';dEl.textContent='−'+Math.abs(d)+' W · '+hint}
     else{state='hi';dEl.textContent='+'+d+' W · '+hint}
    }
-  }else{tgtEl.textContent=st.l||'';dEl.textContent=''}
+  }else{tgtEl.textContent=st.l||'';if(cadEl)cadEl.textContent='';dEl.textContent=''}
   if(paused){state='mut';dEl.textContent=R.autoPaused?'⏸ Auto-Pause':'⏸ Pause'}
   dEl.className='zb-delta '+state;
   /* Gauge: Ziel in der Mitte, Bereich ±2.5 Toleranzen */
@@ -59,7 +69,13 @@ function updZw1627(){
   if(cdEl){if(rem>0&&rem<=3){var sCd=Math.ceil(rem),cCd=nx?zwZoneCol(nx):'#ffc83d';cdEl.style.setProperty('--cd',cCd);cdEl.textContent=nx?String(sCd):('ZIEL '+sCd);cdEl.classList.add('on')}else{cdEl.classList.remove('on');cdEl.textContent=''}}
   nxEl.className='zb-next'+(soon?' soon':'');
   if(!nx)nxEl.innerHTML=(soon?'Gleich fertig in '+Math.max(1,Math.ceil(rem))+' s · ':'')+'<b>Letzter Abschnitt</b>';
-  else nxEl.innerHTML=(soon?'Gleich in '+Math.max(1,Math.ceil(rem))+' s: ':'Danach: ')+'<b>'+fmtT(nx.d)+' · '+zwEsc(zwStepTxt(nx))+' '+zwEsc(nx.l||'')+'</b>';
+  else nxEl.innerHTML=(soon?'Gleich in '+Math.max(1,Math.ceil(rem))+' s · ':'')+'<b>'+zwEsc(nx.l||('Abschnitt '+(w.i+2)))+' · '+fmtT(nx.d)+' · '+zwEsc(zwStepTxt(nx))+'</b>';
+  /* Jetzt / Danach-Chips: aktuelles und nächstes Watt- + Kadenz-Ziel klar lesbar */
+  if(pairEl&&nowV&&nextV){
+   pairEl.classList.toggle('soon',soon);
+   nowV.textContent=fmtT(rem)+' · '+(zwStepTxt(st)||(st.l||'Ziel'));
+   nextV.textContent=nx?(fmtT(nx.d)+' · '+(zwStepTxt(nx)||(nx.l||'nächstes Ziel'))):(soon?'Gleich fertig':'–');
+  }
  }
  /* Abschnittsliste */
  var wide=zw1627Wide(),open=wide?ZW1627.deskOpen:ZW1627.mobOpen;

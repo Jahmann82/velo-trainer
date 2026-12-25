@@ -1,3 +1,9 @@
+## v0.16.61 – 25.12.2026 (nur 3D, Kehren-Kulisse, spielerische Intervall-Ziele)
+
+- **2D-Ansicht entfernt:** Schalter in Touchbar, Demo-Leiste und Desktop-Knopf, Einstellung «Ansicht 2D/3D» und Taste V sind weg. Die App startet immer in 3D; alte gespeicherte `v3d=0`-Werte öffnen in 3D. Geteilte Teile bleiben (Tore/`gates1610`, Profil/Karte, HUD, Workouts, Demo, Server-Sync, `M6API`). Fehlt WebGL2 oder bricht 3D ab, erscheint eine klare Notmeldung statt schwarzem Bildschirm – HUD und Training laufen weiter.
+- **3D-Kehren (Gotthard):** Linke Vorberge werden bildschirmseitig angehoben (weniger Himmelsspalt). Linke Böschung in engen Kehren flacher, Fernstreifen weggelassen (weniger Vorderhang-Dreieck bei km 15.10). Anstieg km 11.38, Küste und Wald geschützt. Offen: linker Bildrand in den Kehren kann je nach Kamerawinkel noch abrupter wirken – weiter iterieren.
+- **Intervall-Ziele spielerischer:** Im Workout-Banner sind Watt- und Kadenz-Ziel des aktuellen Abschnitts gemeinsam sichtbar; «Jetzt»/«Danach»-Chips zeigen Dauer plus Watt- und Kadenz-Ziel des nächsten Abschnitts. Das Zwift-Tor am Intervallende beschriftet ebenfalls beide Ziele.
+
 ## v0.16.58 – 25.12.2026 (Server-Speicherung Variante B)
 
 - Trainings- und Nutzerdaten liegen auf dem Server, das Gerät behält eine lokale Kopie. Keine Migration.

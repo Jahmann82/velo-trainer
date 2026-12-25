@@ -93,13 +93,13 @@ function cam3dName1644(){return S.cam3d===1?'Hoch hinten':'Verfolger'}
 function syncPauseCam1644(){
  var b=document.getElementById('pauseCam');
  if(!b)return;
- var on3d=!!(S.v3d&&!(typeof G!=='undefined'&&G&&G.fail));
+ var on3d=!(typeof G!=='undefined'&&G&&G.fail);
  b.style.display=on3d?'block':'none';
  b.textContent='📷 Kamera: '+cam3dName1644();
 }
 function cycleCam3d1644(){
- if(!(S.v3d&&!(typeof G!=='undefined'&&G&&G.fail))){
-  toast('3D-Kamera nur in 3D verfügbar',1800);
+ if(typeof G!=='undefined'&&G&&G.fail){
+  toast('3D-Kamera erst wenn 3D läuft',1800);
   return false;
  }
  S.cam3d=S.cam3d?0:1;
@@ -110,8 +110,6 @@ function cycleCam3d1644(){
  toast('📷 Kamera: '+cam3dName1644(),1500);
  return true;
 }
-var _toggle3d1644=toggle3d;
-toggle3d=function(){var res=_toggle3d1644.apply(this,arguments);syncPauseCam1644();return res};
 var _pause1644=pause;
 pause=function(on){var res=_pause1644.apply(this,arguments);syncPauseCam1644();return res};
 var _rideKey1644=rideKey;

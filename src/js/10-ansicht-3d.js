@@ -1,7 +1,9 @@
 /* ========== M6: 3D-Ansicht (seit v0.16.0 mit Three.js), TV-Modus, Wake Lock ========== */
-if(S.v3d==null)S.v3d=0;if(S.q3d==null)S.q3d=0;if(S.tv==null)S.tv=0;if(S.cam3d==null)S.cam3d=0;
-if(Q.get('tv')==='1')S.tv=1;if(Q.get('v3d')==='1')S.v3d=1;if(Q.get('v3d')==='0')S.v3d=0;
-SETS.push({k:'v3d',l:'Ansicht',opts:['2D (Standard)','3D (WebGL)']},{k:'q3d',l:'3D-Qualität',opts:['Auto','Niedrig','Hoch']},{k:'cam3d',l:'3D-Kamera',opts:['Verfolger','Hoch hinten']},{k:'tv',l:'TV-Modus (grosse Anzeige, Rand)',opts:['aus','ein']});
+/* v0.16.61: nur noch 3D. Alte gespeicherte Einstellung «2D» (v3d=0) öffnet in 3D. */
+if(S.q3d==null)S.q3d=0;if(S.tv==null)S.tv=0;if(S.cam3d==null)S.cam3d=0;
+if(S.v3d!==1){S.v3d=1;try{saveS()}catch(e){}}
+if(Q.get('tv')==='1')S.tv=1;
+SETS.push({k:'q3d',l:'3D-Qualität',opts:['Auto','Niedrig','Hoch']},{k:'cam3d',l:'3D-Kamera',opts:['Verfolger','Hoch hinten']},{k:'tv',l:'TV-Modus (grosse Anzeige, Rand)',opts:['aus','ein']});
 var G={ok:null,gl:null,cv:null,chunks:{},rid:null,key:'',scale:1,range:400,spr:true,ema:16.7,slow:0,fast:0,last:0,fps:0,fpsN:0,fpsT:0,fail:false,lvl:0};
 var CH=8;
 function c3(h){var v=hex(h);return [v[0]/255,v[1]/255,v[2]/255]}
@@ -45,18 +47,18 @@ var FS='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecis
 /* ========== v0.16.0: Three.js als Grafik-Engine (vendor/three.module.min.js, Three.js r187, MIT) ==========
    Three.js verwaltet WebGL-Kontext, Puffer, Shader-Programme, Zeichenreihenfolge, Grösse und Kontext-Wiederherstellung.
    Welt, Strecken, Fahrer und Shader von v0.15.2 laufen unverändert als RawShaderMaterial weiter (gleiche Optik).
-   Lädt Three.js nicht oder fehlt WebGL2, bleibt die App bei 2D. */
+   Lädt Three.js nicht oder fehlt WebGL2, zeigt die App eine klare Notmeldung statt schwarzem Bildschirm. */
 var T3={st:0,n:0,pool:[],U:{},mats:{}},THREE_URL='./vendor/three.module.min.js';
-function t3Load(){if(T3.st)return;T3.st=1;try{import(THREE_URL).then(function(m){window.THREE=m;T3.st=2;dlog('Three.js r'+m.REVISION+' geladen')},function(e){T3.st=3;dlog('Three.js nicht ladbar: '+(e&&e.message)+' – 2D')})}catch(e){T3.st=3;dlog('Three.js: Import nicht möglich – 2D')}}
+function t3Load(){if(T3.st)return;T3.st=1;try{import(THREE_URL).then(function(m){window.THREE=m;T3.st=2;dlog('Three.js r'+m.REVISION+' geladen')},function(e){T3.st=3;dlog('Three.js nicht ladbar: '+(e&&e.message))})}catch(e){T3.st=3;dlog('Three.js: Import nicht möglich')}}
 function glInit(){if(G.ok!==null)return G.ok;if(T3.st!==2){t3Load();if(T3.st===3){G.ok=false;return false}return undefined}
  G.ok=false;var c=null;try{var TH=window.THREE;TH.ColorManagement.enabled=false;
  c=document.createElement('canvas');c.id='gl';c.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:none';$('#cv').parentNode.insertBefore(c,$('#cv'));
- var ctx=c.getContext('webgl2',{antialias:S.q3d!==1,alpha:false,depth:true,stencil:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false});if(!ctx){c.parentNode.removeChild(c);dlog('3D: kein WebGL2 – bleibe bei 2D');return false}
+ var ctx=c.getContext('webgl2',{antialias:S.q3d!==1,alpha:false,depth:true,stencil:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false});if(!ctx){c.parentNode.removeChild(c);dlog('3D: kein WebGL2');return false}
  var rd=new TH.WebGLRenderer({canvas:c,context:ctx,antialias:S.q3d!==1,alpha:false,depth:true,stencil:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false});
  rd.outputColorSpace=TH.LinearSRGBColorSpace;rd.toneMapping=TH.NoToneMapping;rd.setPixelRatio(1);rd.autoClear=true;rd.sortObjects=true;
  G.R=rd;G.gl=rd.getContext();G.cv=c;G.scene=new TH.Scene();G.scene.matrixWorldAutoUpdate=false;G.cam3=new TH.Camera();T3.cc=new TH.Color();t3Mats();
- c.addEventListener('webglcontextlost',function(e){e.preventDefault();G.fail=true;dlog('3D: WebGL-Kontext verloren – 2D');glShow(false)});
- c.addEventListener('webglcontextrestored',function(){t3Reset();G.ok=true;G.fail=false;dlog('3D: WebGL-Kontext wiederhergestellt – Three.js baut neu auf')});
+ c.addEventListener('webglcontextlost',function(e){e.preventDefault();G.fail=true;dlog('3D: WebGL-Kontext verloren');glShow(false);if(!GLFAIL_MSG){GLFAIL_MSG=true;toast('3D-Ansicht unterbrochen – Notansicht aktiv',3500)}});
+ c.addEventListener('webglcontextrestored',function(){t3Reset();G.ok=true;G.fail=false;GLFAIL_MSG=false;dlog('3D: WebGL-Kontext wiederhergestellt – Three.js baut neu auf')});
  G.rider=mkBuf(riderMesh());G.ring=null;
  var gl=G.gl,dbg=gl.getExtension('WEBGL_debug_renderer_info');G.renderer=(dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER))+' · Three.js r'+TH.REVISION;dlog('3D bereit: '+G.renderer);G.ok=true}
  catch(e){console.warn('3D',e);dlog('3D-Fehler: '+(e&&e.message));if(c&&c.parentNode&&!G.R)c.parentNode.removeChild(c);G.ok=false}return G.ok}
@@ -430,12 +432,11 @@ function visStep15(){if(!R||!R.route||R.paused||R.autoPaused||R.ended||R.cd>0){S
  R.bots.forEach(function(b,i){var q=PH163.b[i];if(!q)return;b.dist=q[0]+q[2]*el;b.ph=q[1]+(80+b.base/20)/60*el*2*Math.PI});return sv}
 function visBack15(sv){if(!sv)return;R.dist=sv.d;R.s=sv.s;R.ph=sv.ph;R.bots.forEach(function(b,i){if(sv.b[i]){b.dist=sv.b[i][0];b.ph=sv.b[i][1]}})}
 var _pause15=pause;pause=function(on){if(!on){last=performance.now();SIM15.t=last}return _pause15.apply(this,arguments)};
-function sync3dBtn(){var on=!!(S.v3d&&!G.fail);$$('[data-tc="v3d"]').forEach(function(b){b.classList.toggle('on3d',on);b.setAttribute('aria-pressed',on?'true':'false');b.title=on?'3D aktiv – auf 2D umschalten':'2D aktiv – auf 3D umschalten'})}
-sync3dBtn();
-var _render2d=render;render=function(){var sv=visStep15();try{if(S.v3d&&!G.fail&&glInit()){try{render3d();return}catch(e){G.fail=true;sync3dBtn();console.error('3D',e);dlog('3D-Fehler: '+(e&&e.message)+' – 2D');toast('3D-Fehler – zurück zu 2D',3000)}}glShow(false);_render2d()}finally{visBack15(sv)}};
-function toggle3d(){if(!S.v3d&&glInit()===false){toast('Kein WebGL – 3D nicht möglich, bleibe bei 2D',3000);return}S.v3d=S.v3d?0:1;G.fail=false;G.last=0;if(S.v3d)G.cam=null;saveS();sync3dBtn();toast(S.v3d?'3D-Ansicht (V wechselt zurück)':'2D-Ansicht',1600)}
-var _rideKey=rideKey;rideKey=function(e,back){if(!back&&(e.key==='v'||e.key==='V')){toggle3d();return}if(!back&&(e.key==='c'||e.key==='C')&&S.v3d){S.cam3d=S.cam3d?0:1;saveS();return}if(!back&&(e.key==='MediaPlayPause'||e.key==='MediaPause'||e.key==='MediaPlay')){pause(!R.paused);return}_rideKey(e,back)};
-document.addEventListener('click',function(e){var b=e.target.closest('[data-tc="v3d"]');if(b&&R)toggle3d()});
+function sync3dBtn(){/* v0.16.61: 2D/3D-Schalter entfernt */}
+function noteGlFail(msg){if(GLFAIL_MSG)return;GLFAIL_MSG=true;toast(msg||'3D-Ansicht nicht verfügbar – Notansicht aktiv',3500)}
+var _render2d=render;render=function(){var sv=visStep15();try{S.v3d=1;if(!G.fail&&glInit()){try{render3d();GLFAIL_MSG=false;return}catch(e){G.fail=true;console.error('3D',e);dlog('3D-Fehler: '+(e&&e.message));noteGlFail('3D-Fehler – Notansicht aktiv')}}else if(glInit()===false)noteGlFail('Kein WebGL2 – Notansicht aktiv');glShow(false);_render2d()}finally{visBack15(sv)}};
+function toggle3d(){/* v0.16.61: Umschalten entfernt, immer 3D */S.v3d=1;if(G.fail){toast('3D ist die einzige Ansicht. Bei Fehlern erscheint die Notmeldung.',2500);return}toast('3D-Ansicht',1200)}
+var _rideKey=rideKey;rideKey=function(e,back){if(!back&&(e.key==='c'||e.key==='C')&&S.v3d){S.cam3d=S.cam3d?0:1;saveS();return}if(!back&&(e.key==='MediaPlayPause'||e.key==='MediaPause'||e.key==='MediaPlay')){pause(!R.paused);return}_rideKey(e,back)};
 /* TV-Modus */
 var tvOn=-1;function tvApply(){if(tvOn===S.tv)return;tvOn=S.tv;document.documentElement.classList.toggle('tv',!!S.tv);document.body.classList.toggle('tv',!!S.tv);if(R)setTimeout(function(){resize()},50)}
 tvApply();setInterval(tvApply,500);

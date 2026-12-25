@@ -1,4 +1,4 @@
-// M6-Test: 3D (WebGL) vs 2D fps, Qualitätsstufen, WebGL-Fallback, TV-Modus D-Pad, Wake Lock
+// M6-Test: 3D fps, Qualitätsstufen, WebGL-Notansicht, TV-Modus D-Pad, Wake Lock (v0.16.61: kein 2D mehr)
 const { spawn } = require('child_process'); const fs = require('fs');
 try { process.stdout._handle && process.stdout._handle.setBlocking(true); process.stderr._handle && process.stderr._handle.setBlocking(true); } catch (e) {}
 const OUT = __dirname + '/../tests/shots'; const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -25,11 +25,11 @@ const progress = (m) => { console.error('[m6] ' + m); };
   res.version = await ev("document.querySelector('#home p').textContent");
   res.webgl = await ev("(()=>{const g=document.createElement('canvas').getContext('webgl');if(!g)return null;const d=g.getExtension('WEBGL_debug_renderer_info');return d?g.getParameter(d.UNMASKED_RENDERER_WEBGL):'ja'})()");
   res.defaultView = await ev('VT.S.v3d');
-  // 2D Referenz
-  await ev(START('alp', 'tag', 'klar', 5200)); await sleep(2500);
-  res.fps2d = await ev(FPS); res.glHidden2d = await ev("!document.getElementById('gl')||getComputedStyle(document.getElementById('gl')).display==='none'");
-  progress('2d fps=' + res.fps2d.fps);
-  await shot('m6-01-2d'); await ev('VT.endRide(false);true'); await sleep(400);
+  res.noV3dSwitch = await ev("!document.querySelector('[data-tc=v3d]')&&!document.getElementById('desk3d')&&!document.getElementById('demo3d')");
+  // Alte 2D-Einstellung muss nach Laden zu 3D werden
+  await ev("VT.S.v3d=0;localStorage.setItem('vt.settings',JSON.stringify(Object.assign({},VT.S,{v3d:0})));true");
+  await send('Page.navigate', { url: 'http://localhost:8765/index.html?sim=1&auto=1' }); await sleep(1800);
+  res.migratedView = await ev('VT.S.v3d');
   // 3D Auto
   await ev("VT.S.v3d=1;VT.S.q3d=0;true");
   const scenes = [['alp', 'tag', 'klar', 5200], ['coast', 'morgen', 'klar', 3000], ['see', 'abend', 'wolkig', 6000], ['canyon', 'tag', 'regen', 8000], ['wald', 'nacht', 'klar', 2000], ['ch_gotthard', 'tag', 'nebel', 9000]];
@@ -43,17 +43,16 @@ const progress = (m) => { console.error('[m6] ' + m); };
   await ev('VT.S.q3d=0;true'); await ev(START('alp', 'tag', 'klar', 5200)); await sleep(800);
   res.autoDown = await ev("new Promise(r=>{const _r=VT.render;let n=0;const t0=performance.now();(function f(){const s=performance.now();while(performance.now()-s<26){}if(performance.now()-t0<5000)requestAnimationFrame(f);else r({lvl:VT.G.lvl,scale:+VT.G.scale.toFixed(2),spr:VT.G.spr})})()})");
   progress('autoDown lvl=' + res.autoDown.lvl);
-  // Kamera C, Umschalten V
+  // Kamera C; Taste V schaltet nicht mehr um
   await key('c'); await sleep(600); res.cam = await ev('VT.S.cam3d'); await shot('m6-3d-heli'); await key('c');
   await key('v'); await sleep(300); res.afterV = await ev('VT.S.v3d'); await sleep(500); res.glHiddenAfterV = await ev("getComputedStyle(document.getElementById('gl')).display");
   await key('v'); await sleep(300); res.afterV2 = await ev('VT.S.v3d');
-  // Ghost in 3D
   await ev('VT.endRide(false);true'); await sleep(300);
   // Wake Lock (echt in headless + Mock)
   res.wlReal = await ev("new Promise(r=>{VT.startRide({mode:'free',route:'wald'});setTimeout(()=>r({api:!!navigator.wakeLock,state:VT.WL.state}),1500)})"); await ev('VT.endRide(false);true');
   res.wlMock = await ev("new Promise(r=>{let n=0,last=null;const fake={request:()=>{n++;const l=new EventTarget();l.released=false;l.release=()=>{if(l.released)return Promise.resolve();l.released=true;l.dispatchEvent(new Event('release'));return Promise.resolve()};last=l;return Promise.resolve(l)}};Object.defineProperty(navigator,'wakeLock',{value:fake,configurable:true});VT.startRide({mode:'free',route:'wald'});setTimeout(()=>{const a={n,state:VT.WL.state};last.release();const b={state:VT.WL.state};document.dispatchEvent(new Event('visibilitychange'));setTimeout(()=>{const c={n,state:VT.WL.state};VT.endRide(false);setTimeout(()=>r({start:a,afterRelease:b,afterVisible:c,afterEnd:{released:last.released,state:VT.WL.state}}),200)},300)},800)})");
   // TV-Modus + D-Pad-Abdeckung aller Menüs
-  await ev("VT.S.v3d=0;localStorage.setItem('vt.settings',JSON.stringify(VT.S));true");
+  await ev("localStorage.setItem('vt.settings',JSON.stringify(VT.S));true");
   await send('Page.navigate', { url: 'http://localhost:8765/index.html?sim=1&auto=1&tv=1' }); await sleep(2000);
   res.tvClass = await ev("document.documentElement.classList.contains('tv')&&document.body.classList.contains('tv')");
   res.dpad = {};
@@ -65,27 +64,26 @@ const progress = (m) => { console.error('[m6] ' + m); };
   await ev("VT.show('setup');true"); await sleep(200);
   await ev(START('alp', 'abend', 'klar', 5200)); await sleep(2500);
   res.tvHud = await ev("(()=>{const t=[...document.querySelectorAll('#ride .tile')].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect());let ov=0,out=0;for(let i=0;i<t.length;i++){const a=t[i];if(a.left<innerWidth*.03||a.right>innerWidth*.97||a.top<innerHeight*.03||a.bottom>innerHeight*.97)out++;for(let j=i+1;j<t.length;j++){const b=t[j];if(a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1)ov++}}return {tiles:t.length,overlap:ov,outsideSafe:out,valPx:parseFloat(getComputedStyle(document.querySelector('#ride .tile .val')).fontSize)}})()");
-  await shot('m6-tv-ride-2d');
-  await ev('VT.S.v3d=1;true'); await sleep(1500); await shot('m6-tv-ride-3d');
+  await shot('m6-tv-ride-3d');
   await key('Escape'); await sleep(300); res.pauseOnBack = await ev("document.getElementById('pause').classList.contains('show')");
   res.pauseDpad = await ev('VT.dpadCover()');
   await key('Escape'); await sleep(300); res.resumeOnBack = await ev("!document.getElementById('pause').classList.contains('show')");
-  await ev('VT.endRide(false);VT.S.v3d=0;VT.S.tv=0;true'); await sleep(300);
+  await ev('VT.endRide(false);VT.S.tv=0;true'); await sleep(300);
   progress('tv done');
-  // Kein WebGL -> automatisch 2D
+  // Kein WebGL -> Notansicht mit klarer Meldung (kein schwarzer Bildschirm)
   const inj = await send('Page.addScriptToEvaluateOnNewDocument', { source: "(()=>{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t))return null;return g.call(this,t,o)}})()" });
-  await send('Page.navigate', { url: 'http://localhost:8765/index.html?sim=1&auto=1&v3d=1' }); await sleep(2000);
+  await send('Page.navigate', { url: 'http://localhost:8765/index.html?sim=1&auto=1' }); await sleep(2000);
   await ev(START('coast', 'tag', 'klar', 3000)); await sleep(1500);
-  res.noGl = await ev("({ok:VT.G.ok,v3d:VT.S.v3d,glShown:!!document.getElementById('gl')&&getComputedStyle(document.getElementById('gl')).display!=='none',center:(()=>{const c=document.getElementById('cv'),x=c.getContext('2d'),d=x.getImageData(c.width/2,c.height*.8,1,1).data;return [d[0],d[1],d[2]]})()})");
-  await ev('VT.S.v3d=0;true'); await key('v'); await sleep(300); res.noGlToggle = await ev("({v3d:VT.S.v3d,toast:document.getElementById('toast').textContent})");
-  await shot('m6-nogl-2d'); await ev('VT.endRide(false);true');
+  res.noGl = await ev("({ok:VT.G.ok,v3d:VT.S.v3d,glShown:!!document.getElementById('gl')&&getComputedStyle(document.getElementById('gl')).display!=='none',failMsg:GLFAIL_MSG,center:(()=>{const c=document.getElementById('cv'),x=c.getContext('2d'),d=x.getImageData(c.width/2,c.height*.45,1,1).data;return [d[0],d[1],d[2]]})()})");
+  await key('v'); await sleep(300); res.noGlToggle = await ev("({v3d:VT.S.v3d})");
+  await shot('m6-nogl-fail'); await ev('VT.endRide(false);true');
   await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: inj.result.identifier });
-  // Handy (Galaxy S25 Edge ~ 412x891 @ DPR 3.5 -> Emulation DPR 2.6)
+  // Handy
   await send('Emulation.setDeviceMetricsOverride', { width: 412, height: 891, deviceScaleFactor: 2.6, mobile: true });
-  await send('Page.navigate', { url: 'http://localhost:8765/index.html?sim=1&auto=1&v3d=1' }); await sleep(2000);
+  await send('Page.navigate', { url: 'http://localhost:8765/index.html?sim=1&auto=1' }); await sleep(2000);
   await ev('VT.S.q3d=0;true'); await ev(START('alp', 'tag', 'klar', 5200)); await sleep(2500);
   res.phone3d = await ev(FPS); res.phoneGl = await ev("({w:document.getElementById('gl').width,h:document.getElementById('gl').height})"); progress('phone3d fps=' + res.phone3d.fps); await shot('m6-phone-3d');
-  await ev('VT.endRide(false);VT.S.v3d=0;true'); await ev(START('alp', 'tag', 'klar', 5200)); await sleep(2000); res.phone2d = await ev(FPS); progress('phone2d fps=' + res.phone2d.fps); await ev('VT.endRide(false);true');
+  await ev('VT.endRide(false);true');
   res.errors = errors;
   fs.writeFileSync(OUT + '/m6-result.json', JSON.stringify(res, null, 1)); console.log(JSON.stringify(res, null, 1));
   ws.close(); chrome.kill(); process.exit(0);
