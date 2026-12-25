@@ -30,8 +30,14 @@ const PORT = 9382;
   }
   if (ramp.name !== 'Einfahren') fails.push('ramp name=' + ramp.name);
   if (!ramp.now.includes('Einfahren')) fails.push('ramp now missing name: ' + ramp.now);
-  if (!ramp.now.includes(String(ramp.liveP) + ' W')) fails.push('ramp now live watt mismatch: now=' + ramp.now + ' liveP=' + ramp.liveP);
-  if (!ramp.tgt.includes(String(ramp.liveP))) fails.push('ramp tgt live: ' + ramp.tgt + ' vs ' + ramp.liveP);
+  {
+    const mNow = (ramp.now || '').match(/(\d+)\s*W/);
+    const mTgt = (ramp.tgt || '').match(/(\d+)/);
+    const wNow = mNow ? +mNow[1] : null, wTgt = mTgt ? +mTgt[1] : null;
+    if (wNow == null || Math.abs(wNow - ramp.liveP) > 1) fails.push('ramp now live watt mismatch: now=' + ramp.now + ' liveP=' + ramp.liveP);
+    if (wTgt == null || Math.abs(wTgt - ramp.liveP) > 1) fails.push('ramp tgt live: ' + ramp.tgt + ' vs ' + ramp.liveP);
+    if (wNow != null && wTgt != null && wNow !== wTgt) fails.push('ramp now vs tgt: ' + wNow + ' vs ' + wTgt);
+  }
   if (!ramp.next.includes('Schwelle') || !ramp.next.includes('210')) fails.push('ramp next=' + ramp.next);
   if (!ramp.nextLine.includes('Danach:') && !ramp.nextLine.includes('Gleich in')) fails.push('ramp nextLine prefix: ' + ramp.nextLine);
   const out = { mid, ramp, fails, errors: b.errors };

@@ -70,7 +70,7 @@ const progress = (m) => { console.error('[m6] ' + m); };
   await key('Escape'); await sleep(300); res.resumeOnBack = await ev("!document.getElementById('pause').classList.contains('show')");
   await ev('VT.endRide(false);VT.S.tv=0;true'); await sleep(300);
   progress('tv done');
-  // Kein WebGL -> Notansicht mit klarer Meldung (kein schwarzer Bildschirm)
+  // Kein WebGL -> Fail-Meldung (kein schwarzer Bildschirm, keine 2D-Landschaft)
   const inj = await send('Page.addScriptToEvaluateOnNewDocument', { source: "(()=>{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t))return null;return g.call(this,t,o)}})()" });
   await send('Page.navigate', { url: 'http://localhost:8765/index.html?sim=1&auto=1' }); await sleep(2000);
   await ev(START('coast', 'tag', 'klar', 3000)); await sleep(1500);

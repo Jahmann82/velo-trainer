@@ -57,7 +57,7 @@ function glInit(){if(G.ok!==null)return G.ok;if(T3.st!==2){t3Load();if(T3.st===3
  var rd=new TH.WebGLRenderer({canvas:c,context:ctx,antialias:S.q3d!==1,alpha:false,depth:true,stencil:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false});
  rd.outputColorSpace=TH.LinearSRGBColorSpace;rd.toneMapping=TH.NoToneMapping;rd.setPixelRatio(1);rd.autoClear=true;rd.sortObjects=true;
  G.R=rd;G.gl=rd.getContext();G.cv=c;G.scene=new TH.Scene();G.scene.matrixWorldAutoUpdate=false;G.cam3=new TH.Camera();T3.cc=new TH.Color();t3Mats();
- c.addEventListener('webglcontextlost',function(e){e.preventDefault();G.fail=true;dlog('3D: WebGL-Kontext verloren');glShow(false);if(!GLFAIL_MSG){GLFAIL_MSG=true;toast('3D-Ansicht unterbrochen – Notansicht aktiv',3500)}});
+ c.addEventListener('webglcontextlost',function(e){e.preventDefault();G.fail=true;dlog('3D: WebGL-Kontext verloren');glShow(false);if(!GLFAIL_MSG){GLFAIL_MSG=true;toast('3D-Ansicht unterbrochen – Meldung statt Landschaft',3500)}});
  c.addEventListener('webglcontextrestored',function(){t3Reset();G.ok=true;G.fail=false;GLFAIL_MSG=false;dlog('3D: WebGL-Kontext wiederhergestellt – Three.js baut neu auf')});
  G.rider=mkBuf(riderMesh());G.ring=null;
  var gl=G.gl,dbg=gl.getExtension('WEBGL_debug_renderer_info');G.renderer=(dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER))+' · Three.js r'+TH.REVISION;dlog('3D bereit: '+G.renderer);G.ok=true}
@@ -433,9 +433,10 @@ function visStep15(){if(!R||!R.route||R.paused||R.autoPaused||R.ended||R.cd>0){S
 function visBack15(sv){if(!sv)return;R.dist=sv.d;R.s=sv.s;R.ph=sv.ph;R.bots.forEach(function(b,i){if(sv.b[i]){b.dist=sv.b[i][0];b.ph=sv.b[i][1]}})}
 var _pause15=pause;pause=function(on){if(!on){last=performance.now();SIM15.t=last}return _pause15.apply(this,arguments)};
 function sync3dBtn(){/* v0.16.61: 2D/3D-Schalter entfernt */}
-function noteGlFail(msg){if(GLFAIL_MSG)return;GLFAIL_MSG=true;toast(msg||'3D-Ansicht nicht verfügbar – Notansicht aktiv',3500)}
-var _render2d=render;render=function(){var sv=visStep15();try{S.v3d=1;if(!G.fail&&glInit()){try{render3d();GLFAIL_MSG=false;return}catch(e){G.fail=true;console.error('3D',e);dlog('3D-Fehler: '+(e&&e.message));noteGlFail('3D-Fehler – Notansicht aktiv')}}else if(glInit()===false)noteGlFail('Kein WebGL2 – Notansicht aktiv');glShow(false);_render2d()}finally{visBack15(sv)}};
-function toggle3d(){/* v0.16.61: Umschalten entfernt, immer 3D */S.v3d=1;if(G.fail){toast('3D ist die einzige Ansicht. Bei Fehlern erscheint die Notmeldung.',2500);return}toast('3D-Ansicht',1200)}
+function noteGlFail(msg){if(GLFAIL_MSG)return;GLFAIL_MSG=true;toast(msg||'3D-Ansicht nicht verfügbar',3500)}
+/* v0.16.63: bei 3D-Fehler nur Meldungsfläche + HUD/Karten – keine 2D-Landschaft mehr */
+var _renderFail=render;render=function(){var sv=visStep15();try{S.v3d=1;if(!G.fail&&glInit()){try{render3d();GLFAIL_MSG=false;return}catch(e){G.fail=true;console.error('3D',e);dlog('3D-Fehler: '+(e&&e.message));noteGlFail('3D-Fehler – Meldung statt Landschaft')}}else if(glInit()===false)noteGlFail('Kein WebGL2 – Meldung statt Landschaft');glShow(false);_renderFail()}finally{visBack15(sv)}};
+function toggle3d(){/* v0.16.61: Umschalten entfernt, immer 3D */S.v3d=1;if(G.fail){toast('3D ist die einzige Ansicht. Bei Fehlern erscheint eine Meldung.',2500);return}toast('3D-Ansicht',1200)}
 var _rideKey=rideKey;rideKey=function(e,back){if(!back&&(e.key==='c'||e.key==='C')&&S.v3d){S.cam3d=S.cam3d?0:1;saveS();return}if(!back&&(e.key==='MediaPlayPause'||e.key==='MediaPause'||e.key==='MediaPlay')){pause(!R.paused);return}_rideKey(e,back)};
 /* TV-Modus */
 var tvOn=-1;function tvApply(){if(tvOn===S.tv)return;tvOn=S.tv;document.documentElement.classList.toggle('tv',!!S.tv);document.body.classList.toggle('tv',!!S.tv);if(R)setTimeout(function(){resize()},50)}

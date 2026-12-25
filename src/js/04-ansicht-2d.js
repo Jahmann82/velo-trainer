@@ -15,11 +15,9 @@ function prepCanvases(){var r=R.route,pc=$('#prof'),mc=$('#mini'),wb=$('#woBar')
  y2.lineWidth=Math.max(3,M*.02);y2.strokeStyle=r.theme.bg==='sea'?'#7fd1ff':'#d9e3f0';y2.lineJoin='round';y2.beginPath();
  for(i=0;i<=r.n;i+=5){var k=i%r.n;if(i)y2.lineTo(R.map.x(k),R.map.y(k));else y2.moveTo(R.map.x(k),R.map.y(k))}y2.closePath();y2.stroke();
 }
-/* Stub: 07-welt.js erweitert SPR; die 2D-Sprite-Ansicht ist entfernt, 3D nutzt spr3. */
-var SPR={};
 function portraitPhone(){return !document.body.classList.contains('tv')&&innerWidth<=500&&innerHeight>innerWidth}
 var RD165={x40:null,s:0};
-/* Leuchtendes Zwift-Tor (Segmente, Ziel/Runde, Workout-Intervallende) – von 2D und 3D genutzt */
+/* Leuchtendes Zwift-Tor (Segmente, Ziel/Runde, Workout-Intervallende) – von 3D genutzt */
 var GATE_COL1610={sprint:{hex:'#3ddc84',rgb:[.24,.95,.52]},kom:{hex:'#ff5a2f',rgb:[1,.36,.18]},lap:{hex:'#4deeff',rgb:[.3,.94,1]},wo:{hex:'#ffc83d',rgb:[1,.8,.22]}};
 var G1610={woI:-1,woD:0};
 function gateCadTxt(st){if(!st)return '';var c=Array.isArray(st.cad)&&st.cad.length===2?st.cad:(Array.isArray(st.c)&&st.c.length===2?st.c:null);if(!c)return '';return c[0]===c[1]?c[0]+' U/min':c[0]+'–'+c[1]+' U/min'}
@@ -58,7 +56,7 @@ function gates1610(r,curDist,curS){
  }else G1610.woI=-1;
  return out;
 }
-/* Notansicht wenn 3D/WebGL fehlt: klare Meldung statt schwarzem Bildschirm, HUD/Karten weiter */
+/* v0.16.63: wenn 3D fehlt – nur Meldung + HUD/Karten, keine 2D-Landschaft */
 var GLFAIL_MSG=false;
 function renderFailView(){
  var W=cv.width,H=cv.height,x=cx;

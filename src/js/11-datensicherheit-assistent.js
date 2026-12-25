@@ -1,4 +1,4 @@
-/* ========== v0.7: Härtung – Datensicherheit, Erste Fahrt; Canvas-Skalierung für Notansicht ========== */
+/* ========== v0.7: Härtung – Datensicherheit, Erste Fahrt; Canvas-Skalierung für Fail-Meldung ========== */
 function amax(a){var m=-Infinity;for(var i=0;i<a.length;i++)if(a[i]>m)m=a[i];return m}
 function amin(a){var m=Infinity;for(var i=0;i<a.length;i++)if(a[i]<m)m=a[i];return m}
 var BDC={c:null,key:'',h0:0,n:0}; /* Stub: 2D-Hintergrund-Cache entfernt, V7API behält BDC */
@@ -10,7 +10,7 @@ var Q2={lvl:0,ema:16.7,slow:0,fast:0,last:0,bad:{},L:[1,.9,.8,.72]};
 function q2Scale(){var b=Math.min(DPR,1.5);if(S.q3d===1)return Math.min(DPR,1)*.6;if(S.q3d===2)return b;return b*Q2.L[Q2.lvl]}
 function q2Resize(){var d=q2Scale(),w=Math.max(2,Math.round(innerWidth*d)),h=Math.max(2,Math.round(innerHeight*d));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}}
 resize=function(){q2Resize();if(R)prepCanvases()};addEventListener('resize',function(){q2Resize()});
-var _r2=_render2d;_render2d=function(){q2Resize();_r2()};
+var _rFail=_renderFail;_renderFail=function(){q2Resize();_rFail()};
 G.L=[0,1,2,3];G.bad={};q3Auto=function(dt){qAuto(G,dt,performance.now(),function(d){dlog('3D-Qualität automatisch '+(d?'tiefer':'höher')+': Stufe '+G.lvl)})};
 for(var si=0;si<SETS.length;si++)if(SETS[si].k==='q3d')SETS[si].l='Grafik-Qualität (3D)';
 /* --- Speicher: nie still scheitern, bei Platzmangel alte Sekundendaten opfern statt Verlauf --- */

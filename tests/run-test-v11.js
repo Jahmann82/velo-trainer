@@ -13,7 +13,7 @@ const ok = (n, c, i) => { console.log((c ? '  ok  ' : '  FEHLER  ') + n + (i !==
   ok('WEBGL_lose_context vorhanden', ext);
   await sleep(800);
   const lost = await b.ev('({fail:VT.G.fail,ride:!!R,glHidden:!VT.G.cv||getComputedStyle(VT.G.cv).display===\'none\'})');
-  ok('nach Verlust: Notansicht, Fahrt läuft weiter', lost.fail && lost.ride, lost);
+  ok('nach Verlust: Fail-Meldung, Fahrt läuft weiter', lost.fail && lost.ride, lost);
   await b.ev('VT.G.__ext.restoreContext();true'); await sleep(1500);
   const rest = await b.ev('({ok:VT.G.ok,fail:VT.G.fail,shown:getComputedStyle(VT.G.cv).display,chunks:Object.keys(VT.G.chunks).length,i11:!!VT.G.i11,err:VT.G.gl.getError()})');
   ok('nach Wiederherstellung: 3D wieder aktiv', rest.ok === true && !rest.fail && rest.shown !== 'none' && rest.chunks > 0 && rest.err === 0, rest);

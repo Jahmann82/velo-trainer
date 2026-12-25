@@ -1,3 +1,9 @@
+## v0.16.63 – 25.12.2026 (Kehren ohne grüne Wand, 2D-Landschaft weg, HUD konsistent)
+
+- **Gotthard-Kehren:** Die linke Vorberg-Anhebung aus v0.16.61 (Ursache der grünen Wand / wenig Himmel) ist zurück. In Abfahrt+Kehren senken wir ferne Gipfel sanft ab für Himmel und gestaffelte Kulisse; linker Bildrand weich, keine Wand. Linke Böschung in engen Kehren flach auslaufen, ohne Vorderhang aufzurichten. Anstieg km 11.38, Küste und Wald unverändert geschützt (gdn≈0).
+- **Kein 2D-Landschafts-Fallback:** Bei WebGL-/3D-Fehler nur noch Meldungsfläche + HUD/Karten. `_renderFail` statt `_render2d`; 2D-Sprite-Zeichner (`SPR.tree`/…) entfernt. Tore, Profil, HUD, Workouts, Demo, Server-Sync und `M6API` bleiben.
+- **Workout-HUD (aus v0.16.62):** Jetzt/Danach und Banner teilen Name + Dauer + Watt/Kadenz; Live-Ziel wie `#zbTgt` bei Rampen.
+
 ## v0.16.62 – 25.12.2026 (Workout-HUD: Abschnittsnamen konsistent)
 
 - **Jetzt/Danach-Chips & Fusszeile:** Abschnittsname + Dauer + Watt/Kadenz überall gleich. «Jetzt» nutzt dasselbe Live-Ziel wie `#zbTgt`/`#zbCad` (Rampen nicht mehr als Spanne vs. Momentanwert). «Danach»-Chip und `#zbNext` teilen dieselbe Zeile; `#zbNext` trägt wieder das Präfix «Danach:», damit der nächste Name nicht wie der aktuelle wirkt (v0.16.61-Regression neben dem Abschluss-Banner).

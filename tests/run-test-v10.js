@@ -35,13 +35,13 @@ const U = 'http://localhost:8765/index.html?sim=1&auto=1';
   const a2 = await b.ev("(()=>{R.ph=Math.PI/2;VT.render();const g=VT.G.gl,c=VT.G.cv;const buf=new Uint8Array(c.width*c.height*4);g.readPixels(0,0,c.width,c.height,g.RGBA,g.UNSIGNED_BYTE,buf);let h=0;for(let i=0;i<buf.length;i+=97)h=(h*31+buf[i])|0;return h})()");
   ok('Tritt-Animation verändert das Bild', a1 !== a2, [a1, a2]);
   await b.ev('VT.endRide(false);true');
-  // ohne WebGL2 -> Notansicht (klare Meldung, Fahrt läuft)
+  // ohne WebGL2 -> Fail-Meldung (keine 2D-Landschaft, Fahrt läuft)
   await b.nav(U); await b.ev('VT.S.v3d=1;VT.S.q3d=2;true');
   await b.send('Page.addScriptToEvaluateOnNewDocument', { source: "(()=>{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(n,o){if(n==='webgl2')return null;return g.call(this,n,o)}})()" });
   await b.nav(U); await b.ev('VT.S.v3d=1;VT.S.q3d=2;true');
   await b.ev(START('alp', 'tag', 'klar', 5200)); await sleep(1500);
   res.noInst = await b.ev("({ok:VT.G.ok,ride:!!R,gl:!!document.getElementById('gl'),cv:getComputedStyle(document.getElementById('cv')).display,failMsg:typeof GLFAIL_MSG!=='undefined'&&GLFAIL_MSG})");
-  ok('ohne WebGL2: Notansicht läuft weiter', res.noInst.ok === false && res.noInst.ride && !res.noInst.gl && res.noInst.cv !== 'none', res.noInst);
+  ok('ohne WebGL2: Fail-Meldung, Fahrt läuft weiter', res.noInst.ok === false && res.noInst.ride && !res.noInst.gl && res.noInst.cv !== 'none', res.noInst);
   await b.ev('VT.endRide(false);true');
   ok('keine JS-Fehler', b.errors.length === 0, b.errors);
   console.log(fail.length ? 'FEHLER: ' + fail.join(', ') : 'ALLE OK');
