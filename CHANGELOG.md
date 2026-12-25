@@ -1,5 +1,9 @@
 # Changelog – IndoorWatt
 
+## v0.16.54 (2026-12-25)
+- **3D-Bergkulisse als echtes durchgehendes 3D-Höhenfeld (`src/js/14-3d-landschaft.js`):** Gestapelte Ring-Bänder vollständig durch ein kontinuierliches 3D-Polar-Höhenfeld (`NR=38`, `NA=240`) mit tiefem Alpental, gestaffelten Fels- und Schneegipfeln, echten 3D-Oberflächennormalen, gerichteter Sonnen-/Schattenmodellierung und sanfter Luftperspektive ersetzt. Waagrechte Farbbänder und eintönige Hintergrundwände in den Gotthard-Kehren sind aufgelöst; die fernen Berge bei km 11.38 bleiben klar sichtbar.
+- **Kamera-Nickwinkel in engen Kehren (`src/js/10-ansicht-3d.js`):** Extremes Abwärtskippen der Kamera in engen Serpentinen begrenzt, sodass Himmel und Bergkulisse auch bei km 15.10 im Bild bleiben.
+
 ## v0.16.53 – 25.12.2026 (3D-Kehren ohne weisse Nebelwand, gestaffelte Alpen- und Talkulisse)
 - **3D-Berg- und Talkulisse (`ringMesh`, `RING_FS`):** Die Alpenkulisse nutzt neu vier gestaffelte Ebenen (grüne Voralpen-Hügel bis weit ins Tal `y = -1800`, bewaldete Mittelgebirgszüge, schieferblaue Alpenkämme und schneebedeckte Hochgipfel). Dadurch füllt bei Abfahrten und Kehren (Gotthard km 13.83–15.20) nicht mehr die weisse Nebelwand den Hintergrund, sondern farbige Täler, Berge und blauer Himmel.
 - **Horizont-Dunst & Nebel (`RING_FS`, `SKY_FS`, `10-ansicht-3d.js`):** Der maximale Nebel-Anteil auf den fernen Bergketten (`uFogMax`) wurde bei klarem Wetter von `0.68` auf `0.26` reduziert, der Horizont-Nebelmix (`s1`) von `0.80` auf `0.22` und der Himmels-Dunst (`uHaze`) auf `0.32` abgesenkt. Die Gauss-Dunstglocke im Ring-Shader bleibt weich (`0.10`), sodass keine waagrechten Bänder zurückkehren.
