@@ -290,6 +290,20 @@ function posClimbHud1638(el){
  });
  var topPx=Math.round((y||96)+8)+'px';
  if(el.style.top!==topPx)el.style.top=topPx;
+ /* v0.16.51: Querformat – Streifen links unter die Kopfzeile, damit er den Fahrer in der Mitte nicht verdeckt */
+ var land=false;
+ try{land=matchMedia('(orientation:landscape) and (max-height:500px)').matches&&!document.body.classList.contains('tv')}catch(e){}
+ if(land){
+  var leftPx='8px';
+  if(el.style.left!==leftPx)el.style.left=leftPx;
+  if(el.style.maxWidth!=='46vw')el.style.maxWidth='46vw';
+  if(el.style.transform!=='none')el.style.transform='none';
+  if(el.style.right)el.style.right='';
+ }else{
+  if(el.style.left)el.style.left='';
+  if(el.style.transform)el.style.transform='';
+  if(el.style.maxWidth)el.style.maxWidth='';
+ }
 }
 function hideClimbHud1638(){
  var el=document.getElementById('climbHud');

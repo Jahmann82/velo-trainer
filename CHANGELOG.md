@@ -1,5 +1,11 @@
 # Changelog – IndoorWatt
 
+## v0.16.51 – 25.12.2026 (3D-Grafikfehler in Kehren, Horizont und Gelände behoben)
+- **3D-Gelände in Kehren:** Seitliche Geländegrenze (`terrLim1651`) mit gleichmässiger Vorwärts-/Rückwärts-Glättung statt hartem Sprung, gemeinsame Geländehöhe (`terrHgt1651`) für Stücke und Instanzen (sanftes Auslaufen gegen 0 bei engen Kehren) und Abbruch der Geländestreifen bei Überdeckung anderer Fahrbahnen (`triCoversRoad1651`). Keine grünen Dreiecke im Himmel, keine schmalen grünen Streifen und keine überhängenden Hänge mehr.
+- **Keine schwebenden Objekte oder Strassenstücke:** Feinere Stückgrösse (`CH = 8`, nur 15 m hinter dem Fahrer geladen) sowie Filterung von Häusern, Pfosten, Felsen, Bäumen, Büschen und Zäunen auf den tatsächlich gezeichneten Geländebereich abseits anderer Spuren. Keine schwebenden Häuser, Pfosten, Bäume, Felsen oder obere Kehrenstrassen mehr im Himmel.
+- **Horizont-Kulisse & Küste:** Alle Ringe der Bergkulisse (`ringMesh`) liegen vollständig innerhalb der Far-Clip-Ebene (3200 m) mit angepasstem Nebelverlauf und deaktiviertem `depthWrite`; Küsten-Kulisse läuft zum Meer hin weich aus. Keine diagonale Himmelskante und keine hellen waagrechten Nebelbänder mehr.
+- **Fahrer, Schilder & Querformat:** Nahbereichs-Filter (`< 3.6 m`) gegen riesige fremde Fahrer direkt an der Kamera, helle Namensschild-Pillen mit Kollisionsvermeidung, und `climbHud` im Handy-Querformat links unter der Kopfzeile.
+
 ## v0.16.50 – 25.12.2026 (Bot-Gegner in realistischen Trainingswatt, W/kg in der Fahrerliste)
 - **Bot-Stärke:** Die Bots fahren jetzt in absoluten Trainingswatt statt relativ zur eigenen FTP. Leicht 70–100 W, mittel (Standard) 85–120 W (Schnitt um 100 W), stark 120–160 W. Steigung höchstens +8 %, Aufholen höchstens +10 %, Antritte ×1.25 (stark ×1.4). Harte Obergrenze: leicht 115 W, mittel 150 W, stark 250 W. Gespeicherte Einstellung «Bot-Stärke» (leicht/mittel/stark) gilt weiter; wiederhergestellte Fahrten aus älteren Versionen werden umgestellt.
 - **W/kg:** Die Fahrerliste zeigt für jeden Bot, «Du» und den Ghost die Watt und darunter bzw. daneben die W/kg (aktuelle Leistung geteilt durch Körpergewicht). Eigenes Gewicht aus dem Profil, Bots mit ihrem Körpergewicht ohne Velo (Gesamtmasse minus 8.5 kg Velo).
