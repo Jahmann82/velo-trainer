@@ -1120,7 +1120,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.55</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.56</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -2625,7 +2625,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.55';
+var VERSION='v0.16.56';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -4640,7 +4640,12 @@ ringMesh=function(th){
     var uFore=sm(620,980,r)*(1-sm(1380,1780,r));
     var foreN=ridge2(sx*1.7+8.4,sz*1.7+3.6);
     var fore=uFore*(70+210*Math.pow(foreN,1.15)*(.25+.75*sm(.18,.72,n1))+80*Math.pow(rd3,1.2));
-    return valleyBase+valleyHills+mtnH+fore;
+    var rel=valleyHills+mtnH+fore;
+    function ad(a,c){var d=a-c;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return Math.abs(d)}
+    var sec=Math.max(1-sm(0.55,1.15,ad(a,-2.775)), 1-sm(0.42,0.95,ad(a,1.26)));
+    var farW=sm(1450,2050,r);
+    rel*=1-0.40*farW*sec; /* v0.16.56: ferne Gipfel in den Kehren-Blickrichtungen absenken, damit mehr Himmel bleibt; Richtung von km 11.38 bleibt hoch */
+    return valleyBase+rel;
   }
   if(bg==='hills'){
    var uH=sm(320,2500,r);

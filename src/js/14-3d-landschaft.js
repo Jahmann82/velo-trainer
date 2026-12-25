@@ -176,7 +176,12 @@ ringMesh=function(th){
     var uFore=sm(620,980,r)*(1-sm(1380,1780,r));
     var foreN=ridge2(sx*1.7+8.4,sz*1.7+3.6);
     var fore=uFore*(70+210*Math.pow(foreN,1.15)*(.25+.75*sm(.18,.72,n1))+80*Math.pow(rd3,1.2));
-    return valleyBase+valleyHills+mtnH+fore;
+    var rel=valleyHills+mtnH+fore;
+    function ad(a,c){var d=a-c;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return Math.abs(d)}
+    var sec=Math.max(1-sm(0.55,1.15,ad(a,-2.775)), 1-sm(0.42,0.95,ad(a,1.26)));
+    var farW=sm(1450,2050,r);
+    rel*=1-0.40*farW*sec; /* v0.16.56: ferne Gipfel in den Kehren-Blickrichtungen absenken, damit mehr Himmel bleibt; Richtung von km 11.38 bleibt hoch */
+    return valleyBase+rel;
   }
   if(bg==='hills'){
    var uH=sm(320,2500,r);

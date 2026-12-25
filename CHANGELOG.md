@@ -1,5 +1,9 @@
 # Changelog – IndoorWatt
 
+## v0.16.56 (2026-12-25, nur lokal)
+- **Mehr Himmel in den Gotthard-Kehren:** ferne Alpenberge in den Blickrichtungen von km 14.50 und 15.10 abgesenkt, bis 40 %. Dort ist der Himmel wieder ein breites Band, die Kulisse bleibt gestaffelt. Die ferne Kette bei km 11.38 bleibt. Der dunkle Gipfel bei km 15.00 ist nicht mehr oben abgeschnitten.
+- Offen: Böschungskante links bei km 14.60/14.70; der linke Hang bei km 14.60/14.80 ist niedriger, läuft aber weiter aus dem Bildrand.
+
 ## v0.16.55 (2026-12-25, nur lokal)
 - **3D-Alpen in den Gotthard-Kehren klarer:** wärmere Felsfarben, fleckiger Fels an steilen Flanken, dunklere bewaldete Tallagen, schwächere Luftperspektive und weniger Ring-Nebel, dazu unregelmässige Vorberge. Die grau-grün vernebelte Wand aus v0.16.54 ist farbiger und gestaffelter, der helle Querstreifen bei km 14.00 ist weitgehend weg.
 - **Felsen in den Alpen** moosig-oliv statt grau. Das angeschnittene Dreieck bei km 14.80 bleibt in der Form sichtbar.
