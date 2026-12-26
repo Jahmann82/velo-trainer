@@ -1,6 +1,11 @@
+## v0.16.68 – 26.12.2026 (Fahrer geradeaus, Räder vorwärts)
+
+- **Eigener Fahrer:** Extra-Yaw `+0.14` aus v0.16.67 entfernt – Modell wieder parallel zur Spur wie die anderen. Verfolger-Kamera bleibt mittig gerade hinter dem Fahrer (kein Seitenversatz).
+- **Räder:** `mRX(+d/r)` drehte die Felge rückwärts (Oberkante nach −Z); Vorwärtsfahrt nutzt jetzt `−d/r`. Kurbel/Beine (`mRX(-ph)` / Pedalphasen) waren schon konsistent und unverändert.
+
 ## v0.16.67 – 26.12.2026 (gerade Verfolger-Kamera, Demo-Route, Kehren-Staffelung)
 
-- **Kamera:** Verfolger (Phone/Desktop/Kehren/Hoch hinten) immer gerade hinter dem Fahrer – kein seitlicher Versatz (−1.05 m), kein Phone-Lens-Shift (`Pm[8]`), kein Rechtsziel in Desktop-Kehren. Eigenes Fahrermodell nur ~8° Yaw, damit das Velo sichtbar bleibt.
+- **Kamera:** Verfolger (Phone/Desktop/Kehren/Hoch hinten) immer gerade hinter dem Fahrer – kein seitlicher Versatz (−1.05 m), kein Phone-Lens-Shift (`Pm[8]`), kein Rechtsziel in Desktop-Kehren.
 - **Demo:** Vor dem Start erscheint eine Routenwahl mit allen Setup-Routen (inkl. GPX). Auswahl wird getrennt von der echten Fahrt gespeichert (`vt.demoRoute`). Handyfreundlich als Bottom-Sheet.
 - **Gotthard km 15.10:** Linker Vorderhang gestaffelt (Mittelband, Vorberge, Bäume/Büsche, Wiesenflecken) ohne Curtain/Skirt/Fill und ohne stärkeren Rechtsblick. Phone-Fahrer bleibt voll sichtbar. Anstieg 11.38, Küste, Wald geschützt.
 - **CI-Fixes** aus dem vorherigen Commit bleiben (Community-Feed, Fahrerlisten-Layout, Bot-Watt-Version).

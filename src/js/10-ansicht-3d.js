@@ -391,7 +391,7 @@ function render3d(){var r=R.route,th=envTheme(r.theme),now=performance.now(),dt=
   t3Flush(fog);G.R.autoClear=false;G.R.clearDepth();t3Begin();
  /* Fahrer */
  DYN152.dt=dynDt152();var riders=R.bots.map(function(b){return{d:b.dist,lane:b.lane,col:b.col,ph:b.ph,name:b.name}});riders.push({d:R.dist,lane:ln,col:myKitCol(),ph:R.ph,me:true});
- var tags=[];function drawR(o,alpha){var sd=sdist(r,o.d);if(Math.hypot(sd.p[0]-cam[0],sd.p[2]-cam[2])>FR[1])return;if(!o.me&&Math.hypot(sd.p[0]+sd.r[0]*o.lane-cam[0],sd.p[1]-cam[1],sd.p[2]+sd.r[2]*o.lane-cam[2])<3.6)return;/* v0.16.51: fremde Fahrer direkt an oder hinter der Kamera nicht riesig zeichnen */var pos=[sd.p[0]+sd.r[0]*o.lane-cam[0],sd.p[1]-cam[1],sd.p[2]+sd.r[2]*o.lane-cam[2]],yaw=Math.atan2(sd.d[0],sd.d[2])+(o.me?0.14:0),pit=-Math.atan2(sd.d[1],Math.hypot(sd.d[0],sd.d[2])||1); /* v0.16.67: eigene Yaw ~8°, Kamera bleibt mittig */
+ var tags=[];function drawR(o,alpha){var sd=sdist(r,o.d);if(Math.hypot(sd.p[0]-cam[0],sd.p[2]-cam[2])>FR[1])return;if(!o.me&&Math.hypot(sd.p[0]+sd.r[0]*o.lane-cam[0],sd.p[1]-cam[1],sd.p[2]+sd.r[2]*o.lane-cam[2])<3.6)return;/* v0.16.51: fremde Fahrer direkt an oder hinter der Kamera nicht riesig zeichnen */var pos=[sd.p[0]+sd.r[0]*o.lane-cam[0],sd.p[1]-cam[1],sd.p[2]+sd.r[2]*o.lane-cam[2]],yaw=Math.atan2(sd.d[0],sd.d[2]),pit=-Math.atan2(sd.d[1],Math.hypot(sd.d[0],sd.d[2])||1); /* v0.16.68: eigener Fahrer ohne Extra-Yaw, wie die anderen */
   var M0=mMul(mT(pos[0],pos[1],pos[2]),mMul(mRY(yaw),mRX(pit))),tint=c3(o.col);
   var dn=dyn152(o.name||(o.me?'me':'x'),o.d,speed152(o),power152(o),o.ph,DYN152.dt||.016,!!o.me);
   var MB=mMul(M0,mRZ(dn.lean+(dn.sway||0)));
@@ -403,7 +403,8 @@ function render3d(){var r=R.route,th=envTheme(r.theme),now=performance.now(),dt=
   U.uA=shPrevA*shDay*.22;drawBuf(G.rShadowAmb,M0);
   U.uA=shPrevA*shDay*.42;drawBuf(G.rShadowCore,M0);
   U.uA=shPrevA;
-  var wAng=(o.d||0)/.336;
+  /* v0.16.68: mRX(+d/r) drehte die Felge rückwärts (Top → −Z); Vorwärtsfahrt braucht −d/r */
+  var wAng=-(o.d||0)/.336;
   drawBuf(G.bike152,MB);
   drawBuf(G.wheel3d,mMul(MB,mMul(mT(0,.34,-.52),mRX(wAng))));
   drawBuf(G.wheel3d,mMul(MB,mMul(mT(0,.34,.52),mRX(wAng))));
