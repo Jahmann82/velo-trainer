@@ -339,44 +339,46 @@ function render3d(){var r=R.route,th=envTheme(r.theme),now=performance.now(),dt=
  glShow(true);var W=Math.max(2,Math.round(innerWidth*G.scale)),H=Math.max(2,Math.round(innerHeight*G.scale));t3Size(W,H);t3Begin();var U=T3.U;
  var fog=c3(th.fog),dark=({morgen:.92,tag:1,abend:.8,nacht:.36}[ENV.tod]||1)*({wolkig:.9,regen:.8,nebel:.92}[ENV.wx]||1),FR={klar:[180,2300],wolkig:[140,1900],regen:[30,520],nebel:[2,85]}[ENV.wx]||[180,2300];
  if(ENV.tod==='nacht')fog=cmix(fog,[0,0,0],.2);
- var me=sdist(r,R.dist),hi=S.cam3d===1,phone=portraitPhone(),hk=(typeof hairpinGate165==='function'?hairpinGate165().k:0),ln=.35;
- /* v0.16.65: Kehren – Kamera welt-hinter dem Fahrer (Pfad-Rückzug sitzt in engen Kehren seitlich → Phone-Crop).
-    Desktop: Blick leicht rechts + etwas FOV, damit die linke Grat-Silhouette über den Rand hinausläuft. */
- var cb,chh,side,cam,aheadD,tSide,tgt,fov;
- if(!hi&&hk>.45){
+ /* v0.16.66: Landscape zurück auf v0.16.64 (keine beige Schürze/Vorhang).
+    Phone in Kehren: Kamera welt-hinter dem Fahrer (Pfad-Rückzug schnitt bei 15.10). Desktop = v0.16.64. */
+ var me=sdist(r,R.dist),hi=S.cam3d===1,phone=portraitPhone(),ln=.35;
+ var gdn=0,stack=0,alps=(r.theme&&r.theme.bg==='alps')?1:0;
+ if(r.el){var ii=Math.max(0,Math.min(r.n-1,Math.round(R.dist/SEG))),ja=Math.min(r.n-1,ii+8),ka=Math.max(0,ii-8);var grd=(r.el[ja]-r.el[ka])/Math.max(1,(ja-ka)*SEG);var tg=clamp((-grd-0.030)/0.025,0,1);gdn=tg*tg*(3-2*tg)}
+ if(r.mx){var si=Math.max(0,Math.min(r.n-1,Math.round(R.dist/SEG))),cnt=0;for(var sj=0;sj<r.n;sj++){if(Math.abs(sj-si)<30)continue;var ddx=r.mx[sj]-r.mx[si],ddz=r.my[sj]-r.my[si];if(ddx*ddx+ddz*ddz<180*180)cnt++}var st=clamp((cnt-42)/20,0,1);stack=st*st*(3-2*st)}
+ var hk=gdn*stack*alps,phoneHp=!hi&&phone&&hk>.45,deskHp=!hi&&!phone&&hk>.45;
+ var cb,chh,side,cam,tgt,fov;
+ if(phoneHp){
   var md=me.d,mdl=Math.hypot(md[0],md[2])||1,fx=md[0]/mdl,fz=md[2]/mdl;
   var rx=me.p[0]+me.r[0]*ln,rz=me.p[2]+me.r[2]*ln;
-  cb=phone?4.0:4.3;chh=phone?2.0:1.95;side=phone?0:CAMSIDE163;
-  cam=[rx-fx*cb+me.r[0]*side,me.p[1]+chh,rz-fz*cb+me.r[2]*side];
-  aheadD=phone?4.5:5.5;tSide=phone?0.12:0.85; /* Desktop: leichter Rechtsblick; Extent kommt von linker Vorhang-Kette */
-  tgt=[rx+fx*aheadD+me.r[0]*tSide,me.p[1]+(hi?.5:1.12),rz+fz*aheadD+me.r[2]*tSide];
-  fov=phone?1.14:1.16;
- }else{
-  cb=hi?14:(phone?5.6:4.2);chh=hi?7:(phone?2.35:1.9);side=CAMSIDE163+(phone?0.05:0);
+  cb=4.0;chh=2.0;cam=[rx-fx*cb,me.p[1]+chh,rz-fz*cb];
+  tgt=[rx+fx*4.5+me.r[0]*0.12,me.p[1]+1.12,rz+fz*4.5+me.r[2]*0.12];fov=1.14;
+ }else if(deskHp){
+  /* Desktop-Kehren: nur Framing (kein Fill-Mesh) – Blick leicht rechts + FOV, linker Grat über den Rand */
+  cb=4.2;chh=1.9;side=CAMSIDE163;
   var cm=sdist(r,R.dist-cb);cam=[cm.p[0]+cm.r[0]*(ln+side),cm.p[1]+chh,cm.p[2]+cm.r[2]*(ln+side)];
-  aheadD=hi?10:(phone?5:6);tSide=phone?0.3:ln;var ahead=sdist(r,R.dist+aheadD);
-  tgt=[ahead.p[0]+ahead.r[0]*tSide,ahead.p[1]+(hi?.5:1.15),ahead.p[2]+ahead.r[2]*tSide];
-  fov=hi?1.05:(phone?1.02:1.05);
+  var ahead=sdist(r,R.dist+6);tgt=[ahead.p[0]+ahead.r[0]*(ln+0.95),ahead.p[1]+1.15,ahead.p[2]+ahead.r[2]*(ln+0.95)];fov=1.12;
+ }else{
+  cb=hi?14:(phone?9.2:4.2);chh=hi?7:(phone?2.75:1.9);side=CAMSIDE163+(phone?-1.05:0);
+  var cm2=sdist(r,R.dist-cb);cam=[cm2.p[0]+cm2.r[0]*(ln+side),cm2.p[1]+chh,cm2.p[2]+cm2.r[2]*(ln+side)];
+  var ahead2=sdist(r,R.dist+(hi?10:6)),tSide=phone?0.55:ln;
+  tgt=[ahead2.p[0]+ahead2.r[0]*tSide,ahead2.p[1]+(hi?.5:1.2),ahead2.p[2]+ahead2.r[2]*tSide];fov=hi?1.05:(phone?.92:1.05);
  }
- if(!G.cam)G.cam=cam.slice();var ka=Math.min(1,dt/(hk>.45?70:100));for(var q=0;q<3;q++)G.cam[q]+=(cam[q]-G.cam[q])*(q===1?ka*.65:ka);if(Math.hypot(G.cam[0]-cam[0],G.cam[2]-cam[2])>(hk>.45?10:22))G.cam=cam.slice();cam=G.cam;
+ if(!G.cam)G.cam=cam.slice();var ka=Math.min(1,dt/(phoneHp||deskHp?70:120));for(var q=0;q<3;q++)G.cam[q]+=(cam[q]-G.cam[q])*(q===1?ka*((phoneHp||deskHp)?.65:.6):ka);if(Math.hypot(G.cam[0]-cam[0],G.cam[2]-cam[2])>((phoneHp||deskHp)?10:30))G.cam=cam.slice();cam=G.cam;
  var _cdx=Math.hypot(tgt[0]-cam[0],tgt[2]-cam[2]);if(tgt[1]-cam[1]<-_cdx*.20)tgt[1]=cam[1]-_cdx*.20;
- var V=mLook([0,0,0],[tgt[0]-cam[0],tgt[1]-cam[1],tgt[2]-cam[2]],[0,1,0]),Pm=mPersp(fov,W/H,.7,3200);var VP=mMul(Pm,V);
+ var V=mLook([0,0,0],[tgt[0]-cam[0],tgt[1]-cam[1],tgt[2]-cam[2]],[0,1,0]),Pm=mPersp(fov,W/H,.7,3200);if(phone&&!phoneHp){Pm[8]=.22;Pm[9]=-.04}var VP=mMul(Pm,V);
  U.uM=m4();U.uTint=[1,1,1];U.uVP=VP;U.uFog=fog;U.uFogR=FR;U.uA=1;U.uDark=1;U.uFogMax=0;U.uCam=cam;U.uTex=0;
  /* Himmel */
  var dfw=[tgt[0]-cam[0],0,tgt[2]-cam[2]],dl=Math.hypot(dfw[0],dfw[2])||1,hz=mXV(VP,[dfw[0]/dl*2000,0,dfw[2]/dl*2000]),hy=clamp(hz[1]/hz[3],-.9,.95),s0=c3(th.sky[0]),s1=c3(th.sky[1]);if(ENV.wx==='nebel'){s0=cmix(s0,fog,.75);s1=fog}else s1=cmix(s1,fog,ENV.wx==='regen'?.8:ENV.wx==='wolkig'?.55:.22);
  if(!sky10Draw(W,H,hy,s0,s1,fog,now)){var SK=[];function sv(x,y,c){SK.push(x,y,.9999,c[0],c[1],c[2],0)}sv(-1,1,s0);sv(1,1,s0);sv(1,hy,s1);sv(-1,1,s0);sv(1,hy,s1);sv(-1,hy,s1);sv(-1,hy,s1);sv(1,hy,s1);sv(1,-1,fog);sv(-1,hy,s1);sv(1,-1,fog);sv(-1,-1,fog);
   if(!T3.skyFb)T3.skyFb=mkBuf(new Float32Array(84));var sb=T3.skyFb.geo.attributes.aP.data;sb.array.set(SK);sb.needsUpdate=true;var su=t3U();su.uVP=m4();t3Push(T3.skyFb.geo,T3.mats.flat,su)}
  U.uDark=dark;U.uTex=(S.q3d===1||(S.q3d===0&&G.lvl>=3))?0:1;
- U.uFogMax=ENV.wx==='nebel'?1:ENV.wx==='regen'?.85:ENV.wx==='wolkig'?.52:.26;U.uFogR=[400,4200];G.hzC=s1;
- /* v0.16.65: Weltring; Extent = Schürze + linke Vorhang-Kette (nach Chunks, sonst verdeckt) */
- if(ENV.wx!=='nebel')drawRing1626(G.ring,mT(0,me.p[1]-cam[1]-20,0));
- /* v0.16.51: Welt-Raster nicht zeichnen – grüne Wand. */
+ U.uFogMax=ENV.wx==='nebel'?1:ENV.wx==='regen'?.85:ENV.wx==='wolkig'?.52:.26;U.uFogR=[400,4200];G.hzC=s1;if(ENV.wx!=='nebel')drawRing1626(G.ring,mT(0,me.p[1]-cam[1]-20,0)); /* v0.16.53 */
+ /* v0.16.51: Welt-Raster nicht zeichnen – es lag als grüne Wand neben den Kehren und über der Strasse. Lücken schliesst das begrenzte Gelände. */
  U.uFogR=FR;U.uFogMax=1;
  /* Strasse + Gelände in Stücken */
  var nC=Math.ceil(r.n/CH),c0=Math.floor((me.i-3)/CH),c1=Math.floor((me.i+Math.min(G.range,FR[1]/SEG+40))/CH),loop=isLoop(r),used={};/* v0.16.51: feine Stücke (CH=16), nur 20 m hinter dem Fahrer laden, damit obere Kehren nicht im Himmel schweben */
  for(var c=c0;c<=c1;c++){var cc=loop?((c%nC)+nC)%nC:c;if(cc<0||cc>=nC||used[cc])continue;used[cc]=1;var ch=G.chunks[cc];if(!ch){ch=G.chunks[cc]=buildChunk(r,cc)}ch.used=now;drawBuf(ch.buf,mT(ch.o[0]-cam[0],ch.o[1]-cam[1],ch.o[2]-cam[2]))}
  Object.keys(G.chunks).forEach(function(k){if(now-G.chunks[k].used>4000){t3Free(G.chunks[k].buf);delete G.chunks[k]}});
- if(typeof drawHairpinSkirt165==='function')drawHairpinSkirt165(r,cam,me,tgt);
  if(G.i11r!==r.id+'|'+G.spr){G.i11r=r.id+'|'+G.spr;try{buildInst11(r)}catch(e){console.error('inst',e);dlog('3D Instanzen: '+e.message)}}
  if(G.i11&&G.spr11k!=='1'){G.spr11k='1';T3.later=Object.keys(G.chunks).map(function(k){return G.chunks[k].buf});G.chunks={}}
  var riders0=R.bots.map(function(b){return{d:b.dist,lane:b.lane}});riders0.push({d:R.dist,lane:ln});

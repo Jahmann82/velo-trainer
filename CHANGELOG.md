@@ -1,7 +1,12 @@
+## v0.16.66 – 26.12.2026 (beige Vorhang weg, Landscape = v0.16.64)
+
+- **Gotthard-Kehren:** Schürze + linke Vorhang-Kette aus v0.16.65 entfernt (beige Wand, Löcher, Überhänge). Gelände/Ring/Bank wieder wie v0.16.64 (grün/grau gestaffelte Berge, Himmel). Phone-Kamera in Kehren bleibt welt-hinter dem Fahrer (15.10 nicht abgeschnitten). Desktop-Kehren: nur Framing (leichter Rechtsblick + FOV), kein Fill-Mesh. Anstieg 11.38, Küste, Wald unverändert.
+- **Workout-HUD:** unverändert (volle Danach-Kadenz, kein Duplikat).
+
 ## v0.16.65 – 26.12.2026 (Kehren: Extent/Framing statt Shader-Höhe)
 
-- **Gotthard-Kehren (Framing/Extent):** Keine weiteren kleinen Ring-Shader-Höhen-Tweaks. Kamera in Kehren welt-hinter dem Fahrer (Pfad-Rückzug sass in engen Kehren seitlich → Phone-Crop). Linke Vorhang-Kette an mLook-Screen-links ausgerichtet (vorher lag sie rechts im Bild und erzeugte Artefakte); Extent über den linken Rand statt nur Rechtsblick. Bank zwischen Spuren stärker abgesenkt (kein Gras-Wand-Dreieck). Anstieg km 11.38, Küste und Wald unverändert (Gate gdn·stack·alps≈0).
-- **Workout-HUD:** unverändert aus v0.16.64 (volle Danach-Kadenz, kein Duplikat).
+- **Gotthard-Kehren (Framing/Extent):** Kamera in Kehren welt-hinter dem Fahrer; Schürze + Vorhang-Kette (Regression: beige Wand). Bank stark abgesenkt. Anstieg/Küste/Wald Gate ≈0.
+- **Workout-HUD:** unverändert aus v0.16.64.
 
 ## v0.16.64 – 26.12.2026 (Kehren: linker Rand geschlossen, HUD ohne Duplikat)
 
