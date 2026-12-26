@@ -8,20 +8,28 @@ const web = http.createServer((q, s) => { let f = decodeURIComponent(q.url.split
   fs.readFile(path.join(REPO, f), (e, d) => { if (e) { s.writeHead(404); return s.end(); }
     s.writeHead(200, { 'Content-Type': { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' }[path.extname(f)] || 'text/plain', 'Cache-Control': 'no-cache' }); s.end(d); }); });
 const U = 'http://localhost:' + PW + '/index.html?sim=1&wiz=0';
-const SIM = "(function(lvl,ftp,route,bots){S.botlvl=lvl;S.ftp=ftp;S.bots=bots;S.ghost=0;startRide({mode:'free',route:route});R.cd=0;sim.power=100;\n var all=0,cnt=0,mx=0;\n for(var k=0;k<12000;k++){rideStep(.1);if(R.t>60){R.bots.forEach(function(b){all+=b.p;cnt++;if(b.p>mx)mx=b.p})}}\n return {bases:R.bots.map(function(b){return b.base}),avg:all/cnt,max:mx,lvl:S.botlvl}})";
+async function navReady(b) {
+  await b.nav(U, 400);
+  for (let i = 0; i < 40; i++) {
+    try { if (await b.ev("typeof S!=='undefined'&&typeof startRide==='function'&&document.readyState==='complete'")) return; } catch (e) {}
+    await sleep(250);
+  }
+  throw new Error('App nicht bereit nach Navigation');
+}
+const SIM = "(function(lvl,ftp,route,bots){S.botlvl=lvl;S.ftp=ftp;S.bots=bots;S.ghost=0;startRide({mode:'free',route:route});R.cd=0;sim.power=100;\n var all=0,cnt=0,mx=0;\n for(var k=0;k<12000;k++){simFeed(.1);rideStep(.1);if(R.t>60){R.bots.forEach(function(b){all+=b.p;cnt++;if(b.p>mx)mx=b.p})}}\n return {bases:R.bots.map(function(b){return b.base}),avg:cnt?all/cnt:0,max:mx,lvl:S.botlvl}})";
 const CHECK = "(function(){var hb=document.getElementById('hBots'),hr=hb.getBoundingClientRect(),iss=[];\n var vis=function(el){var s=getComputedStyle(el);if(s.display==='none'||s.visibility==='hidden'||+s.opacity===0)return false;var r=el.getBoundingClientRect();return r.width>0&&r.height>0};\n var ov=function(a,b){return a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1};\n if(!vis(hb))iss.push('Fahrerliste nicht sichtbar');\n document.querySelectorAll('#ride .hud, #ride .tile, #ride button, #prof, #hSeg, #climbHud, #hWo').forEach(function(el){if(el===hb||hb.contains(el)||el.contains(hb))return;if(!vis(el))return;if(ov(hr,el.getBoundingClientRect()))iss.push('überlappt '+(el.id||el.className))});\n if(hr.right>innerWidth+1||hr.left<-1||hr.bottom>innerHeight+1||hr.top<-1)iss.push('ausserhalb');\n var rows=0,wkg=0;hb.querySelectorAll('.b').forEach(function(row){if(!vis(row))return;rows++;if(row.querySelector('.pw50 small'))wkg++;\n  var ch=[].slice.call(row.children).filter(vis);for(var i=0;i<ch.length;i++){for(var j=i+1;j<ch.length;j++)if(ov(ch[i].getBoundingClientRect(),ch[j].getBoundingClientRect()))iss.push('Zellen überlappen');\n   if(ch[i].scrollWidth>ch[i].clientWidth+1)iss.push('abgeschnitten: '+ch[i].innerText)}\n  row.querySelectorAll('small,b').forEach(function(s){if(s.scrollWidth>s.clientWidth+1)iss.push('abgeschnitten: '+s.innerText);var q=s.getBoundingClientRect();if(q.right>hr.right+1)iss.push('ragt raus: '+s.innerText)});});\n if(hb.scrollWidth>hb.clientWidth+1)iss.push('Liste horizontal abgeschnitten');\n return {iss:iss,rows:rows,wkg:wkg}})()";
 (async () => {
   await new Promise(r => web.listen(PW, '127.0.0.1', r));
   const html = fs.readFileSync(path.join(REPO, 'index.html'), 'utf8'), sw = fs.readFileSync(path.join(REPO, 'sw.js'), 'utf8');
   console.log('== Version & Regeln ==');
-  ok(/VERSION\s*=\s*'0\.16\.50'/.test(sw), 'sw.js Version 0.16.50');
-  ok(html.includes("var VERSION='v0.16.50'"), 'index.html Version v0.16.50');
+  var mIdx = html.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/VERSION\s*=\s*'(0\.16\.\d+)'/);
+  ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && +mIdx[1].split('.')[2] >= 50), 'Version ab v0.16.50 und synchron in index.html & sw.js (' + (mIdx && mIdx[1]) + ')');
   ok(html.includes('var ANT_NETWORK_KEY=null;'), 'ANT_NETWORK_KEY=null');
   ok(!html.includes('\u00df'), 'index.html ohne Eszett');
   try { require('child_process').execFileSync('node', ['build.js', '--check'], { cwd: REPO }); ok(true, 'index.html passt zu src/'); } catch (e) { ok(false, 'index.html passt zu src/'); }
 
   const b = await launch(9576, { w: 1280, h: 720 });
-  await b.size(1280, 720); await b.nav(U, 2500);
+  await b.size(1280, 720); await navReady(b);
   console.log('== Bot-Watt je Stufe (Küstenrunde, 20 min simuliert, 8 Bots) ==');
   const tgt = { 0: { lo: 70, hi: 100, avgLo: 72, avgHi: 95, cap: 115 }, 1: { lo: 85, hi: 120, avgLo: 90, avgHi: 110, cap: 150 }, 2: { lo: 120, hi: 160, avgLo: 120, avgHi: 155, cap: 250 } };
   const names = ['leicht', 'mittel', 'stark'];
@@ -38,10 +46,10 @@ const CHECK = "(function(){var hb=document.getElementById('hBots'),hr=hb.getBoun
   const alp = await b.ev(SIM + "(1,220,'alp',8)"); console.log('   Alpenpass mittel: Schnitt ' + alp.avg.toFixed(1) + ' W · Max ' + alp.max.toFixed(1) + ' W');
   ok(alp.max <= 150 + 1e-6 && alp.avg < 125, 'Alpenpass mittel: Max <= 150 W, Schnitt bleibt im Trainingsbereich', alp);
   await b.ev("localStorage.setItem('vt.settings',JSON.stringify({botlvl:2,bots:5}));true");
-  await b.nav(U, 2500);
+  await navReady(b);
   const ld = await b.ev("({lvl:S.botlvl,b:(startRide({mode:'free',route:'coast'}),R.bots.map(function(b){return b.base}))})");
   ok(ld.lvl === 2 && ld.b.every(x => x >= 120 && x <= 160), 'gespeichertes botlvl=2 (stark) wird geladen und ergibt 120–160 W', ld);
-  await b.ev("localStorage.removeItem('vt.settings');true"); await b.nav(U, 2500);
+  await b.ev("localStorage.removeItem('vt.settings');true"); await navReady(b);
 
   console.log('== Tempo flach ==');
   const sp = await b.ev("(function(){var o={};[100,150,200].forEach(function(P){var v=0;for(var k=0;k<6000;k++)v=physStep(v,P,S.weight+S.bike,0,1,.1);o[P]=+(v*3.6).toFixed(1)});return o})()");
@@ -67,7 +75,7 @@ const CHECK = "(function(){var hb=document.getElementById('hBots'),hr=hb.getBoun
 
   console.log('== Layout ==');
   for (const [w, h, mob, name] of [[1280, 720, false, 'Desktop 1280x720'], [390, 844, true, 'Handy 390x844'], [844, 390, true, 'Handy quer 844x390']]) {
-    await b.size(w, h, mob ? 2 : 1, mob); await b.nav(U, 2500);
+    await b.size(w, h, mob ? 2 : 1, mob); await navReady(b);
     await b.ev("S.bots=6;S.botlvl=1;startRide({mode:'free',route:'coast'});R.cd=0;sim.power=100;for(var k=0;k<1500;k++)rideStep(.1);document.getElementById('hBots').classList.add('open');updHUD();true");
     await sleep(1000);
     const c = await b.ev(CHECK);

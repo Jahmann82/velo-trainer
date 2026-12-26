@@ -2,6 +2,7 @@
 
 - **Gotthard-Kehren:** Schürze + linke Vorhang-Kette aus v0.16.65 entfernt (beige Wand, Löcher, Überhänge). Gelände/Ring/Bank wieder wie v0.16.64 (grün/grau gestaffelte Berge, Himmel). Phone-Kamera in Kehren bleibt welt-hinter dem Fahrer (15.10 nicht abgeschnitten). Desktop-Kehren: nur Framing (leichter Rechtsblick + FOV), kein Fill-Mesh. Anstieg 11.38, Küste, Wald unverändert.
 - **Workout-HUD:** unverändert (volle Danach-Kadenz, kein Duplikat).
+- **CI:** Community-Feed nach Beitritt neu laden (Fahrten waren schon hochgeladen, die Seite zeigte «Noch keine Fahrten»). Fahrerliste mit W/kg bleibt auf Desktop über der Minikarte und auf dem Handy über dem Simulator-Hinweis. Der Bot-Watt-Test prüft die aktuelle Version statt fest 0.16.50.
 
 ## v0.16.65 – 26.12.2026 (Kehren: Extent/Framing statt Shader-Höhe)
 
