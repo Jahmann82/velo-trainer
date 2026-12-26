@@ -1132,7 +1132,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.64</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.65</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -2148,7 +2148,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.64';
+var VERSION='v0.16.65';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -3456,18 +3456,39 @@ function render3d(){var r=R.route,th=envTheme(r.theme),now=performance.now(),dt=
  glShow(true);var W=Math.max(2,Math.round(innerWidth*G.scale)),H=Math.max(2,Math.round(innerHeight*G.scale));t3Size(W,H);t3Begin();var U=T3.U;
  var fog=c3(th.fog),dark=({morgen:.92,tag:1,abend:.8,nacht:.36}[ENV.tod]||1)*({wolkig:.9,regen:.8,nebel:.92}[ENV.wx]||1),FR={klar:[180,2300],wolkig:[140,1900],regen:[30,520],nebel:[2,85]}[ENV.wx]||[180,2300];
  if(ENV.tod==='nacht')fog=cmix(fog,[0,0,0],.2);
- var me=sdist(r,R.dist),hi=S.cam3d===1,phone=portraitPhone(),cb=hi?14:(phone?9.2:4.2),chh=hi?7:(phone?2.75:1.9),side=CAMSIDE163+(phone?-1.05:0),cm=sdist(r,R.dist-cb),ln=.35,cam=[cm.p[0]+cm.r[0]*(ln+side),cm.p[1]+chh,cm.p[2]+cm.r[2]*(ln+side)]; /* v0.16.64: Phone weiter + links, Fahrer nicht am linken Rand abschneiden */
- if(!G.cam)G.cam=cam.slice();var ka=Math.min(1,dt/120);for(var q=0;q<3;q++)G.cam[q]+=(cam[q]-G.cam[q])*(q===1?ka*.6:ka);if(Math.hypot(G.cam[0]-cam[0],G.cam[2]-cam[2])>30)G.cam=cam.slice();cam=G.cam;
- var ahead=sdist(r,R.dist+(hi?10:6)),tSide=phone?0.55:ln,tgt=[ahead.p[0]+ahead.r[0]*tSide,ahead.p[1]+(hi?.5:1.2),ahead.p[2]+ahead.r[2]*tSide];var _cdx=Math.hypot(tgt[0]-cam[0],tgt[2]-cam[2]);if(tgt[1]-cam[1]<-_cdx*.20)tgt[1]=cam[1]-_cdx*.20; /* v0.16.54: Kamera in engen Kehren nicht extrem nach unten kippen; v0.16.64 Phone-Ziel leicht rechts → Fahrer weg vom linken Rand */
- var V=mLook([0,0,0],[tgt[0]-cam[0],tgt[1]-cam[1],tgt[2]-cam[2]],[0,1,0]),Pm=mPersp(phone?.92:1.05,W/H,.7,3200);if(phone){Pm[8]=.22;Pm[9]=-.04}var VP=mMul(Pm,V);
+ var me=sdist(r,R.dist),hi=S.cam3d===1,phone=portraitPhone(),hk=(typeof hairpinGate165==='function'?hairpinGate165().k:0),ln=.35;
+ /* v0.16.65: Kehren – Kamera welt-hinter dem Fahrer (Pfad-Rückzug sitzt in engen Kehren seitlich → Phone-Crop).
+    Desktop: Blick leicht rechts + etwas FOV, damit die linke Grat-Silhouette über den Rand hinausläuft. */
+ var cb,chh,side,cam,aheadD,tSide,tgt,fov;
+ if(!hi&&hk>.45){
+  var md=me.d,mdl=Math.hypot(md[0],md[2])||1,fx=md[0]/mdl,fz=md[2]/mdl;
+  var rx=me.p[0]+me.r[0]*ln,rz=me.p[2]+me.r[2]*ln;
+  cb=phone?4.0:4.3;chh=phone?2.0:1.95;side=phone?0:CAMSIDE163;
+  cam=[rx-fx*cb+me.r[0]*side,me.p[1]+chh,rz-fz*cb+me.r[2]*side];
+  aheadD=phone?4.5:5.8;tSide=phone?0.12:1.45; /* Desktop: Blick rechts + linker Vorhang über den Rand */
+  tgt=[rx+fx*aheadD+me.r[0]*tSide,me.p[1]+(hi?.5:1.12),rz+fz*aheadD+me.r[2]*tSide];
+  fov=phone?1.14:1.22;
+ }else{
+  cb=hi?14:(phone?5.6:4.2);chh=hi?7:(phone?2.35:1.9);side=CAMSIDE163+(phone?0.05:0);
+  var cm=sdist(r,R.dist-cb);cam=[cm.p[0]+cm.r[0]*(ln+side),cm.p[1]+chh,cm.p[2]+cm.r[2]*(ln+side)];
+  aheadD=hi?10:(phone?5:6);tSide=phone?0.3:ln;var ahead=sdist(r,R.dist+aheadD);
+  tgt=[ahead.p[0]+ahead.r[0]*tSide,ahead.p[1]+(hi?.5:1.15),ahead.p[2]+ahead.r[2]*tSide];
+  fov=hi?1.05:(phone?1.02:1.05);
+ }
+ if(!G.cam)G.cam=cam.slice();var ka=Math.min(1,dt/(hk>.45?70:100));for(var q=0;q<3;q++)G.cam[q]+=(cam[q]-G.cam[q])*(q===1?ka*.65:ka);if(Math.hypot(G.cam[0]-cam[0],G.cam[2]-cam[2])>(hk>.45?10:22))G.cam=cam.slice();cam=G.cam;
+ var _cdx=Math.hypot(tgt[0]-cam[0],tgt[2]-cam[2]);if(tgt[1]-cam[1]<-_cdx*.20)tgt[1]=cam[1]-_cdx*.20;
+ var V=mLook([0,0,0],[tgt[0]-cam[0],tgt[1]-cam[1],tgt[2]-cam[2]],[0,1,0]),Pm=mPersp(fov,W/H,.7,3200);var VP=mMul(Pm,V);
  U.uM=m4();U.uTint=[1,1,1];U.uVP=VP;U.uFog=fog;U.uFogR=FR;U.uA=1;U.uDark=1;U.uFogMax=0;U.uCam=cam;U.uTex=0;
  /* Himmel */
  var dfw=[tgt[0]-cam[0],0,tgt[2]-cam[2]],dl=Math.hypot(dfw[0],dfw[2])||1,hz=mXV(VP,[dfw[0]/dl*2000,0,dfw[2]/dl*2000]),hy=clamp(hz[1]/hz[3],-.9,.95),s0=c3(th.sky[0]),s1=c3(th.sky[1]);if(ENV.wx==='nebel'){s0=cmix(s0,fog,.75);s1=fog}else s1=cmix(s1,fog,ENV.wx==='regen'?.8:ENV.wx==='wolkig'?.55:.22);
  if(!sky10Draw(W,H,hy,s0,s1,fog,now)){var SK=[];function sv(x,y,c){SK.push(x,y,.9999,c[0],c[1],c[2],0)}sv(-1,1,s0);sv(1,1,s0);sv(1,hy,s1);sv(-1,1,s0);sv(1,hy,s1);sv(-1,hy,s1);sv(-1,hy,s1);sv(1,hy,s1);sv(1,-1,fog);sv(-1,hy,s1);sv(1,-1,fog);sv(-1,-1,fog);
   if(!T3.skyFb)T3.skyFb=mkBuf(new Float32Array(84));var sb=T3.skyFb.geo.attributes.aP.data;sb.array.set(SK);sb.needsUpdate=true;var su=t3U();su.uVP=m4();t3Push(T3.skyFb.geo,T3.mats.flat,su)}
  U.uDark=dark;U.uTex=(S.q3d===1||(S.q3d===0&&G.lvl>=3))?0:1;
- U.uFogMax=ENV.wx==='nebel'?1:ENV.wx==='regen'?.85:ENV.wx==='wolkig'?.52:.26;U.uFogR=[400,4200];G.hzC=s1;if(ENV.wx!=='nebel')drawRing1626(G.ring,mT(0,me.p[1]-cam[1]-20,0)); /* v0.16.53 */
- /* v0.16.51: Welt-Raster nicht zeichnen – es lag als grüne Wand neben den Kehren und über der Strasse. Lücken schliesst das begrenzte Gelände. */
+ U.uFogMax=ENV.wx==='nebel'?1:ENV.wx==='regen'?.85:ENV.wx==='wolkig'?.52:.26;U.uFogR=[400,4200];G.hzC=s1;
+ /* v0.16.65: Weltring behalten (zentrierter Ring = Innenrand-Schnitt); Extent = hohe kameranahe Schürzen-Mittelkette */
+ if(ENV.wx!=='nebel')drawRing1626(G.ring,mT(0,me.p[1]-cam[1]-20,0));
+ if(typeof drawHairpinSkirt165==='function')drawHairpinSkirt165(r,cam,me);
+ /* v0.16.51: Welt-Raster nicht zeichnen – grüne Wand. */
  U.uFogR=FR;U.uFogMax=1;
  /* Strasse + Gelände in Stücken */
  var nC=Math.ceil(r.n/CH),c0=Math.floor((me.i-3)/CH),c1=Math.floor((me.i+Math.min(G.range,FR[1]/SEG+40))/CH),loop=isLoop(r),used={};/* v0.16.51: feine Stücke (CH=16), nur 20 m hinter dem Fahrer laden, damit obere Kehren nicht im Himmel schweben */
@@ -4041,14 +4062,11 @@ function terrHgt1651(r,o,i){var bg=r.theme.bg,T=TERR[bg]||TERR.hills,water=(bg==
  var R0=rright(r,ii),C=[r.mx[ii]+R0[0]*o,0,-r.my[ii]+R0[2]*o];
  h+=terrOff(C,a,bg);
  var TL=terrLim1651(r),lim=s<0?TL.L[ii]:TL.R[ii];
- /* v0.16.64: enge Kehren – nahe linke Böschung/grünes Dreieck dämpfen, Fernhang behalten */
+ /* v0.16.65: zwischen gestapelten Kehren Bank stark absenken (kein Gras-Dreieck/Wand), Fernhang behalten */
  if(lim<220&&h>0){
   var kL=clamp((lim-14)/180,0,1),eT=clamp((lim-a)/Math.max(12,lim*.35),0,1);eT=eT*eT*(3-2*eT);h*=kL*eT;
-  if(s<0&&lim<170&&a>6){
-   var steep=clamp((a-6)/(Math.max(14,lim*.40)),0,1);steep=steep*steep*(3-2*steep);
-   var near=clamp((48-a)/36,0,1);near=near*near*(3-2*near);
-   h*=1-.82*steep*near*clamp((170-lim)/120,0,1);
-  }
+  if(lim<120){var bank=clamp(a/Math.max(8,lim),0,1);h*=.06+.32*bank*bank;
+   if(a>5&&a<70){var steep=clamp((a-5)/35,0,1);h*=1-.88*steep*steep}}
  }
  return h}
 
@@ -4096,21 +4114,33 @@ function triCoversRoad1651(r,p0,p1,p2,ox,oy,oz){var H=roadHash1651b(r),cs=H.cs,l
    if(ty2>ry2+0.28)return true}}
  return false}
 
+/* v0.16.65: Abfahrt+gestapelte Kehren (Gotthard) – Gate für Kamera/Ring/Schürze; Anstieg/Küste/Wald → 0 */
+function hairpinGate165(){var gdn=0,stack=0,alps=0;
+ if(typeof R!=='undefined'&&R&&R.route&&R.route.el){var rr=R.route;alps=rr.theme&&rr.theme.bg==='alps'?1:0;var ii=Math.max(0,Math.min(rr.n-1,Math.round(R.dist/SEG))),ja=Math.min(rr.n-1,ii+8),ka=Math.max(0,ii-8);var grd=(rr.el[ja]-rr.el[ka])/Math.max(1,(ja-ka)*SEG);var t=clamp((-grd-0.030)/0.025,0,1);gdn=t*t*(3-2*t)}
+ if(typeof R!=='undefined'&&R&&R.route&&R.route.mx){var rs=R.route,si=Math.max(0,Math.min(rs.n-1,Math.round(R.dist/SEG))),cnt=0;for(var sj=0;sj<rs.n;sj++){if(Math.abs(sj-si)<30)continue;var ddx=rs.mx[sj]-rs.mx[si],ddz=rs.my[sj]-rs.my[si];if(ddx*ddx+ddz*ddz<180*180)cnt++}var st=clamp((cnt-42)/20,0,1);stack=st*st*(3-2*st)}
+ return {gdn:gdn,stack:stack,alps:alps,k:gdn*stack*alps}}
+
 buildChunk=function(r,c){var A=[],i0=c*CH,i1=Math.min(r.n,i0+CH),O=rpos(r,i0),th=r.theme,bg=th.bg,T=TERR[bg]||TERR.hills,water=(bg==='sea'||bg==='lake'),far=c3(th.far),wcol=cmix(far,[.1,.3,.5],.3),snow=bg==='alps';
  var gr=[c3(th.grass[0]),c3(th.grass[1])],sd=[c3(th.side[0]),c3(th.side[1])],rd=[c3(th.road[0]),c3(th.road[1])],rb=[c3(th.rumble[0]),c3(th.rumble[1])],ln=c3(th.lane);
   rd[1]=cmix(rd[0],rd[1],.35);rb[1]=cmix(rb[0],rb[1],.6);
- var edge=cmix(ln,[1,1,1],.1),det=G.spr!==false;
+ var edge=cmix(ln,[1,1,1],.1),det=G.spr!==false,rockDk=[.42,.35,.28],rockLit=[.58,.50,.38];
  function hgt(o,i){return terrHgt1651(r,o,i)}
  var XS=det?[-400,-260,-180,-120,-85,-60,-40,-28,-20,-14,-10,-6,-4.1,-3.7,-3.62,-3.45,3.45,3.62,3.7,4.1,6,10,14,20,28,40,60,85,120,180,260,400]:[-400,-120,-40,-14,-6,-4.1,-3.7,-3.45,3.45,3.7,4.1,6,14,40,120,400],loop=isLoop(r);
- function XP(i,o,dy){var C=rpos(r,i),R0=rright(r,i);o=terrClamp1651(r,i,o);return [C[0]+R0[0]*o-O[0],C[1]+hgt(o,i)+(dy||0)-O[1],C[2]+R0[2]*o-O[2]]}
+ /* v0.16.65: in engen Alpen-Kehren Gelände über lim hinaus fortsetzen – nach unten ins Tal (keine Wand, kein Abschneiden) */
+ function XP(i,o,dy){var C=rpos(r,i),R0=rright(r,i),ii=((i%r.n)+r.n)%r.n,TL=terrLim1651(r),lim=o<0?TL.L[ii]:TL.R[ii],ao=o,yh;
+  if(bg==='alps'&&lim<58&&Math.abs(o)>lim){var ext=Math.min(Math.abs(o),lim+140);ao=o<0?-ext:ext;var past=ext-lim;yh=-(past*.38+past*past*.0035)+(fbm2(i*.05,ao*.02)-.5)*2.2}
+  else{ao=terrClamp1651(r,i,o);yh=hgt(ao,i)}
+  return [C[0]+R0[0]*ao-O[0],C[1]+yh+(dy||0)-O[1],C[2]+R0[2]*ao-O[2]]}
  function aoOf(o){var a=Math.abs(o);return a<=4.1?1:a<6?.8:a<10?.9:.97}
  for(var i=i0;i<i1;i++){var j=i+1;if(j>=r.n){if(!loop)break;j=0}var alt=Math.floor(i/3)%2,grain=det?(hash(i*3.7)*.06-.03):0;
   var emitQ=function(k){var a=XS[k],b=XS[k+1],m=(a+b)/2,am=Math.abs(m),col,lit=true,dy=0;
+   var ii=((i%r.n)+r.n)%r.n,TL=terrLim1651(r),limS=m<0?TL.L[ii]:TL.R[ii],pastLim=bg==='alps'&&limS<58&&am>limS;
    if(am<3.45){col=rd[alt];col=[col[0]+grain,col[1]+grain,col[2]+grain];lit=false;dy=.006}
    else if(am<3.62){col=edge;lit=false;dy=.014}
    else if(am<3.7){col=rd[alt];lit=false}
    else if(am<4.1)col=rb[alt];else if(am<6){col=sd[alt];if(bg==='alps')col=cmix(col,gr[alt],.92)}else if(water&&m>0&&am>=14){col=wcol;lit=false}else if(water&&m>0)col=sd[alt];
-   else if(am<14){col=gr[alt];var v=det?(fbm2(i*.08,m*.08)-.5)*.16:0;col=[col[0]+v*.6,col[1]+v,col[2]+v*.5]}
+   else if(pastLim){var pt=clamp((am-limS)/90,0,1);col=cmix(cmix(gr[alt],rockLit,pt*.55),rockDk,pt*.4);if(det){var vr=(fbm2(i*.06,m*.04)-.5)*.1;col=[col[0]+vr,col[1]+vr*.7,col[2]+vr]}}
+   else if(am<14){col=gr[alt];if(bg==='alps'&&limS<90){col=cmix(cmix(col,rockLit,.68),rockDk,.34)}var v=det?(fbm2(i*.08,m*.08)-.5)*.16:0;col=[col[0]+v*.6,col[1]+v*.55,col[2]+v*.45]}
    else{var t=am<40?.2:am<120?.45:.7;col=cmix(gr[1-alt],far,t);if(bg==='alps'&&am>28){col=cmix(col,[.16,.34,.16],(function(t){t=clamp(t,0,1);return t*t*(3-2*t)})((am-28)/(110-28))*.55)} /* v0.16.55: äusserer Wiesenrand an die dunklere Bergbasis angleichen */ if(det){var v2=(fbm2(i*.05,m*.03)-.5)*.14;col=[col[0]+v2,col[1]+v2,col[2]+v2]}}
    var p0=XP(i,a,dy),p1=XP(i,b,dy),p2=XP(j,b,dy),p3=XP(j,a,dy);
    if(am>=4.1&&(triCoversRoad1651(r,p0,p1,p2,O[0],O[1],O[2])||triCoversRoad1651(r,p0,p2,p3,O[0],O[1],O[2])))return false;
@@ -4259,15 +4289,57 @@ var RING_FS='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\np
 function ringMat1626(){if(!T3.mats.ring){var I=m4(),z=[0,0,0];T3.mats.ring=t3Mat(RING_VS,RING_FS,t3Uni([['uM',I],['uVP',I],['uFog',z],['uFogR',[0,1]],['uFogMax',1],['uA',1],['uDark',1],['uHzC',z],['uFarK',0],['uAlps',0],['uSideK',0],['uEdgeK',0],['uEye',[0,0]],['uFwd',[0,1]]]),{blend:1});T3.mats.ring.depthWrite=false}
  var u=t3U();u.uHzC=G.hzC||[.8,.88,.95];return u}
 function drawRing1626(o,M){var u=ringMat1626();u.uM=M;
- /* v0.16.57: Absenkung folgt der Streckensteigung, nicht festen Weltrichtungen. Abfahrt (Kehren, auch Alpenpass-Abfahrt): ferne Gipfel tiefer, mehr Himmel. Anstieg (km 11.38) und flacher Wald: unverändert. */
- var gdn=0,alps=0;
- if(typeof R!=='undefined'&&R&&R.route&&R.route.el){var rr=R.route;alps=rr.theme&&rr.theme.bg==='alps'?1:0;var ii=Math.max(0,Math.min(rr.n-1,Math.round(R.dist/SEG))),ja=Math.min(rr.n-1,ii+8),ka=Math.max(0,ii-8);var grd=(rr.el[ja]-rr.el[ka])/Math.max(1,(ja-ka)*SEG);var t=clamp((-grd-0.030)/0.025,0,1);gdn=t*t*(3-2*t)}
- /* v0.16.59: nur in gestapelten Kehren absenken. Die Abfahrt allein senkt sonst die fernen Berge der Alpenpass-Abfahrt. */
- var stack=0;
- if(typeof R!=='undefined'&&R&&R.route&&R.route.mx){var rs=R.route,si=Math.max(0,Math.min(rs.n-1,Math.round(R.dist/SEG))),cnt=0;for(var sj=0;sj<rs.n;sj++){if(Math.abs(sj-si)<30)continue;var ddx=rs.mx[sj]-rs.mx[si],ddz=rs.my[sj]-rs.my[si];if(ddx*ddx+ddz*ddz<180*180)cnt++}var st=clamp((cnt-42)/20,0,1);stack=st*st*(3-2*st)}
- /* v0.16.64: Abfahrt+Kehren – links absenken für Himmel/Staffelung (wie Anstieg), nicht hochziehen; Anstieg (gdn≈0) unverändert */
- u.uFarK=0.42*gdn*stack;u.uAlps=alps;u.uSideK=1.15*gdn*stack*alps;u.uEdgeK=0.72*gdn*stack*alps;var eye=[0,0],fwd=[0,1];if(typeof G!=='undefined'&&G&&G.cam&&typeof R!=='undefined'&&R&&R.route){eye=[G.cam[0],G.cam[2]];var ah=sdist(R.route,R.dist+6);var dx=ah.p[0]-G.cam[0],dz=ah.p[2]-G.cam[2],dl=Math.hypot(dx,dz)||1;fwd=[dx/dl,dz/dl];}u.uEye=eye;u.uFwd=fwd;
+ var hg=hairpinGate165(),gdn=hg.gdn,stack=hg.stack,alps=hg.alps;
+ /* v0.16.65: bei zentriertem Kehren-Ring nur leichte Ferne; Extent = Ring um Fahrer + Schürze */
+ u.uFarK=0.22*gdn*stack;u.uAlps=alps;u.uSideK=0.35*gdn*stack*alps;u.uEdgeK=0.25*gdn*stack*alps;var eye=[0,0],fwd=[0,1];if(typeof G!=='undefined'&&G&&G.cam&&typeof R!=='undefined'&&R&&R.route){eye=[G.cam[0],G.cam[2]];var ah=sdist(R.route,R.dist+6);var dx=ah.p[0]-G.cam[0],dz=ah.p[2]-G.cam[2],dl=Math.hypot(dx,dz)||1;fwd=[dx/dl,dz/dl];}u.uEye=eye;u.uFwd=fwd;
  t3Push(o.geo,T3.mats.ring,u)}
+
+/* v0.16.65: kameranahe Kehren-Schürze – füllt terrLim→Ring, geht über den Bildrand.
+   Gestaffelte Mittelhügel (Fels), keine Wand; aussen Tal. */
+function hairpinSkirtMesh165(){var A=[],NR=12,NA=44,r0=10,r1=280,gr=[.26,.38,.20],rock=[.52,.44,.32],rock2=[.38,.32,.26],far=[.20,.28,.22];
+ function sm(a,b,x){var t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
+ var P=new Float32Array(NR*NA*3),C=new Float32Array(NR*NA*3);
+ for(var ir=0;ir<NR;ir++){var t=ir/(NR-1),rr=r0+(r1-r0)*(t*.5+t*t*.5);
+  for(var ia=0;ia<NA;ia++){var a=ia/NA*Math.PI*2,x=Math.cos(a)*rr,z=Math.sin(a)*rr;
+   var n=fbm2(x*.018+3.1,z*.018+7.4),ridge=Math.abs(fbm2(x*.01+1.2,z*.01+4.8)-.5)*2;
+   var ridge2=Math.abs(fbm2(x*.024+8.4,z*.024+2.1)-.5)*2;
+   var mid=sm(.14,.36,t)*sm(.68,.45,t);
+   var y=-0.4-t*20-t*t*58+(n-.45)*7+ridge*(1-t)*10+mid*(14+ridge*26+ridge2*16);
+   var id=(ir*NA+ia)*3;P[id]=x;P[id+1]=y;P[id+2]=z;
+   var col=cmix(cmix(rock,gr,.2+n*.12),rock2,sm(.1,.55,t)+ridge*.28);col=cmix(col,far,sm(.48,1.0,t)*.5);
+   C[id]=col[0];C[id+1]=col[1];C[id+2]=col[2]}}
+ function V(i){A.push(P[i],P[i+1],P[i+2],C[i],C[i+1],C[i+2],0)}
+ for(ir=NR-2;ir>=0;ir--)for(ia=0;ia<NA;ia++){var ia1=(ia+1)%NA,i00=(ir*NA+ia)*3,i01=(ir*NA+ia1)*3,i10=((ir+1)*NA+ia)*3,i11=((ir+1)*NA+ia1)*3;V(i00);V(i01);V(i11);V(i00);V(i11);V(i10)}
+ return A}
+function drawHairpinSkirt165(r,cam,me){var hg=hairpinGate165();if(hg.k<.4)return;
+ if(!G.skirt165)G.skirt165=mkBuf(hairpinSkirtMesh165());
+ var dy=me.p[1]-cam[1]-0.5;drawBuf(G.skirt165,mT(0,dy,0));
+ /* Linke Vorhang-Kette: gezielt links der Blickrichtung, über den Bildrand hinaus (kein 360°-Wall) */
+ if(typeof G!=='undefined'&&G&&G.cam&&typeof R!=='undefined'&&R&&R.route){
+  if(!G.leftFill165)G.leftFill165=mkBuf(hairpinLeftFillMesh165());
+  var ah=sdist(R.route,R.dist+5),dx=ah.p[0]-cam[0],dz=ah.p[2]-cam[2],dl=Math.hypot(dx,dz)||1;
+  var fx=dx/dl,fz=dz/dl,lx=-fz,lz=fx;
+  /* weiter links + etwas vor der Kamera, damit der Grat den linken Bildrand überdeckt */
+  var ox=lx*110+fx*25,oz=lz*110+fz*25;
+  var ang=Math.atan2(fz,fx);
+  drawBuf(G.leftFill165,mMul(mT(ox,dy+6,oz),mRY(-ang)));
+ }
+}
+/* v0.16.65: linke Bergkette nur links der Blickrichtung – Ridge über den linken Bildrand */
+function hairpinLeftFillMesh165(){var A=[],ND=12,NL=10,d0=40,d1=680,w0=30,w1=380;
+ function sm(a,b,x){var t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
+ var rock=[.50,.42,.30],rock2=[.36,.30,.24],far=[.22,.28,.22];
+ var P=new Float32Array(ND*NL*3),C=new Float32Array(ND*NL*3);
+ for(var id=0;id<ND;id++){var td=id/(ND-1),dep=d0+(d1-d0)*(td*.35+td*td*.65);
+  for(var il=0;il<NL;il++){var tl=il/(NL-1),lat=-(w0+(w1-w0)*tl);
+   var n=fbm2(dep*.014+2.2,lat*.018+5.1),ridge=Math.abs(fbm2(dep*.007,lat*.01)-.5)*2;
+   var y=18+ridge*72*(1-td*.5)+n*14+sm(.1,.5,td)*36-sm(.65,1,td)*td*55;
+   var ix=(id*NL+il)*3;P[ix]=lat;P[ix+1]=y;P[ix+2]=dep;
+   var col=cmix(rock,rock2,tl*.35+ridge*.3);col=cmix(col,far,sm(.45,1,td)*.5);
+   C[ix]=col[0];C[ix+1]=col[1];C[ix+2]=col[2]}}
+ function V(i){A.push(P[i],P[i+1],P[i+2],C[i],C[i+1],C[i+2],0)}
+ for(id=ND-2;id>=0;id--)for(il=0;il<NL-1;il++){var i00=(id*NL+il)*3,i01=(id*NL+il+1)*3,i10=((id+1)*NL+il)*3,i11=((id+1)*NL+il+1)*3;V(i00);V(i01);V(i11);V(i00);V(i11);V(i10)}
+ return A}
 /* Himmel: klarer blauer Verlauf, Sonne, weiche Wolken ohne harte Horizont-Kante, dezenter Horizontdunst (v0.16.53) */
 var SKY_VS='attribute vec2 aS;varying vec2 vS;void main(){vS=aS;gl_Position=vec4(aS,0.9999,1.0);}';
 var SKY_FS=['precision mediump float;varying vec2 vS;uniform vec3 uTop,uHor,uSunC,uCld;uniform vec2 uSun;uniform float uT,uCov,uAsp,uHaze,uNight,uHy;',

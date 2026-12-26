@@ -1,3 +1,8 @@
+## v0.16.65 – 26.12.2026 (Kehren: Extent/Framing statt Shader-Höhe)
+
+- **Gotthard-Kehren (Framing/Extent):** Keine weiteren kleinen Ring-Shader-Höhen-Tweaks. Kamera in Kehren welt-hinter dem Fahrer (Pfad-Rückzug sass in engen Kehren seitlich → Phone-Crop). Desktop-Blick rechts + etwas FOV. Kameranahe Schürze + linke Vorhang-Kette (nur links der Blickrichtung) verlängern die Kulisse über den Bildrand; Bank zwischen Spuren stärker abgesenkt (kein Gras-Wand-Dreieck). Anstieg km 11.38, Küste und Wald unverändert (Gate gdn·stack·alps≈0).
+- **Workout-HUD:** unverändert aus v0.16.64 (volle Danach-Kadenz, kein Duplikat).
+
 ## v0.16.64 – 26.12.2026 (Kehren: linker Rand geschlossen, HUD ohne Duplikat)
 
 - **Gotthard-Kehren:** Abfahrt+Kehren öffnen links Himmel und gestaffelte Kulisse (wie km 11.38): ferne Kette und linke Vorberg-/Wandmasse absenken, nah-links grünes Dreieck dämpfen – kein Hochziehen am Bildrand (keine grüne Wand), kein leerer Wiesenrand. Phone-Kamera weiter + links, Ziel etwas rechts, leichter Lens-Shift. Anstieg km 11.38 unverändert (gdn≈0).
