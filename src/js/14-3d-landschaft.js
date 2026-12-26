@@ -310,32 +310,30 @@ function hairpinSkirtMesh165(){var A=[],NR=12,NA=44,r0=10,r1=280,gr=[.26,.38,.20
  function V(i){A.push(P[i],P[i+1],P[i+2],C[i],C[i+1],C[i+2],0)}
  for(ir=NR-2;ir>=0;ir--)for(ia=0;ia<NA;ia++){var ia1=(ia+1)%NA,i00=(ir*NA+ia)*3,i01=(ir*NA+ia1)*3,i10=((ir+1)*NA+ia)*3,i11=((ir+1)*NA+ia1)*3;V(i00);V(i01);V(i11);V(i00);V(i11);V(i10)}
  return A}
-function drawHairpinSkirt165(r,cam,me){var hg=hairpinGate165();if(hg.k<.4)return;
+function drawHairpinSkirt165(r,cam,me,tgt){var hg=hairpinGate165();if(hg.k<.4)return;
  if(!G.skirt165)G.skirt165=mkBuf(hairpinSkirtMesh165());
  var dy=me.p[1]-cam[1]-0.5;drawBuf(G.skirt165,mT(0,dy,0));
- /* Linke Vorhang-Kette: gezielt links der Blickrichtung, über den Bildrand hinaus (kein 360°-Wall) */
- if(typeof G!=='undefined'&&G&&G.cam&&typeof R!=='undefined'&&R&&R.route){
+ /* Linke Vorhang-Kette: Bildschirm-links (mLook: +X_cam ≈ Bild-links), über den Rand hinaus – nicht mathematisch «links der Route» (das landete rechts) */
+ if(typeof G!=='undefined'&&G&&G.cam&&tgt){
   if(!G.leftFill165)G.leftFill165=mkBuf(hairpinLeftFillMesh165());
-  var ah=sdist(R.route,R.dist+5),dx=ah.p[0]-cam[0],dz=ah.p[2]-cam[2],dl=Math.hypot(dx,dz)||1;
-  var fx=dx/dl,fz=dz/dl,lx=-fz,lz=fx;
-  /* weiter links + etwas vor der Kamera, damit der Grat den linken Bildrand überdeckt */
-  var ox=lx*95+fx*20,oz=lz*95+fz*20;
-  /* mRY(atan2(fx,fz)): lokales +Z → Blickrichtung, lokales −X → links */
+  var dx=tgt[0]-cam[0],dz=tgt[2]-cam[2],dl=Math.hypot(dx,dz)||1;
+  var fx=dx/dl,fz=dz/dl,lx=fz,lz=-fx; /* Screen-links relativ zur Blickrichtung */
+  var ox=lx*180+fx*40,oz=lz*180+fz*40;
   var ang=Math.atan2(fx,fz);
-  drawBuf(G.leftFill165,mMul(mT(ox,dy+8,oz),mRY(ang)));
+  drawBuf(G.leftFill165,mMul(mT(ox,dy+12,oz),mRY(ang)));
  }
 }
-/* v0.16.65: linke Bergkette nur links der Blickrichtung – Ridge über den linken Bildrand */
-function hairpinLeftFillMesh165(){var A=[],ND=12,NL=10,d0=40,d1=680,w0=30,w1=380;
+/* v0.16.65: linke Bergkette – lokal +X (nach mRY = Screen-links), Ridge über den linken Bildrand */
+function hairpinLeftFillMesh165(){var A=[],ND=14,NL=12,d0=50,d1=900,w0=40,w1=520;
  function sm(a,b,x){var t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
  var rock=[.50,.42,.30],rock2=[.36,.30,.24],far=[.22,.28,.22];
  var P=new Float32Array(ND*NL*3),C=new Float32Array(ND*NL*3);
- for(var id=0;id<ND;id++){var td=id/(ND-1),dep=d0+(d1-d0)*(td*.35+td*td*.65);
-  for(var il=0;il<NL;il++){var tl=il/(NL-1),lat=-(w0+(w1-w0)*tl);
-   var n=fbm2(dep*.014+2.2,lat*.018+5.1),ridge=Math.abs(fbm2(dep*.007,lat*.01)-.5)*2;
-   var y=18+ridge*72*(1-td*.5)+n*14+sm(.1,.5,td)*36-sm(.65,1,td)*td*55;
+ for(var id=0;id<ND;id++){var td=id/(ND-1),dep=d0+(d1-d0)*(td*.3+td*td*.7);
+  for(var il=0;il<NL;il++){var tl=il/(NL-1),lat=+(w0+(w1-w0)*tl);
+   var n=fbm2(dep*.012+2.2,lat*.015+5.1),ridge=Math.abs(fbm2(dep*.006,lat*.009)-.5)*2;
+   var y=28+ridge*95*(1-td*.45)+n*16+sm(.08,.45,td)*48-sm(.6,1,td)*td*70;
    var ix=(id*NL+il)*3;P[ix]=lat;P[ix+1]=y;P[ix+2]=dep;
-   var col=cmix(rock,rock2,tl*.35+ridge*.3);col=cmix(col,far,sm(.45,1,td)*.5);
+   var col=cmix(rock,rock2,tl*.3+ridge*.28);col=cmix(col,far,sm(.4,1,td)*.55);
    C[ix]=col[0];C[ix+1]=col[1];C[ix+2]=col[2]}}
  function V(i){A.push(P[i],P[i+1],P[i+2],C[i],C[i+1],C[i+2],0)}
  for(id=ND-2;id>=0;id--)for(il=0;il<NL-1;il++){var i00=(id*NL+il)*3,i01=(id*NL+il+1)*3,i10=((id+1)*NL+il)*3,i11=((id+1)*NL+il+1)*3;V(i00);V(i01);V(i11);V(i00);V(i11);V(i10)}

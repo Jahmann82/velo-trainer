@@ -3465,9 +3465,9 @@ function render3d(){var r=R.route,th=envTheme(r.theme),now=performance.now(),dt=
   var rx=me.p[0]+me.r[0]*ln,rz=me.p[2]+me.r[2]*ln;
   cb=phone?4.0:4.3;chh=phone?2.0:1.95;side=phone?0:CAMSIDE163;
   cam=[rx-fx*cb+me.r[0]*side,me.p[1]+chh,rz-fz*cb+me.r[2]*side];
-  aheadD=phone?4.5:5.8;tSide=phone?0.12:1.45; /* Desktop: Blick rechts + linker Vorhang über den Rand */
+  aheadD=phone?4.5:5.5;tSide=phone?0.12:0.85; /* Desktop: leichter Rechtsblick; Extent kommt von linker Vorhang-Kette */
   tgt=[rx+fx*aheadD+me.r[0]*tSide,me.p[1]+(hi?.5:1.12),rz+fz*aheadD+me.r[2]*tSide];
-  fov=phone?1.14:1.22;
+  fov=phone?1.14:1.16;
  }else{
   cb=hi?14:(phone?5.6:4.2);chh=hi?7:(phone?2.35:1.9);side=CAMSIDE163+(phone?0.05:0);
   var cm=sdist(r,R.dist-cb);cam=[cm.p[0]+cm.r[0]*(ln+side),cm.p[1]+chh,cm.p[2]+cm.r[2]*(ln+side)];
@@ -3485,15 +3485,15 @@ function render3d(){var r=R.route,th=envTheme(r.theme),now=performance.now(),dt=
   if(!T3.skyFb)T3.skyFb=mkBuf(new Float32Array(84));var sb=T3.skyFb.geo.attributes.aP.data;sb.array.set(SK);sb.needsUpdate=true;var su=t3U();su.uVP=m4();t3Push(T3.skyFb.geo,T3.mats.flat,su)}
  U.uDark=dark;U.uTex=(S.q3d===1||(S.q3d===0&&G.lvl>=3))?0:1;
  U.uFogMax=ENV.wx==='nebel'?1:ENV.wx==='regen'?.85:ENV.wx==='wolkig'?.52:.26;U.uFogR=[400,4200];G.hzC=s1;
- /* v0.16.65: Weltring behalten (zentrierter Ring = Innenrand-Schnitt); Extent = hohe kameranahe Schürzen-Mittelkette */
+ /* v0.16.65: Weltring; Extent = Schürze + linke Vorhang-Kette (nach Chunks, sonst verdeckt) */
  if(ENV.wx!=='nebel')drawRing1626(G.ring,mT(0,me.p[1]-cam[1]-20,0));
- if(typeof drawHairpinSkirt165==='function')drawHairpinSkirt165(r,cam,me);
  /* v0.16.51: Welt-Raster nicht zeichnen – grüne Wand. */
  U.uFogR=FR;U.uFogMax=1;
  /* Strasse + Gelände in Stücken */
  var nC=Math.ceil(r.n/CH),c0=Math.floor((me.i-3)/CH),c1=Math.floor((me.i+Math.min(G.range,FR[1]/SEG+40))/CH),loop=isLoop(r),used={};/* v0.16.51: feine Stücke (CH=16), nur 20 m hinter dem Fahrer laden, damit obere Kehren nicht im Himmel schweben */
  for(var c=c0;c<=c1;c++){var cc=loop?((c%nC)+nC)%nC:c;if(cc<0||cc>=nC||used[cc])continue;used[cc]=1;var ch=G.chunks[cc];if(!ch){ch=G.chunks[cc]=buildChunk(r,cc)}ch.used=now;drawBuf(ch.buf,mT(ch.o[0]-cam[0],ch.o[1]-cam[1],ch.o[2]-cam[2]))}
  Object.keys(G.chunks).forEach(function(k){if(now-G.chunks[k].used>4000){t3Free(G.chunks[k].buf);delete G.chunks[k]}});
+ if(typeof drawHairpinSkirt165==='function')drawHairpinSkirt165(r,cam,me,tgt);
  if(G.i11r!==r.id+'|'+G.spr){G.i11r=r.id+'|'+G.spr;try{buildInst11(r)}catch(e){console.error('inst',e);dlog('3D Instanzen: '+e.message)}}
  if(G.i11&&G.spr11k!=='1'){G.spr11k='1';T3.later=Object.keys(G.chunks).map(function(k){return G.chunks[k].buf});G.chunks={}}
  var riders0=R.bots.map(function(b){return{d:b.dist,lane:b.lane}});riders0.push({d:R.dist,lane:ln});
@@ -4311,32 +4311,30 @@ function hairpinSkirtMesh165(){var A=[],NR=12,NA=44,r0=10,r1=280,gr=[.26,.38,.20
  function V(i){A.push(P[i],P[i+1],P[i+2],C[i],C[i+1],C[i+2],0)}
  for(ir=NR-2;ir>=0;ir--)for(ia=0;ia<NA;ia++){var ia1=(ia+1)%NA,i00=(ir*NA+ia)*3,i01=(ir*NA+ia1)*3,i10=((ir+1)*NA+ia)*3,i11=((ir+1)*NA+ia1)*3;V(i00);V(i01);V(i11);V(i00);V(i11);V(i10)}
  return A}
-function drawHairpinSkirt165(r,cam,me){var hg=hairpinGate165();if(hg.k<.4)return;
+function drawHairpinSkirt165(r,cam,me,tgt){var hg=hairpinGate165();if(hg.k<.4)return;
  if(!G.skirt165)G.skirt165=mkBuf(hairpinSkirtMesh165());
  var dy=me.p[1]-cam[1]-0.5;drawBuf(G.skirt165,mT(0,dy,0));
- /* Linke Vorhang-Kette: gezielt links der Blickrichtung, über den Bildrand hinaus (kein 360°-Wall) */
- if(typeof G!=='undefined'&&G&&G.cam&&typeof R!=='undefined'&&R&&R.route){
+ /* Linke Vorhang-Kette: Bildschirm-links (mLook: +X_cam ≈ Bild-links), über den Rand hinaus – nicht mathematisch «links der Route» (das landete rechts) */
+ if(typeof G!=='undefined'&&G&&G.cam&&tgt){
   if(!G.leftFill165)G.leftFill165=mkBuf(hairpinLeftFillMesh165());
-  var ah=sdist(R.route,R.dist+5),dx=ah.p[0]-cam[0],dz=ah.p[2]-cam[2],dl=Math.hypot(dx,dz)||1;
-  var fx=dx/dl,fz=dz/dl,lx=-fz,lz=fx;
-  /* weiter links + etwas vor der Kamera, damit der Grat den linken Bildrand überdeckt */
-  var ox=lx*95+fx*20,oz=lz*95+fz*20;
-  /* mRY(atan2(fx,fz)): lokales +Z → Blickrichtung, lokales −X → links */
+  var dx=tgt[0]-cam[0],dz=tgt[2]-cam[2],dl=Math.hypot(dx,dz)||1;
+  var fx=dx/dl,fz=dz/dl,lx=fz,lz=-fx; /* Screen-links relativ zur Blickrichtung */
+  var ox=lx*180+fx*40,oz=lz*180+fz*40;
   var ang=Math.atan2(fx,fz);
-  drawBuf(G.leftFill165,mMul(mT(ox,dy+8,oz),mRY(ang)));
+  drawBuf(G.leftFill165,mMul(mT(ox,dy+12,oz),mRY(ang)));
  }
 }
-/* v0.16.65: linke Bergkette nur links der Blickrichtung – Ridge über den linken Bildrand */
-function hairpinLeftFillMesh165(){var A=[],ND=12,NL=10,d0=40,d1=680,w0=30,w1=380;
+/* v0.16.65: linke Bergkette – lokal +X (nach mRY = Screen-links), Ridge über den linken Bildrand */
+function hairpinLeftFillMesh165(){var A=[],ND=14,NL=12,d0=50,d1=900,w0=40,w1=520;
  function sm(a,b,x){var t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)}
  var rock=[.50,.42,.30],rock2=[.36,.30,.24],far=[.22,.28,.22];
  var P=new Float32Array(ND*NL*3),C=new Float32Array(ND*NL*3);
- for(var id=0;id<ND;id++){var td=id/(ND-1),dep=d0+(d1-d0)*(td*.35+td*td*.65);
-  for(var il=0;il<NL;il++){var tl=il/(NL-1),lat=-(w0+(w1-w0)*tl);
-   var n=fbm2(dep*.014+2.2,lat*.018+5.1),ridge=Math.abs(fbm2(dep*.007,lat*.01)-.5)*2;
-   var y=18+ridge*72*(1-td*.5)+n*14+sm(.1,.5,td)*36-sm(.65,1,td)*td*55;
+ for(var id=0;id<ND;id++){var td=id/(ND-1),dep=d0+(d1-d0)*(td*.3+td*td*.7);
+  for(var il=0;il<NL;il++){var tl=il/(NL-1),lat=+(w0+(w1-w0)*tl);
+   var n=fbm2(dep*.012+2.2,lat*.015+5.1),ridge=Math.abs(fbm2(dep*.006,lat*.009)-.5)*2;
+   var y=28+ridge*95*(1-td*.45)+n*16+sm(.08,.45,td)*48-sm(.6,1,td)*td*70;
    var ix=(id*NL+il)*3;P[ix]=lat;P[ix+1]=y;P[ix+2]=dep;
-   var col=cmix(rock,rock2,tl*.35+ridge*.3);col=cmix(col,far,sm(.45,1,td)*.5);
+   var col=cmix(rock,rock2,tl*.3+ridge*.28);col=cmix(col,far,sm(.4,1,td)*.55);
    C[ix]=col[0];C[ix+1]=col[1];C[ix+2]=col[2]}}
  function V(i){A.push(P[i],P[i+1],P[i+2],C[i],C[i+1],C[i+2],0)}
  for(id=ND-2;id>=0;id--)for(il=0;il<NL-1;il++){var i00=(id*NL+il)*3,i01=(id*NL+il+1)*3,i10=((id+1)*NL+il)*3,i11=((id+1)*NL+il+1)*3;V(i00);V(i01);V(i11);V(i00);V(i11);V(i10)}

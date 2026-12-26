@@ -348,9 +348,9 @@ function render3d(){var r=R.route,th=envTheme(r.theme),now=performance.now(),dt=
   var rx=me.p[0]+me.r[0]*ln,rz=me.p[2]+me.r[2]*ln;
   cb=phone?4.0:4.3;chh=phone?2.0:1.95;side=phone?0:CAMSIDE163;
   cam=[rx-fx*cb+me.r[0]*side,me.p[1]+chh,rz-fz*cb+me.r[2]*side];
-  aheadD=phone?4.5:5.8;tSide=phone?0.12:1.45; /* Desktop: Blick rechts + linker Vorhang über den Rand */
+  aheadD=phone?4.5:5.5;tSide=phone?0.12:0.85; /* Desktop: leichter Rechtsblick; Extent kommt von linker Vorhang-Kette */
   tgt=[rx+fx*aheadD+me.r[0]*tSide,me.p[1]+(hi?.5:1.12),rz+fz*aheadD+me.r[2]*tSide];
-  fov=phone?1.14:1.22;
+  fov=phone?1.14:1.16;
  }else{
   cb=hi?14:(phone?5.6:4.2);chh=hi?7:(phone?2.35:1.9);side=CAMSIDE163+(phone?0.05:0);
   var cm=sdist(r,R.dist-cb);cam=[cm.p[0]+cm.r[0]*(ln+side),cm.p[1]+chh,cm.p[2]+cm.r[2]*(ln+side)];
@@ -368,15 +368,15 @@ function render3d(){var r=R.route,th=envTheme(r.theme),now=performance.now(),dt=
   if(!T3.skyFb)T3.skyFb=mkBuf(new Float32Array(84));var sb=T3.skyFb.geo.attributes.aP.data;sb.array.set(SK);sb.needsUpdate=true;var su=t3U();su.uVP=m4();t3Push(T3.skyFb.geo,T3.mats.flat,su)}
  U.uDark=dark;U.uTex=(S.q3d===1||(S.q3d===0&&G.lvl>=3))?0:1;
  U.uFogMax=ENV.wx==='nebel'?1:ENV.wx==='regen'?.85:ENV.wx==='wolkig'?.52:.26;U.uFogR=[400,4200];G.hzC=s1;
- /* v0.16.65: Weltring behalten (zentrierter Ring = Innenrand-Schnitt); Extent = hohe kameranahe Schürzen-Mittelkette */
+ /* v0.16.65: Weltring; Extent = Schürze + linke Vorhang-Kette (nach Chunks, sonst verdeckt) */
  if(ENV.wx!=='nebel')drawRing1626(G.ring,mT(0,me.p[1]-cam[1]-20,0));
- if(typeof drawHairpinSkirt165==='function')drawHairpinSkirt165(r,cam,me);
  /* v0.16.51: Welt-Raster nicht zeichnen – grüne Wand. */
  U.uFogR=FR;U.uFogMax=1;
  /* Strasse + Gelände in Stücken */
  var nC=Math.ceil(r.n/CH),c0=Math.floor((me.i-3)/CH),c1=Math.floor((me.i+Math.min(G.range,FR[1]/SEG+40))/CH),loop=isLoop(r),used={};/* v0.16.51: feine Stücke (CH=16), nur 20 m hinter dem Fahrer laden, damit obere Kehren nicht im Himmel schweben */
  for(var c=c0;c<=c1;c++){var cc=loop?((c%nC)+nC)%nC:c;if(cc<0||cc>=nC||used[cc])continue;used[cc]=1;var ch=G.chunks[cc];if(!ch){ch=G.chunks[cc]=buildChunk(r,cc)}ch.used=now;drawBuf(ch.buf,mT(ch.o[0]-cam[0],ch.o[1]-cam[1],ch.o[2]-cam[2]))}
  Object.keys(G.chunks).forEach(function(k){if(now-G.chunks[k].used>4000){t3Free(G.chunks[k].buf);delete G.chunks[k]}});
+ if(typeof drawHairpinSkirt165==='function')drawHairpinSkirt165(r,cam,me,tgt);
  if(G.i11r!==r.id+'|'+G.spr){G.i11r=r.id+'|'+G.spr;try{buildInst11(r)}catch(e){console.error('inst',e);dlog('3D Instanzen: '+e.message)}}
  if(G.i11&&G.spr11k!=='1'){G.spr11k='1';T3.later=Object.keys(G.chunks).map(function(k){return G.chunks[k].buf});G.chunks={}}
  var riders0=R.bots.map(function(b){return{d:b.dist,lane:b.lane}});riders0.push({d:R.dist,lane:ln});
