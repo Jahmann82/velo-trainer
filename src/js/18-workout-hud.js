@@ -17,6 +17,8 @@ function zwLiveTxt(st,tg){if(!st)return '';var parts=[],c=zwCadTxt(st),cad=R.cfg
  else{if(tg&&tg.p!=null)parts.push(tg.p+' W');else{var w1=zwWattTxt(st);if(w1)parts.push(w1)}if(c)parts.push(c)}
  return parts.join(' · ')}
 function zwSegLine(name,dur,goal){var parts=[];if(name)parts.push(name);if(dur)parts.push(dur);if(goal)parts.push(goal);return parts.join(' · ')}
+/* Chip-Zeile 2: Watt + Kadenz ohne «U/min» – volle Zahlen, kein Ellipsis-Schnitt */
+function zwChipGoal(st,tg){var t=tg?zwLiveTxt(st,tg):zwStepTxt(st);return String(t||'').replace(/\s*U\/min/g,'')}
 function zwZoneCol(st){if(R.cfg.mode==='cad'&&st.c&&st.p==null){var v=(st.c[0]+st.c[1])/2;return v>105?'#ff8a1f':v<65?'#9b5de5':'#3ea6ff'}var w=st.p==null?0:(Array.isArray(st.p)?Math.max(st.p[0],st.p[1]):st.p)*(R.cfg.mode==='erg'?(R.int||1):1);return pZone(w*S.ftp)[1]}
 function zwHideAll(){var l=$('#woList'),c=$('#woListChip');if(l)l.classList.remove('show');if(c)c.classList.remove('show','on')}
 function updZw1627(){
@@ -75,14 +77,20 @@ function updZw1627(){
   var last=w.i>=n-1,nx=last?null:steps[w.i+1],soon=rem<=15;
   var nxNm=nx?(nx.l||('Abschnitt '+(w.i+2))):'',nxGoal=nx?zwStepTxt(nx):'',nxLine=nx?zwSegLine(nxNm,fmtT(nx.d),nxGoal):'';
   if(cdEl){if(rem>0&&rem<=3){var sCd=Math.ceil(rem),cCd=nx?zwZoneCol(nx):'#ffc83d';cdEl.style.setProperty('--cd',cCd);cdEl.textContent=nx?String(sCd):('ZIEL '+sCd);cdEl.classList.add('on')}else{cdEl.classList.remove('on');cdEl.textContent=''}}
+  /* Jetzt / Danach-Chips: volle Watt+Kadenz; zbNext nur Countdown/Ende – kein Duplikat der Chip-Zeile (v0.16.64) */
   nxEl.className='zb-next'+(soon?' soon':'');
-  if(!nx)nxEl.innerHTML=(soon?'Gleich fertig in '+Math.max(1,Math.ceil(rem))+' s · ':'')+'<b>Letzter Abschnitt</b>';
-  else nxEl.innerHTML=(soon?'Gleich in '+Math.max(1,Math.ceil(rem))+' s · ':'Danach: ')+'<b>'+zwEsc(nxLine)+'</b>';
-  /* Jetzt / Danach: Name + Dauer + Watt/Kadenz (Jetzt = Live wie zbTgt/zbCad) */
   if(pairEl&&nowV&&nextV){
    pairEl.classList.toggle('soon',soon);
-   nowV.textContent=zwSegLine(curNm,fmtT(rem),curGoal||'Ziel');
-   nextV.textContent=nx?nxLine:(soon?'Gleich fertig':'–');
+   /* Zwei Zeilen: Name·Dauer oben, Watt·Kadenz unten (ohne U/min) – voll lesbar */
+   nowV.innerHTML='<span class="zb-l1">'+zwEsc(curNm)+(rem!=null?' · '+fmtT(rem):'')+'</span><span class="zb-l2">'+zwEsc(zwChipGoal(st,tg)||'Ziel')+'</span>';
+   if(nx)nextV.innerHTML='<span class="zb-l1">'+zwEsc(nxNm)+' · '+fmtT(nx.d)+'</span><span class="zb-l2">'+zwEsc(zwChipGoal(nx))+'</span>';
+   else nextV.textContent=soon?'Gleich fertig':'–';
+   if(!nx)nxEl.innerHTML=(soon?'Gleich fertig in '+Math.max(1,Math.ceil(rem))+' s · ':'')+'<b>Letzter Abschnitt</b>';
+   else if(soon)nxEl.innerHTML='Gleich in '+Math.max(1,Math.ceil(rem))+' s';
+   else{nxEl.textContent='';nxEl.className='zb-next'}
+  }else{
+   if(!nx)nxEl.innerHTML=(soon?'Gleich fertig in '+Math.max(1,Math.ceil(rem))+' s · ':'')+'<b>Letzter Abschnitt</b>';
+   else nxEl.innerHTML=(soon?'Gleich in '+Math.max(1,Math.ceil(rem))+' s · ':'Danach: ')+'<b>'+zwEsc(nxLine)+'</b>';
   }
  }
  /* Abschnittsliste */

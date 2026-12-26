@@ -28,14 +28,16 @@ body.wo166 #hWo,html body:not(.tv).wo166 #hWo{left:50%;right:auto;transform:tran
 .zb-cad{flex:none;font-size:1.35rem;font-weight:800;line-height:1.1;color:#9ed0ff;white-space:nowrap}
 .zb-cad small{font-size:.55em;font-weight:700;color:#8eb0d4;margin-left:.08em}
 .zb-cad:empty{display:none}
-.zb-pair{display:grid;grid-template-columns:1fr 1fr;gap:.35rem;min-width:0}
-.zb-chip{display:flex;flex-direction:column;gap:.08rem;min-width:0;padding:.28rem .55rem;border-radius:.55rem;background:rgba(255,255,255,.06);border:.06rem solid rgba(255,255,255,.10)}
+.zb-pair{display:grid;grid-template-columns:1fr 1.12fr;gap:.35rem;min-width:0}
+.zb-chip{display:flex;flex-direction:column;gap:.08rem;min-width:0;overflow:visible;padding:.28rem .55rem;border-radius:.55rem;background:rgba(255,255,255,.06);border:.06rem solid rgba(255,255,255,.10)}
 .zb-chip.now{border-color:rgba(61,220,132,.35);background:rgba(61,220,132,.10)}
 .zb-chip.next{border-color:rgba(255,200,61,.35);background:rgba(255,200,61,.10)}
 .zb-chip-k{font-size:.72rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#9facc0}
 .zb-chip.now .zb-chip-k{color:#3ddc84}
 .zb-chip.next .zb-chip-k{color:#ffc83d}
-.zb-chip-v{font-size:.98rem;font-weight:700;color:#eef3ff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.zb-chip-v{font-size:.92rem;font-weight:700;color:#eef3ff;overflow:visible;text-overflow:clip;white-space:normal;line-height:1.25;font-variant-numeric:tabular-nums}
+.zb-chip-v .zb-l1,.zb-chip-v .zb-l2{display:block}
+.zb-chip-v .zb-l2{font-size:.9em;opacity:.95}
 .zb-pair.soon .zb-chip.next{box-shadow:0 0 0 1px rgba(255,200,61,.45),0 0 .6rem rgba(255,200,61,.25)}
 .zb-foot{display:flex;align-items:center;gap:.5rem;min-width:0;font-size:.98rem;color:#b9c4d6}
 .zb-next{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:color .2s}
@@ -92,7 +94,7 @@ body.wo166 #hNext.wo-up,body.wo166 #hNext.wo-down,body.wo166 #hNext.wo-hold,body
  html body:not(.tv) .zb-head{font-size:.86rem;gap:.35rem}
  html body:not(.tv) .zb-tgt{font-size:1.75rem}
  html body:not(.tv) .zb-cad{font-size:1.15rem}
- html body:not(.tv) .zb-chip-v{font-size:.88rem}
+ html body:not(.tv) .zb-chip-v{font-size:.84rem;line-height:1.22}
  html body:not(.tv) .zb-rem{font-size:1.9rem}
  html body:not(.tv) .zb-delta{font-size:.86rem;padding:.08rem .45rem}
  html body:not(.tv) .zb-foot{font-size:.84rem;gap:.35rem}

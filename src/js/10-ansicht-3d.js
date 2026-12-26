@@ -339,10 +339,10 @@ function render3d(){var r=R.route,th=envTheme(r.theme),now=performance.now(),dt=
  glShow(true);var W=Math.max(2,Math.round(innerWidth*G.scale)),H=Math.max(2,Math.round(innerHeight*G.scale));t3Size(W,H);t3Begin();var U=T3.U;
  var fog=c3(th.fog),dark=({morgen:.92,tag:1,abend:.8,nacht:.36}[ENV.tod]||1)*({wolkig:.9,regen:.8,nebel:.92}[ENV.wx]||1),FR={klar:[180,2300],wolkig:[140,1900],regen:[30,520],nebel:[2,85]}[ENV.wx]||[180,2300];
  if(ENV.tod==='nacht')fog=cmix(fog,[0,0,0],.2);
- var me=sdist(r,R.dist),hi=S.cam3d===1,cb=hi?14:4.2,chh=hi?7:1.9,cm=sdist(r,R.dist-cb),ln=.35,cam=[cm.p[0]+cm.r[0]*(ln+CAMSIDE163),cm.p[1]+chh,cm.p[2]+cm.r[2]*(ln+CAMSIDE163)]; /* v0.16.3: Kamera leicht seitlich, damit beide Räder sichtbar sind */
+ var me=sdist(r,R.dist),hi=S.cam3d===1,phone=portraitPhone(),cb=hi?14:(phone?9.2:4.2),chh=hi?7:(phone?2.75:1.9),side=CAMSIDE163+(phone?-1.05:0),cm=sdist(r,R.dist-cb),ln=.35,cam=[cm.p[0]+cm.r[0]*(ln+side),cm.p[1]+chh,cm.p[2]+cm.r[2]*(ln+side)]; /* v0.16.64: Phone weiter + links, Fahrer nicht am linken Rand abschneiden */
  if(!G.cam)G.cam=cam.slice();var ka=Math.min(1,dt/120);for(var q=0;q<3;q++)G.cam[q]+=(cam[q]-G.cam[q])*(q===1?ka*.6:ka);if(Math.hypot(G.cam[0]-cam[0],G.cam[2]-cam[2])>30)G.cam=cam.slice();cam=G.cam;
- var ahead=sdist(r,R.dist+(hi?10:6)),tgt=[ahead.p[0]+ahead.r[0]*ln,ahead.p[1]+(hi?.5:1.2),ahead.p[2]+ahead.r[2]*ln];var _cdx=Math.hypot(tgt[0]-cam[0],tgt[2]-cam[2]);if(tgt[1]-cam[1]<-_cdx*.20)tgt[1]=cam[1]-_cdx*.20; /* v0.16.54: Kamera in engen Kehren nicht extrem nach unten kippen */
- var V=mLook([0,0,0],[tgt[0]-cam[0],tgt[1]-cam[1],tgt[2]-cam[2]],[0,1,0]),Pm=mPersp(1.05,W/H,.7,3200);if(portraitPhone())Pm[9]=-.22;var VP=mMul(Pm,V);
+ var ahead=sdist(r,R.dist+(hi?10:6)),tSide=phone?0.55:ln,tgt=[ahead.p[0]+ahead.r[0]*tSide,ahead.p[1]+(hi?.5:1.2),ahead.p[2]+ahead.r[2]*tSide];var _cdx=Math.hypot(tgt[0]-cam[0],tgt[2]-cam[2]);if(tgt[1]-cam[1]<-_cdx*.20)tgt[1]=cam[1]-_cdx*.20; /* v0.16.54: Kamera in engen Kehren nicht extrem nach unten kippen; v0.16.64 Phone-Ziel leicht rechts → Fahrer weg vom linken Rand */
+ var V=mLook([0,0,0],[tgt[0]-cam[0],tgt[1]-cam[1],tgt[2]-cam[2]],[0,1,0]),Pm=mPersp(phone?.92:1.05,W/H,.7,3200);if(phone){Pm[8]=.22;Pm[9]=-.04}var VP=mMul(Pm,V);
  U.uM=m4();U.uTint=[1,1,1];U.uVP=VP;U.uFog=fog;U.uFogR=FR;U.uA=1;U.uDark=1;U.uFogMax=0;U.uCam=cam;U.uTex=0;
  /* Himmel */
  var dfw=[tgt[0]-cam[0],0,tgt[2]-cam[2]],dl=Math.hypot(dfw[0],dfw[2])||1,hz=mXV(VP,[dfw[0]/dl*2000,0,dfw[2]/dl*2000]),hy=clamp(hz[1]/hz[3],-.9,.95),s0=c3(th.sky[0]),s1=c3(th.sky[1]);if(ENV.wx==='nebel'){s0=cmix(s0,fog,.75);s1=fog}else s1=cmix(s1,fog,ENV.wx==='regen'?.8:ENV.wx==='wolkig'?.55:.22);

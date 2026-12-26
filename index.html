@@ -240,14 +240,16 @@ body.wo166 #hWo,html body:not(.tv).wo166 #hWo{left:50%;right:auto;transform:tran
 .zb-cad{flex:none;font-size:1.35rem;font-weight:800;line-height:1.1;color:#9ed0ff;white-space:nowrap}
 .zb-cad small{font-size:.55em;font-weight:700;color:#8eb0d4;margin-left:.08em}
 .zb-cad:empty{display:none}
-.zb-pair{display:grid;grid-template-columns:1fr 1fr;gap:.35rem;min-width:0}
-.zb-chip{display:flex;flex-direction:column;gap:.08rem;min-width:0;padding:.28rem .55rem;border-radius:.55rem;background:rgba(255,255,255,.06);border:.06rem solid rgba(255,255,255,.10)}
+.zb-pair{display:grid;grid-template-columns:1fr 1.12fr;gap:.35rem;min-width:0}
+.zb-chip{display:flex;flex-direction:column;gap:.08rem;min-width:0;overflow:visible;padding:.28rem .55rem;border-radius:.55rem;background:rgba(255,255,255,.06);border:.06rem solid rgba(255,255,255,.10)}
 .zb-chip.now{border-color:rgba(61,220,132,.35);background:rgba(61,220,132,.10)}
 .zb-chip.next{border-color:rgba(255,200,61,.35);background:rgba(255,200,61,.10)}
 .zb-chip-k{font-size:.72rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#9facc0}
 .zb-chip.now .zb-chip-k{color:#3ddc84}
 .zb-chip.next .zb-chip-k{color:#ffc83d}
-.zb-chip-v{font-size:.98rem;font-weight:700;color:#eef3ff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.zb-chip-v{font-size:.92rem;font-weight:700;color:#eef3ff;overflow:visible;text-overflow:clip;white-space:normal;line-height:1.25;font-variant-numeric:tabular-nums}
+.zb-chip-v .zb-l1,.zb-chip-v .zb-l2{display:block}
+.zb-chip-v .zb-l2{font-size:.9em;opacity:.95}
 .zb-pair.soon .zb-chip.next{box-shadow:0 0 0 1px rgba(255,200,61,.45),0 0 .6rem rgba(255,200,61,.25)}
 .zb-foot{display:flex;align-items:center;gap:.5rem;min-width:0;font-size:.98rem;color:#b9c4d6}
 .zb-next{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:color .2s}
@@ -304,7 +306,7 @@ body.wo166 #hNext.wo-up,body.wo166 #hNext.wo-down,body.wo166 #hNext.wo-hold,body
  html body:not(.tv) .zb-head{font-size:.86rem;gap:.35rem}
  html body:not(.tv) .zb-tgt{font-size:1.75rem}
  html body:not(.tv) .zb-cad{font-size:1.15rem}
- html body:not(.tv) .zb-chip-v{font-size:.88rem}
+ html body:not(.tv) .zb-chip-v{font-size:.84rem;line-height:1.22}
  html body:not(.tv) .zb-rem{font-size:1.9rem}
  html body:not(.tv) .zb-delta{font-size:.86rem;padding:.08rem .45rem}
  html body:not(.tv) .zb-foot{font-size:.84rem;gap:.35rem}
@@ -1130,7 +1132,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.63</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.64</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -2146,7 +2148,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.63';
+var VERSION='v0.16.64';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -3454,10 +3456,10 @@ function render3d(){var r=R.route,th=envTheme(r.theme),now=performance.now(),dt=
  glShow(true);var W=Math.max(2,Math.round(innerWidth*G.scale)),H=Math.max(2,Math.round(innerHeight*G.scale));t3Size(W,H);t3Begin();var U=T3.U;
  var fog=c3(th.fog),dark=({morgen:.92,tag:1,abend:.8,nacht:.36}[ENV.tod]||1)*({wolkig:.9,regen:.8,nebel:.92}[ENV.wx]||1),FR={klar:[180,2300],wolkig:[140,1900],regen:[30,520],nebel:[2,85]}[ENV.wx]||[180,2300];
  if(ENV.tod==='nacht')fog=cmix(fog,[0,0,0],.2);
- var me=sdist(r,R.dist),hi=S.cam3d===1,cb=hi?14:4.2,chh=hi?7:1.9,cm=sdist(r,R.dist-cb),ln=.35,cam=[cm.p[0]+cm.r[0]*(ln+CAMSIDE163),cm.p[1]+chh,cm.p[2]+cm.r[2]*(ln+CAMSIDE163)]; /* v0.16.3: Kamera leicht seitlich, damit beide Räder sichtbar sind */
+ var me=sdist(r,R.dist),hi=S.cam3d===1,phone=portraitPhone(),cb=hi?14:(phone?9.2:4.2),chh=hi?7:(phone?2.75:1.9),side=CAMSIDE163+(phone?-1.05:0),cm=sdist(r,R.dist-cb),ln=.35,cam=[cm.p[0]+cm.r[0]*(ln+side),cm.p[1]+chh,cm.p[2]+cm.r[2]*(ln+side)]; /* v0.16.64: Phone weiter + links, Fahrer nicht am linken Rand abschneiden */
  if(!G.cam)G.cam=cam.slice();var ka=Math.min(1,dt/120);for(var q=0;q<3;q++)G.cam[q]+=(cam[q]-G.cam[q])*(q===1?ka*.6:ka);if(Math.hypot(G.cam[0]-cam[0],G.cam[2]-cam[2])>30)G.cam=cam.slice();cam=G.cam;
- var ahead=sdist(r,R.dist+(hi?10:6)),tgt=[ahead.p[0]+ahead.r[0]*ln,ahead.p[1]+(hi?.5:1.2),ahead.p[2]+ahead.r[2]*ln];var _cdx=Math.hypot(tgt[0]-cam[0],tgt[2]-cam[2]);if(tgt[1]-cam[1]<-_cdx*.20)tgt[1]=cam[1]-_cdx*.20; /* v0.16.54: Kamera in engen Kehren nicht extrem nach unten kippen */
- var V=mLook([0,0,0],[tgt[0]-cam[0],tgt[1]-cam[1],tgt[2]-cam[2]],[0,1,0]),Pm=mPersp(1.05,W/H,.7,3200);if(portraitPhone())Pm[9]=-.22;var VP=mMul(Pm,V);
+ var ahead=sdist(r,R.dist+(hi?10:6)),tSide=phone?0.55:ln,tgt=[ahead.p[0]+ahead.r[0]*tSide,ahead.p[1]+(hi?.5:1.2),ahead.p[2]+ahead.r[2]*tSide];var _cdx=Math.hypot(tgt[0]-cam[0],tgt[2]-cam[2]);if(tgt[1]-cam[1]<-_cdx*.20)tgt[1]=cam[1]-_cdx*.20; /* v0.16.54: Kamera in engen Kehren nicht extrem nach unten kippen; v0.16.64 Phone-Ziel leicht rechts → Fahrer weg vom linken Rand */
+ var V=mLook([0,0,0],[tgt[0]-cam[0],tgt[1]-cam[1],tgt[2]-cam[2]],[0,1,0]),Pm=mPersp(phone?.92:1.05,W/H,.7,3200);if(phone){Pm[8]=.22;Pm[9]=-.04}var VP=mMul(Pm,V);
  U.uM=m4();U.uTint=[1,1,1];U.uVP=VP;U.uFog=fog;U.uFogR=FR;U.uA=1;U.uDark=1;U.uFogMax=0;U.uCam=cam;U.uTex=0;
  /* Himmel */
  var dfw=[tgt[0]-cam[0],0,tgt[2]-cam[2]],dl=Math.hypot(dfw[0],dfw[2])||1,hz=mXV(VP,[dfw[0]/dl*2000,0,dfw[2]/dl*2000]),hy=clamp(hz[1]/hz[3],-.9,.95),s0=c3(th.sky[0]),s1=c3(th.sky[1]);if(ENV.wx==='nebel'){s0=cmix(s0,fog,.75);s1=fog}else s1=cmix(s1,fog,ENV.wx==='regen'?.8:ENV.wx==='wolkig'?.55:.22);
@@ -4039,8 +4041,15 @@ function terrHgt1651(r,o,i){var bg=r.theme.bg,T=TERR[bg]||TERR.hills,water=(bg==
  var R0=rright(r,ii),C=[r.mx[ii]+R0[0]*o,0,-r.my[ii]+R0[2]*o];
  h+=terrOff(C,a,bg);
  var TL=terrLim1651(r),lim=s<0?TL.L[ii]:TL.R[ii];
- /* v0.16.63: enge Kehren – Böschung sanft gegen 0 (wie v0.16.60); keine Anhebung, kein Extra-Flatten das Stücke schweben lässt */
- if(lim<220&&h>0){var kL=clamp((lim-14)/180,0,1),eT=clamp((lim-a)/Math.max(12,lim*.35),0,1);eT=eT*eT*(3-2*eT);h*=kL*eT}
+ /* v0.16.64: enge Kehren – nahe linke Böschung/grünes Dreieck dämpfen, Fernhang behalten */
+ if(lim<220&&h>0){
+  var kL=clamp((lim-14)/180,0,1),eT=clamp((lim-a)/Math.max(12,lim*.35),0,1);eT=eT*eT*(3-2*eT);h*=kL*eT;
+  if(s<0&&lim<170&&a>6){
+   var steep=clamp((a-6)/(Math.max(14,lim*.40)),0,1);steep=steep*steep*(3-2*steep);
+   var near=clamp((48-a)/36,0,1);near=near*near*(3-2*near);
+   h*=1-.82*steep*near*clamp((170-lim)/120,0,1);
+  }
+ }
  return h}
 
 /* v0.16.51: Gelände-Dreiecke, die über einer Strasse liegen und höher als diese sind, nicht zeichnen.
@@ -4239,10 +4248,10 @@ ringMesh=function(th){
  return A};
 
 /* v0.16.54: Kontinuierliche 3D-Landschaft ohne waagrechte Dunstbänder
-   v0.16.63: Keine Anhebung (v0.16.61-Wand). In Kehren: (1) ferne Kette tiefer für Himmel,
-   (2) linke Mittelhügel absenken damit die gestaffelte Ferne sichtbar wird,
-   (3) Bildrand weich – weder harter Schnitt noch Vorderhang-Wand. */
-var RING_VS='attribute vec3 aP;attribute vec4 aC;uniform mat4 uM;uniform mat4 uVP;uniform float uFarK;uniform float uAlps;uniform float uSideK;uniform float uEdgeK;uniform vec2 uEye;uniform vec2 uFwd;varying vec3 vC;varying float vD;varying float vEl;void main(){vec3 p=aP;float rr=length(p.xz);float farW=smoothstep(1450.0,2050.0,rr);float base=-430.0+85.0*smoothstep(190.0,620.0,rr)-35.0*smoothstep(620.0,1300.0,rr);float rel=p.y-base;if(uAlps>0.5&&rel>0.0){p.y=base+rel*(1.0-uFarK*farW);vec4 cp=uVP*uM*vec4(p,1.0);float sx=cp.x/max(cp.w,0.001);float gate=clamp(uEdgeK/0.55,0.0,1.0);float leftMid=smoothstep(0.28,-0.80,sx)*smoothstep(200.0,460.0,rr)*smoothstep(1100.0,620.0,rr);float pk=smoothstep(35.0,200.0,rel);p.y=base+(p.y-base)*(1.0-uSideK*leftMid*pk*0.78);float edgeL=smoothstep(0.90,1.20,-sx);float edgeR=smoothstep(0.68,1.10,max(sx,0.0));p.y=base+(p.y-base)*(1.0-0.42*edgeL*gate)*(1.0-uEdgeK*edgeR);}vec4 w=uM*vec4(p,1.0);vC=aC.rgb;vEl=w.y/max(length(w.xz),1.0);vD=length(w.xyz);gl_Position=uVP*w;}';
+   v0.16.64: In Kehren wie km 11.38 – Himmel + gestaffelte Kulisse links.
+   Ferne Kette tiefer; links Vorberg/Wand absenken (kein edgeFill-Hochziehen);
+   Mittelband staffeln; nah-links grünes Dreieck dämpfen – keine Wand, keine leere Wiese. */
+var RING_VS='attribute vec3 aP;attribute vec4 aC;uniform mat4 uM;uniform mat4 uVP;uniform float uFarK;uniform float uAlps;uniform float uSideK;uniform float uEdgeK;uniform vec2 uEye;uniform vec2 uFwd;varying vec3 vC;varying float vD;varying float vEl;void main(){vec3 p=aP;float rr=length(p.xz);float farW=smoothstep(1450.0,2050.0,rr);float base=-430.0+85.0*smoothstep(190.0,620.0,rr)-35.0*smoothstep(620.0,1300.0,rr);float rel=p.y-base;if(uAlps>0.5&&rel>0.0){p.y=base+rel*(1.0-uFarK*farW);vec4 cp=uVP*uM*vec4(p,1.0);float sx=cp.x/max(cp.w,0.001);float gate=clamp(uSideK/0.70,0.0,1.0);float ridge=smoothstep(12.0,140.0,rel);float leftWall=smoothstep(0.05,-0.85,sx)*smoothstep(200.0,560.0,rr)*smoothstep(1600.0,700.0,rr)*smoothstep(8.0,120.0,rel);p.y=base+(p.y-base)*(1.0-gate*leftWall*0.62);float nearL=smoothstep(0.12,-0.48,sx)*smoothstep(140.0,340.0,rr)*smoothstep(680.0,280.0,rr)*smoothstep(3.0,48.0,rel);p.y=base+(p.y-base)*(1.0-uEdgeK*nearL*0.70);float midL=smoothstep(0.20,-0.05,sx)*smoothstep(-0.88,-0.28,sx)*smoothstep(220.0,480.0,rr)*smoothstep(980.0,560.0,rr)*ridge;p.y=base+(p.y-base)*(1.0-uEdgeK*midL*0.45);float edgeR=smoothstep(0.70,1.12,max(sx,0.0));p.y=base+(p.y-base)*(1.0-uEdgeK*edgeR*0.85);}vec4 w=uM*vec4(p,1.0);vC=aC.rgb;vEl=w.y/max(length(w.xz),1.0);vD=length(w.xyz);gl_Position=uVP*w;}';
 var RING_FS='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec3 vC;varying float vD;varying float vEl;uniform vec3 uFog;uniform vec2 uFogR;uniform float uFogMax;uniform float uA;uniform float uDark;uniform vec3 uHzC;'+
  'void main(){vec3 c=vC;float f=clamp((vD-uFogR.x)/(uFogR.y-uFogR.x),0.0,1.0);f=f*f*(3.0-2.0*f)*uFogMax*0.28;c=mix(c*uDark,uFog,f);'+
  ' c=mix(c,c*(2.51*c+0.03)/(c*(2.43*c+0.59)+0.14),0.26);'+
@@ -4256,8 +4265,8 @@ function drawRing1626(o,M){var u=ringMat1626();u.uM=M;
  /* v0.16.59: nur in gestapelten Kehren absenken. Die Abfahrt allein senkt sonst die fernen Berge der Alpenpass-Abfahrt. */
  var stack=0;
  if(typeof R!=='undefined'&&R&&R.route&&R.route.mx){var rs=R.route,si=Math.max(0,Math.min(rs.n-1,Math.round(R.dist/SEG))),cnt=0;for(var sj=0;sj<rs.n;sj++){if(Math.abs(sj-si)<30)continue;var ddx=rs.mx[sj]-rs.mx[si],ddz=rs.my[sj]-rs.my[si];if(ddx*ddx+ddz*ddz<180*180)cnt++}var st=clamp((cnt-42)/20,0,1);stack=st*st*(3-2*st)}
- /* v0.16.63: Abfahrt+Kehren – Himmel + gestaffelte Ferne; Anstieg (gdn≈0) unverändert */
- u.uFarK=0.42*gdn*stack;u.uAlps=alps;u.uSideK=0.92*gdn*stack*alps;u.uEdgeK=0.48*gdn*stack*alps;var eye=[0,0],fwd=[0,1];if(typeof G!=='undefined'&&G&&G.cam&&typeof R!=='undefined'&&R&&R.route){eye=[G.cam[0],G.cam[2]];var ah=sdist(R.route,R.dist+6);var dx=ah.p[0]-G.cam[0],dz=ah.p[2]-G.cam[2],dl=Math.hypot(dx,dz)||1;fwd=[dx/dl,dz/dl];}u.uEye=eye;u.uFwd=fwd;
+ /* v0.16.64: Abfahrt+Kehren – links absenken für Himmel/Staffelung (wie Anstieg), nicht hochziehen; Anstieg (gdn≈0) unverändert */
+ u.uFarK=0.42*gdn*stack;u.uAlps=alps;u.uSideK=1.15*gdn*stack*alps;u.uEdgeK=0.72*gdn*stack*alps;var eye=[0,0],fwd=[0,1];if(typeof G!=='undefined'&&G&&G.cam&&typeof R!=='undefined'&&R&&R.route){eye=[G.cam[0],G.cam[2]];var ah=sdist(R.route,R.dist+6);var dx=ah.p[0]-G.cam[0],dz=ah.p[2]-G.cam[2],dl=Math.hypot(dx,dz)||1;fwd=[dx/dl,dz/dl];}u.uEye=eye;u.uFwd=fwd;
  t3Push(o.geo,T3.mats.ring,u)}
 /* Himmel: klarer blauer Verlauf, Sonne, weiche Wolken ohne harte Horizont-Kante, dezenter Horizontdunst (v0.16.53) */
 var SKY_VS='attribute vec2 aS;varying vec2 vS;void main(){vS=aS;gl_Position=vec4(aS,0.9999,1.0);}';
@@ -4684,6 +4693,8 @@ function zwLiveTxt(st,tg){if(!st)return '';var parts=[],c=zwCadTxt(st),cad=R.cfg
  else{if(tg&&tg.p!=null)parts.push(tg.p+' W');else{var w1=zwWattTxt(st);if(w1)parts.push(w1)}if(c)parts.push(c)}
  return parts.join(' · ')}
 function zwSegLine(name,dur,goal){var parts=[];if(name)parts.push(name);if(dur)parts.push(dur);if(goal)parts.push(goal);return parts.join(' · ')}
+/* Chip-Zeile 2: Watt + Kadenz ohne «U/min» – volle Zahlen, kein Ellipsis-Schnitt */
+function zwChipGoal(st,tg){var t=tg?zwLiveTxt(st,tg):zwStepTxt(st);return String(t||'').replace(/\s*U\/min/g,'')}
 function zwZoneCol(st){if(R.cfg.mode==='cad'&&st.c&&st.p==null){var v=(st.c[0]+st.c[1])/2;return v>105?'#ff8a1f':v<65?'#9b5de5':'#3ea6ff'}var w=st.p==null?0:(Array.isArray(st.p)?Math.max(st.p[0],st.p[1]):st.p)*(R.cfg.mode==='erg'?(R.int||1):1);return pZone(w*S.ftp)[1]}
 function zwHideAll(){var l=$('#woList'),c=$('#woListChip');if(l)l.classList.remove('show');if(c)c.classList.remove('show','on')}
 function updZw1627(){
@@ -4742,14 +4753,20 @@ function updZw1627(){
   var last=w.i>=n-1,nx=last?null:steps[w.i+1],soon=rem<=15;
   var nxNm=nx?(nx.l||('Abschnitt '+(w.i+2))):'',nxGoal=nx?zwStepTxt(nx):'',nxLine=nx?zwSegLine(nxNm,fmtT(nx.d),nxGoal):'';
   if(cdEl){if(rem>0&&rem<=3){var sCd=Math.ceil(rem),cCd=nx?zwZoneCol(nx):'#ffc83d';cdEl.style.setProperty('--cd',cCd);cdEl.textContent=nx?String(sCd):('ZIEL '+sCd);cdEl.classList.add('on')}else{cdEl.classList.remove('on');cdEl.textContent=''}}
+  /* Jetzt / Danach-Chips: volle Watt+Kadenz; zbNext nur Countdown/Ende – kein Duplikat der Chip-Zeile (v0.16.64) */
   nxEl.className='zb-next'+(soon?' soon':'');
-  if(!nx)nxEl.innerHTML=(soon?'Gleich fertig in '+Math.max(1,Math.ceil(rem))+' s · ':'')+'<b>Letzter Abschnitt</b>';
-  else nxEl.innerHTML=(soon?'Gleich in '+Math.max(1,Math.ceil(rem))+' s · ':'Danach: ')+'<b>'+zwEsc(nxLine)+'</b>';
-  /* Jetzt / Danach: Name + Dauer + Watt/Kadenz (Jetzt = Live wie zbTgt/zbCad) */
   if(pairEl&&nowV&&nextV){
    pairEl.classList.toggle('soon',soon);
-   nowV.textContent=zwSegLine(curNm,fmtT(rem),curGoal||'Ziel');
-   nextV.textContent=nx?nxLine:(soon?'Gleich fertig':'–');
+   /* Zwei Zeilen: Name·Dauer oben, Watt·Kadenz unten (ohne U/min) – voll lesbar */
+   nowV.innerHTML='<span class="zb-l1">'+zwEsc(curNm)+(rem!=null?' · '+fmtT(rem):'')+'</span><span class="zb-l2">'+zwEsc(zwChipGoal(st,tg)||'Ziel')+'</span>';
+   if(nx)nextV.innerHTML='<span class="zb-l1">'+zwEsc(nxNm)+' · '+fmtT(nx.d)+'</span><span class="zb-l2">'+zwEsc(zwChipGoal(nx))+'</span>';
+   else nextV.textContent=soon?'Gleich fertig':'–';
+   if(!nx)nxEl.innerHTML=(soon?'Gleich fertig in '+Math.max(1,Math.ceil(rem))+' s · ':'')+'<b>Letzter Abschnitt</b>';
+   else if(soon)nxEl.innerHTML='Gleich in '+Math.max(1,Math.ceil(rem))+' s';
+   else{nxEl.textContent='';nxEl.className='zb-next'}
+  }else{
+   if(!nx)nxEl.innerHTML=(soon?'Gleich fertig in '+Math.max(1,Math.ceil(rem))+' s · ':'')+'<b>Letzter Abschnitt</b>';
+   else nxEl.innerHTML=(soon?'Gleich in '+Math.max(1,Math.ceil(rem))+' s · ':'Danach: ')+'<b>'+zwEsc(nxLine)+'</b>';
   }
  }
  /* Abschnittsliste */

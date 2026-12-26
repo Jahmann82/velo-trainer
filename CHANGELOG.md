@@ -1,3 +1,8 @@
+## v0.16.64 – 26.12.2026 (Kehren: linker Rand geschlossen, HUD ohne Duplikat)
+
+- **Gotthard-Kehren:** Abfahrt+Kehren öffnen links Himmel und gestaffelte Kulisse (wie km 11.38): ferne Kette und linke Vorberg-/Wandmasse absenken, nah-links grünes Dreieck dämpfen – kein Hochziehen am Bildrand (keine grüne Wand), kein leerer Wiesenrand. Phone-Kamera weiter + links, Ziel etwas rechts, leichter Lens-Shift. Anstieg km 11.38 unverändert (gdn≈0).
+- **Workout-HUD:** Danach-Chip umbricht (Watt·Kadenz ohne «U/min»), Kadenz vollständig lesbar. Die doppelte «Danach: …»-Fusszeile unter den Chips entfällt; Countdown («Gleich in … s») bleibt.
+
 ## v0.16.63 – 25.12.2026 (Kehren ohne grüne Wand, 2D-Landschaft weg, HUD konsistent)
 
 - **Gotthard-Kehren:** Die linke Vorberg-Anhebung aus v0.16.61 (Ursache der grünen Wand / wenig Himmel) ist zurück. In Abfahrt+Kehren senken wir ferne Gipfel sanft ab für Himmel und gestaffelte Kulisse; linker Bildrand weich, keine Wand. Linke Böschung in engen Kehren flach auslaufen, ohne Vorderhang aufzurichten. Anstieg km 11.38, Küste und Wald unverändert geschützt (gdn≈0).
