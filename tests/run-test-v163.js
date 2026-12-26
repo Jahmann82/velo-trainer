@@ -13,13 +13,13 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
 
   // --- Demo: Ende über ✕ ---
   await fresh(false);
-  await b.ev("document.getElementById('demoBtn').click();true"); await sleep(5000);
+  await b.ev("demoStart();true"); await sleep(5000);
   await b.shot(__dirname + '/../tests/shots/v163-demo-412x891.png');
   await b.ev("document.getElementById('demoEnd').click();true"); await sleep(700);
   let s = await state(); ok(s.scr === 'home' && !s.R && !s.demo && s.rides === 0 && !s.pauseShown, 'Demo ✕: direkt zurück zum Start, nichts gespeichert ' + JSON.stringify(s));
 
   // --- Demo: Pause-Menü (Pausenknopf der Demo-Leiste) ---
-  await b.ev("document.getElementById('demoBtn').click();true"); await sleep(5000);
+  await b.ev("demoStart();true"); await sleep(5000);
   await b.ev("document.getElementById('demoPause').click();true"); await sleep(500);
   s = await state(); ok(s.pauseShown, 'Demo-Pause öffnet Pausenmenü');
   const saveVis = await visible('#pause [data-act=endsave]'), discVis = await visible('#pause [data-act=enddiscard]'), quitVis = await visible('#demoQuit');
@@ -30,14 +30,14 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   s = await state(); ok(s.scr === 'home' && !s.R && !s.demo && s.rides === 0 && !s.pauseShown && !s.summary, 'Demo beenden aus Pausenmenü: direkt Start, keine Nachfrage, nichts gespeichert ' + JSON.stringify(s));
 
   // --- Demo: Zurück-Taste (Android-Zurück) öffnet Pausenmenü, dann beenden ---
-  await b.ev("document.getElementById('demoBtn').click();true"); await sleep(5000);
+  await b.ev("demoStart();true"); await sleep(5000);
   await key('Escape');
   s = await state(); ok(s.pauseShown && !(await visible('#pause [data-act=endsave]')), 'Zurück-Taste in Demo: Pausenmenü ohne Speicherfrage');
   await b.ev("document.getElementById('demoQuit').click();true"); await sleep(700);
   s = await state(); ok(s.scr === 'home' && !s.R && s.rides === 0, 'danach Start, nichts gespeichert');
 
   // --- Auch wenn «Verwerfen» programmatisch ausgelöst wird: keine Nachfrage ---
-  await b.ev("document.getElementById('demoBtn').click();true"); await sleep(5000);
+  await b.ev("demoStart();true"); await sleep(5000);
   await b.ev("R.t=120;document.getElementById('demoPause').click();true"); await sleep(400);
   await b.ev("document.querySelector('#pause [data-act=enddiscard]').click();true"); await sleep(500);
   s = await state(); ok(s.scr === 'home' && !s.R && s.rides === 0, 'Demo >60 s: Verwerfen beendet sofort ohne «Nochmals»-Nachfrage ' + JSON.stringify(s));
@@ -66,7 +66,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
    return JSON.stringify({span:Math.max(...xs)-Math.min(...xs),rock:dyn152('t0',R.dist,R.v,0,Math.PI/2,.016).rock})})()`));
   for (const v3 of [false, true]) {
     await fresh(v3);
-    await b.ev("SEL.tod='tag';SEL.wx='klar';document.getElementById('demoBtn').click();true"); await sleep(6000);
+    await b.ev("SEL.tod='tag';SEL.wx='klar';demoStart();true"); await sleep(6000);
     await b.ev("pause(true);document.getElementById('pause').classList.remove('show');document.getElementById('toast').classList.remove('show');true"); await sleep(300);
     const sw = await sway();
     console.log((v3 ? '3D' : '2D'), JSON.stringify(sw));
@@ -88,7 +88,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   };
   for (const v3 of [false, true]) {
     await fresh(v3);
-    await b.ev("SEL.tod='tag';SEL.wx='klar';document.getElementById('demoBtn').click();true"); await sleep(6000);
+    await b.ev("SEL.tod='tag';SEL.wx='klar';demoStart();true"); await sleep(6000);
     // Unter Last (CI-Runner) kann ein einzelnes Sample durch Frame-Hänger cv>~0.15 zeigen;
     // die App selbst bleibt glatt (cv≈0.005–0.02). Bis zu 3 Samples, Schwelle unverändert.
     let mo = await motion();

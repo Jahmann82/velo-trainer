@@ -36,7 +36,7 @@
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.66</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.67</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -271,6 +271,21 @@
   <p class="pause-keys" id="pauseKeys" style="font-size:.95rem;color:var(--mut);margin:.6rem 0 0;line-height:1.45">Tasten: Space Pause · L Runde · B/N Abschnitt · H Fokus · G Watt-Glättung · Z Zielzone · C Kamera · ↑/↓ Intensität · T/W Umwelt · Esc Pause</p>
  </div></div>
 </section>
+
+<div id="demoPick" role="dialog" aria-modal="true" aria-labelledby="demoPickTitle" aria-hidden="true">
+ <div class="dp-box">
+  <div class="dp-head">
+   <h2 id="demoPickTitle">Demo-Route</h2>
+   <button type="button" class="dp-x" id="demoPickClose" aria-label="Schliessen">✕</button>
+  </div>
+  <p class="dp-hint">Wähle eine Route für die Demo – ohne echte Fahrt zu starten.</p>
+  <div class="dp-list" id="demoPickList" role="listbox" aria-label="Routen"></div>
+  <div class="dp-acts">
+   <button type="button" id="demoPickCancel">Abbrechen</button>
+   <button type="button" class="go" id="demoPickGo">▶ Demo starten</button>
+  </div>
+ </div>
+</div>
 
 <div id="woBuilder" role="dialog" aria-modal="true" aria-labelledby="wbTitle">
  <div class="wb-box">

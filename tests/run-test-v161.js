@@ -7,7 +7,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await b.nav('http://localhost:8765/index.html?wiz=0'); await b.ev("localStorage.clear();true"); await b.nav('http://localhost:8765/index.html?wiz=0');
   await b.ev("window.__bt=0;if(navigator.bluetooth)navigator.bluetooth.requestDevice=function(){window.__bt++;return Promise.reject(new Error('x'))};true");
   ok(await b.ev("(()=>{var e=document.getElementById('demoBtn');if(!e)return false;var r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).display!=='none'})()"), 'Demo-Knopf auf Start sichtbar');
-  await b.ev("document.getElementById('demoBtn').click();true");
+  await b.ev("demoStart();true");
   // 3 s Countdown + ~3 s Fahrt bei 25 km/h ≈ 21 m; auf langsamen Runnern knapp unter der Schwelle dist>20.
   for (let i = 0; i < 40; i++) { await sleep(250); if (await b.ev("!!(R&&R.dist>20)")) break; }
   const st = JSON.parse(await b.ev("JSON.stringify({scr:curScreen,demo:!!(R&&R.cfg.demo),dist:R&&R.dist,v:R&&R.v*3.6,bt:window.__bt,bar:getComputedStyle(document.getElementById('demoBar')).display,sim:sim.on,body:document.body.className})"));
@@ -42,7 +42,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(after.scr === 'home' && !after.demo && !after.cls && after.bar === 'none', 'zurück zum Start, Demo aus');
   ok(after.sim === false, 'Simulator unverändert aus');
   // zweite Demo, Beenden über ✕
-  await b.ev("document.getElementById('demoBtn').click();true"); await sleep(2500);
+  await b.ev("demoStart();true"); await sleep(2500);
   await b.ev("document.getElementById('demoEnd').click();true"); await sleep(400);
   ok(await b.ev("curScreen==='home'&&load('vt.rides',[]).length===0&&!DEMO.on"), '✕ beendet ohne Speichern');
   // normale Simulator-Fahrt speichert weiterhin

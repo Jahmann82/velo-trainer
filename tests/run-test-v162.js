@@ -18,7 +18,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await b.nav('http://localhost:8765/index.html?wiz=0'); await sleep(1200);
   ls = await J("AU"); ok(ls.muv === 4 && ls.fxv === 7, 'Lautstärken nach Neuladen gemerkt');
   // Demo starten (Tippen)
-  await b.ev("document.getElementById('demoBtn').click();true"); await sleep(3500);
+  await b.ev("demoStart();true"); await sleep(3500);
   s = await st(); console.log(JSON.stringify(s));
   ok(s.built && s.state === 'an' && s.acs === 'running', 'Demo: Ton startet nach Tippen');
   ok(s.mg > 0.8, 'Master hörbar (' + s.mg.toFixed(2) + ')');

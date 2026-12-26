@@ -28,7 +28,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(cj.cv > 0.01 && cj.max < 0.5, 'Kurve: Streckenkrümmung ohne harte Sprünge (max Δ² ' + (cj.max||0).toFixed(3) + ')');
   await b.ev("endRide(false);true"); await sleep(400);
   // 3) Demo-Ende ohne Speicherfrage bleibt
-  await b.ev("document.getElementById('demoBtn').click();true"); await sleep(2500);
+  await b.ev("demoStart();true"); await sleep(2500);
   const dm = await b.ev("(function(){pause(true);var q=document.getElementById('demoQuit');var vis=q&&getComputedStyle(q).display!=='none';var es=document.querySelector('#pause [data-act=endsave]');return JSON.stringify({vis:vis,save:es?getComputedStyle(es).display:'none'})})()");
   console.log('Demo', dm); const dmo = JSON.parse(dm);
   ok(dmo.vis && dmo.save === 'none', 'Demo-Pause: nur «Demo beenden», keine Speicherfrage');

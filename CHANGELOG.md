@@ -1,3 +1,10 @@
+## v0.16.67 – 26.12.2026 (gerade Verfolger-Kamera, Demo-Route, Kehren-Staffelung)
+
+- **Kamera:** Verfolger (Phone/Desktop/Kehren/Hoch hinten) immer gerade hinter dem Fahrer – kein seitlicher Versatz (−1.05 m), kein Phone-Lens-Shift (`Pm[8]`), kein Rechtsziel in Desktop-Kehren. Eigenes Fahrermodell nur ~8° Yaw, damit das Velo sichtbar bleibt.
+- **Demo:** Vor dem Start erscheint eine Routenwahl mit allen Setup-Routen (inkl. GPX). Auswahl wird getrennt von der echten Fahrt gespeichert (`vt.demoRoute`). Handyfreundlich als Bottom-Sheet.
+- **Gotthard km 15.10:** Linker Vorderhang gestaffelt (Mittelband, Vorberge, Bäume/Büsche, Wiesenflecken) ohne Curtain/Skirt/Fill und ohne stärkeren Rechtsblick. Phone-Fahrer bleibt voll sichtbar. Anstieg 11.38, Küste, Wald geschützt.
+- **CI-Fixes** aus dem vorherigen Commit bleiben (Community-Feed, Fahrerlisten-Layout, Bot-Watt-Version).
+
 ## v0.16.66 – 26.12.2026 (beige Vorhang weg, Landscape = v0.16.64)
 
 - **Gotthard-Kehren:** Schürze + linke Vorhang-Kette aus v0.16.65 entfernt (beige Wand, Löcher, Überhänge). Gelände/Ring/Bank wieder wie v0.16.64 (grün/grau gestaffelte Berge, Himmel). Phone-Kamera in Kehren bleibt welt-hinter dem Fahrer (15.10 nicht abgeschnitten). Desktop-Kehren: nur Framing (leichter Rechtsblick + FOV), kein Fill-Mesh. Anstieg 11.38, Küste, Wald unverändert.
