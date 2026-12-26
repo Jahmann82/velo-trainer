@@ -1,3 +1,8 @@
+## v0.16.70 – 26.12.2026 (Kehren: Mittelband-Grate, Vorberge näher)
+
+- **Gotthard-Kehren:** Mittelband im Ring-Shader behält Grate (`midL` senkt Weiches, nicht Spitzen); Nahzone sanfter; ferne Kette etwas tiefer für Himmel. Vorberge näher/höher, linkes Mittelband-Terrain etwas höher mit Wiesen-/Felsflecken und zusätzlichen Nadelbäumen – Staffelung ohne Curtain/Skirt/Fill.
+- **Geschützt:** Anstieg km 11.38 (gdn≈0), Küste und Wald unverändert. Gerade Kamera, kein Extra-Yaw, `wAng=+d/r`, `ph=-ph` und Demo-Routenwahl bleiben.
+
 ## v0.16.69 – 26.12.2026 (Kurbel/Beine vorwärts, Räder wieder +d/r)
 
 - **Räder:** Vorzeichen aus v0.16.68 zurück auf `wAng=+(o.d)/.336`. `mRX(+a)` bewegt die Felgenoberkante nach +Z (Vorwärts).
