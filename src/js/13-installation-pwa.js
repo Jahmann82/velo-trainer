@@ -98,7 +98,7 @@ setInterval(function(){var now=performance.now(),gap=(now-last)/1000,dt=Math.min
  if(R&&!R.ended){
   if(R.cd>0&&!R.paused){var c0=Math.ceil(R.cd);R.cd-=dt;var c1=Math.ceil(R.cd);if(c1!==c0)beep(c1>0?660:990,c1>0?.12:.35);cdShow()}else if(!R.paused){var n=Math.ceil(dt/.1-1e-9)||1,h=dt/n;for(var i=0;i<n;i++)rideStep(h);trainerCtl();SIM15.t=performance.now();phys163()}}
  if(++uiN%3===0){if(curScreen==='ride')updHUD();if(curScreen==='sensors')updSensorVals();if(uiN%15===0&&curScreen==='home')$('#homeChips').innerHTML=chips()}},100);
-var lastF=0,emaF=16.7,slowT=0;function frame(ts){FTS163=ts;var d=ts-lastF;lastF=ts;if(d>0&&d<200)emaF+=(d-emaF)*.05;if(curScreen==='ride'&&R){try{render()}catch(e){console.error(e)}if(!S.v3d&&S.roll&&R.cd<=0&&emaF>20){slowT+=d;if(slowT>3000){S.roll=0;saveS();cv.style.transform='';slowT=0;toast('Kamera-Neigung aus – für flüssige 60 fps',2500)}}else slowT=0}requestAnimationFrame(frame)}
+var lastF=0,emaF=16.7;function frame(ts){FTS163=ts;var d=ts-lastF;lastF=ts;if(d>0&&d<200)emaF+=(d-emaF)*.05;if(curScreen==='ride'&&R){try{render()}catch(e){console.error(e)}}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 window.VT={get R(){return R},S:S,sim:sim,startRide:startRide,endRide:endRide,cur:cur,render:render,show:show,ROUTES:ROUTES,setTS:function(v){TS=v},pause:pause,importWorkoutText:importWorkoutText,fitBase64:fitBase64,customWos:customWos,ED:ED,DET:DET};
 

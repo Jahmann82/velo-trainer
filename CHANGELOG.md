@@ -1,3 +1,34 @@
+## v0.16.66 – 26.12.2026 (beige Vorhang weg, Landscape = v0.16.64)
+
+- **Gotthard-Kehren:** Schürze + linke Vorhang-Kette aus v0.16.65 entfernt (beige Wand, Löcher, Überhänge). Gelände/Ring/Bank wieder wie v0.16.64 (grün/grau gestaffelte Berge, Himmel). Phone-Kamera in Kehren bleibt welt-hinter dem Fahrer (15.10 nicht abgeschnitten). Desktop-Kehren: nur Framing (leichter Rechtsblick + FOV), kein Fill-Mesh. Anstieg 11.38, Küste, Wald unverändert.
+- **Workout-HUD:** unverändert (volle Danach-Kadenz, kein Duplikat).
+
+## v0.16.65 – 26.12.2026 (Kehren: Extent/Framing statt Shader-Höhe)
+
+- **Gotthard-Kehren (Framing/Extent):** Kamera in Kehren welt-hinter dem Fahrer; Schürze + Vorhang-Kette (Regression: beige Wand). Bank stark abgesenkt. Anstieg/Küste/Wald Gate ≈0.
+- **Workout-HUD:** unverändert aus v0.16.64.
+
+## v0.16.64 – 26.12.2026 (Kehren: linker Rand geschlossen, HUD ohne Duplikat)
+
+- **Gotthard-Kehren:** Abfahrt+Kehren öffnen links Himmel und gestaffelte Kulisse (wie km 11.38): ferne Kette und linke Vorberg-/Wandmasse absenken, nah-links grünes Dreieck dämpfen – kein Hochziehen am Bildrand (keine grüne Wand), kein leerer Wiesenrand. Phone-Kamera weiter + links, Ziel etwas rechts, leichter Lens-Shift. Anstieg km 11.38 unverändert (gdn≈0).
+- **Workout-HUD:** Danach-Chip umbricht (Watt·Kadenz ohne «U/min»), Kadenz vollständig lesbar. Die doppelte «Danach: …»-Fusszeile unter den Chips entfällt; Countdown («Gleich in … s») bleibt.
+
+## v0.16.63 – 25.12.2026 (Kehren ohne grüne Wand, 2D-Landschaft weg, HUD konsistent)
+
+- **Gotthard-Kehren:** Die linke Vorberg-Anhebung aus v0.16.61 (Ursache der grünen Wand / wenig Himmel) ist zurück. In Abfahrt+Kehren senken wir ferne Gipfel sanft ab für Himmel und gestaffelte Kulisse; linker Bildrand weich, keine Wand. Linke Böschung in engen Kehren flach auslaufen, ohne Vorderhang aufzurichten. Anstieg km 11.38, Küste und Wald unverändert geschützt (gdn≈0).
+- **Kein 2D-Landschafts-Fallback:** Bei WebGL-/3D-Fehler nur noch Meldungsfläche + HUD/Karten. `_renderFail` statt `_render2d`; 2D-Sprite-Zeichner (`SPR.tree`/…) entfernt. Tore, Profil, HUD, Workouts, Demo, Server-Sync und `M6API` bleiben.
+- **Workout-HUD (aus v0.16.62):** Jetzt/Danach und Banner teilen Name + Dauer + Watt/Kadenz; Live-Ziel wie `#zbTgt` bei Rampen.
+
+## v0.16.62 – 25.12.2026 (Workout-HUD: Abschnittsnamen konsistent)
+
+- **Jetzt/Danach-Chips & Fusszeile:** Abschnittsname + Dauer + Watt/Kadenz überall gleich. «Jetzt» nutzt dasselbe Live-Ziel wie `#zbTgt`/`#zbCad` (Rampen nicht mehr als Spanne vs. Momentanwert). «Danach»-Chip und `#zbNext` teilen dieselbe Zeile; `#zbNext` trägt wieder das Präfix «Danach:», damit der nächste Name nicht wie der aktuelle wirkt (v0.16.61-Regression neben dem Abschluss-Banner).
+
+## v0.16.61 – 25.12.2026 (nur 3D, Kehren-Kulisse, spielerische Intervall-Ziele)
+
+- **2D-Ansicht entfernt:** Schalter in Touchbar, Demo-Leiste und Desktop-Knopf, Einstellung «Ansicht 2D/3D» und Taste V sind weg. Die App startet immer in 3D; alte gespeicherte `v3d=0`-Werte öffnen in 3D. Geteilte Teile bleiben (Tore/`gates1610`, Profil/Karte, HUD, Workouts, Demo, Server-Sync, `M6API`). Fehlt WebGL2 oder bricht 3D ab, erscheint eine klare Notmeldung statt schwarzem Bildschirm – HUD und Training laufen weiter.
+- **3D-Kehren (Gotthard):** Linke Vorberge werden bildschirmseitig angehoben (weniger Himmelsspalt). Linke Böschung in engen Kehren flacher, Fernstreifen weggelassen (weniger Vorderhang-Dreieck bei km 15.10). Anstieg km 11.38, Küste und Wald geschützt. Offen: linker Bildrand in den Kehren kann je nach Kamerawinkel noch abrupter wirken – weiter iterieren.
+- **Intervall-Ziele spielerischer:** Im Workout-Banner sind Watt- und Kadenz-Ziel des aktuellen Abschnitts gemeinsam sichtbar; «Jetzt»/«Danach»-Chips zeigen Dauer plus Watt- und Kadenz-Ziel des nächsten Abschnitts. Das Zwift-Tor am Intervallende beschriftet ebenfalls beide Ziele.
+
 ## v0.16.58 – 25.12.2026 (Server-Speicherung Variante B)
 
 - Trainings- und Nutzerdaten liegen auf dem Server, das Gerät behält eine lokale Kopie. Keine Migration.

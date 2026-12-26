@@ -69,7 +69,6 @@
 @media (orientation:portrait) and (max-width:500px){
  html body:not(.tv) #sndBtn{bottom:calc(16.0rem + env(safe-area-inset-bottom,0px));width:2.8rem;height:2.8rem;font-size:1.2rem}
  html body:not(.tv) #hudFocusBtn{bottom:calc(21.2rem + env(safe-area-inset-bottom,0px));width:2.8rem;height:2.8rem;font-size:1.2rem}
- html body:not(.tv) #desk3d{bottom:calc(26.4rem + env(safe-area-inset-bottom,0px));width:2.8rem;height:2.8rem;font-size:1.2rem}
 }
 
 /* v0.16.33: Kadenz-Ziel, Profil-Tooltip (#profTip) & Bestwerte (#statBestCard) */

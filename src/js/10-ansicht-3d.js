@@ -1,7 +1,9 @@
 /* ========== M6: 3D-Ansicht (seit v0.16.0 mit Three.js), TV-Modus, Wake Lock ========== */
-if(S.v3d==null)S.v3d=0;if(S.q3d==null)S.q3d=0;if(S.tv==null)S.tv=0;if(S.cam3d==null)S.cam3d=0;
-if(Q.get('tv')==='1')S.tv=1;if(Q.get('v3d')==='1')S.v3d=1;if(Q.get('v3d')==='0')S.v3d=0;
-SETS.push({k:'v3d',l:'Ansicht',opts:['2D (Standard)','3D (WebGL)']},{k:'q3d',l:'3D-Qualität',opts:['Auto','Niedrig','Hoch']},{k:'cam3d',l:'3D-Kamera',opts:['Verfolger','Hoch hinten']},{k:'tv',l:'TV-Modus (grosse Anzeige, Rand)',opts:['aus','ein']});
+/* v0.16.61: nur noch 3D. Alte gespeicherte Einstellung «2D» (v3d=0) öffnet in 3D. */
+if(S.q3d==null)S.q3d=0;if(S.tv==null)S.tv=0;if(S.cam3d==null)S.cam3d=0;
+if(S.v3d!==1){S.v3d=1;try{saveS()}catch(e){}}
+if(Q.get('tv')==='1')S.tv=1;
+SETS.push({k:'q3d',l:'3D-Qualität',opts:['Auto','Niedrig','Hoch']},{k:'cam3d',l:'3D-Kamera',opts:['Verfolger','Hoch hinten']},{k:'tv',l:'TV-Modus (grosse Anzeige, Rand)',opts:['aus','ein']});
 var G={ok:null,gl:null,cv:null,chunks:{},rid:null,key:'',scale:1,range:400,spr:true,ema:16.7,slow:0,fast:0,last:0,fps:0,fpsN:0,fpsT:0,fail:false,lvl:0};
 var CH=8;
 function c3(h){var v=hex(h);return [v[0]/255,v[1]/255,v[2]/255]}
@@ -45,18 +47,18 @@ var FS='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecis
 /* ========== v0.16.0: Three.js als Grafik-Engine (vendor/three.module.min.js, Three.js r187, MIT) ==========
    Three.js verwaltet WebGL-Kontext, Puffer, Shader-Programme, Zeichenreihenfolge, Grösse und Kontext-Wiederherstellung.
    Welt, Strecken, Fahrer und Shader von v0.15.2 laufen unverändert als RawShaderMaterial weiter (gleiche Optik).
-   Lädt Three.js nicht oder fehlt WebGL2, bleibt die App bei 2D. */
+   Lädt Three.js nicht oder fehlt WebGL2, zeigt die App eine klare Notmeldung statt schwarzem Bildschirm. */
 var T3={st:0,n:0,pool:[],U:{},mats:{}},THREE_URL='./vendor/three.module.min.js';
-function t3Load(){if(T3.st)return;T3.st=1;try{import(THREE_URL).then(function(m){window.THREE=m;T3.st=2;dlog('Three.js r'+m.REVISION+' geladen')},function(e){T3.st=3;dlog('Three.js nicht ladbar: '+(e&&e.message)+' – 2D')})}catch(e){T3.st=3;dlog('Three.js: Import nicht möglich – 2D')}}
+function t3Load(){if(T3.st)return;T3.st=1;try{import(THREE_URL).then(function(m){window.THREE=m;T3.st=2;dlog('Three.js r'+m.REVISION+' geladen')},function(e){T3.st=3;dlog('Three.js nicht ladbar: '+(e&&e.message))})}catch(e){T3.st=3;dlog('Three.js: Import nicht möglich')}}
 function glInit(){if(G.ok!==null)return G.ok;if(T3.st!==2){t3Load();if(T3.st===3){G.ok=false;return false}return undefined}
  G.ok=false;var c=null;try{var TH=window.THREE;TH.ColorManagement.enabled=false;
  c=document.createElement('canvas');c.id='gl';c.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:none';$('#cv').parentNode.insertBefore(c,$('#cv'));
- var ctx=c.getContext('webgl2',{antialias:S.q3d!==1,alpha:false,depth:true,stencil:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false});if(!ctx){c.parentNode.removeChild(c);dlog('3D: kein WebGL2 – bleibe bei 2D');return false}
+ var ctx=c.getContext('webgl2',{antialias:S.q3d!==1,alpha:false,depth:true,stencil:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false});if(!ctx){c.parentNode.removeChild(c);dlog('3D: kein WebGL2');return false}
  var rd=new TH.WebGLRenderer({canvas:c,context:ctx,antialias:S.q3d!==1,alpha:false,depth:true,stencil:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false});
  rd.outputColorSpace=TH.LinearSRGBColorSpace;rd.toneMapping=TH.NoToneMapping;rd.setPixelRatio(1);rd.autoClear=true;rd.sortObjects=true;
  G.R=rd;G.gl=rd.getContext();G.cv=c;G.scene=new TH.Scene();G.scene.matrixWorldAutoUpdate=false;G.cam3=new TH.Camera();T3.cc=new TH.Color();t3Mats();
- c.addEventListener('webglcontextlost',function(e){e.preventDefault();G.fail=true;dlog('3D: WebGL-Kontext verloren – 2D');glShow(false)});
- c.addEventListener('webglcontextrestored',function(){t3Reset();G.ok=true;G.fail=false;dlog('3D: WebGL-Kontext wiederhergestellt – Three.js baut neu auf')});
+ c.addEventListener('webglcontextlost',function(e){e.preventDefault();G.fail=true;dlog('3D: WebGL-Kontext verloren');glShow(false);if(!GLFAIL_MSG){GLFAIL_MSG=true;toast('3D-Ansicht unterbrochen – Meldung statt Landschaft',3500)}});
+ c.addEventListener('webglcontextrestored',function(){t3Reset();G.ok=true;G.fail=false;GLFAIL_MSG=false;dlog('3D: WebGL-Kontext wiederhergestellt – Three.js baut neu auf')});
  G.rider=mkBuf(riderMesh());G.ring=null;
  var gl=G.gl,dbg=gl.getExtension('WEBGL_debug_renderer_info');G.renderer=(dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER))+' · Three.js r'+TH.REVISION;dlog('3D bereit: '+G.renderer);G.ok=true}
  catch(e){console.warn('3D',e);dlog('3D-Fehler: '+(e&&e.message));if(c&&c.parentNode&&!G.R)c.parentNode.removeChild(c);G.ok=false}return G.ok}
@@ -337,10 +339,33 @@ function render3d(){var r=R.route,th=envTheme(r.theme),now=performance.now(),dt=
  glShow(true);var W=Math.max(2,Math.round(innerWidth*G.scale)),H=Math.max(2,Math.round(innerHeight*G.scale));t3Size(W,H);t3Begin();var U=T3.U;
  var fog=c3(th.fog),dark=({morgen:.92,tag:1,abend:.8,nacht:.36}[ENV.tod]||1)*({wolkig:.9,regen:.8,nebel:.92}[ENV.wx]||1),FR={klar:[180,2300],wolkig:[140,1900],regen:[30,520],nebel:[2,85]}[ENV.wx]||[180,2300];
  if(ENV.tod==='nacht')fog=cmix(fog,[0,0,0],.2);
- var me=sdist(r,R.dist),hi=S.cam3d===1,cb=hi?14:4.2,chh=hi?7:1.9,cm=sdist(r,R.dist-cb),ln=.35,cam=[cm.p[0]+cm.r[0]*(ln+CAMSIDE163),cm.p[1]+chh,cm.p[2]+cm.r[2]*(ln+CAMSIDE163)]; /* v0.16.3: Kamera leicht seitlich, damit beide Räder sichtbar sind */
- if(!G.cam)G.cam=cam.slice();var ka=Math.min(1,dt/120);for(var q=0;q<3;q++)G.cam[q]+=(cam[q]-G.cam[q])*(q===1?ka*.6:ka);if(Math.hypot(G.cam[0]-cam[0],G.cam[2]-cam[2])>30)G.cam=cam.slice();cam=G.cam;
- var ahead=sdist(r,R.dist+(hi?10:6)),tgt=[ahead.p[0]+ahead.r[0]*ln,ahead.p[1]+(hi?.5:1.2),ahead.p[2]+ahead.r[2]*ln];var _cdx=Math.hypot(tgt[0]-cam[0],tgt[2]-cam[2]);if(tgt[1]-cam[1]<-_cdx*.20)tgt[1]=cam[1]-_cdx*.20; /* v0.16.54: Kamera in engen Kehren nicht extrem nach unten kippen */
- var V=mLook([0,0,0],[tgt[0]-cam[0],tgt[1]-cam[1],tgt[2]-cam[2]],[0,1,0]),Pm=mPersp(1.05,W/H,.7,3200);if(portraitPhone())Pm[9]=-.22;var VP=mMul(Pm,V);
+ /* v0.16.66: Landscape zurück auf v0.16.64 (keine beige Schürze/Vorhang).
+    Phone in Kehren: Kamera welt-hinter dem Fahrer (Pfad-Rückzug schnitt bei 15.10). Desktop = v0.16.64. */
+ var me=sdist(r,R.dist),hi=S.cam3d===1,phone=portraitPhone(),ln=.35;
+ var gdn=0,stack=0,alps=(r.theme&&r.theme.bg==='alps')?1:0;
+ if(r.el){var ii=Math.max(0,Math.min(r.n-1,Math.round(R.dist/SEG))),ja=Math.min(r.n-1,ii+8),ka=Math.max(0,ii-8);var grd=(r.el[ja]-r.el[ka])/Math.max(1,(ja-ka)*SEG);var tg=clamp((-grd-0.030)/0.025,0,1);gdn=tg*tg*(3-2*tg)}
+ if(r.mx){var si=Math.max(0,Math.min(r.n-1,Math.round(R.dist/SEG))),cnt=0;for(var sj=0;sj<r.n;sj++){if(Math.abs(sj-si)<30)continue;var ddx=r.mx[sj]-r.mx[si],ddz=r.my[sj]-r.my[si];if(ddx*ddx+ddz*ddz<180*180)cnt++}var st=clamp((cnt-42)/20,0,1);stack=st*st*(3-2*st)}
+ var hk=gdn*stack*alps,phoneHp=!hi&&phone&&hk>.45,deskHp=!hi&&!phone&&hk>.45;
+ var cb,chh,side,cam,tgt,fov;
+ if(phoneHp){
+  var md=me.d,mdl=Math.hypot(md[0],md[2])||1,fx=md[0]/mdl,fz=md[2]/mdl;
+  var rx=me.p[0]+me.r[0]*ln,rz=me.p[2]+me.r[2]*ln;
+  cb=4.0;chh=2.0;cam=[rx-fx*cb,me.p[1]+chh,rz-fz*cb];
+  tgt=[rx+fx*4.5+me.r[0]*0.12,me.p[1]+1.12,rz+fz*4.5+me.r[2]*0.12];fov=1.14;
+ }else if(deskHp){
+  /* Desktop-Kehren: nur Framing (kein Fill-Mesh) – Blick leicht rechts + FOV, linker Grat über den Rand */
+  cb=4.2;chh=1.9;side=CAMSIDE163;
+  var cm=sdist(r,R.dist-cb);cam=[cm.p[0]+cm.r[0]*(ln+side),cm.p[1]+chh,cm.p[2]+cm.r[2]*(ln+side)];
+  var ahead=sdist(r,R.dist+6);tgt=[ahead.p[0]+ahead.r[0]*(ln+0.95),ahead.p[1]+1.15,ahead.p[2]+ahead.r[2]*(ln+0.95)];fov=1.12;
+ }else{
+  cb=hi?14:(phone?9.2:4.2);chh=hi?7:(phone?2.75:1.9);side=CAMSIDE163+(phone?-1.05:0);
+  var cm2=sdist(r,R.dist-cb);cam=[cm2.p[0]+cm2.r[0]*(ln+side),cm2.p[1]+chh,cm2.p[2]+cm2.r[2]*(ln+side)];
+  var ahead2=sdist(r,R.dist+(hi?10:6)),tSide=phone?0.55:ln;
+  tgt=[ahead2.p[0]+ahead2.r[0]*tSide,ahead2.p[1]+(hi?.5:1.2),ahead2.p[2]+ahead2.r[2]*tSide];fov=hi?1.05:(phone?.92:1.05);
+ }
+ if(!G.cam)G.cam=cam.slice();var ka=Math.min(1,dt/(phoneHp||deskHp?70:120));for(var q=0;q<3;q++)G.cam[q]+=(cam[q]-G.cam[q])*(q===1?ka*((phoneHp||deskHp)?.65:.6):ka);if(Math.hypot(G.cam[0]-cam[0],G.cam[2]-cam[2])>((phoneHp||deskHp)?10:30))G.cam=cam.slice();cam=G.cam;
+ var _cdx=Math.hypot(tgt[0]-cam[0],tgt[2]-cam[2]);if(tgt[1]-cam[1]<-_cdx*.20)tgt[1]=cam[1]-_cdx*.20;
+ var V=mLook([0,0,0],[tgt[0]-cam[0],tgt[1]-cam[1],tgt[2]-cam[2]],[0,1,0]),Pm=mPersp(fov,W/H,.7,3200);if(phone&&!phoneHp){Pm[8]=.22;Pm[9]=-.04}var VP=mMul(Pm,V);
  U.uM=m4();U.uTint=[1,1,1];U.uVP=VP;U.uFog=fog;U.uFogR=FR;U.uA=1;U.uDark=1;U.uFogMax=0;U.uCam=cam;U.uTex=0;
  /* Himmel */
  var dfw=[tgt[0]-cam[0],0,tgt[2]-cam[2]],dl=Math.hypot(dfw[0],dfw[2])||1,hz=mXV(VP,[dfw[0]/dl*2000,0,dfw[2]/dl*2000]),hy=clamp(hz[1]/hz[3],-.9,.95),s0=c3(th.sky[0]),s1=c3(th.sky[1]);if(ENV.wx==='nebel'){s0=cmix(s0,fog,.75);s1=fog}else s1=cmix(s1,fog,ENV.wx==='regen'?.8:ENV.wx==='wolkig'?.55:.22);
@@ -430,12 +455,12 @@ function visStep15(){if(!R||!R.route||R.paused||R.autoPaused||R.ended||R.cd>0){S
  R.bots.forEach(function(b,i){var q=PH163.b[i];if(!q)return;b.dist=q[0]+q[2]*el;b.ph=q[1]+(80+b.base/20)/60*el*2*Math.PI});return sv}
 function visBack15(sv){if(!sv)return;R.dist=sv.d;R.s=sv.s;R.ph=sv.ph;R.bots.forEach(function(b,i){if(sv.b[i]){b.dist=sv.b[i][0];b.ph=sv.b[i][1]}})}
 var _pause15=pause;pause=function(on){if(!on){last=performance.now();SIM15.t=last}return _pause15.apply(this,arguments)};
-function sync3dBtn(){var on=!!(S.v3d&&!G.fail);$$('[data-tc="v3d"]').forEach(function(b){b.classList.toggle('on3d',on);b.setAttribute('aria-pressed',on?'true':'false');b.title=on?'3D aktiv – auf 2D umschalten':'2D aktiv – auf 3D umschalten'})}
-sync3dBtn();
-var _render2d=render;render=function(){var sv=visStep15();try{if(S.v3d&&!G.fail&&glInit()){try{render3d();return}catch(e){G.fail=true;sync3dBtn();console.error('3D',e);dlog('3D-Fehler: '+(e&&e.message)+' – 2D');toast('3D-Fehler – zurück zu 2D',3000)}}glShow(false);_render2d()}finally{visBack15(sv)}};
-function toggle3d(){if(!S.v3d&&glInit()===false){toast('Kein WebGL – 3D nicht möglich, bleibe bei 2D',3000);return}S.v3d=S.v3d?0:1;G.fail=false;G.last=0;if(S.v3d)G.cam=null;saveS();sync3dBtn();toast(S.v3d?'3D-Ansicht (V wechselt zurück)':'2D-Ansicht',1600)}
-var _rideKey=rideKey;rideKey=function(e,back){if(!back&&(e.key==='v'||e.key==='V')){toggle3d();return}if(!back&&(e.key==='c'||e.key==='C')&&S.v3d){S.cam3d=S.cam3d?0:1;saveS();return}if(!back&&(e.key==='MediaPlayPause'||e.key==='MediaPause'||e.key==='MediaPlay')){pause(!R.paused);return}_rideKey(e,back)};
-document.addEventListener('click',function(e){var b=e.target.closest('[data-tc="v3d"]');if(b&&R)toggle3d()});
+function sync3dBtn(){/* v0.16.61: 2D/3D-Schalter entfernt */}
+function noteGlFail(msg){if(GLFAIL_MSG)return;GLFAIL_MSG=true;toast(msg||'3D-Ansicht nicht verfügbar',3500)}
+/* v0.16.63: bei 3D-Fehler nur Meldungsfläche + HUD/Karten – keine 2D-Landschaft mehr */
+var _renderFail=render;render=function(){var sv=visStep15();try{S.v3d=1;if(!G.fail&&glInit()){try{render3d();GLFAIL_MSG=false;return}catch(e){G.fail=true;console.error('3D',e);dlog('3D-Fehler: '+(e&&e.message));noteGlFail('3D-Fehler – Meldung statt Landschaft')}}else if(glInit()===false)noteGlFail('Kein WebGL2 – Meldung statt Landschaft');glShow(false);_renderFail()}finally{visBack15(sv)}};
+function toggle3d(){/* v0.16.61: Umschalten entfernt, immer 3D */S.v3d=1;if(G.fail){toast('3D ist die einzige Ansicht. Bei Fehlern erscheint eine Meldung.',2500);return}toast('3D-Ansicht',1200)}
+var _rideKey=rideKey;rideKey=function(e,back){if(!back&&(e.key==='c'||e.key==='C')&&S.v3d){S.cam3d=S.cam3d?0:1;saveS();return}if(!back&&(e.key==='MediaPlayPause'||e.key==='MediaPause'||e.key==='MediaPlay')){pause(!R.paused);return}_rideKey(e,back)};
 /* TV-Modus */
 var tvOn=-1;function tvApply(){if(tvOn===S.tv)return;tvOn=S.tv;document.documentElement.classList.toggle('tv',!!S.tv);document.body.classList.toggle('tv',!!S.tv);if(R)setTimeout(function(){resize()},50)}
 tvApply();setInterval(tvApply,500);

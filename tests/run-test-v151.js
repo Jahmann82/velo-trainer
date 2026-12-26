@@ -36,10 +36,10 @@ let fails = 0; const ok = (n, c, d) => { console.log((c ? '  ok  ' : '  FEHLER  
   ok('Tempowechsel: kein Rückwärtslauf', C.back === 0, C);
   ok('Tempowechsel: Anzeige-Schritt ≤ 1.8× Tempo×Frame', C.maxRatio <= 1.8, C);
   ok('Tempowechsel: Kamera springt nicht', C.maxCamStep <= 4, C);
-  // D) 2D-Ansicht gleiche Prüfung kurz
-  await b.ev("S.v3d=0;true"); await sleep(500);
+  // D) gleiche Prüfung bleibt in 3D (2D-Ansicht entfernt)
+  await b.ev("S.v3d=1;true"); await sleep(500);
   const D = JSON.parse(await b.ev("REC(4000).then(function(o){return JSON.stringify(ANA(o))})"));
-  ok('2D: kein Rückwärtslauf, kein Sprung', D.back === 0 && D.maxRatio <= 1.8, D);
+  ok('3D: kein Rückwärtslauf, kein Sprung', D.back === 0 && D.maxRatio <= 1.8, D);
   ok('keine JS-Fehler', b.errors.length === 0, b.errors);
   b.close(); if (fails) { console.log('FEHLER: ' + fails); process.exit(1); } process.exit(0);
 })().catch(e => { console.error(e); process.exit(2); });

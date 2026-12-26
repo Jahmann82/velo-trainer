@@ -19,10 +19,5 @@ body.demo #pause #demoQuit{display:block}
  html body:not(.tv) #demoBar button{width:2.6rem;height:2.6rem;font-size:1.1rem}
 }
 /* v0.16.8: 2D/3D-Knopf in der normalen Fahrt auf TV und Desktop ohne Touch (dort fehlt die Touchbar). Gleiches Symbol und gleiche Funktion wie in der Touchbar. Am Handy bleibt der Knopf in der Touchbar. */
-#desk3d{position:absolute;left:calc(.5rem + env(safe-area-inset-left,0px));bottom:14.4rem;display:none;align-items:center;justify-content:center;width:3rem;height:3rem;min-width:44px;min-height:44px;padding:0;border-radius:50%;font-size:1.35rem;background:rgba(14,22,40,.72);z-index:6}
-body[data-scr=ride]:not(.touch):not(.demo) #desk3d{display:flex}
-@media (orientation:portrait){html body #desk3d{bottom:calc(28% + 9rem)}}
 /* v0.16.8: 2D/3D-Knopf in der Demo-Leiste, gleiches Symbol und gleiche Funktion wie in der normalen Fahrt */
-#demoBar #demo3d{flex:0 0 auto}
 /* v0.16.10: Einheitlicher aktiver 3D-Status auf allen drei 🧊-Knöpfen */
-html body [data-tc="v3d"].on3d{border:2px solid #ff8a1f;background:rgba(255,138,31,.26);box-shadow:0 0 0 2px rgba(255,138,31,.4),0 0 12px rgba(255,138,31,.45)}

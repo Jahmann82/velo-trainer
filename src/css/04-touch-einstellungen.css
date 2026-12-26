@@ -86,9 +86,8 @@
  html body:not(.tv) #climbHud .ch-bar{height:13px}
  html body:not(.tv) #hBots{top:calc(66px + env(safe-area-inset-top,0px))!important;right:calc(8px + env(safe-area-inset-right,0px))!important;width:162px;padding:4px 7px;font-size:10.5px;border-radius:9px}
  html body:not(.tv) #hBots .b{padding:1px 0;gap:4px}
- html body:not(.tv) #sndBtn,html body:not(.tv) #desk3d,html body:not(.tv) #hudFocusBtn{left:calc(8px + env(safe-area-inset-left,0px))!important;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;font-size:15px!important;padding:0!important}
+ html body:not(.tv) #sndBtn,html body:not(.tv) #hudFocusBtn{left:calc(8px + env(safe-area-inset-left,0px))!important;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;font-size:15px!important;padding:0!important}
  html body:not(.tv) #sndBtn{bottom:calc(82px + env(safe-area-inset-bottom,0px))!important}
- html body:not(.tv) #desk3d{bottom:calc(122px + env(safe-area-inset-bottom,0px))!important}
  html body:not(.tv) #hudFocusBtn{bottom:calc(162px + env(safe-area-inset-bottom,0px))!important}
  html body:not(.tv) #hSeg{left:calc(50px + env(safe-area-inset-left,0px))!important;bottom:calc(82px + env(safe-area-inset-bottom,0px))!important;padding:4px 9px!important;font-size:11px!important;line-height:1.2!important;border-radius:8px!important}
  html body:not(.tv) #prof{left:calc(8px + env(safe-area-inset-left,0px))!important;bottom:calc(6px + env(safe-area-inset-bottom,0px))!important;height:48px!important;width:calc(100% - 166px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))!important}
