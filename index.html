@@ -4320,9 +4320,10 @@ function drawHairpinSkirt165(r,cam,me){var hg=hairpinGate165();if(hg.k<.4)return
   var ah=sdist(R.route,R.dist+5),dx=ah.p[0]-cam[0],dz=ah.p[2]-cam[2],dl=Math.hypot(dx,dz)||1;
   var fx=dx/dl,fz=dz/dl,lx=-fz,lz=fx;
   /* weiter links + etwas vor der Kamera, damit der Grat den linken Bildrand überdeckt */
-  var ox=lx*110+fx*25,oz=lz*110+fz*25;
-  var ang=Math.atan2(fz,fx);
-  drawBuf(G.leftFill165,mMul(mT(ox,dy+6,oz),mRY(-ang)));
+  var ox=lx*95+fx*20,oz=lz*95+fz*20;
+  /* mRY(atan2(fx,fz)): lokales +Z → Blickrichtung, lokales −X → links */
+  var ang=Math.atan2(fx,fz);
+  drawBuf(G.leftFill165,mMul(mT(ox,dy+8,oz),mRY(ang)));
  }
 }
 /* v0.16.65: linke Bergkette nur links der Blickrichtung – Ridge über den linken Bildrand */
