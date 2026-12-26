@@ -1,7 +1,13 @@
+## v0.16.69 – 26.12.2026 (Kurbel/Beine vorwärts, Räder wieder +d/r)
+
+- **Räder:** Vorzeichen aus v0.16.68 zurück auf `wAng=+(o.d)/.336`. `mRX(+a)` bewegt die Felgenoberkante nach +Z (Vorwärts).
+- **Kurbel/Beine:** In `drawRiderLegs11` die lokale Phase negieren (`ph=-ph`), gespeicherte Kadenz-Phase unverändert. Pedale und `mRX(-ph)` bleiben zueinander ausgerichtet; steigende Phase bewegt das Top-Pedal nach +Z.
+- **Eigener Fahrer:** Extra-Yaw-Entfernung aus v0.16.68 bleibt (kein `+0.14`).
+
 ## v0.16.68 – 26.12.2026 (Fahrer geradeaus, Räder vorwärts)
 
 - **Eigener Fahrer:** Extra-Yaw `+0.14` aus v0.16.67 entfernt – Modell wieder parallel zur Spur wie die anderen. Verfolger-Kamera bleibt mittig gerade hinter dem Fahrer (kein Seitenversatz).
-- **Räder:** `mRX(+d/r)` drehte die Felge rückwärts (Oberkante nach −Z); Vorwärtsfahrt nutzt jetzt `−d/r`. Kurbel/Beine (`mRX(-ph)` / Pedalphasen) waren schon konsistent und unverändert.
+- **Räder:** fälschlich auf `−d/r` gestellt (korrigiert in v0.16.69). Kurbel/Beine blieben rückwärts (korrigiert in v0.16.69).
 
 ## v0.16.67 – 26.12.2026 (gerade Verfolger-Kamera, Demo-Route, Kehren-Staffelung)
 

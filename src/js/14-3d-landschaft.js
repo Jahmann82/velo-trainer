@@ -446,6 +446,8 @@ function thighMesh(){var A=[],sk=[.89,.73,.57],ly=[.11,.13,.17],gr=[.06,.07,.10]
  return A}
 var _legDrawDone=false;
 function drawRiderLegs11(M,ph,stand){if(!G.crank){G.crank=mkBuf(crankMesh());G.pedal=mkBuf(pedalMesh());G.shin=mkBuf(shinMesh());G.thigh=mkBuf(thighMesh())}
+ /* v0.16.69: gespeicherte Kadenz-Phase unverändert; lokal negieren → Top-Pedal/Kurbel nach +Z */
+ ph=-ph;
  var hipLift=(stand||0)*.105;
  [-1,1].forEach(function(sd){var a=ph+(sd<0?0:Math.PI),py=.36-.175*Math.cos(a),pz=.175*Math.sin(a);
   drawBuf(G.pedal,mMul(M,mT(sd*.125,py,pz)));

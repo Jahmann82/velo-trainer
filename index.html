@@ -1158,7 +1158,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.68</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.69</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -2189,7 +2189,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.68';
+var VERSION='v0.16.69';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -3561,8 +3561,8 @@ function render3d(){var r=R.route,th=envTheme(r.theme),now=performance.now(),dt=
   U.uA=shPrevA*shDay*.22;drawBuf(G.rShadowAmb,M0);
   U.uA=shPrevA*shDay*.42;drawBuf(G.rShadowCore,M0);
   U.uA=shPrevA;
-  /* v0.16.68: mRX(+d/r) drehte die Felge rückwärts (Top → −Z); Vorwärtsfahrt braucht −d/r */
-  var wAng=-(o.d||0)/.336;
+  /* v0.16.69: mRX(+a): Top (0,+r,0) → z'=sin(a)*r → +Z; Vorwärts = +d/r */
+  var wAng=(o.d||0)/.336;
   drawBuf(G.bike152,MB);
   drawBuf(G.wheel3d,mMul(MB,mMul(mT(0,.34,-.52),mRX(wAng))));
   drawBuf(G.wheel3d,mMul(MB,mMul(mT(0,.34,.52),mRX(wAng))));
@@ -4493,6 +4493,8 @@ function thighMesh(){var A=[],sk=[.89,.73,.57],ly=[.11,.13,.17],gr=[.06,.07,.10]
  return A}
 var _legDrawDone=false;
 function drawRiderLegs11(M,ph,stand){if(!G.crank){G.crank=mkBuf(crankMesh());G.pedal=mkBuf(pedalMesh());G.shin=mkBuf(shinMesh());G.thigh=mkBuf(thighMesh())}
+ /* v0.16.69: gespeicherte Kadenz-Phase unverändert; lokal negieren → Top-Pedal/Kurbel nach +Z */
+ ph=-ph;
  var hipLift=(stand||0)*.105;
  [-1,1].forEach(function(sd){var a=ph+(sd<0?0:Math.PI),py=.36-.175*Math.cos(a),pz=.175*Math.sin(a);
   drawBuf(G.pedal,mMul(M,mT(sd*.125,py,pz)));

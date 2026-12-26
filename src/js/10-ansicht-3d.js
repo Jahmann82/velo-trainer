@@ -403,8 +403,8 @@ function render3d(){var r=R.route,th=envTheme(r.theme),now=performance.now(),dt=
   U.uA=shPrevA*shDay*.22;drawBuf(G.rShadowAmb,M0);
   U.uA=shPrevA*shDay*.42;drawBuf(G.rShadowCore,M0);
   U.uA=shPrevA;
-  /* v0.16.68: mRX(+d/r) drehte die Felge rückwärts (Top → −Z); Vorwärtsfahrt braucht −d/r */
-  var wAng=-(o.d||0)/.336;
+  /* v0.16.69: mRX(+a): Top (0,+r,0) → z'=sin(a)*r → +Z; Vorwärts = +d/r */
+  var wAng=(o.d||0)/.336;
   drawBuf(G.bike152,MB);
   drawBuf(G.wheel3d,mMul(MB,mMul(mT(0,.34,-.52),mRX(wAng))));
   drawBuf(G.wheel3d,mMul(MB,mMul(mT(0,.34,.52),mRX(wAng))));
