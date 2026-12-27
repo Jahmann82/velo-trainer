@@ -1,8 +1,12 @@
-## v0.16.71 – 27.12.2026 (Kehren: Tiefencues ohne Silhouette)
+## v0.16.72 – 27.12.2026 (Landscape zurück auf v0.16.69)
 
-- **Gotthard-Kehren (Abfahrt):** Keine Ring-Höhen-/Band-Änderungen. Nadelbäume und kleine Felsen auf der nahen linken Böschung (innerhalb `terrLim`, `roadMin` 5.2 in engen Kehren), skaliert nach Distanz – Strasse und Fahrer frei.
-- **Ring-Farben:** Nah dunkler/grüner, fern heller/kühler nach Distanz und Hangneigung (keine Querstreifen). Silhouette unverändert.
-- **Geschützt:** Anstieg km 11.38 (hpGate≈0), Küste und Wald unverändert. Gerade Kamera, kein Extra-Yaw, `wAng=+d/r`, `ph=-ph` und Demo-Routenwahl bleiben.
+- **Revert v0.16.71:** Böschungs-Nadelbäume/Felsen inkl. `roadMin` 5.2 und Distanz-Tiefenfarbe entfernt.
+- **Revert v0.16.70 Landscape:** Mittelband-Höhe, Vorberge, Chunk-Flecken, Ring-VS/Uniforms und ungated Mittelhang-Nadelbäume zurück – Anstieg km 11.38 und Kehren wieder wie v0.16.69.
+- **Beibehalten:** Fahrer-Fixes (kein Extra-Yaw, gerade Kamera, `wAng=+d/r`, `ph=-ph`), Demo-Routenwahl. Kein Deploy.
+
+## v0.16.71 – 27.12.2026 (Kehren: Tiefencues ohne Silhouette) – zurückgezogen
+
+- Böschungsprops + Distanzfarbe – regressierte Phone 15.10/14.80 und Anstieg 11.38; in v0.16.72 revertiert.
 
 ## v0.16.70 – 26.12.2026 (Kehren: Mittelband-Grate, Vorberge näher)
 
