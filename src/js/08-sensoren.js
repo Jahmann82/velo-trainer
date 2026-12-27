@@ -18,15 +18,21 @@ function remember(kind,dev){var m=load('vt.devs',{});m[kind]={id:dev.id,name:dev
 function forget(kind){var m=load('vt.devs',{});delete m[kind];save('vt.devs',m)}
 
 var LASTDEV={},BTDISC={}; /* v0.14.2: zuletzt benutztes Gerät je Sensor, Zeitpunkt der letzten Trennung */
+var BT_CONNECT_MS=12000; /* v0.16.78: hängendes gatt.connect() auf Android nicht ewig auf «verbinde …» lassen */
 function btWhy(e){var n=e&&e.name||'',m=e&&e.message||String(e||'');
  if(n==='NotFoundError')return 'Bluetooth-Dienst oder Merkmal nicht gefunden – unterstützen die Pedale Bluetooth (nicht nur ANT+)? ('+m+')';
  if(n==='NotAllowedError')return 'Nicht erlaubt ('+m+')';
  if(n==='AbortError')return 'Abgebrochen ('+m+')';
- if(n==='NetworkError')return 'Gerät nicht erreichbar – Pedale drehen, damit sie wach sind ('+m+')';
+ if(n==='NetworkError')return /Zeitüberschreitung|Timeout/i.test(m)?'Zeitüberschreitung – Pedale drehen und nochmals verbinden ('+m+')':'Gerät nicht erreichbar – Pedale drehen, damit sie wach sind ('+m+')';
  if(n==='SecurityError')return 'Keine Berechtigung ('+m+')';
  if(n==='NotSupportedError')return 'Nicht unterstützt ('+m+')';
  if(/progress/i.test(m))return 'Bluetooth noch beschäftigt ('+m+')';
  return (n?n+': ':'')+m}
+function btRaceTimeout(p,ms,msg){return new Promise(function(res,rej){var done=0,t=setTimeout(function(){if(done)return;done=1;rej(new DOMException(msg||'Zeitüberschreitung','NetworkError'))},ms);
+  Promise.resolve(p).then(function(v){if(done)return;done=1;clearTimeout(t);res(v)},function(e){if(done)return;done=1;clearTimeout(t);rej(e)})})}
+function btFailUI(kind,b,e,hint){if(!b||BT[kind]!==b||b.status==='verbunden')return;
+ btGattCancel(b.dev,true);BTDISC[kind]=Date.now();b.subs=[];b.chars=[];if(b.cp)b.cp=null;
+ b.status='Fehler';updSensorsUI();dlog(hint||(SENS[kind].label+': Verbinden fehlgeschlagen – '+btWhy(e)+' – nochmals «Verbinden» tippen, um ein Gerät zu wählen'))}
 function btConnect(kind){
  if(!btOk()){toast(window.isSecureContext?'Web Bluetooth fehlt – siehe README':'Bitte über https oder http://localhost öffnen');return}
  var b=BT[kind];
@@ -36,13 +42,19 @@ function btConnect(kind){
  var dev=LASTDEV[kind];
  if(dev){ /* gemerktes Gerät: ohne neue Auswahl direkt verbinden (braucht keine Geräteauswahl) */
   dlog(SENS[kind].label+': verbinde gemerktes Gerät '+(dev.name||'')+' …');btAttach(kind,dev,false);
-  return btSetup(kind).catch(function(e){if(BT[kind]&&BT[kind].dev===dev&&BT[kind].status!=='verbunden'){dlog(SENS[kind].label+': gemerktes Gerät nicht erreichbar – '+btWhy(e)+' – nochmals «Verbinden» tippen, um ein Gerät zu wählen');BT[kind].status='Fehler';updSensorsUI()}})}
+  return btSetup(kind).catch(function(e){btFailUI(kind,BT[kind],e,SENS[kind].label+': gemerktes Gerät nicht erreichbar – '+btWhy(e)+' – nochmals «Verbinden» tippen, um ein Gerät zu wählen')})}
  return btPick(kind)}
+function btCancelConnect(kind){ /* Tippen während «verbinde …»: Abbruch, nicht nochmals denselben hängenden Versuch */
+ var b=BT[kind];if(!b)return;var nm=b.name;
+ dlog(SENS[kind].label+': Verbinden abgebrochen');
+ btReset(kind,false);
+ BT[kind]={dev:LASTDEV[kind],status:'Fehler',retries:0,name:nm||'Gerät',manual:true,subs:[],chars:[]};
+ updSensorsUI();toast(SENS[kind].label+' abgebrochen – «Verbinden» öffnet die Geräteauswahl')}
 function btPickAfterFail(kind){ /* nach Fehlschlag: Geräteauswahl öffnen (muss direkt im Klick passieren) */
  dlog(SENS[kind].label+': neuer Versuch mit Geräteauswahl');btReset(kind,false);btPick(kind)}
 function btPick(kind){
  navigator.bluetooth.requestDevice({filters:[{services:[SENS[kind].svc]}],optionalServices:OPTSVC}).then(function(dev){btAttach(kind,dev,false);return btSetup(kind)})
- .catch(function(e){if(e&&e.name!=='NotFoundError'){toast('Verbindung fehlgeschlagen: '+btWhy(e));dlog(SENS[kind].label+': Verbindung fehlgeschlagen – '+btWhy(e))}else dlog(SENS[kind].label+': Geräteauswahl abgebrochen');if(BT[kind]&&BT[kind].status!=='verbunden')BT[kind].status='Fehler';updSensorsUI()});
+ .catch(function(e){if(e&&e.name!=='NotFoundError'){toast('Verbindung fehlgeschlagen: '+btWhy(e));dlog(SENS[kind].label+': Verbindung fehlgeschlagen – '+btWhy(e))}else dlog(SENS[kind].label+': Geräteauswahl abgebrochen');if(BT[kind]&&BT[kind].status!=='verbunden'){BT[kind].status='Fehler';updSensorsUI()}});
 }
 function btAttach(kind,dev,auto){if(BT[kind]&&BT[kind].dev!==dev)btReset(kind,true);
  if(BT[kind]&&BT[kind].dev===dev){BT[kind].auto=auto;BT[kind].manual=false;return}
@@ -53,13 +65,14 @@ function btAttach(kind,dev,auto){if(BT[kind]&&BT[kind].dev!==dev)btReset(kind,tr
 function btSetup(kind){var b=BT[kind];if(!b)return Promise.resolve();
  if(b.job)return b.job; /* läuft schon ein Verbindungsaufbau: nicht parallel starten */
  b.status='verbinde …';updSensorsUI();
- var wait=Math.max(0,600-(Date.now()-(BTDISC[kind]||0))); /* Android: nach dem Trennen kurz warten */
- var job=(wait?sleepMs(wait):Promise.resolve()).then(function(){if(BT[kind]!==b)return;return btSetupNow(kind,b)});
- b.job=job.then(function(x){b.job=null;return x},function(e){b.job=null;throw e});
+ var wait=Math.max(0,1000-(Date.now()-(BTDISC[kind]||0))); /* Android: nach dem Trennen kurz warten (GATT freigeben) */
+ var ms=typeof BT_CONNECT_MS==='number'&&BT_CONNECT_MS>0?BT_CONNECT_MS:12000;
+ var job=(wait?sleepMs(wait):Promise.resolve()).then(function(){if(BT[kind]!==b||b.manual)return;return btRaceTimeout(btSetupNow(kind,b),ms,'Zeitüberschreitung – Gerät antwortet nicht')});
+ b.job=job.then(function(x){b.job=null;return x},function(e){b.job=null;if(BT[kind]===b&&b.status!=='verbunden'){btGattCancel(b.dev,true);BTDISC[kind]=Date.now()}throw e});
  return b.job}
 function btSetupNow(kind,b){var srv;
- return Promise.resolve().then(function(){return b.dev.gatt.connected&&b.subs&&b.subs.length?b.dev.gatt:b.dev.gatt.connect()}).then(function(server){srv=server;if(BT[kind]!==b){try{b.dev.gatt.disconnect()}catch(e){}return null}return server.getPrimaryService(SENS[kind].svc)}).then(function(svc){
-  if(!svc)return null;b.subs=[];b.chars=[];
+ return Promise.resolve().then(function(){return b.dev.gatt.connect()}).then(function(server){srv=server;if(!server||BT[kind]!==b||b.manual){try{b.dev.gatt.disconnect()}catch(e){}return null}return server.getPrimaryService(SENS[kind].svc)}).then(function(svc){
+  if(!svc||BT[kind]!==b||b.manual)return null;b.subs=[];b.chars=[];
   if(kind==='ftms')return subK(kind,svc,0x2ad2,parseIBD).then(function(){
     svc.getCharacteristic(0x2acc).then(function(c){return c.readValue()}).then(ftmsFeat).catch(function(){});
     svc.getCharacteristic(0x2ad6).then(function(c){return c.readValue()}).then(function(dv){if(dv.byteLength>=6)b.resRange=[dv.getInt16(0,true),dv.getInt16(2,true)]}).catch(function(){});
@@ -67,8 +80,8 @@ function btSetupNow(kind,b){var srv;
   if(kind==='cp')return subK(kind,svc,0x2a63,parseCPM);
   if(kind==='csc'||kind==='spd')return subK(kind,svc,0x2a5b,function(dv){parseCSCk(kind,dv)});
   if(kind==='hrm')return subK(kind,svc,0x2a37,parseHR);
- }).then(function(r){if(r===null||BT[kind]!==b)return;b.status='verbunden';b.retries=0;b.since=Date.now();b.connAt=Date.now();b.dev._vtExpectDisc=0;remember(kind,b.dev);dlog(SENS[kind].label+' verbunden ('+b.name+(b.auto?', automatisch':'')+')');updSensorsUI();toast(SENS[kind].label+' verbunden');readExtras(kind,srv)})
- .catch(function(e){if(BT[kind]===b){dlog(SENS[kind].label+': Verbinden fehlgeschlagen – '+btWhy(e));try{if(b.dev.gatt.connected)b.dev.gatt.disconnect()}catch(x){}}throw e})}
+ }).then(function(r){if(r===null||BT[kind]!==b||b.manual)return;b.status='verbunden';b.retries=0;b.since=Date.now();b.connAt=Date.now();b.dev._vtExpectDisc=0;remember(kind,b.dev);dlog(SENS[kind].label+' verbunden ('+b.name+(b.auto?', automatisch':'')+')');updSensorsUI();toast(SENS[kind].label+' verbunden');readExtras(kind,srv)})
+ .catch(function(e){if(BT[kind]===b){dlog(SENS[kind].label+': Verbinden fehlgeschlagen – '+btWhy(e));btGattCancel(b.dev,true);BTDISC[kind]=Date.now()}throw e})}
 function readExtras(kind,srv){var d=DG[kind];if(!srv||!d)return;
  srv.getPrimaryService(0x180f).then(function(s){return s.getCharacteristic(0x2a19)}).then(function(c){if(c._vtB){try{c.removeEventListener('characteristicvaluechanged',c._vtB)}catch(e){}}c._vtB=function(e){d.bat=e.target.value.getUint8(0)};c.addEventListener('characteristicvaluechanged',c._vtB);
    return c.readValue().then(function(v){d.bat=v.getUint8(0);dlog(SENS[kind].label+': Batterie '+d.bat+' %')}).then(function(){return c.startNotifications().catch(function(){})})}).catch(function(){if(d.bat==null)d.bat='–'});
@@ -85,12 +98,16 @@ function reconnect(kind){var b=BT[kind];if(!b||b.manual)return;
  if(b.retries>=6){if(b.dev.watchAdvertisements){b.status='wartet auf Signal …';b.retries=0;dlog(SENS[kind].label+': warte auf Funksignal (watchAdvertisements)');updSensorsUI();tryAuto(kind);return}
   b.status='getrennt';dlog(SENS[kind].label+': Neu verbinden aufgegeben – «Verbinden» tippen');updSensorsUI();toast(SENS[kind].label+' getrennt');return}
  b.retries++;if(DG[kind])DG[kind].recon++;
- b.rt=setTimeout(function(){b.rt=null;if(!BT[kind]||BT[kind]!==b)return;btSetup(kind).catch(function(){reconnect(kind)})},Math.min(15000,1000*Math.pow(2,b.retries)))}
+ b.rt=setTimeout(function(){b.rt=null;if(!BT[kind]||BT[kind]!==b||b.manual)return;btSetup(kind).catch(function(e){if(BT[kind]===b&&b.status!=='verbunden'){b.status='getrennt – verbinde neu …';updSensorsUI()}reconnect(kind)})},Math.min(15000,1000*Math.pow(2,b.retries)))}
 function stopWatch(b){try{b.ac&&b.ac.abort()}catch(e){}b.ac=null}
+function btGattCancel(dev,expect){if(!dev||!dev.gatt)return;
+ try{if(expect){dev._vtExpectDisc=(dev._vtExpectDisc||0)+1;dev._vtExpectAt=Date.now()}
+  dev.gatt.disconnect()}catch(e){}}
 function btReset(kind,disc){var b=BT[kind];if(!b)return;b.manual=true;stopWatch(b);if(b.rt){clearTimeout(b.rt);b.rt=null}
  (b.chars||[]).forEach(function(c){try{c.stopNotifications&&c.service&&c.service.device.gatt.connected&&c.stopNotifications().catch(function(){})}catch(e){}});
- if(b.dev.gatt&&b.dev.gatt.connected){b.dev._vtExpectDisc=(b.dev._vtExpectDisc||0)+1;b.dev._vtExpectAt=Date.now();try{b.dev.gatt.disconnect()}catch(e){}BTDISC[kind]=Date.now()}
- LASTDEV[kind]=b.dev;delete BT[kind];crank[kind]=null;wheel[kind]=null}
+ /* Auch bei !connected disconnect(): bricht hängendes gatt.connect() auf Chrome/Android ab */
+ if(b.dev&&b.dev.gatt){btGattCancel(b.dev,true);BTDISC[kind]=Date.now()}
+ b.job=null;LASTDEV[kind]=b.dev;delete BT[kind];crank[kind]=null;wheel[kind]=null}
 function btDisconnect(kind){var b=BT[kind];if(!b)return;var nm=b.name;btReset(kind,true);
  var m=load('vt.devs',{});if(m[kind]&&m[kind].id===LASTDEV[kind].id)forget(kind);dlog(SENS[kind].label+' getrennt (manuell) – «Verbinden» verbindet '+nm+' wieder');updSensorsUI()}
 var AUTO={bt:!!(navigator.bluetooth&&navigator.bluetooth.getDevices),adv:false,usb:!!navigator.usb};
