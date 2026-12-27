@@ -1,3 +1,9 @@
+## v0.16.78 – 27.12.2026 (Garmin Rally: hängendes Verbinden)
+
+- **Bluetooth:** Hängendes `gatt.connect()` (typisch Chrome/Android nach dem 2. Verbinden der Pedale) bricht nach 12 s ab → Status «Fehler», Knopf wieder «Verbinden», nächster Tipp öffnet die Geräteauswahl. Tippen während «verbinde …» bricht ab statt denselben Versuch zu wiederholen. Beim Reset immer `gatt.disconnect()` (auch ohne `connected`), damit der hängende Aufbau freigegeben wird. Kurze Pause nach Trennen 1 s.
+- **Beibehalten:** Pulsgurt, Dauerwahl v0.16.77, Demo, Kurven-Glättung, Fahrer-Fixes, 3D-Landschaft.
+- **sw.js:** VERSION = App-Version.
+
 ## v0.16.77 – 27.12.2026 (Freie Fahrt: Trainingsdauer wählen)
 
 - **Setup:** Bei Freier Fahrt grosse Dauer-Auswahl (20 / 30 / 45 / 60 / 90 min oder ohne feste Dauer). Letzte Wahl bleibt gespeichert.
