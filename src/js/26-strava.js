@@ -120,12 +120,18 @@ function stravaAlreadyUploaded(id){
  var st=STRAVA.uploads[id];
  return !!(st&&(st.status==='ready'||st.status==='duplicate')&&st.activityId);
 }
+/* Upload läuft gerade oder Strava verarbeitet noch – nicht erneut POSTEN */
+function stravaUploadInFlight(id){
+ if(STRAVA.pending[id])return true;
+ var st=STRAVA.uploads[id];
+ return !!(st&&(st.status==='uploading'||st.status==='processing'));
+}
 /* Lokale Fahrten ab Catch-up-Datum mit Samples, die noch nie ready/duplicate sind */
 function stravaCatchUpLocal(){
  if(!comOn())return 0;
  var n=0;
  load('vt.rides',[]).forEach(function(r){
-  if(!stravaRideEligible(r)||stravaAlreadyUploaded(r.id))return;
+  if(!stravaRideEligible(r)||stravaAlreadyUploaded(r.id)||stravaUploadInFlight(r.id))return;
   stravaEnqueue(r.id);n++;
  });
  return n;
@@ -211,6 +217,12 @@ function uploadRideToStrava(rideOrId,isAuto,fitAttempt){
  if(STRAVA.pending[r.id])return Promise.resolve(null);
  var ex=STRAVA.uploads[r.id];
  if(ex&&(ex.status==='ready'||ex.status==='duplicate')&&ex.activityId){stravaDequeue(r.id);return Promise.resolve(ex)}
+ /* processing/uploading: kein zweiter POST – Status weiter pollen, Queue freihalten */
+ if(ex&&(ex.status==='uploading'||ex.status==='processing')){
+  stravaDequeue(r.id);
+  if(ex.status==='processing')stravaPollUpload(r.id,8);
+  return Promise.resolve(ex);
+ }
  var attempt=(fitAttempt|0)||0;
  var bytes=stravaFitBytesFor(r);
  if(!bytes){
