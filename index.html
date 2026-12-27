@@ -1193,7 +1193,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.83</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.84</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -2305,7 +2305,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.83';
+var VERSION='v0.16.84';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -4222,7 +4222,11 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   setInterval(function(){reg.update().catch(function(){})},30*60000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)reg.update().catch(function(){})})}
  navigator.serviceWorker.getRegistration().then(swSetup);
- navigator.serviceWorker.register('sw.js').then(swSetup).catch(function(e){console.warn('SW offline/Fehler',e&&e.message);navigator.serviceWorker.getRegistration().then(swSetup)});
+ /* updateViaCache:'none' + sofortiges update(): neue sw.js nicht aus HTTP-Cache; skipWaiting weiter nur per Tippen */
+ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(reg){
+  swSetup(reg);
+  reg.update().catch(function(){});
+ }).catch(function(e){console.warn('SW offline/Fehler',e&&e.message);navigator.serviceWorker.getRegistration().then(swSetup)});
  /* Neu laden nur bei einem echten Versionswechsel, nie beim Erstbesuch und nie während einer Fahrt (z. B. Update aus einem anderen Tab) */
  var swReloading=false,swHad=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(swReloading)return;if(!swHad){swHad=true;return}
   if(R&&!R.ended){showUpd();return}swReloading=true;location.reload()});
@@ -4819,7 +4823,16 @@ function comRender(){var el=$('#comBody');if(!el)return;var c=comCfg(),h='';
  if(c.token&&!COM.feed)comLoad()}
 function comJoinHtml(c){return '<div class="row"><input id="comCode" maxlength="8" placeholder="Einladungscode" value="'+comEsc(COM.joinCode||'')+'" style="font-size:1.1rem;padding:.4rem;width:12rem;text-transform:uppercase"><input id="comName" maxlength="24" placeholder="Dein Name" style="font-size:1.1rem;padding:.4rem;width:12rem"><button id="comJoin" class="go">Beitreten</button></div>'}
 var COMLOAD=0;
-function comReloadAfterSync(){syncFull(false).then(function(){COM.feed=null;COM.board=null;if(curScreen==='community')comRender()})}
+function comReloadAfterSync(){
+ /* Nach Login: Community-Sync und Strava-Catch-up sofort anstossen (Catch-up-Grenze bleibt) */
+ syncFull(false).then(function(){
+  COM.feed=null;COM.board=null;
+  if(typeof STRAVA!=='undefined'){STRAVA.loaded=false;STRAVA.loading=false}
+  if(typeof stravaCatchUpAndFlush==='function')stravaCatchUpAndFlush();
+  else if(typeof stravaLoadStatus==='function')stravaLoadStatus();
+  if(curScreen==='community')comRender();
+ });
+}
 function comLoad(){if(!comOn())return;var seq=++COMLOAD;Promise.all([comApi('/api/feed'),comApi('/api/leaderboard?period='+COM.period)]).then(function(a){if(seq!==COMLOAD)return;COM.feed=a[0];COM.board=a[1];var c=comCfg();c.err='';comSave(c);if(curScreen==='community')comRender()},function(e){if(seq!==COMLOAD)return;if(e.status===401){var c=comCfg();delete c.token;comSave(c)}COM.msg=e.message;if(curScreen==='community'){COM.feed={rides:[]};COM.board={rows:[]};comRender();COM.feed=null;COM.board=null}})}
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var id=b.id;
  if(id==='toCom'){COM.feed=null;COM.msg='';show('community');return}
@@ -7253,12 +7266,16 @@ function stravaRideStartMs(r){
  var t=Date.parse(r.date||'');
  return isFinite(t)?t:0;
 }
-function stravaRideEligible(r){
+/* Samples + Dauer – ohne Catch-up-Datum (für Login-Hinweis) */
+function stravaRideHasFit(r){
  if(!r||!r.id)return false;
- if(stravaRideStartMs(r)<STRAVA_CATCHUP_MIN_START)return false;
  if(!((r.t>=60)||(r.t>=30&&r.dist>=100)))return false;
  var d=load('vt.ride.'+r.id,null);
  return !!(d&&(d.s||Array.isArray(d)));
+}
+function stravaRideEligible(r){
+ if(!stravaRideHasFit(r))return false;
+ return stravaRideStartMs(r)>=STRAVA_CATCHUP_MIN_START;
 }
 function stravaAlreadyUploaded(id){
  var st=STRAVA.uploads[id];
@@ -7276,7 +7293,7 @@ function stravaCatchUpLocal(){
 }
 function stravaCatchUpAndFlush(){
  if(!comOn()){
-  var pending=load('vt.rides',[]).some(stravaRideEligible);
+  var pending=load('vt.rides',[]).some(stravaRideHasFit);
   if(pending&&!STRAVA.noComHint){STRAVA.noComHint=1;toast('Strava Auto-Upload: Community auf diesem Gerät anmelden',4500)}
   return Promise.resolve(null);
  }
@@ -7539,7 +7556,8 @@ document.addEventListener('change',function(e){
 if(window.VT)window.VT.strava={state:STRAVA,load:stravaLoadStatus,upload:uploadRideToStrava,render:function(){stravaRenderCard();stravaRenderRideBars()}};
 stravaHandleUrl();
 if(comOn()&&!STRAVA.loaded&&!STRAVA.loading)stravaLoadStatus();
-else if(!comOn()&&load('vt.rides',[]).some(stravaRideEligible)&&!STRAVA.noComHint){
+else if(!comOn()&&load('vt.rides',[]).some(stravaRideHasFit)&&!STRAVA.noComHint){
+ /* Hinweis auch für Fahrten vor Catch-up-Grenze – sonst bleibt fehlende Anmeldung unsichtbar */
  STRAVA.noComHint=1;
  toast('Strava Auto-Upload: Community auf diesem Gerät anmelden',4500);
 }
