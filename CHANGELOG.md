@@ -1,3 +1,9 @@
+## v0.16.77 – 27.12.2026 (Freie Fahrt: Trainingsdauer wählen)
+
+- **Setup:** Bei Freier Fahrt grosse Dauer-Auswahl (20 / 30 / 45 / 60 / 90 min oder ohne feste Dauer). Letzte Wahl bleibt gespeichert.
+- **Fahrt:** Restzeit im HUD; bei Erreichen der Zeit Toast «Zeit erreicht» und automatisches Speichern/Beenden. Workouts mit eigener Länge unverändert.
+- **sw.js:** VERSION = App-Version.
+
 ## v0.16.76 – 27.12.2026 (Kurven weicher, Demo-Start mit Fahrern, Profil-Seek)
 - **Kurven:** Fahrer (inkl. eigener) drehen weicher mit der Strasse – Richtung zwischen Segmenten interpoliert + kurze zeitliche Yaw/Pitch-Glättung. Kein Extra-Yaw; Räder/Kurbel unverändert `wAng=(o.d||0)/.336`, `ph=-ph`. Landscape = v0.16.74.
 - **Demo-Start:** Kein Countdown; erstes Bild zeigt schon Startansicht mit Fahrergruppe.

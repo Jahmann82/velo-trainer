@@ -19,9 +19,12 @@ updHUD=function(){
   if(R){
    var el=document.getElementById('hLap');
    if(el){
-    var lapTxt='Runde '+((R.laps?R.laps.length:0)+1);
+    var lapN=((R.laps?R.laps.length:0)+1),parts=[],left=typeof rideDurLeft==='function'?rideDurLeft():null;
+    if(left!=null){parts.push((R.durDone||left<=0)?'Zeit erreicht':('noch '+fmtT(left)));parts.push('R'+lapN)}
+    else parts.push('Runde '+lapN);
     var tss=calcLiveTss1637();
-    el.textContent=tss>=1?(lapTxt+' · '+tss+' TSS'):lapTxt;
+    if(tss>=1)parts.push(tss+' TSS');
+    el.textContent=parts.join(' · ');
    }
   }
  }catch(e){}
@@ -280,7 +283,7 @@ function posClimbHud1638(el){
  var y=0;
  var tb=document.querySelector('#ride .hud.topbar');
  if(tb){var tr=tb.getBoundingClientRect();if(tr.height>0)y=Math.max(y,tr.bottom)}
- ['hTz','hNext'].forEach(function(id){
+ ['hTz','hDur','hNext'].forEach(function(id){
   var e=document.getElementById(id);
   if(!e)return;
   var cs=getComputedStyle(e);

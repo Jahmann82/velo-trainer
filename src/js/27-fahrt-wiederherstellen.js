@@ -3,7 +3,7 @@
    Findet die App beim Start einen Stand, bietet die Startseite Weiterfahren / Speichern / Verwerfen an. */
 var RS={db:null,id:null,rel:null,saved:0,cur:null,MIN_T:60,EVERY:10};
 /* Fortschritt der Fahrt. Alles andere (Strecke, Ghost, Anzeige) baut startRide() neu auf. */
-var RS_KEYS=['s','dist','v','t','elevGain','lastElev','samples','sAcc','gaps','pZones','hZones','tz','tzIn','tzTot','hasPedaled','drinkNext','int','bots','start','laps','lapStart','lapN','segs','segOn','prevS','fail','attacks','finDone','finWarn','trialDone','ws1628'];
+var RS_KEYS=['s','dist','v','t','elevGain','lastElev','samples','sAcc','gaps','pZones','hZones','tz','tzIn','tzTot','durMin','durDone','hasPedaled','drinkNext','int','bots','start','laps','lapStart','lapN','segs','segOn','prevS','fail','attacks','finDone','finWarn','trialDone','ws1628'];
 var RS_WO=['i','t','ok','n','done','beeped','el','blk','log'];
 function rsOpen(){if(!RS.db)RS.db=new Promise(function(res,rej){var q=indexedDB.open('indoorwatt',1);q.onupgradeneeded=function(){q.result.createObjectStore('ride',{keyPath:'id'})};q.onsuccess=function(){res(q.result)};q.onerror=function(){rej(q.error)}});return RS.db}
 function rsTx(mode,fn){return rsOpen().then(function(db){return new Promise(function(res,rej){var tx=db.transaction('ride',mode),q=fn(tx.objectStore('ride'));tx.oncomplete=function(){res(q&&q.result)};tx.onerror=tx.onabort=function(){rej(tx.error)}})})}

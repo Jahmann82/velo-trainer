@@ -209,7 +209,7 @@ toastPos1630=function(){
  };
  addEl(document.querySelector('#ride .hud.topbar'));
  document.querySelectorAll('#ride .hud.topbar .tile').forEach(addEl);
- ['hWo','woListChip','hTz','hNext','climbHud'].forEach(function(id){addEl(document.getElementById(id))});
+ ['hWo','woListChip','hTz','hDur','hNext','climbHud'].forEach(function(id){addEl(document.getElementById(id))});
  if(y>0)t.style.setProperty('top',Math.round(y+8)+'px','important');
 };
 var _toast1634=toast;

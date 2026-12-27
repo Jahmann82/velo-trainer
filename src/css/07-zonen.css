@@ -76,6 +76,36 @@ body.tz1623.hn1611:not(.wo166) #hDraft{top:16.4rem}
  html body:not(.tv).hn1611:not(.wo166) #hTz{top:calc(18.2rem + env(safe-area-inset-top,0px))}
  html body:not(.tv).tz1623:not(.wo166) #hDraft{top:calc(18.2rem + env(safe-area-inset-top,0px))}
 }
+/* v0.16.77: Trainingsdauer bei Freier Fahrt (#durWrap / #hDur) */
+#durWrap{margin-top:.2rem}
+.dur-row{display:flex;flex-wrap:wrap;gap:.55rem;align-items:stretch}
+.dur-pill{display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:.14rem;min-height:56px;padding:.7rem 1.1rem;border-radius:.95rem;background:#162138;border:.14rem solid #2a3a56;color:#dbe6f8;font-size:1.22rem;font-weight:800;text-align:left;cursor:pointer;touch-action:manipulation;min-width:5.8rem;max-width:100%}
+.dur-pill:hover,.dur-pill:focus-visible{border-color:#ff8a1f;background:#1d2c4a}
+.dur-pill.sel{border-color:#ff8a1f;background:linear-gradient(135deg,#2b2018,#1d2945);color:#fff;box-shadow:0 0 0 .14rem rgba(255,138,31,.28)}
+.dur-pill.sel::before{content:none}
+.dur-pill-top{line-height:1.15;font-variant-numeric:tabular-nums}
+.dur-pill small{display:block;font-size:.88rem;font-weight:500;color:var(--mut);line-height:1.2}
+.dur-pill.sel small{color:#ffd8b0}
+#hDur{left:50%;top:10.2rem;transform:translateX(-50%);display:none;align-items:center;gap:.4rem;padding:.38rem 1rem;border-radius:999px;background:rgba(10,16,28,.9);border:.12rem solid var(--line);font-size:1.12rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;max-width:calc(100vw - 2.4rem);overflow:hidden;text-overflow:ellipsis;z-index:6;box-shadow:0 .2rem .8rem rgba(0,0,0,.4)}
+#hDur.show{display:flex}
+#hDur.dur-done{border-color:#3ddc84;color:#d9ffe9}
+body.tz1623:not(.wo166) #hDur{top:13.4rem}
+body.hn1611:not(.wo166) #hDur{top:13.4rem}
+body.tz1623.hn1611:not(.wo166) #hDur{top:16.4rem}
+body.dur1677:not(.wo166) #hDraft{top:13.4rem}
+body.dur1677.tz1623:not(.wo166) #hDraft{top:16.4rem}
+body.dur1677.hn1611:not(.wo166) #hDraft{top:16.4rem}
+body.dur1677.tz1623.hn1611:not(.wo166) #hDraft{top:19.4rem}
+@media (max-width:600px){
+ .dur-row{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;width:100%}
+ .dur-pill{width:100%;min-height:58px;padding:.65rem .85rem;font-size:1.18rem}
+ .dur-pill small{font-size:.82rem}
+}
+@media (orientation:portrait) and (max-width:500px){
+ html body:not(.tv) #hDur{top:calc(14.8rem + env(safe-area-inset-top,0px));font-size:.94rem;padding:.32rem .75rem;max-width:calc(100vw - 1.2rem)}
+ html body:not(.tv).tz1623:not(.wo166) #hDur,html body:not(.tv).hn1611:not(.wo166) #hDur{top:calc(18.2rem + env(safe-area-inset-top,0px))}
+ html body:not(.tv).tz1623.hn1611:not(.wo166) #hDur{top:calc(21.6rem + env(safe-area-inset-top,0px))}
+}
 /* v0.16.24: Zielzone im Freie-Fahrt-Setup (#tzWrap) & Trefferquote-Karte (#tzSumCard) */
 #tzWrap{margin-top:.2rem}
 .tz-row{display:flex;flex-wrap:wrap;gap:.55rem;align-items:stretch}
