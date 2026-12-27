@@ -105,12 +105,16 @@ function stravaRideStartMs(r){
  var t=Date.parse(r.date||'');
  return isFinite(t)?t:0;
 }
-function stravaRideEligible(r){
+/* Samples + Dauer – ohne Catch-up-Datum (für Login-Hinweis) */
+function stravaRideHasFit(r){
  if(!r||!r.id)return false;
- if(stravaRideStartMs(r)<STRAVA_CATCHUP_MIN_START)return false;
  if(!((r.t>=60)||(r.t>=30&&r.dist>=100)))return false;
  var d=load('vt.ride.'+r.id,null);
  return !!(d&&(d.s||Array.isArray(d)));
+}
+function stravaRideEligible(r){
+ if(!stravaRideHasFit(r))return false;
+ return stravaRideStartMs(r)>=STRAVA_CATCHUP_MIN_START;
 }
 function stravaAlreadyUploaded(id){
  var st=STRAVA.uploads[id];
@@ -128,7 +132,7 @@ function stravaCatchUpLocal(){
 }
 function stravaCatchUpAndFlush(){
  if(!comOn()){
-  var pending=load('vt.rides',[]).some(stravaRideEligible);
+  var pending=load('vt.rides',[]).some(stravaRideHasFit);
   if(pending&&!STRAVA.noComHint){STRAVA.noComHint=1;toast('Strava Auto-Upload: Community auf diesem Gerät anmelden',4500)}
   return Promise.resolve(null);
  }
@@ -391,7 +395,8 @@ document.addEventListener('change',function(e){
 if(window.VT)window.VT.strava={state:STRAVA,load:stravaLoadStatus,upload:uploadRideToStrava,render:function(){stravaRenderCard();stravaRenderRideBars()}};
 stravaHandleUrl();
 if(comOn()&&!STRAVA.loaded&&!STRAVA.loading)stravaLoadStatus();
-else if(!comOn()&&load('vt.rides',[]).some(stravaRideEligible)&&!STRAVA.noComHint){
+else if(!comOn()&&load('vt.rides',[]).some(stravaRideHasFit)&&!STRAVA.noComHint){
+ /* Hinweis auch für Fahrten vor Catch-up-Grenze – sonst bleibt fehlende Anmeldung unsichtbar */
  STRAVA.noComHint=1;
  toast('Strava Auto-Upload: Community auf diesem Gerät anmelden',4500);
 }

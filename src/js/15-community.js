@@ -70,7 +70,16 @@ function comRender(){var el=$('#comBody');if(!el)return;var c=comCfg(),h='';
  if(c.token&&!COM.feed)comLoad()}
 function comJoinHtml(c){return '<div class="row"><input id="comCode" maxlength="8" placeholder="Einladungscode" value="'+comEsc(COM.joinCode||'')+'" style="font-size:1.1rem;padding:.4rem;width:12rem;text-transform:uppercase"><input id="comName" maxlength="24" placeholder="Dein Name" style="font-size:1.1rem;padding:.4rem;width:12rem"><button id="comJoin" class="go">Beitreten</button></div>'}
 var COMLOAD=0;
-function comReloadAfterSync(){syncFull(false).then(function(){COM.feed=null;COM.board=null;if(curScreen==='community')comRender()})}
+function comReloadAfterSync(){
+ /* Nach Login: Community-Sync und Strava-Catch-up sofort anstossen (Catch-up-Grenze bleibt) */
+ syncFull(false).then(function(){
+  COM.feed=null;COM.board=null;
+  if(typeof STRAVA!=='undefined'){STRAVA.loaded=false;STRAVA.loading=false}
+  if(typeof stravaCatchUpAndFlush==='function')stravaCatchUpAndFlush();
+  else if(typeof stravaLoadStatus==='function')stravaLoadStatus();
+  if(curScreen==='community')comRender();
+ });
+}
 function comLoad(){if(!comOn())return;var seq=++COMLOAD;Promise.all([comApi('/api/feed'),comApi('/api/leaderboard?period='+COM.period)]).then(function(a){if(seq!==COMLOAD)return;COM.feed=a[0];COM.board=a[1];var c=comCfg();c.err='';comSave(c);if(curScreen==='community')comRender()},function(e){if(seq!==COMLOAD)return;if(e.status===401){var c=comCfg();delete c.token;comSave(c)}COM.msg=e.message;if(curScreen==='community'){COM.feed={rides:[]};COM.board={rows:[]};comRender();COM.feed=null;COM.board=null}})}
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var id=b.id;
  if(id==='toCom'){COM.feed=null;COM.msg='';show('community');return}

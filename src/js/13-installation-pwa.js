@@ -117,7 +117,11 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   setInterval(function(){reg.update().catch(function(){})},30*60000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)reg.update().catch(function(){})})}
  navigator.serviceWorker.getRegistration().then(swSetup);
- navigator.serviceWorker.register('sw.js').then(swSetup).catch(function(e){console.warn('SW offline/Fehler',e&&e.message);navigator.serviceWorker.getRegistration().then(swSetup)});
+ /* updateViaCache:'none' + sofortiges update(): neue sw.js nicht aus HTTP-Cache; skipWaiting weiter nur per Tippen */
+ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(reg){
+  swSetup(reg);
+  reg.update().catch(function(){});
+ }).catch(function(e){console.warn('SW offline/Fehler',e&&e.message);navigator.serviceWorker.getRegistration().then(swSetup)});
  /* Neu laden nur bei einem echten Versionswechsel, nie beim Erstbesuch und nie während einer Fahrt (z. B. Update aus einem anderen Tab) */
  var swReloading=false,swHad=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(swReloading)return;if(!swHad){swHad=true;return}
   if(R&&!R.ended){showUpd();return}swReloading=true;location.reload()});

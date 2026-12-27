@@ -1,3 +1,9 @@
+## v0.16.84 – 27.12.2026 (Community-Anmeldung sichtbar, Strava nach Login)
+
+- **Befund:** `strava_uploads` 0, `last_seen` 20:01, Fahrt nicht in `rides` → kein authentifizierter Request vom fahrenden Gerät. Server-Strava (Auto an, Refresh gültig) reicht nicht: `comOn()` braucht `vt.com` URL+Token **auf diesem Gerät**. FIT-Download ist lokal und braucht keine Anmeldung.
+- **Fix:** Login-Hinweis auch für Fahrten vor Catch-up-Grenze. Nach Community-Login sofort Sync + Strava-Catch-up/Flush. SW-Register mit `updateViaCache:'none'` und sofortigem `update()` (skipWaiting weiter nur per Tippen). Catch-up-Grenze bleibt 27.12.2026 21:50 Zürich; kein Upload ohne Anmeldung.
+- **sw.js:** VERSION = App-Version.
+
 ## v0.16.83 – 27.12.2026 (Strava-Upload nach Speichern wirklich anstossen)
 
 - **Befund:** Nach dem Speichern kam kein authentifizierter Request an (`strava_uploads` 0, `last_seen` 20:01). Eine mögliche Client-Ursache: `renderSummary` vor den Nachläufen – wirft sie, entfallen Upload und Sync. Nicht als einzige bewiesene Ursache.
