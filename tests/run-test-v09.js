@@ -1,5 +1,6 @@
 // v0.9-Test: «Aufs Handy» (QR-Code offline, dekodiert mit OpenCV), «App installieren» (beforeinstallprompt), Layout TV/Handy
-const { spawn, execFileSync } = require('child_process'); const fs = require('fs');
+const { execFileSync } = require('child_process'); const fs = require('fs');
+const { openChrome } = require('./lib-cdp');
 const OUT = __dirname + '/../tests/shots'; const sleep = ms => new Promise(r => setTimeout(r, ms));
 const errors = [], res = {}, fail = [];
 const ok = (name, cond, info) => { if (!cond) fail.push(name + (info !== undefined ? ' ' + JSON.stringify(info).slice(0, 300) : '')); };
@@ -12,9 +13,10 @@ const decode = (pngs) => JSON.parse(execFileSync('python3', ['-c', [
   '    except Exception: pass',
   '  out.append(t)', 'print(json.dumps(out))'].join('\n'), JSON.stringify(pngs)]).toString());
 (async () => {
-  const chrome = spawn('google-chrome', ['--headless=new', '--no-sandbox', '--remote-debugging-port=9348', '--user-data-dir=/tmp/vt-chrome-v09-' + Date.now(), '--window-size=1920,1080', 'about:blank'], { stdio: 'ignore' });
-  let list; for (let i = 0; i < 40; i++) { try { list = await (await fetch('http://127.0.0.1:9348/json')).json(); if (list.length) break; } catch (e) {} await sleep(250); }
-  const page = list.find(p => p.type === 'page'); const ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
+  const { chrome, ws } = await openChrome(9348, {
+    killPattern: 'vt-chrome[-]v09',
+    args: (a) => ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--remote-debugging-port=9348', '--user-data-dir=/tmp/vt-chrome-v09-' + Date.now() + '-' + a, '--window-size=1920,1080', 'about:blank']
+  });
   let id = 0; const pend = {};
   ws.onmessage = ev => { const m = JSON.parse(ev.data); if (m.id && pend[m.id]) { pend[m.id](m); delete pend[m.id]; }
     if (m.method === 'Runtime.exceptionThrown') errors.push('EXC ' + JSON.stringify(m.params.exceptionDetails).slice(0, 400));

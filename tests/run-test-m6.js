@@ -1,13 +1,15 @@
 // M6-Test: 3D fps, Qualitätsstufen, WebGL-Notansicht, TV-Modus D-Pad, Wake Lock (v0.16.61: kein 2D mehr)
-const { spawn } = require('child_process'); const fs = require('fs');
+const fs = require('fs');
+const { openChrome } = require('./lib-cdp');
 try { process.stdout._handle && process.stdout._handle.setBlocking(true); process.stderr._handle && process.stderr._handle.setBlocking(true); } catch (e) {}
 const OUT = __dirname + '/../tests/shots'; const sleep = ms => new Promise(r => setTimeout(r, ms));
 const errors = [], res = {};
 const progress = (m) => { console.error('[m6] ' + m); };
 (async () => {
-  const chrome = spawn('google-chrome', ['--headless=new', '--no-sandbox', '--remote-debugging-port=9340', '--user-data-dir=/tmp/vt-chrome-m6-' + Date.now(), '--window-size=1920,1080', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist', 'about:blank'], { stdio: 'ignore' });
-  let list; for (let i = 0; i < 40; i++) { try { list = await (await fetch('http://127.0.0.1:9340/json')).json(); if (list.length) break; } catch (e) {} await sleep(250); }
-  const page = list.find(p => p.type === 'page'); const ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
+  const { chrome, ws } = await openChrome(9340, {
+    killPattern: 'vt-chrome[-]m6',
+    args: (a) => ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--remote-debugging-port=9340', '--user-data-dir=/tmp/vt-chrome-m6-' + Date.now() + '-' + a, '--window-size=1920,1080', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist', 'about:blank']
+  });
   let id = 0; const pend = {};
   ws.onmessage = ev => { const m = JSON.parse(ev.data); if (m.id && pend[m.id]) { pend[m.id](m); delete pend[m.id]; }
     if (m.method === 'Runtime.exceptionThrown') errors.push('EXC ' + JSON.stringify(m.params.exceptionDetails).slice(0, 400));

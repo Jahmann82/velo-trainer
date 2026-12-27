@@ -1,6 +1,6 @@
 // M3-Test: Routen, Wetter/Tageszeit, Countdown, Bot-Gruppen, Ghost, Bestenliste, Performance
-const { spawn } = require('child_process');
 const fs = require('fs');
+const { openChrome } = require('./lib-cdp');
 const OUT = __dirname + '/../tests/shots'; const FO = __dirname + '/../tests/out';
 fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(FO, { recursive: true });
 const errors = [], logs = [];
@@ -9,11 +9,10 @@ const ZWO = '<workout_file><author>Test</author><name>Zwift Test 2x5</name><spor
 const ERG = '[COURSE HEADER]\nVERSION = 2\nUNITS = ENGLISH\nDESCRIPTION = ERG Test\nFTP = 250\nMINUTES WATTS\n[END COURSE HEADER]\n[COURSE DATA]\n0 125\n5 175\n5 250\n10 250\n10 125\n12 125\n[END COURSE DATA]\n';
 const MRC = '[COURSE HEADER]\nVERSION = 2\nUNITS = ENGLISH\nDESCRIPTION = MRC Test\nMINUTES PERCENT\n[END COURSE HEADER]\n[COURSE DATA]\n0.00\t50\n5.00\t70\n5.00\t100\n10.00\t100\n10.00\t50\n12.00\t50\n[END COURSE DATA]\n';
 (async () => {
-  const chrome = spawn('google-chrome', ['--headless=new', '--no-sandbox', '--remote-debugging-port=9335', '--user-data-dir=/tmp/vt-chrome-m3-' + Date.now(), '--window-size=1920,1080', 'about:blank'], { stdio: 'ignore' });
-  let list;
-  for (let i = 0; i < 40; i++) { try { list = await (await fetch('http://127.0.0.1:9335/json')).json(); if (list.length) break; } catch (e) {} await sleep(250); }
-  const page = list.find(p => p.type === 'page');
-  const ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
+  const { chrome, ws } = await openChrome(9335, {
+    killPattern: 'vt-chrome[-]m3',
+    args: (a) => ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--remote-debugging-port=9335', '--user-data-dir=/tmp/vt-chrome-m3-' + Date.now() + '-' + a, '--window-size=1920,1080', 'about:blank']
+  });
   let id = 0; const pend = {};
   ws.onmessage = ev => { const m = JSON.parse(ev.data); if (m.id && pend[m.id]) { pend[m.id](m); delete pend[m.id]; }
     if (m.method === 'Runtime.exceptionThrown') errors.push('EXC ' + JSON.stringify(m.params.exceptionDetails).slice(0, 400));

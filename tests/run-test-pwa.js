@@ -1,12 +1,14 @@
 // PWA + Touch Test
-const { spawn } = require('child_process'); const fs = require('fs');
+const fs = require('fs');
+const { openChrome } = require('./lib-cdp');
 const OUT = __dirname + '/../tests/shots'; const sleep = ms => new Promise(r => setTimeout(r, ms));
 const errors = []; const res = {};
 const SW = __dirname + '/../sw.js'; const swOrig = fs.readFileSync(SW, 'utf8');
 (async () => {
-  const chrome = spawn('google-chrome', ['--headless=new', '--no-sandbox', '--remote-debugging-port=9337', '--user-data-dir=/tmp/vt-chrome-pwa-' + Date.now(), '--window-size=1920,1080', 'about:blank'], { stdio: 'ignore' });
-  let list; for (let i = 0; i < 40; i++) { try { list = await (await fetch('http://127.0.0.1:9337/json')).json(); if (list.length) break; } catch (e) {} await sleep(250); }
-  const page = list.find(p => p.type === 'page'); const ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
+  const { chrome, ws } = await openChrome(9337, {
+    killPattern: 'vt-chrome[-]pwa',
+    args: (a) => ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--remote-debugging-port=9337', '--user-data-dir=/tmp/vt-chrome-pwa-' + Date.now() + '-' + a, '--window-size=1920,1080', 'about:blank']
+  });
   let id = 0; const pend = {};
   ws.onmessage = ev => { const m = JSON.parse(ev.data); if (m.id && pend[m.id]) { pend[m.id](m); delete pend[m.id]; }
     if (m.method === 'Runtime.exceptionThrown') errors.push('EXC ' + JSON.stringify(m.params.exceptionDetails).slice(0, 300));

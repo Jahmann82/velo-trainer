@@ -1,12 +1,13 @@
 // v0.9.1-Test: ANT+-Schlüssel null, Hinweis, lokale Eingabe, Version
-const { spawn } = require('child_process');
+const { openChrome } = require('./lib-cdp');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const errors = [], fail = [], res = {};
 const ok = (n, c, i) => { console.log((c ? '  ok  ' : '  FEHLER  ') + n + (i !== undefined ? ' ' + JSON.stringify(i) : '')); if (!c) fail.push(n); };
 (async () => {
-  const chrome = spawn('google-chrome', ['--headless=new', '--no-sandbox', '--remote-debugging-port=9351', '--user-data-dir=/tmp/vt-chrome-v091-' + Date.now(), '--window-size=1280,800', 'about:blank'], { stdio: 'ignore' });
-  let list; for (let i = 0; i < 40; i++) { try { list = await (await fetch('http://127.0.0.1:9351/json')).json(); if (list.length) break; } catch (e) {} await sleep(250); }
-  const page = list.find(p => p.type === 'page'); const ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
+  const { chrome, ws } = await openChrome(9351, {
+    killPattern: 'vt-chrome[-]v091',
+    args: (a) => ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--remote-debugging-port=9351', '--user-data-dir=/tmp/vt-chrome-v091-' + Date.now() + '-' + a, '--window-size=1280,800', 'about:blank']
+  });
   let id = 0; const pend = {};
   ws.onmessage = ev => { const m = JSON.parse(ev.data); if (m.id && pend[m.id]) { pend[m.id](m); delete pend[m.id]; }
     if (m.method === 'Runtime.exceptionThrown') errors.push('EXC ' + JSON.stringify(m.params.exceptionDetails).slice(0, 300));

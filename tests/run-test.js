@@ -1,19 +1,15 @@
 // CDP-Test für Velo-Trainer (headless Chrome, Simulator)
-const { spawn } = require('child_process');
 const fs = require('fs');
+const { openChrome } = require('./lib-cdp');
 const OUT = __dirname + '/../tests/shots';
 fs.mkdirSync(OUT, { recursive: true });
 const errors = [], logs = [];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
-  const chrome = spawn('google-chrome', ['--headless=new', '--no-sandbox', '--disable-gpu-sandbox', '--remote-debugging-port=9333', '--user-data-dir=/tmp/vt-chrome-' + Date.now(), '--window-size=1920,1080', '--autoplay-policy=no-user-gesture-required', 'about:blank'], { stdio: 'ignore' });
-  let list;
-  for (let i = 0; i < 80; i++) { try { list = await (await fetch('http://127.0.0.1:9333/json')).json(); if (list && list.length) break; } catch (e) {} await sleep(250); }
-  if (!list || !list.length) throw new Error('Chrome DevTools nicht erreichbar auf Port 9333');
-  const page = list.find(p => p.type === 'page');
-  if (!page) throw new Error('Keine Chrome-Seite auf Port 9333');
-  const ws = new WebSocket(page.webSocketDebuggerUrl);
-  await new Promise(r => ws.onopen = r);
+  const { chrome, ws } = await openChrome(9333, {
+    killPattern: 'vt-chrome-',
+    args: (a) => ['--headless=new', '--no-sandbox', '--disable-gpu-sandbox', '--disable-dev-shm-usage', '--remote-debugging-port=9333', '--user-data-dir=/tmp/vt-chrome-' + Date.now() + '-' + a, '--window-size=1920,1080', '--autoplay-policy=no-user-gesture-required', 'about:blank']
+  });
   let id = 0; const pend = {};
   ws.onmessage = ev => { const m = JSON.parse(ev.data); if (m.id && pend[m.id]) { pend[m.id](m); delete pend[m.id]; }
     if (m.method === 'Runtime.exceptionThrown') errors.push('EXC ' + JSON.stringify(m.params.exceptionDetails).slice(0, 400));
