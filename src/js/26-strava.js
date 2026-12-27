@@ -315,6 +315,8 @@ function stravaMaybeAutoAfterRide(lr){
   toast('Strava Auto-Upload: bitte in Community anmelden',4500);
   return;
  }
+ /* Markiert für direkten Upload in dieser Sitzung (pagehide darf dann flushen) */
+ STRAVA.directId=lr.id;
  stravaEnqueue(lr.id);
  /* Status neu laden: connected/autoUpload nicht aus altem Cache vom App-Start */
  STRAVA.loaded=false;
@@ -328,8 +330,9 @@ function stravaMaybeAutoAfterRide(lr){
 function stravaKickOnHide(){
  if(!comOn())return;
  try{
-  if(window.lastRide&&window.lastRide.id&&((window.lastRide.t>=60)||(window.lastRide.t>=30&&window.lastRide.dist>=100)))
-   stravaEnqueue(window.lastRide.id);
+  var lr=window.lastRide;
+  /* Nur einreihen wenn Catch-up-Grenze ok ODER gerade per endRide für Direkt-Upload markiert */
+  if(lr&&lr.id&&(stravaRideEligible(lr)||STRAVA.directId===lr.id))stravaEnqueue(lr.id);
  }catch(e){}
  stravaCatchUpAndFlush();
 }

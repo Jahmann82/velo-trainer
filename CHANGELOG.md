@@ -2,7 +2,7 @@
 
 - **Befund:** `last_seen` 20:01 heisst nur: danach kein gültiger Geräte-Request. `comOn()` fehlend ist möglich, aber unbewiesen. Geprüft: Wrapper, Timeouts, pagehide, SW, STRAVA.loaded/connected.
 - **Lücken:** Sync-Queue erst nach 300 ms; `syncFlushQueue` brach still ab wenn schon ein Flush lief; kein Flush bei pagehide; Strava nutzte ggf. veraltetes `connected` vom Start.
-- **Fix:** Fahrt sofort in Sync-Queue; Flush nachziehen wenn busy; pagehide/visibility Flush für Sync und Strava; nach `endRide` Strava-Status neu laden. Catch-up-Grenze bleibt 21:50 Zürich; kein Upload ohne Anmeldung.
+- **Fix:** Fahrt sofort in Sync-Queue; Flush nachziehen wenn busy; pagehide/visibility Flush für Sync und Strava (lastRide nur bei Catch-up-Grenze oder Direkt-Upload nach endRide); nach `endRide` Strava-Status neu laden. Catch-up-Grenze bleibt 21:50 Zürich; kein Upload ohne Anmeldung.
 - **sw.js:** VERSION = App-Version.
 
 ## v0.16.84 – 27.12.2026 (Community-Anmeldung sichtbar, Strava nach Login)

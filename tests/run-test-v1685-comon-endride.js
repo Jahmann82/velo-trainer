@@ -17,6 +17,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
   ok(/syncQueueLastRide/.test(sync) && /needFlush/.test(sync), 'Sync: sofortige Queue + needFlush');
   ok(/pagehide/.test(sync) && /syncKickOnHide/.test(sync), 'Sync: pagehide-Flush');
   ok(/pagehide/.test(strava) && /stravaKickOnHide/.test(strava), 'Strava: pagehide-Flush');
+  ok(/STRAVA\.directId/.test(strava) && /stravaRideEligible\(lr\)\|\|STRAVA\.directId===lr\.id/.test(strava), 'pagehide enqueued lastRide nur mit Grenze/Direkt');
   ok(/STRAVA\.loaded\s*=\s*false/.test(strava), 'Nach endRide Strava-Status neu laden');
 
   const hits = [];
@@ -141,6 +142,45 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     await sleep(900);
     const catchIds = hits.filter(h => h.method === 'POST' && h.url === '/api/strava/upload').map(h => { try { return JSON.parse(h.body).clientId; } catch (e) { return '?'; } });
     ok(catchIds.indexOf('r-manual') < 0, 'Manuelle Fahrt vor 21:50 nicht nachgeholt', catchIds);
+
+    console.log('== pagehide: lastRide vor 21:50 nicht einreihen ==');
+    hits.length = 0;
+    const hide = await b.ev(`(function(){
+      var samples=[]; for(var i=0;i<40;i++) samples.push([150,130,85,28,i*12,100,50]);
+      var before=1798404600000-120000;
+      var r={id:'r-hide-old',start:before,date:new Date(before).toISOString(),route:'Alpenpass',mode:'free',wo:'',t:900,dist:8000,avgP:150,tss:20};
+      save('vt.rides',[r]);
+      save('vt.ride.r-hide-old',{s:samples});
+      save('vt.stravaq',[]);
+      window.lastRide=r;
+      STRAVA.directId=null;
+      STRAVA.uploads={}; STRAVA.loaded=true; STRAVA.connected=true; STRAVA.autoUpload=true;
+      stravaKickOnHide();
+      return {q:stravaQueue(), elig:stravaRideEligible(r), direct:STRAVA.directId};
+    })()`);
+    ok(hide && hide.q.indexOf('r-hide-old') < 0 && !hide.elig, 'pagehide enqueued alte lastRide nicht', hide);
+    await sleep(800);
+    const hideIds = hits.filter(h => h.method === 'POST' && h.url === '/api/strava/upload').map(h => { try { return JSON.parse(h.body).clientId; } catch (e) { return '?'; } });
+    ok(hideIds.indexOf('r-hide-old') < 0, 'Kein POST für lastRide vor 21:50 nach pagehide', hideIds);
+
+    console.log('== pagehide: Direkt-Upload nach endRide bleibt ==');
+    hits.length = 0;
+    const direct = await b.ev(`(function(){
+      S.bots=0; startRide({mode:'free', route:'alp', dur:45});
+      R.start=1798404600000-900000; /* vor 21:50, aber Direkt via endRide */
+      R.cd=0; R.t=160; R.dist=2800;
+      for (var i=0;i<45;i++) R.samples.push([150,120,80,26,i*12,90,40]);
+      endRide(true);
+      var id=window.lastRide&&window.lastRide.id;
+      save('vt.stravaq',[]); /* Queue leeren, pagehide soll via directId wieder einreihen */
+      STRAVA.uploads={};
+      stravaKickOnHide();
+      return {id:id, direct:STRAVA.directId, q:stravaQueue()};
+    })()`);
+    ok(direct && direct.id && direct.direct === direct.id && direct.q.indexOf(direct.id) >= 0, 'Direkt-markierte Fahrt bleibt nach pagehide in Queue', direct);
+    await sleep(1400);
+    const directUp = hits.filter(h => h.method === 'POST' && h.url === '/api/strava/upload' && direct.id && (h.body || '').indexOf(direct.id) >= 0);
+    ok(directUp.length >= 1, 'Direkt-Upload nach endRide trotz Start vor 21:50', directUp.length);
 
   } finally {
     try { await b.close(); } catch (e) {}
