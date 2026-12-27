@@ -20,12 +20,12 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 function repeatCfg1631(r){var rk=null;for(var k in ROUTES)if(ROUTES[k]&&ROUTES[k].name===r.route){rk=k;break}if(!rk)rk=ROUTES[r.routeKey]?r.routeKey:'coast';
  var mode=r.ftpTest?'ftp':(r.mode==='erg'||r.mode==='cad'?r.mode:'free');
  if(mode==='ftp')return {mode:'erg',route:rk,wo:'ramp',ftp:true};
- if(mode==='free')return {mode:'free',route:rk,tz:normFreeTz(r.tzSum&&r.tzSum.z)};
+ if(mode==='free')return {mode:'free',route:rk,tz:normFreeTz(r.tzSum&&r.tzSum.z),dur:normFreeDur(r.dur!=null?r.dur:SEL.dur)};
  var l=woList(mode),w=null;for(var i=0;i<l.length;i++)if(l[i].name===r.wo||l[i].id===r.woId){w=l[i];break}
  return {mode:mode,route:rk,wo:w?w.id:l[0].id}}
 var _renderDetail1631=renderDetail;renderDetail=function(){var res=_renderDetail1631.apply(this,arguments);try{var bk=document.getElementById('d-back');if(bk&&!document.getElementById('detRepeat'))bk.insertAdjacentHTML('beforebegin','<button type="button" class="go" id="detRepeat">↻ Nochmal fahren</button>')}catch(e){}return res};
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#detRepeat');if(!b)return;e.preventDefault();var r=load('vt.rides',[]).filter(function(x){return x.id===DET.id})[0];if(!r)return;var c=repeatCfg1631(r);
- SEL.mode=c.ftp?'ftp':c.mode;SEL.route=c.route;if(c.mode!=='free'&&!c.ftp)SEL.wo[c.mode]=c.wo;if(c.mode==='free')SEL.tz=c.tz;save('vt.sel',SEL);setHudFocus(false);startRide(c)});
+ SEL.mode=c.ftp?'ftp':c.mode;SEL.route=c.route;if(c.mode!=='free'&&!c.ftp)SEL.wo[c.mode]=c.wo;if(c.mode==='free'){SEL.tz=c.tz;SEL.dur=normFreeDur(c.dur)}save('vt.sel',SEL);setHudFocus(false);startRide(c)});
 /* v0.16.32: Verlauf-Wochenzeile & Detail-Workout-Bestwert */
 function renderHistWeek1632(all){var el=document.getElementById('histWeekBar');if(!el)return;
  var rg=weekRange(),cnt=0,sec=0,tss=0,stars=0;

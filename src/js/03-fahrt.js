@@ -4,7 +4,8 @@ var R=null,tc={lastP:-1,lastG:-99,tP:0,tG:0};
 var BOTN=['Anna','Beat','Chiara','Dario','Elena','Fabio','Gian','Heidi','Ivo','Jana'],BOTC=['#e63946','#2a9df4','#ffd23f','#9b5de5','#06d6a0','#f15bb5','#ff9f1c','#8ecae6','#bc4749','#f4f1de'],LANES=[-1.9,1.7,-1.0,2.3,-2.6,1.0,-.3,2.8,-2.2,.4];
 function startRide(cfg){
  var route=ROUTES[cfg.route]||ROUTES.coast;
- R={cfg:cfg,mode:cfg.mode,route:route,s:0,dist:0,v:0,t:0,elevGain:0,lastElev:elevAt(route,0),samples:[],sAcc:0,pZones:[0,0,0,0,0,0],hZones:[0,0,0,0,0],tz:(cfg.mode==='free'&&!cfg.demo)?normFreeTz(cfg.tz):0,tzIn:0,tzTot:0,tzOutSec:0,tzCueCd:0,tzCueCount:0,tzLastCueDir:null,paused:false,autoPaused:false,idleSec:0,hasPedaled:false,ended:false,draft:0,ph:0,pw:[],pwBuf:[],drinkNext:S.drinkMin>0?S.drinkMin*60:0,drinkCue:null,int:1,head:headAt(route,0),bots:[]};
+ R={cfg:cfg,mode:cfg.mode,route:route,s:0,dist:0,v:0,t:0,elevGain:0,lastElev:elevAt(route,0),samples:[],sAcc:0,pZones:[0,0,0,0,0,0],hZones:[0,0,0,0,0],tz:(cfg.mode==='free'&&!cfg.demo)?normFreeTz(cfg.tz):0,tzIn:0,tzTot:0,tzOutSec:0,tzCueCd:0,tzCueCount:0,tzLastCueDir:null,durMin:(cfg.mode==='free'&&!cfg.demo)?normFreeDur(cfg.dur):0,durDone:false,paused:false,autoPaused:false,idleSec:0,hasPedaled:false,ended:false,draft:0,ph:0,pw:[],pwBuf:[],drinkNext:S.drinkMin>0?S.drinkMin*60:0,drinkCue:null,int:1,head:headAt(route,0),bots:[]};
+ if(cfg.mode==='free'&&!cfg.demo){cfg.dur=R.durMin;cfg.tz=R.tz}
  if(!cfg.demo)saveLastCfg(cfg);
  /* v0.16.50: Bots in absoluten Trainingswatt (leicht 70–100, mittel 85–120, stark 120–160 W), unabhängig von der eigenen FTP. Gespeichertes botlvl 0/1/2 bleibt gültig. */
  var lv=BOTW50[S.botlvl]||BOTW50[1];
@@ -12,7 +13,7 @@ function startRide(cfg){
   R.bots.push({name:BOTN[i],col:BOTC[i],base:f,mass:62+hash(i+9)*26+8.5,bw:62+hash(i+9)*26,dist:-12+i*7,v:0,lane:LANES[i],phase:hash(i*31)*6.28,ph:0,p:0})}
  if(cfg.mode!=='free'){var def=findWo(cfg.mode,cfg.wo);R.wo={def:def,i:0,t:0,ok:0,n:0,done:false,beeped:0,el:0,blk:newWoBlk(),fb:null,log:[]}}
  tc={lastP:-1,lastG:-99,tP:0,tG:0};
- G1610.woI=-1;m2Init();m3Init();syncPwAvgUI();syncTzUI();show('ride');if(typeof sync3dBtn==='function')sync3dBtn();resize();prepCanvases();
+ G1610.woI=-1;m2Init();m3Init();syncPwAvgUI();syncTzUI();updDurHUD();show('ride');if(typeof sync3dBtn==='function')sync3dBtn();resize();prepCanvases();
  toast(route.name,2000);
  try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(function(l){R&&(R.wl=l)}).catch(function(){})}catch(e){}
 }
@@ -79,6 +80,11 @@ function rideStep(h){
   }
  }
  if(!(R.cfg&&R.cfg.demo)&&!R.paused&&!R.ended&&S.drinkMin>0){var dStep=S.drinkMin*60;if(!R.drinkNext||R.drinkNext<=0)R.drinkNext=(Math.floor(R.t/dStep)+1)*dStep;if(R.t>=R.drinkNext){var hitMin=Math.round(R.drinkNext/60);while(R.drinkNext<=R.t)R.drinkNext+=dStep;R.drinkCue={min:hitMin,born:performance.now(),shownAt:0,beeped:false}}}
+ /* v0.16.77: feste Dauer bei Freier Fahrt – Restzeit im HUD, bei Erreichen Speichern/Beenden */
+ if(R.durMin>0&&!R.durDone&&!R.ended&&!(R.cfg&&R.cfg.demo)&&R.cfg&&R.cfg.mode==='free'&&R.t>=R.durMin*60){
+  R.durDone=true;beep(990,.5);toast('⏱ Zeit erreicht!',2500);updDurHUD();
+  var rrDur=R;setTimeout(function(){if(R===rrDur&&!R.ended)endRide(true)},300);
+ }
  for(var i=0;i<R.bots.length;i++){var b=R.bots[i],bg=gradeAt(rt,b.dist);
   var bp=botPower(b,i,bg);
   var oth=[R.dist];for(var j=0;j<R.bots.length;j++)if(j!==i)oth.push(R.bots[j].dist);
@@ -204,6 +210,20 @@ function cycleFreeTz(){
  var next=FREE_TZ_ORD[(idx+1)%FREE_TZ_ORD.length];
  return setFreeTz(next);
 }
+function rideDurLeft(){if(!R||!(R.durMin>0))return null;return Math.max(0,R.durMin*60-R.t)}
+function updDurHUD(){
+ var el=$('#hDur');if(!el)return;
+ var left=rideDurLeft();
+ if(left==null||!R||R.ended||(R.cfg&&R.cfg.demo)||!(R.cfg&&R.cfg.mode==='free')){
+  el.classList.remove('show','dur-done');el.textContent='';
+  document.body.classList.remove('dur1677');
+  return;
+ }
+ var done=!!R.durDone||left<=0;
+ el.textContent=done?'⏱ Zeit erreicht':'⏱ noch '+fmtT(left);
+ el.className='hud show'+(done?' dur-done':'');
+ document.body.classList.add('dur1677');
+}
 function updTzHUD(pDisp){
  var el=$('#hTz');if(!el)return;
  if(!canFreeTz()||!R.tz){
@@ -258,7 +278,7 @@ function playTzCue(dir){
 }
 function pause(on){if(!R)return;R.paused=on;R.autoPaused=false;R.idleSec=0;if(on)R.tzOutSec=0;var sk=$('#woSkip');if(sk)sk.style.display=canSkipWo()?'block':'none';var pl=$('#pauseLap');if(pl)pl.style.display=canManualLap()?'block':'none';syncBiasUI();syncTzUI();if(typeof updNext1611==='function')updNext1611();$('#pause').classList.toggle('show',on);if(on)focusFirst($('#pause'))}
 function np(a){if(a.length<30){return a.length?a.reduce(function(x,y){return x+y},0)/a.length:0}var s=0,acc=0,n=0;for(var i=0;i<a.length;i++){s+=a[i];if(i>=30)s-=a[i-30];if(i>=29){acc+=Math.pow(s/30,4);n++}}return Math.pow(acc/n,.25)}
-function endRide(keep){if(!R)return;$('#toast').classList.remove('show');R.ended=true;pause(false);updTzHUD();if(BT.ftms&&BT.ftms.control)ftmsSetGrade(0);try{R.wl&&R.wl.release()}catch(e){}
+function endRide(keep){if(!R)return;$('#toast').classList.remove('show');R.ended=true;pause(false);updTzHUD();updDurHUD();if(BT.ftms&&BT.ftms.control)ftmsSetGrade(0);try{R.wl&&R.wl.release()}catch(e){}
  if(R.cfg.demo)keep=false; /* v0.16.1: Demo-Fahrten nie speichern */
  if(!keep){R=null;show('home');return}
  var sm=Array.isArray(R.samples)?R.samples:[],pw=sm.map(function(x){return Array.isArray(x)?+x[0]:+(x&&x.p)}).filter(function(v){return isFinite(v)&&v>=0}),hr=sm.map(function(x){return Array.isArray(x)?+x[1]:+(x&&x.hr)}).filter(function(v){return isFinite(v)&&v>0}),cd=sm.map(function(x){return Array.isArray(x)?+x[2]:+(x&&x.cad)}).filter(function(v){return isFinite(v)&&v>0});
@@ -283,6 +303,7 @@ function endRide(keep){if(!R)return;$('#toast').classList.remove('show');R.ended
  }
  var res={date:new Date(R.endAt||Date.now()).toISOString(),route:R.route.name,mode:R.cfg.mode,wo:R.wo?R.wo.def.name:'',t:Math.round(R.t),dist:Math.round(R.dist),avgSpd:R.t?R.dist/R.t*3.6:0,avgP:Math.round(avg(pw)),maxP:pw.length?amax(pw):0,np:Math.round(NP),avgHr:Math.round(avg(hr)),maxHr:hr.length?amax(hr):0,avgCad:Math.round(avg(cd)),elev:Math.round(R.elevGain),kj:Math.round(pw.reduce(function(x,y){return x+y},0)/1000),tss:Math.round(R.t*NP*IF/(S.ftp*3600)*100),cmp:R.wo&&R.wo.n?Math.round(R.wo.ok/R.wo.n*100):null,woDone:R.wo?R.wo.done:null,woLog:woLog,rank:rank,of:R.bots.length+1};
  if(tzSum)res.tzSum=tzSum;
+ if(R.cfg&&R.cfg.mode==='free'&&R.durMin>0)res.dur=R.durMin;
  m2Finish(res,sm);m3Finish(res,sm);var h=load('vt.rides',[]);h.unshift(res);save('vt.rides',h.slice(0,500));
  window.lastRide=res;renderSummary(res,pw);R=null;show('summary')}
 

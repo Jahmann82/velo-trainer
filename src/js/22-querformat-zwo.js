@@ -29,7 +29,7 @@ if(typeof toastPos1630==='function'){
    var t=document.getElementById('toast');
    if(!t||curScreen!=='ride')return r;
    var y=0;
-   ['hWo','hTz','climbHud'].forEach(function(id){
+   ['hWo','hTz','hDur','climbHud'].forEach(function(id){
     var e=document.getElementById(id);if(!e)return;
     var cs=getComputedStyle(e);if(cs.display==='none'||cs.visibility==='hidden'||parseFloat(cs.opacity)===0)return;
     var rc=e.getBoundingClientRect();if(rc.width>0&&rc.height>0&&rc.top<innerHeight*.6)y=Math.max(y,rc.bottom);
