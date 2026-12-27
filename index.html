@@ -628,6 +628,8 @@ body.demo #pause #demoQuit{display:block}
 /* v0.16.8: 2D/3D-Knopf in der normalen Fahrt auf TV und Desktop ohne Touch (dort fehlt die Touchbar). Gleiches Symbol und gleiche Funktion wie in der Touchbar. Am Handy bleibt der Knopf in der Touchbar. */
 /* v0.16.8: 2D/3D-Knopf in der Demo-Leiste, gleiches Symbol und gleiche Funktion wie in der normalen Fahrt */
 /* v0.16.10: Einheitlicher aktiver 3D-Status auf allen drei 🧊-Knöpfen */
+/* v0.16.76: Höhenprofil in der Demo antippbar (Seek) – sonst pointer-events:none durch .hud */
+body.demo #prof.demo-seek-on{pointer-events:auto;cursor:pointer;touch-action:manipulation}
 </style>
 
 <style>
@@ -1158,7 +1160,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.74</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.76</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -2189,7 +2191,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.74';
+var VERSION='v0.16.76';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -2712,7 +2714,10 @@ function cycleEnv(kind){if(kind==='tod'){var l=['morgen','tag','abend','nacht'];
 /* --- Countdown --- */
 function cdShow(){var el=$('#hCount');if(!R)return;if(R.cd>0){el.style.display='block';el.textContent=Math.ceil(R.cd)}else{el.textContent='LOS!';setTimeout(function(){el.style.display='none'},700)}}
 /* --- Ghost --- */
-function m3Init(){resolveEnv();R.cd=3;R.cdDone=false;R.roll=0;R.attacks=0;var g=S.ghost?load('vt.ghost.'+R.route.id,null):null;R.ghost=g&&g.d&&g.d.length?g:null;cdShow()}
+function m3Init(){resolveEnv();
+ /* v0.16.76: Demo ohne Countdown – Startbild sofort mit Fahrern */
+ if(R.cfg&&R.cfg.demo){R.cd=0;R.cdDone=true;R.roll=0;R.attacks=0;R.ghost=null;var el=$('#hCount');if(el)el.style.display='none';return}
+ R.cd=3;R.cdDone=false;R.roll=0;R.attacks=0;var g=S.ghost?load('vt.ghost.'+R.route.id,null):null;R.ghost=g&&g.d&&g.d.length?g:null;cdShow()}
 function ghostDist(){var g=R.ghost,t=R.t-1;if(t<=0)return 0;var i=Math.floor(t);if(i>=g.d.length-1)return g.d[g.d.length-1];return g.d[i]+(g.d[i+1]-g.d[i])*(t-i)}
 function m3Finish(res,sm){if(sm.length<300||!R)return;var spd=res.dist/res.t,key='vt.ghost.'+R.route.id,g=load(key,null);
  /* Nur vergleichen, wenn mindestens eine ganze Runde oder gleich weit gefahren: ein kurzer Sprint ersetzt keine volle Runde */
@@ -3414,10 +3419,23 @@ function ringMesh(th){var A=[],N=72,bg=th.bg,H={alps:[250,700],hills:[60,200],de
 /* Qualität */
 function q3Apply(){var dpr=Math.min(window.devicePixelRatio||1,2);if(S.q3d===1){G.scale=.6;G.range=260;G.spr=false}else if(S.q3d===2){G.scale=Math.min(dpr,1.5);G.range=520;G.spr=true}else{var L=[[1,440,true],[.8,400,true],[.65,320,true],[.5,260,false]][G.lvl];G.scale=L[0]*Math.min(dpr,1.25);G.range=L[1];G.spr=L[2]}}
 function q3Auto(dt){if(S.q3d!==0||R.cd>0||dt<=0||dt>250)return;G.ema+=(dt-G.ema)*.08;if(G.ema>21){G.slow+=dt;G.fast=0;if(G.slow>1500&&G.lvl<3){G.lvl++;G.slow=0;G.ema=16.7;dlog('3D-Qualität automatisch tiefer: Stufe '+G.lvl)}}else if(G.ema<14){G.fast+=dt;G.slow=0;if(G.fast>6000&&G.lvl>0){G.lvl--;G.fast=0}}else{G.slow=0;G.fast=0}}
-function sdist(r,d){var s=mod(d,r.len),f=s/SEG,i=Math.floor(f)%r.n,t=f-Math.floor(f),j=isLoop(r)?(i+1)%r.n:Math.min(r.n-1,i+1),a=rpos(r,i),b=rpos(r,j),R0=rright(r,i);return {p:[a[0]+(b[0]-a[0])*t,elevAt(r,s),a[2]+(b[2]-a[2])*t],r:R0,d:[b[0]-a[0],b[1]-a[1],b[2]-a[2]],i:i}}
+/* v0.16.76: Richtung/Rechtsvektor zwischen Nachbarsegmenten interpolieren – sonst springt der Yaw alle SEG Meter (abgehacktes Drehen in Kehren). Landscape-Mesh bleibt unverändert (nutzt rpos/rright direkt). */
+function sdist(r,d){var s=mod(d,r.len),f=s/SEG,i=Math.floor(f)%r.n,t=f-Math.floor(f),n=r.n,loop=isLoop(r),j=loop?(i+1)%n:Math.min(n-1,i+1),k=loop?(j+1)%n:Math.min(n-1,j+1),a=rpos(r,i),b=rpos(r,j),c=rpos(r,k);
+ var d0=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],d1=[c[0]-b[0],c[1]-b[1],c[2]-b[2]];
+ var y0=Math.atan2(d0[0],d0[2]),y1=Math.atan2(d1[0],d1[2]),dy=y1-y0;while(dy>Math.PI)dy-=2*Math.PI;while(dy<-Math.PI)dy+=2*Math.PI;
+ var l0=Math.hypot(d0[0],d0[2])||1,l1=Math.hypot(d1[0],d1[2])||1,p0=Math.atan2(d0[1],l0),p1=Math.atan2(d1[1],l1);
+ var yaw=y0+dy*t,pit=p0+(p1-p0)*t,len=l0+(l1-l0)*t,ch=Math.cos(pit),dx=Math.sin(yaw)*ch*len,dyv=Math.sin(pit)*len,dz=Math.cos(yaw)*ch*len;
+ var R0=rright(r,i),R1=rright(r,j),rx=R0[0]+(R1[0]-R0[0])*t,rz=R0[2]+(R1[2]-R0[2])*t,rl=Math.hypot(rx,rz)||1;
+ return {p:[a[0]+(b[0]-a[0])*t,elevAt(r,s),a[2]+(b[2]-a[2])*t],r:[rx/rl,0,rz/rl],d:[dx,dyv,dz],i:i}}
 /* v0.15.2 Dynamik: Neigung in Kurven (Radius + Tempo), Oberkörper-Wippen im Tritttakt, tiefere Haltung bei hoher Leistung; alles weich geglättet */
 function mRZ(a){var m=m4(),c=Math.cos(a),s=Math.sin(a);m[0]=c;m[1]=s;m[4]=-s;m[5]=c;return m}
 var DYN152={st:{},t:0};var CAMSIDE163=0; /* v0.16.5: Kamera wieder mittig hinter dem Fahrer (vorher 1.7 m seitlich) */var ROCK163=0;var SWAY1626=.025; /* v0.16.3: kein Links-rechts-Pendeln mehr, nur Beine/Pedale bewegen sich */ /* v0.16.3: Pendeln nur noch angedeutet (vorher .035) */
+/* v0.16.76: zeitliche Yaw-/Pitch-Glättung pro Fahrer (kein Extra-Offset – nur weiches Nachführen der Spur) */
+var YAWSM176={st:{}};
+function yawSm176(key,yaw,pit,dt){var s=YAWSM176.st[key];if(!s||!isFinite(s.y)||!isFinite(s.p)){YAWSM176.st[key]={y:yaw,p:pit};return {y:yaw,p:pit}}
+ var dy=yaw-s.y;while(dy>Math.PI)dy-=2*Math.PI;while(dy<-Math.PI)dy+=2*Math.PI;
+ var a=1-Math.exp(-(dt>0?dt:.016)/.11);s.y+=dy*a;s.p+=(pit-s.p)*a;return {y:s.y,p:s.p}}
+function yawSmReset176(){YAWSM176.st={}}
 function curv152(r,d){if(!r.cv)return 0;var f=mod(d,r.len)/SEG,i=Math.floor(f)%r.n,t=f-Math.floor(f),n=r.n,j=isLoop(r)?(i+1)%n:Math.min(n-1,i+1);
  var c0=(r.cv[(i-1+n)%n]+r.cv[i]+r.cv[(i+1)%n])/3,c1=(r.cv[i]+r.cv[j]+r.cv[(j+1)%n])/3;return (c0+(c1-c0)*t)/SEG}
 function dyn152(key,d,v,pw,ph,dt,isMe){var st=DYN152.st[key]||(DYN152.st[key]={lean:0,pw:0,rock:0,stand:0,aero:0});
@@ -3549,7 +3567,8 @@ function render3d(){var r=R.route,th=envTheme(r.theme),now=performance.now(),dt=
   t3Flush(fog);G.R.autoClear=false;G.R.clearDepth();t3Begin();
  /* Fahrer */
  DYN152.dt=dynDt152();var riders=R.bots.map(function(b){return{d:b.dist,lane:b.lane,col:b.col,ph:b.ph,name:b.name}});riders.push({d:R.dist,lane:ln,col:myKitCol(),ph:R.ph,me:true});
- var tags=[];function drawR(o,alpha){var sd=sdist(r,o.d);if(Math.hypot(sd.p[0]-cam[0],sd.p[2]-cam[2])>FR[1])return;if(!o.me&&Math.hypot(sd.p[0]+sd.r[0]*o.lane-cam[0],sd.p[1]-cam[1],sd.p[2]+sd.r[2]*o.lane-cam[2])<3.6)return;/* v0.16.51: fremde Fahrer direkt an oder hinter der Kamera nicht riesig zeichnen */var pos=[sd.p[0]+sd.r[0]*o.lane-cam[0],sd.p[1]-cam[1],sd.p[2]+sd.r[2]*o.lane-cam[2]],yaw=Math.atan2(sd.d[0],sd.d[2]),pit=-Math.atan2(sd.d[1],Math.hypot(sd.d[0],sd.d[2])||1); /* v0.16.68: eigener Fahrer ohne Extra-Yaw, wie die anderen */
+ var tags=[];function drawR(o,alpha){var sd=sdist(r,o.d);if(Math.hypot(sd.p[0]-cam[0],sd.p[2]-cam[2])>FR[1])return;if(!o.me&&Math.hypot(sd.p[0]+sd.r[0]*o.lane-cam[0],sd.p[1]-cam[1],sd.p[2]+sd.r[2]*o.lane-cam[2])<3.6)return;/* v0.16.51: fremde Fahrer direkt an oder hinter der Kamera nicht riesig zeichnen */var pos=[sd.p[0]+sd.r[0]*o.lane-cam[0],sd.p[1]-cam[1],sd.p[2]+sd.r[2]*o.lane-cam[2]],yaw0=Math.atan2(sd.d[0],sd.d[2]),pit0=-Math.atan2(sd.d[1],Math.hypot(sd.d[0],sd.d[2])||1); /* v0.16.68: eigener Fahrer ohne Extra-Yaw, wie die anderen */
+  var yp=yawSm176(o.name||(o.me?'me':'x'),yaw0,pit0,DYN152.dt||.016),yaw=yp.y,pit=yp.p;
   var M0=mMul(mT(pos[0],pos[1],pos[2]),mMul(mRY(yaw),mRX(pit))),tint=c3(o.col);
   var dn=dyn152(o.name||(o.me?'me':'x'),o.d,speed152(o),power152(o),o.ph,DYN152.dt||.016,!!o.me);
   var MB=mMul(M0,mRZ(dn.lean+(dn.sway||0)));
@@ -3632,8 +3651,8 @@ var WL={state:'–'};
 function wlGet(){if(!navigator.wakeLock){WL.state='nicht unterstützt';return}if(!R||R.ended||document.hidden)return;if(R.wl&&!R.wl.released){WL.state='aktiv';if(!R.wl._vt){var l0=R.wl,r0=R;l0._vt=1;l0.addEventListener('release',function(){if(R===r0&&r0.wl===l0){r0.wl=null;WL.state='freigegeben'}})}return}if(R.wlBusy)return;R.wlBusy=true;var rr=R;
  navigator.wakeLock.request('screen').then(function(l){rr.wlBusy=false;if(R!==rr||rr.ended){l.release();return}rr.wl=l;WL.state='aktiv';l.addEventListener('release',function(){if(R===rr&&rr.wl===l){rr.wl=null;WL.state='freigegeben'}})}).catch(function(e){rr.wlBusy=false;WL.state='abgelehnt ('+(e&&e.name)+')'})}
 document.addEventListener('visibilitychange',function(){if(!document.hidden)wlGet()});setInterval(wlGet,5000);
-var _startRide=startRide;startRide=function(cfg){_startRide(cfg);G.cam=null;G.lvl=0;setTimeout(wlGet,300)};
-var _endRide=endRide;endRide=function(keep){var rr=R;_endRide(keep);if(rr&&rr.wl&&!rr.wl.released){try{rr.wl.release()}catch(e){}}WL.state='–'};
+var _startRide=startRide;startRide=function(cfg){_startRide(cfg);G.cam=null;G.lvl=0;yawSmReset176();setTimeout(wlGet,300)};
+var _endRide=endRide;endRide=function(keep){var rr=R;_endRide(keep);yawSmReset176();if(rr&&rr.wl&&!rr.wl.released){try{rr.wl.release()}catch(e){}}WL.state='–'};
 var M6API={toggle3d:toggle3d,G:G,dpadCover:dpadCover,WL:WL,glInit:glInit,wlGet:wlGet};
 /* ========== v0.7: Härtung – Datensicherheit, Erste Fahrt; Canvas-Skalierung für Fail-Meldung ========== */
 function amax(a){var m=-Infinity;for(var i=0;i<a.length;i++)if(a[i]>m)m=a[i];return m}
@@ -4655,7 +4674,9 @@ if(Q.get('start')){var a=Q.get('start').split(':');startRide({mode:a[0],route:a[
 
 /* ========== v0.16.1: Demo-Modus (fährt von selbst, ohne Sensoren, wird nicht gespeichert) ========== */
 /* v0.16.67: eigene Demo-Route wählen (alle Setup-Routen), ohne echte Fahrt zu starten */
+/* v0.16.76: Startbild mit Fahrern, Tippen auf Höhenprofil springt zur Position */
 var DEMO={on:false,kmh:25,prev:null,route:null};
+var DEMO_BOT_OFF=[-8,3,6,9,14,18,22,27,32,38];
 function demoRouteId(){
  var saved=load('vt.demoRoute',null);
  if(typeof saved==='string'&&ROUTES[saved])return saved;
@@ -4685,12 +4706,56 @@ function demoFeed(){if(!DEMO.on)return;var paused=R&&R.paused,k=DEMO.kmh;
  var p=paused?0:Math.round(S.ftp*(.35+k/50));
  feed('power','sim',p);feed('cad','sim',paused?0:Math.round(68+k*.45));
  var th=95+k*1.1;sim.hr+=(th-sim.hr)*.04;feed('hr','sim',Math.round(sim.hr));feed('bal','sim',50)}
+/* v0.16.76: Bots um die aktuelle Distanz legen, damit das Start-/Seek-Bild die Gruppe zeigt */
+function demoPlaceBots(at){
+ if(!R||!R.bots)return;
+ var base=at!=null?at:(R.dist||0),v=DEMO.kmh/3.6;
+ R.bots.forEach(function(b,i){b.dist=base+(DEMO_BOT_OFF[i]!=null?DEMO_BOT_OFF[i]:(i*5-8));b.v=v});
+}
+/* v0.16.76: Demo ohne Countdown – erstes Bild ist schon die Startansicht mit Fahrern */
+function demoReadyView(){
+ if(!R)return;
+ R.cd=0;R.cdDone=true;R.v=DEMO.kmh/3.6;
+ demoPlaceBots(0);
+ var hc=$('#hCount');if(hc){hc.style.display='none';hc.textContent=''}
+ if(typeof yawSmReset176==='function')yawSmReset176();
+ if(typeof G!=='undefined'&&G){G.cam=null;G.chunks={};G.key='';G.last=0}
+ if(typeof SIM15!=='undefined')SIM15.t=0;
+ if(typeof PH163!=='undefined')PH163.init=false;
+ var pc=$('#prof');if(pc)pc.classList.add('demo-seek-on');
+ demoSync();
+ try{if(typeof render==='function')render()}catch(e){}
+}
 function demoStart(routeId){if(R)return;
  var rid=(typeof routeId==='string'&&ROUTES[routeId])?routeId:demoRouteId();
  demoSetRoute(rid);demoPickClose();
  DEMO.prev={on:sim.on,auto:sim.auto};DEMO.on=true;document.body.classList.add('demo');
- startRide({mode:'free',route:rid,demo:true});if(R)R.v=DEMO.kmh/3.6;demoSync()}
+ startRide({mode:'free',route:rid,demo:true});
+ demoReadyView()}
+/* v0.16.76: Tippen auf das untere Höhenprofil → Demo an dieser Streckenposition fortsetzen */
+function demoSeekFrac(frac){
+ if(!DEMO.on||!R||!R.route)return false;
+ var L=R.route.len,d=clamp(frac,0,.99999)*L;
+ R.dist=d;R.s=mod(d,L);if(R.prevS!=null)R.prevS=R.s;
+ R.lastElev=elevAt(R.route,R.s);R.v=DEMO.kmh/3.6;
+ demoPlaceBots(d);
+ if(typeof yawSmReset176==='function')yawSmReset176();
+ if(typeof G!=='undefined'&&G){G.cam=null;G.chunks={};G.key='';G.last=0}
+ if(typeof SIM15!=='undefined')SIM15.t=performance.now();
+ if(typeof phys163==='function')phys163();
+ if(R.paused)pause(false);
+ if(typeof updHUD==='function')updHUD();
+ toast((d/1000).toFixed(1)+' km',1400);
+ try{if(typeof render==='function')render()}catch(e){}
+ return true;
+}
+function demoSeekFromClientX(clientX){
+ var pc=$('#prof');if(!pc||!DEMO.on||!R)return;
+ var rc=pc.getBoundingClientRect();if(rc.width<=0)return;
+ demoSeekFrac((clientX-rc.left)/rc.width);
+}
 function demoLeave(){if(!DEMO.on)return;DEMO.on=false;document.body.classList.remove('demo');
+ var pc=$('#prof');if(pc)pc.classList.remove('demo-seek-on');
  if(DEMO.prev){sim.on=DEMO.prev.on;sim.auto=DEMO.prev.auto;DEMO.prev=null}['power','cad','hr','bal'].forEach(function(k){delete SRC[k].sim})}
 function demoSync(){var b=$('#demoPause');if(b&&R)b.textContent=R.paused?'▶':'⏸';$('#demoKmh').textContent=DEMO.kmh+' km/h'}
 var _simFeed161=simFeed;simFeed=function(dt){if(DEMO.on){demoFeed();return}_simFeed161(dt)};
@@ -4717,6 +4782,14 @@ $('#demoSpd').addEventListener('input',function(){DEMO.kmh=clamp(+this.value,10,
 document.addEventListener('keydown',function(e){
  if(e.key==='Escape'&&$('#demoPick')&&$('#demoPick').classList.contains('open')){e.preventDefault();demoPickClose()}
 });
+(function(){
+ var pc=document.getElementById('prof');if(!pc)return;
+ pc.addEventListener('click',function(e){
+  if(!DEMO.on||!R||!(R.cfg&&R.cfg.demo))return;
+  if(typeof profTipActive1633==='function'&&profTipActive1633())return;
+  e.stopPropagation();demoSeekFromClientX(e.clientX);
+ });
+})();
 /* ========== v0.16.2: Geräusche + Hintergrundmusik (alles per Web Audio erzeugt, keine Dateien, keine fremden Server) ========== */
 var AU=load('vt.audio',null)||{};
 AU={fx:AU.fx==null?1:AU.fx?1:0,fxv:AU.fxv==null?6:clamp(+AU.fxv||0,0,10),mu:AU.mu==null?1:AU.mu?1:0,muv:AU.muv==null?5:clamp(+AU.muv||0,0,10),mute:AU.mute?1:0};

@@ -1,3 +1,9 @@
+## v0.16.76 – 27.12.2026 (Kurven weicher, Demo-Start mit Fahrern, Profil-Seek)
+- **Kurven:** Fahrer (inkl. eigener) drehen weicher mit der Strasse – Richtung zwischen Segmenten interpoliert + kurze zeitliche Yaw/Pitch-Glättung. Kein Extra-Yaw; Räder/Kurbel unverändert `wAng=(o.d||0)/.336`, `ph=-ph`. Landscape = v0.16.74.
+- **Demo-Start:** Kein Countdown; erstes Bild zeigt schon Startansicht mit Fahrergruppe.
+- **Demo-Profil:** Tippen auf das untere Höhenprofil springt die Demo an diese Streckenposition (Route-Auswahl bleibt).
+- **sw.js:** VERSION = App-Version.
+
 ## v0.16.74 – 27.12.2026 (Kehren: gestaffelte Berge mit Tiefe)
 
 - **Gotthard ~km 14.60–14.80:** Zwei km-gegate Staffel-Grate (nah + Mittel) mit Lappen-Kontur, Tal-Einschnitt dazwischen und etwas mehr Fern-Himmel; nahe Flächen dunkler, ferne etwas luftiger – erkennbare Schichten statt einer grünen Masse. Gate weiter aus bei 15.10 / 11.38 / Küste / Wald.

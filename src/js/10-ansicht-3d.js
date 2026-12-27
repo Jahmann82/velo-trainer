@@ -256,10 +256,23 @@ function ringMesh(th){var A=[],N=72,bg=th.bg,H={alps:[250,700],hills:[60,200],de
 /* Qualität */
 function q3Apply(){var dpr=Math.min(window.devicePixelRatio||1,2);if(S.q3d===1){G.scale=.6;G.range=260;G.spr=false}else if(S.q3d===2){G.scale=Math.min(dpr,1.5);G.range=520;G.spr=true}else{var L=[[1,440,true],[.8,400,true],[.65,320,true],[.5,260,false]][G.lvl];G.scale=L[0]*Math.min(dpr,1.25);G.range=L[1];G.spr=L[2]}}
 function q3Auto(dt){if(S.q3d!==0||R.cd>0||dt<=0||dt>250)return;G.ema+=(dt-G.ema)*.08;if(G.ema>21){G.slow+=dt;G.fast=0;if(G.slow>1500&&G.lvl<3){G.lvl++;G.slow=0;G.ema=16.7;dlog('3D-Qualität automatisch tiefer: Stufe '+G.lvl)}}else if(G.ema<14){G.fast+=dt;G.slow=0;if(G.fast>6000&&G.lvl>0){G.lvl--;G.fast=0}}else{G.slow=0;G.fast=0}}
-function sdist(r,d){var s=mod(d,r.len),f=s/SEG,i=Math.floor(f)%r.n,t=f-Math.floor(f),j=isLoop(r)?(i+1)%r.n:Math.min(r.n-1,i+1),a=rpos(r,i),b=rpos(r,j),R0=rright(r,i);return {p:[a[0]+(b[0]-a[0])*t,elevAt(r,s),a[2]+(b[2]-a[2])*t],r:R0,d:[b[0]-a[0],b[1]-a[1],b[2]-a[2]],i:i}}
+/* v0.16.76: Richtung/Rechtsvektor zwischen Nachbarsegmenten interpolieren – sonst springt der Yaw alle SEG Meter (abgehacktes Drehen in Kehren). Landscape-Mesh bleibt unverändert (nutzt rpos/rright direkt). */
+function sdist(r,d){var s=mod(d,r.len),f=s/SEG,i=Math.floor(f)%r.n,t=f-Math.floor(f),n=r.n,loop=isLoop(r),j=loop?(i+1)%n:Math.min(n-1,i+1),k=loop?(j+1)%n:Math.min(n-1,j+1),a=rpos(r,i),b=rpos(r,j),c=rpos(r,k);
+ var d0=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],d1=[c[0]-b[0],c[1]-b[1],c[2]-b[2]];
+ var y0=Math.atan2(d0[0],d0[2]),y1=Math.atan2(d1[0],d1[2]),dy=y1-y0;while(dy>Math.PI)dy-=2*Math.PI;while(dy<-Math.PI)dy+=2*Math.PI;
+ var l0=Math.hypot(d0[0],d0[2])||1,l1=Math.hypot(d1[0],d1[2])||1,p0=Math.atan2(d0[1],l0),p1=Math.atan2(d1[1],l1);
+ var yaw=y0+dy*t,pit=p0+(p1-p0)*t,len=l0+(l1-l0)*t,ch=Math.cos(pit),dx=Math.sin(yaw)*ch*len,dyv=Math.sin(pit)*len,dz=Math.cos(yaw)*ch*len;
+ var R0=rright(r,i),R1=rright(r,j),rx=R0[0]+(R1[0]-R0[0])*t,rz=R0[2]+(R1[2]-R0[2])*t,rl=Math.hypot(rx,rz)||1;
+ return {p:[a[0]+(b[0]-a[0])*t,elevAt(r,s),a[2]+(b[2]-a[2])*t],r:[rx/rl,0,rz/rl],d:[dx,dyv,dz],i:i}}
 /* v0.15.2 Dynamik: Neigung in Kurven (Radius + Tempo), Oberkörper-Wippen im Tritttakt, tiefere Haltung bei hoher Leistung; alles weich geglättet */
 function mRZ(a){var m=m4(),c=Math.cos(a),s=Math.sin(a);m[0]=c;m[1]=s;m[4]=-s;m[5]=c;return m}
 var DYN152={st:{},t:0};var CAMSIDE163=0; /* v0.16.5: Kamera wieder mittig hinter dem Fahrer (vorher 1.7 m seitlich) */var ROCK163=0;var SWAY1626=.025; /* v0.16.3: kein Links-rechts-Pendeln mehr, nur Beine/Pedale bewegen sich */ /* v0.16.3: Pendeln nur noch angedeutet (vorher .035) */
+/* v0.16.76: zeitliche Yaw-/Pitch-Glättung pro Fahrer (kein Extra-Offset – nur weiches Nachführen der Spur) */
+var YAWSM176={st:{}};
+function yawSm176(key,yaw,pit,dt){var s=YAWSM176.st[key];if(!s||!isFinite(s.y)||!isFinite(s.p)){YAWSM176.st[key]={y:yaw,p:pit};return {y:yaw,p:pit}}
+ var dy=yaw-s.y;while(dy>Math.PI)dy-=2*Math.PI;while(dy<-Math.PI)dy+=2*Math.PI;
+ var a=1-Math.exp(-(dt>0?dt:.016)/.11);s.y+=dy*a;s.p+=(pit-s.p)*a;return {y:s.y,p:s.p}}
+function yawSmReset176(){YAWSM176.st={}}
 function curv152(r,d){if(!r.cv)return 0;var f=mod(d,r.len)/SEG,i=Math.floor(f)%r.n,t=f-Math.floor(f),n=r.n,j=isLoop(r)?(i+1)%n:Math.min(n-1,i+1);
  var c0=(r.cv[(i-1+n)%n]+r.cv[i]+r.cv[(i+1)%n])/3,c1=(r.cv[i]+r.cv[j]+r.cv[(j+1)%n])/3;return (c0+(c1-c0)*t)/SEG}
 function dyn152(key,d,v,pw,ph,dt,isMe){var st=DYN152.st[key]||(DYN152.st[key]={lean:0,pw:0,rock:0,stand:0,aero:0});
@@ -391,7 +404,8 @@ function render3d(){var r=R.route,th=envTheme(r.theme),now=performance.now(),dt=
   t3Flush(fog);G.R.autoClear=false;G.R.clearDepth();t3Begin();
  /* Fahrer */
  DYN152.dt=dynDt152();var riders=R.bots.map(function(b){return{d:b.dist,lane:b.lane,col:b.col,ph:b.ph,name:b.name}});riders.push({d:R.dist,lane:ln,col:myKitCol(),ph:R.ph,me:true});
- var tags=[];function drawR(o,alpha){var sd=sdist(r,o.d);if(Math.hypot(sd.p[0]-cam[0],sd.p[2]-cam[2])>FR[1])return;if(!o.me&&Math.hypot(sd.p[0]+sd.r[0]*o.lane-cam[0],sd.p[1]-cam[1],sd.p[2]+sd.r[2]*o.lane-cam[2])<3.6)return;/* v0.16.51: fremde Fahrer direkt an oder hinter der Kamera nicht riesig zeichnen */var pos=[sd.p[0]+sd.r[0]*o.lane-cam[0],sd.p[1]-cam[1],sd.p[2]+sd.r[2]*o.lane-cam[2]],yaw=Math.atan2(sd.d[0],sd.d[2]),pit=-Math.atan2(sd.d[1],Math.hypot(sd.d[0],sd.d[2])||1); /* v0.16.68: eigener Fahrer ohne Extra-Yaw, wie die anderen */
+ var tags=[];function drawR(o,alpha){var sd=sdist(r,o.d);if(Math.hypot(sd.p[0]-cam[0],sd.p[2]-cam[2])>FR[1])return;if(!o.me&&Math.hypot(sd.p[0]+sd.r[0]*o.lane-cam[0],sd.p[1]-cam[1],sd.p[2]+sd.r[2]*o.lane-cam[2])<3.6)return;/* v0.16.51: fremde Fahrer direkt an oder hinter der Kamera nicht riesig zeichnen */var pos=[sd.p[0]+sd.r[0]*o.lane-cam[0],sd.p[1]-cam[1],sd.p[2]+sd.r[2]*o.lane-cam[2]],yaw0=Math.atan2(sd.d[0],sd.d[2]),pit0=-Math.atan2(sd.d[1],Math.hypot(sd.d[0],sd.d[2])||1); /* v0.16.68: eigener Fahrer ohne Extra-Yaw, wie die anderen */
+  var yp=yawSm176(o.name||(o.me?'me':'x'),yaw0,pit0,DYN152.dt||.016),yaw=yp.y,pit=yp.p;
   var M0=mMul(mT(pos[0],pos[1],pos[2]),mMul(mRY(yaw),mRX(pit))),tint=c3(o.col);
   var dn=dyn152(o.name||(o.me?'me':'x'),o.d,speed152(o),power152(o),o.ph,DYN152.dt||.016,!!o.me);
   var MB=mMul(M0,mRZ(dn.lean+(dn.sway||0)));
@@ -474,6 +488,6 @@ var WL={state:'–'};
 function wlGet(){if(!navigator.wakeLock){WL.state='nicht unterstützt';return}if(!R||R.ended||document.hidden)return;if(R.wl&&!R.wl.released){WL.state='aktiv';if(!R.wl._vt){var l0=R.wl,r0=R;l0._vt=1;l0.addEventListener('release',function(){if(R===r0&&r0.wl===l0){r0.wl=null;WL.state='freigegeben'}})}return}if(R.wlBusy)return;R.wlBusy=true;var rr=R;
  navigator.wakeLock.request('screen').then(function(l){rr.wlBusy=false;if(R!==rr||rr.ended){l.release();return}rr.wl=l;WL.state='aktiv';l.addEventListener('release',function(){if(R===rr&&rr.wl===l){rr.wl=null;WL.state='freigegeben'}})}).catch(function(e){rr.wlBusy=false;WL.state='abgelehnt ('+(e&&e.name)+')'})}
 document.addEventListener('visibilitychange',function(){if(!document.hidden)wlGet()});setInterval(wlGet,5000);
-var _startRide=startRide;startRide=function(cfg){_startRide(cfg);G.cam=null;G.lvl=0;setTimeout(wlGet,300)};
-var _endRide=endRide;endRide=function(keep){var rr=R;_endRide(keep);if(rr&&rr.wl&&!rr.wl.released){try{rr.wl.release()}catch(e){}}WL.state='–'};
+var _startRide=startRide;startRide=function(cfg){_startRide(cfg);G.cam=null;G.lvl=0;yawSmReset176();setTimeout(wlGet,300)};
+var _endRide=endRide;endRide=function(keep){var rr=R;_endRide(keep);yawSmReset176();if(rr&&rr.wl&&!rr.wl.released){try{rr.wl.release()}catch(e){}}WL.state='–'};
 var M6API={toggle3d:toggle3d,G:G,dpadCover:dpadCover,WL:WL,glInit:glInit,wlGet:wlGet};

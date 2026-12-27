@@ -26,7 +26,10 @@ function cycleEnv(kind){if(kind==='tod'){var l=['morgen','tag','abend','nacht'];
 /* --- Countdown --- */
 function cdShow(){var el=$('#hCount');if(!R)return;if(R.cd>0){el.style.display='block';el.textContent=Math.ceil(R.cd)}else{el.textContent='LOS!';setTimeout(function(){el.style.display='none'},700)}}
 /* --- Ghost --- */
-function m3Init(){resolveEnv();R.cd=3;R.cdDone=false;R.roll=0;R.attacks=0;var g=S.ghost?load('vt.ghost.'+R.route.id,null):null;R.ghost=g&&g.d&&g.d.length?g:null;cdShow()}
+function m3Init(){resolveEnv();
+ /* v0.16.76: Demo ohne Countdown – Startbild sofort mit Fahrern */
+ if(R.cfg&&R.cfg.demo){R.cd=0;R.cdDone=true;R.roll=0;R.attacks=0;R.ghost=null;var el=$('#hCount');if(el)el.style.display='none';return}
+ R.cd=3;R.cdDone=false;R.roll=0;R.attacks=0;var g=S.ghost?load('vt.ghost.'+R.route.id,null):null;R.ghost=g&&g.d&&g.d.length?g:null;cdShow()}
 function ghostDist(){var g=R.ghost,t=R.t-1;if(t<=0)return 0;var i=Math.floor(t);if(i>=g.d.length-1)return g.d[g.d.length-1];return g.d[i]+(g.d[i+1]-g.d[i])*(t-i)}
 function m3Finish(res,sm){if(sm.length<300||!R)return;var spd=res.dist/res.t,key='vt.ghost.'+R.route.id,g=load(key,null);
  /* Nur vergleichen, wenn mindestens eine ganze Runde oder gleich weit gefahren: ein kurzer Sprint ersetzt keine volle Runde */
