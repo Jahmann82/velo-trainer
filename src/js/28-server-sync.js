@@ -23,7 +23,49 @@ function syncActiveKeys(){var keys=[],i,k;for(i=0;i<localStorage.length;i++){k=l
 function syncStashUser(uid){if(!uid)return;syncActiveKeys().forEach(function(k){try{localStorage.setItem('u'+uid+'.'+k,localStorage.getItem(k))}catch(e){}})}
 function syncClearActive(){syncActiveKeys().forEach(function(k){localStorage.removeItem(k)})}
 function syncRestoreUser(uid){if(!uid)return;var pref='u'+uid+'.',i,k,raw;for(i=0;i<localStorage.length;i++){k=localStorage.key(i);if(!k||k.indexOf(pref)!==0)continue;raw=localStorage.getItem(k);try{localStorage.setItem(k.slice(pref.length),raw)}catch(e){}}}
-function syncEnsureUserScope(){var uid=syncUid();if(!uid)return;var prev=+load(SYNCUID_KEY,0)||0;if(prev===uid)return;if(prev){syncStashUser(prev);syncClearActive();syncRestoreUser(uid)}save(SYNCUID_KEY,uid)}
+function syncHasUserStash(uid){if(!uid)return false;var pref='u'+uid+'.',i,k;for(i=0;i<localStorage.length;i++){k=localStorage.key(i);if(k&&k.indexOf(pref)===0)return true}return false}
+/* Nach Logout/URL-Wechsel: stashierte Fahrten unter u<id>.* mit unprefixed zusammenführen */
+function syncAdoptUserStash(uid){
+ if(!uid||!syncHasUserStash(uid))return;
+ var pref='u'+uid+'.',stashRides=null;
+ try{stashRides=JSON.parse(localStorage.getItem(pref+'vt.rides')||'null')}catch(e){}
+ var local=load('vt.rides',[]);if(!Array.isArray(local))local=[];
+ if(Array.isArray(stashRides)&&stashRides.length){
+  var byId={},order=[];
+  stashRides.forEach(function(r){if(r&&r.id){byId[r.id]=r;order.push(r.id)}});
+  local.forEach(function(r){if(r&&r.id){byId[r.id]=r;if(order.indexOf(r.id)<0)order.unshift(r.id)}});
+  var out=order.map(function(id){return byId[id]}).filter(Boolean);
+  out.sort(function(a,b){return (a.date||'')<(b.date||'')?1:-1});
+  save('vt.rides',out.slice(0,500));
+ }
+ var keys=[],i,k;
+ for(i=0;i<localStorage.length;i++){k=localStorage.key(i);if(k&&k.indexOf(pref)===0)keys.push(k)}
+ keys.forEach(function(full){
+  var bare=full.slice(pref.length);
+  if(bare==='vt.rides'||bare===SYNCQ_KEY||bare===SYNCMETA_KEY||bare===SYNCUID_KEY)return;
+  if(bare.indexOf('vt.ride.')===0){if(localStorage.getItem(bare)==null){try{localStorage.setItem(bare,localStorage.getItem(full))}catch(e){}}return}
+  if(syncIsStoreKey(bare)&&localStorage.getItem(bare)==null){try{localStorage.setItem(bare,localStorage.getItem(full))}catch(e){}}
+ });
+ try{
+  var sq=JSON.parse(localStorage.getItem(pref+SYNCQ_KEY)||'null');
+  if(sq&&typeof sq==='object'){
+   var q=syncQ();
+   if(sq.rides&&typeof sq.rides==='object')Object.keys(sq.rides).forEach(function(id){if(!q.rides[id])q.rides[id]=sq.rides[id]});
+   (Array.isArray(sq.dels)?sq.dels:[]).forEach(function(id){if(id&&q.dels.indexOf(id)<0)q.dels.push(id)});
+   syncSaveQ(q);
+  }
+ }catch(e){}
+ /* Stash verbrauchen, damit kein Doppel-Merge */
+ keys.forEach(function(full){try{localStorage.removeItem(full)}catch(e){}});
+}
+function syncEnsureUserScope(){
+ var uid=syncUid();if(!uid)return;
+ var prev=+load(SYNCUID_KEY,0)||0;
+ if(prev===uid)return;
+ if(prev){syncStashUser(prev);syncClearActive();syncRestoreUser(uid)}
+ else if(syncHasUserStash(uid))syncAdoptUserStash(uid);
+ save(SYNCUID_KEY,uid);
+}
 function syncOnLogout(){var uid=+load(SYNCUID_KEY,0)||syncUid();if(uid){syncStashUser(uid);syncClearActive()}save(SYNCUID_KEY,0)}
 function syncEnqueueRide(id){if(!id)return;var q=syncQ();q.rides[id]=Date.now();syncSaveQ(q)}
 function syncEnqueueDel(id){if(!id)return;var q=syncQ();delete q.rides[id];if(q.dels.indexOf(id)<0)q.dels.push(id);syncSaveQ(q)}
@@ -174,7 +216,8 @@ function syncQueueLastRide(){
  return true;
 }
 function syncAfterEndRide(){
- if(!syncQueueLastRide())return;
+ if(!comOn())return;
+ if(!syncQueueLastRide()&&!syncPendingN())return;
  syncFlushQueue().then(function(){},function(e){
   toast('Community-Sync: '+(e&&e.message?e.message:'fehlgeschlagen – später erneut'),4000);
  });
@@ -217,7 +260,19 @@ endRide=function(keep){
  return r;
 };
 
-addEventListener('online',function(){if(comOn())syncFlushQueue().catch(function(){})});
+addEventListener('online',function(){
+ if(!comOn())return;
+ /* Offline gespeicherte Fahrten nachziehen (Queue + lokale, die noch fehlen) */
+ syncFull(false).catch(function(){syncFlushQueue().catch(function(){})});
+});
 document.addEventListener('visibilitychange',function(){if(document.hidden)syncKickOnHide()});
 addEventListener('pagehide',syncKickOnHide);
-if(comOn())syncFull(false);
+/* Nach Origin-Vorbelegung: Token+URL → Sync inkl. lokaler Fahrten, die noch fehlen */
+function syncBoot(){
+ if(typeof comEnsureSelfUrl==='function'){
+  return comEnsureSelfUrl().then(function(){if(comOn())return syncFull(false)});
+ }
+ if(comOn())return syncFull(false);
+ return Promise.resolve(null);
+}
+syncBoot();

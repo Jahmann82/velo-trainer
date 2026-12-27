@@ -43,7 +43,8 @@ jobs:
               run-test-v1680-ride-feedback.js run-test-v143.js
               run-test-v1654-sync.js run-test-v1682-strava-auto.js
               run-test-v1683-strava-path.js run-test-v1684-com-login-strava.js
-              run-test-v1685-comon-endride.js install
+              run-test-v1685-comon-endride.js run-test-v1687-community-self.js
+              run-test-v1688-recover-admin.js install
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
