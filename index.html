@@ -907,6 +907,11 @@ body.dur1677.tz1623.hn1611:not(.wo166) #hDraft{top:19.4rem}
 .hist-row>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hist-mode{display:flex;align-items:center;gap:.38rem;flex-wrap:wrap;white-space:normal!important;overflow:visible!important}
 .hist-tz{font-size:.82rem;padding:.1rem .48rem;line-height:1.25}
+/* v0.16.90: Speicherort-Chip pro Verlaufszeile (gleicher Stand wie Zusammenfassung/_syncAt) */
+.hist-sync{display:inline-flex;align-items:center;gap:.22rem;padding:.08rem .42rem;border-radius:.55rem;font-size:.78rem;font-weight:700;line-height:1.25;background:#1c2944;border:1px solid #2d4066;color:#dbe7ff;flex:0 0 auto}
+.hist-sync.ok{background:rgba(46,204,113,.15);border-color:rgba(46,204,113,.45);color:#7ef2ad}
+.hist-sync.err{background:rgba(255,77,94,.14);border-color:rgba(255,77,94,.45);color:#ff9aa4}
+#histSync .go{font-size:.95rem;padding:.35rem .85rem}
 @media (max-width:720px){
  .hist-row{display:flex;flex-wrap:wrap;gap:.28rem .65rem;padding:.68rem .82rem;font-size:.92rem}
  .hist-row>span{white-space:normal}
@@ -915,6 +920,7 @@ body.dur1677.tz1623.hn1611:not(.wo166) #hDraft{top:19.4rem}
  .hist-mode{flex:1 0 100%;font-size:.86rem;color:#c9d5ea}
  .hist-stat{font-size:.84rem;color:#c9d5ea;font-variant-numeric:tabular-nums}
  .hist-tz{font-size:.78rem;padding:.08rem .42rem}
+ .hist-sync{font-size:.74rem;padding:.06rem .38rem}
 }
 /* v0.16.14: Eigener Workout-Baukasten (+ Eigenes Workout) */
 .wo-item{position:relative;display:inline-flex;align-items:stretch}
@@ -1193,7 +1199,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.89</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.90</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -1319,6 +1325,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <h1>Verlauf</h1>
  <div class="row" style="margin-bottom:.8rem"><button data-act="boards">🏆 Bestenliste</button><button data-act="back">Zurück</button></div>
  <div id="histWeekBar"></div>
+ <div id="histSync" class="strava-bar" aria-live="polite"></div>
  <div id="histList"></div>
  <div class="row" style="margin-top:1.2rem"><button data-act="back">Zurück</button></div>
 </section>
@@ -2306,7 +2313,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.89';
+var VERSION='v0.16.90';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -7921,6 +7928,7 @@ function syncFull(manual){
   var c=comCfg();c.lastSync=Date.now();c.err='';comSave(c);
   if(manual){var n=syncPendingN();toast(n?'Abgleich fertig ('+n+' ausstehend)':'Abgleich fertig',3000)}
   if(typeof renderHome==='function')try{renderHome()}catch(e){}
+  if(typeof renderHistory==='function'&&curScreen==='history')try{renderHistory()}catch(e){}
   syncRenderRideBar();
   return true;
  },function(e){
@@ -7981,6 +7989,64 @@ function syncRideBarHtml(r){
 function syncRenderRideBar(){
  var el=$('#sumSync');if(!el)return;
  el.innerHTML=syncRideBarHtml(syncRideForSum());
+ syncRenderHistBar();
+}
+/* Verlauf: gleicher bestätigter Stand (_syncAt) wie die Zusammenfassung – nie Server vortäuschen */
+function syncHistChipHtml(r){
+ var st=syncRideBarState(r);
+ if(st.kind==='none')return '';
+ if(st.kind==='ok')return '<span class="hist-sync ok" title="Auf dem Server gespeichert">✓ Server</span>';
+ if(st.kind==='pending')return '<span class="hist-sync" title="Wird auf den Server hochgeladen">☁ Upload</span>';
+ if(st.kind==='error'||st.kind==='missing')return '<span class="hist-sync err" title="Noch nicht auf dem Server – nur auf diesem Gerät">nur Gerät</span>';
+ if(st.needLogin)return '<span class="hist-sync" title="Nur auf diesem Gerät – Community-Anmeldung fehlt">nur Gerät</span>';
+ return '<span class="hist-sync" title="Nur auf diesem Gerät">nur Gerät</span>';
+}
+function syncHistMissingN(){
+ var n=0;
+ load('vt.rides',[]).forEach(function(r){
+  if(!syncRideEligible(r))return;
+  var stored=syncStoredRide(r.id);
+  if(!(stored&&stored._syncAt))n++;
+ });
+ return n;
+}
+function syncHistBarHtml(){
+ var rides=load('vt.rides',[]);
+ if(!rides||!rides.length)return '';
+ if(!comOn()){
+  var c=comCfg();
+  if(c.url)return '<span class="strava-chip">Fahrten liegen nur auf diesem Gerät – Community-Anmeldung fehlt</span>';
+  return '<span class="strava-chip">Fahrten liegen nur auf diesem Gerät</span>';
+ }
+ var miss=syncHistMissingN();
+ if(!miss)return '';
+ if(SYNC.flushing)return '<span class="strava-chip">☁ Abgleich läuft …</span>';
+ return '<span class="strava-chip err">'+(miss===1?'1 Fahrt noch nicht auf dem Server':miss+' Fahrten noch nicht auf dem Server')+' – nur auf diesem Gerät</span>'+
+  '<button type="button" class="go" id="histSyncGo">Abgleichen</button>';
+}
+function syncDecorateHistRows(){
+ var hl=$('#histList');if(!hl)return;
+ var rows=hl.querySelectorAll('.hist-row[data-id]');
+ for(var i=0;i<rows.length;i++){
+  var btn=rows[i],id=btn.getAttribute('data-id');if(!id)continue;
+  var r=syncStoredRide(id);if(!r)continue;
+  var mode=btn.querySelector('.hist-mode');if(!mode)continue;
+  var old=mode.querySelector('.hist-sync');if(old)old.remove();
+  var chip=syncHistChipHtml(r);if(chip)mode.insertAdjacentHTML('beforeend',chip);
+ }
+}
+function syncRenderHistBar(){
+ var el=$('#histSync');if(!el)return;
+ if(curScreen!=='history'){el.innerHTML='';return}
+ el.innerHTML=syncHistBarHtml();
+ syncDecorateHistRows();
+}
+function syncRetryHist(){
+ if(!comOn()){toast('Bitte zuerst in Community anmelden',4000);return}
+ syncFull(true).then(function(){
+  if(typeof renderHistory==='function'&&curScreen==='history')try{renderHistory()}catch(e){}
+  else syncRenderHistBar();
+ });
 }
 function syncRetrySum(){
  var r=syncRideForSum();
@@ -8075,11 +8141,21 @@ var _showSync28=show;
 show=function(id){
  var res=_showSync28.apply(this,arguments);
  if(id==='summary')syncRenderRideBar();
+ if(id==='history')syncRenderHistBar();
  return res;
 };
+var _renderHistorySync28=typeof renderHistory==='function'?renderHistory:null;
+if(_renderHistorySync28){
+ renderHistory=function(){
+  var res=_renderHistorySync28.apply(this,arguments);
+  syncRenderHistBar();
+  return res;
+ };
+}
 document.addEventListener('click',function(e){
  var b=e.target.closest&&e.target.closest('button');
  if(b&&b.id==='sumSyncRetry'){e.preventDefault();syncRetrySum()}
+ if(b&&b.id==='histSyncGo'){e.preventDefault();e.stopPropagation();syncRetryHist()}
 });
 
 addEventListener('online',function(){
