@@ -342,5 +342,8 @@ function endRide(keep){if(!R)return;$('#toast').classList.remove('show');R.ended
  if(tzSum)res.tzSum=tzSum;
  if(R.cfg&&R.cfg.mode==='free'&&R.durMin>0)res.dur=R.durMin;
  m2Finish(res,sm);m3Finish(res,sm);var h=load('vt.rides',[]);h.unshift(res);save('vt.rides',h.slice(0,500));
- window.lastRide=res;renderSummary(res,pw);R=null;show('summary')}
+ window.lastRide=res;
+ /* Summary-Fehler darf Speichern, Community-Sync und Strava-Upload nicht abbrechen */
+ try{renderSummary(res,pw)}catch(e){try{dlog('Summary: '+(e&&e.message||e))}catch(e2){}}
+ R=null;show('summary')}
 

@@ -172,6 +172,7 @@ function startMockStrava() {
     await sleep(800);
 
     const queued = await b.ev(`(function(){
+      save('vt.rides',[]); save('vt.stravaq',[]); STRAVA.uploads={}; STRAVA.connected=true; STRAVA.loaded=true;
       window.lastRide={id:'r-auth-q',t:900,dist:5000,route:'Alpenpass',mode:'free',avgP:140,tss:20,date:new Date().toISOString()};
       save('vt.rides',[window.lastRide]);
       var samples=[]; for(var i=0;i<40;i++) samples.push([150,130,85,28,i*12,120,50]);

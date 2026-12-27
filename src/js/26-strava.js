@@ -25,11 +25,13 @@ function stravaLoadStatus(){
   STRAVA.uploads=Object.assign({},STRAVA.uploads,up);
   stravaRenderCard();stravaRenderRideBars();
   Object.keys(up).forEach(function(id){if(up[id].status==='processing')stravaPollUpload(id,4)});
+  stravaCatchUpLocal();
   stravaFlushQueue();
   return STRAVA;
- },function(){
+ },function(e){
   STRAVA.loading=false;
   stravaRenderCard();stravaRenderRideBars();
+  toast('Strava-Status: '+((e&&e.message)||'nicht erreichbar'),4000);
   return null;
  });
  return STRAVA._p;
@@ -92,8 +94,56 @@ function stravaBytesToBase64(bytes){
 }
 /* Warteschlange für automatische Uploads: war man am Fahrtende offline, wird beim nächsten Start bzw. sobald das Netz da ist nachgeholt */
 function stravaQueue(){var q=load('vt.stravaq',[]);return Array.isArray(q)?q:[]}
-function stravaEnqueue(id){var q=stravaQueue();if(q.indexOf(id)<0)q.push(id);save('vt.stravaq',q.slice(-14))}
+function stravaEnqueue(id){var q=stravaQueue();if(q.indexOf(id)<0)q.push(id);save('vt.stravaq',q.slice(-40))}
 function stravaDequeue(id){var q=stravaQueue();if(q.indexOf(id)>=0)save('vt.stravaq',q.filter(function(x){return x!==id}))}
+/* Catch-up nur ab 27.12.2026 21:50 Europe/Zurich – manuell hochgeladene heutige Fahrt nicht nachholen.
+   Direkter Upload nach endRide (stravaMaybeAutoAfterRide) ist davon unabhängig. */
+var STRAVA_CATCHUP_MIN_START=1798404600000;
+function stravaRideStartMs(r){
+ if(!r)return 0;
+ if(typeof r.start==='number'&&isFinite(r.start)&&r.start>0)return r.start;
+ var t=Date.parse(r.date||'');
+ return isFinite(t)?t:0;
+}
+function stravaRideEligible(r){
+ if(!r||!r.id)return false;
+ if(stravaRideStartMs(r)<STRAVA_CATCHUP_MIN_START)return false;
+ if(!((r.t>=60)||(r.t>=30&&r.dist>=100)))return false;
+ var d=load('vt.ride.'+r.id,null);
+ return !!(d&&(d.s||Array.isArray(d)));
+}
+function stravaAlreadyUploaded(id){
+ var st=STRAVA.uploads[id];
+ return !!(st&&(st.status==='ready'||st.status==='duplicate')&&st.activityId);
+}
+/* Lokale Fahrten ab Catch-up-Datum mit Samples, die noch nie ready/duplicate sind */
+function stravaCatchUpLocal(){
+ if(!comOn())return 0;
+ var n=0;
+ load('vt.rides',[]).forEach(function(r){
+  if(!stravaRideEligible(r)||stravaAlreadyUploaded(r.id))return;
+  stravaEnqueue(r.id);n++;
+ });
+ return n;
+}
+function stravaCatchUpAndFlush(){
+ if(!comOn()){
+  var pending=load('vt.rides',[]).some(stravaRideEligible);
+  if(pending&&!STRAVA.noComHint){STRAVA.noComHint=1;toast('Strava Auto-Upload: Community auf diesem Gerät anmelden',4500)}
+  return Promise.resolve(null);
+ }
+ return stravaEnsureLoaded().then(function(){
+  if(!STRAVA.loaded)return null;
+  stravaCatchUpLocal();
+  if(!STRAVA.connected){
+   if(STRAVA.configured&&stravaQueue().length)toast('Strava: Konto unter Community verbinden für Auto-Upload',4500);
+   return null;
+  }
+  if(!STRAVA.autoUpload)return null;
+  if(stravaQueue().length)stravaFlushQueue();
+  return STRAVA;
+ });
+}
 function stravaFlushQueue(){
  if(STRAVA.flushing||!comOn()||!STRAVA.loaded)return;
  /* Warteschlange nie wegen disconnected/auto=aus löschen – sonst gehen Auto-Uploads verloren */
@@ -237,13 +287,7 @@ renderSummary=function(r,pw){
  STRAVA.sumRideId=r&&r.id||null;
  var res=_renderSummary1648.apply(this,arguments);
  stravaRenderRideBars();
- if(comOn()){
-  stravaEnsureLoaded().then(function(){
-   stravaRenderRideBars();
-   /* Auto-Upload nachholen, falls Fahrtende die Warteschlange gefüllt hat */
-   if(STRAVA.connected&&STRAVA.autoUpload&&stravaQueue().length)stravaFlushQueue();
-  });
- }
+ stravaCatchUpAndFlush().then(function(){stravaRenderRideBars()});
  return res;
 };
 var _renderDetail1648=renderDetail;
@@ -255,7 +299,7 @@ renderDetail=function(){
   if(row)row.insertAdjacentHTML('afterend','<div id="detStrava" class="strava-bar" aria-live="polite"></div>');
  }
  stravaRenderRideBars();
- if(comOn()&&!STRAVA.loaded&&!STRAVA.loading)stravaLoadStatus();
+ stravaCatchUpAndFlush();
  return res;
 };
 function stravaMaybeAutoAfterRide(lr){
@@ -266,26 +310,37 @@ function stravaMaybeAutoAfterRide(lr){
   return;
  }
  stravaEnqueue(lr.id);
- /* Samples speichern → Status laden → Upload; bei Fehler sichtbar, Queue bleibt */
- setTimeout(function(){
-  stravaEnsureLoaded().then(function(){
-   if(!STRAVA.connected){
-    if(STRAVA.configured)toast('Strava: unter Community verbinden für Auto-Upload',4500);
-    return;
-   }
-   if(!STRAVA.autoUpload){toast('Strava Auto-Upload ist aus – unter Community einschalten',3500);return}
-   toast('Strava: Upload startet …',2200);
-   stravaFlushQueue();
-  });
- },500);
+ /* Sofort anstossen und nach kurzer Pause nochmals – Samples sind dann sicher lesbar */
+ stravaCatchUpAndFlush().then(function(){
+  if(STRAVA.connected&&STRAVA.autoUpload)toast('Strava: Upload startet …',2200);
+  else if(STRAVA.loaded&&!STRAVA.autoUpload)toast('Strava Auto-Upload ist aus – unter Community einschalten',3500);
+ });
+ setTimeout(function(){stravaCatchUpAndFlush()},500);
 }
 var _endRide1648=endRide;
 endRide=function(keep){
  var wasDemo=!!(R&&R.cfg&&R.cfg.demo);
- var res=_endRide1648.apply(this,arguments);
- if(keep&&!wasDemo&&window.lastRide&&window.lastRide.id)stravaMaybeAutoAfterRide(window.lastRide);
- return res;
+ var saved=null;
+ try{
+  var res=_endRide1648.apply(this,arguments);
+  saved=window.lastRide;
+  return res;
+ }finally{
+  /* Auch wenn Summary wirft: gespeicherte Fahrt trotzdem zu Strava */
+  if(keep&&!wasDemo){
+   var lr=saved||window.lastRide;
+   if(lr&&lr.id)stravaMaybeAutoAfterRide(lr);
+  }
+ }
 };
+var _renderHistory1648=typeof renderHistory==='function'?renderHistory:null;
+if(_renderHistory1648){
+ renderHistory=function(){
+  var res=_renderHistory1648.apply(this,arguments);
+  stravaCatchUpAndFlush();
+  return res;
+ };
+}
 document.addEventListener('click',function(e){
  var b=e.target&&e.target.closest&&e.target.closest('button');
  if(!b)return;
@@ -336,3 +391,7 @@ document.addEventListener('change',function(e){
 if(window.VT)window.VT.strava={state:STRAVA,load:stravaLoadStatus,upload:uploadRideToStrava,render:function(){stravaRenderCard();stravaRenderRideBars()}};
 stravaHandleUrl();
 if(comOn()&&!STRAVA.loaded&&!STRAVA.loading)stravaLoadStatus();
+else if(!comOn()&&load('vt.rides',[]).some(stravaRideEligible)&&!STRAVA.noComHint){
+ STRAVA.noComHint=1;
+ toast('Strava Auto-Upload: Community auf diesem Gerät anmelden',4500);
+}

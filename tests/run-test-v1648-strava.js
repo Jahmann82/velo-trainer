@@ -312,13 +312,9 @@ function createInviteCli(dataDir, maxUses) {
     ok(comCheck.hasAuto && comCheck.hasDisc && !comCheck.overflow, 'Desktop #community: Strava-Karte mit Auto-Upload & Trennen, kein Overflow');
 
     await b.ev("(function(){ var r2 = load('vt.rides',[])[0]; window.lastRide = r2; renderSummary(r2, [200,205,210]); show('summary'); return true; })()");
-    await sleep(400);
-    const sumBefore = await b.ev("document.getElementById('sumStrava').textContent");
-    ok(sumBefore.includes('Zu Strava hochladen'), '#summary zeigt «Zu Strava hochladen» für neue Fahrt');
-    await b.ev("document.querySelector('#sumStrava [data-strava-upload]').click(); true");
-    await sleep(1000);
+    await sleep(1200);
     const sumAfter = JSON.parse(await b.ev("(function(){ var el = document.getElementById('sumStrava'); var a = el.querySelector('a.strava-link'); return JSON.stringify({ txt: el.textContent, href: a ? a.href : '', rel: a ? a.rel : '' }); })()"));
-    ok(sumAfter.txt.includes('Auf Strava') && sumAfter.href.includes('https://www.strava.com/activities/900003') && sumAfter.rel.includes('noopener'), '#summary nach Upload: ✓ Auf Strava + sicherer Link');
+    ok(sumAfter.txt.includes('Auf Strava') && /activities\/90000/.test(sumAfter.href) && sumAfter.rel.includes('noopener'), '#summary Auto-Upload: ✓ Auf Strava + sicherer Link', sumAfter);
 
     await b.ev("DET.id='ride-a-1'; show('detail'); true");
     await sleep(400);

@@ -1,3 +1,9 @@
+## v0.16.83 – 27.12.2026 (Strava-Upload nach Speichern wirklich anstossen)
+
+- **Befund:** Nach dem Speichern kam kein authentifizierter Request an (`strava_uploads` 0, `last_seen` 20:01). Eine mögliche Client-Ursache: `renderSummary` vor den Nachläufen – wirft sie, entfallen Upload und Sync. Nicht als einzige bewiesene Ursache.
+- **Fix:** `endRide` fängt Summary-Fehler ab; Strava- und Sync-Wrapper nutzen `finally`. Nach Speichern sofort Upload anstossen (`stravaMaybeAutoAfterRide`, unabhängig von der Catch-up-Grenze). Catch-up lokaler Fahrten nur ab 27.12.2026 21:50 Europe/Zurich (kein FIT-Export-Marker; manuell hochgeladene heutige Fahrt nicht nachholen). Bereits `ready`/`duplicate` nicht erneut. Ohne Community-Anmeldung Toast, kein erfundener Upload.
+- **sw.js:** VERSION = App-Version.
+
 ## v0.16.82 – 27.12.2026 (Strava Auto-Upload zuverlässig)
 
 - **Strava Auto-Upload:** Community-Anmeldung ist Pflicht (`comOn`); ohne Login Toast. Warteschlange bleibt bei Auth-/Netz-/FIT-Fehlern (kein stilles Verwerfen). FIT-Bau mit mehreren Retries + Fallback. Nach Fahrtende sichtbarer Start/Fehler.
