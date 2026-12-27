@@ -1,3 +1,9 @@
+## v0.16.86 – 27.12.2026 (Kein zweiter Strava-POST solange processing)
+
+- **Befund:** Nach Offline-Ende und Online-Catch-up zählte v1649 `ups=6` statt `1`. Upload antwortete mit `processing` (ohne `activityId`); Catch-up und Flush reihten die Fahrt erneut ein und POSTETen mehrfach (endRide, Summary, online, verzögerter Flush).
+- **Fix:** `stravaUploadInFlight` – bei `pending`/`uploading`/`processing` weder Catch-up noch erneuter Upload-POST; Status-Poll bis `ready` bleibt. Einmal nachholen und Direkt-Upload nach `endRide(true)` unverändert. Catch-up-Grenze `STRAVA_CATCHUP_MIN_START=1798404600000` bleibt.
+- **sw.js:** VERSION = App-Version.
+
 ## v0.16.85 – 27.12.2026 (Upload/Sync auch bei angemeldetem Gerät absichern)
 
 - **Befund:** `last_seen` 20:01 heisst nur: danach kein gültiger Geräte-Request. `comOn()` fehlend ist möglich, aber unbewiesen. Geprüft: Wrapper, Timeouts, pagehide, SW, STRAVA.loaded/connected.

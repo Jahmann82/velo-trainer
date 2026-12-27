@@ -76,7 +76,11 @@ const RIDE = "VT.S.bots=2;startRide({mode:'free',route:'coast'});R.cd=0;true";
   await b.ev("show('stats');true"); await sleep(400); for (let i = 0; i < 12; i++) { await b.ev("moveFocus('down');true"); await sleep(150); }
   const sc = await b.ev("(e=>[e.scrollTop,e.scrollHeight-e.clientHeight])(document.getElementById('stats'))"); ok(sc[1] <= 0 || sc[0] > sc[1] - 5, 'Statistik per Pfeiltaste bis ans Ende erreichbar', sc);
   console.log('== Strava-Warteschlange, Kombi-Sensor ==');
-  const q = await b.ev(`(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));save('vt.com',{url:'http://x',token:'t',sent:{}});let net=false,ups=0;const st={};
+  /* Vorherige Fahrten aus diesem File nicht mitzählen: Catch-up ab 21:50 Zürich würde sie sonst mit-POSTEN. */
+  const q = await b.ev(`(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));
+    Object.keys(localStorage).forEach(function(k){if(/^vt\\.ride\\./.test(k))localStorage.removeItem(k)});
+    save('vt.rides',[]);save('vt.stravaq',[]);STRAVA.uploads={};STRAVA.pending={};STRAVA.loaded=false;STRAVA.loading=false;
+    save('vt.com',{url:'http://x',token:'t',sent:{}});let net=false,ups=0;const st={};
     comApi=function(p,o){if(!net){const e=new Error('weg');e.net=true;return Promise.reject(e)}if(p.endsWith('/status'))return Promise.resolve({configured:true,connected:true,autoUpload:true});if(p.endsWith('/uploads'))return Promise.resolve({uploads:{}});
       if(o&&o.body&&o.body.fitBase64){ups++;return Promise.resolve({status:'processing'})}if(p.includes('clientId='))return Promise.resolve({status:'ready',activityId:'7'});return Promise.resolve({})};
     startRide({mode:'free',route:'coast'});R.cd=0;for(let i=0;i<900;i++)rideStep(.1);endRide(true);const id=lastRide.id;await w(300);st.offline=stravaQueue().slice();net=true;dispatchEvent(new Event('online'));await w(800);st.online=stravaQueue().slice();st.ups=ups;await w(3500);st.fin=STRAVA.uploads[id].status;st.id=id;localStorage.removeItem('vt.com');return st})()`);

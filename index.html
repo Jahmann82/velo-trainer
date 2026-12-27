@@ -1193,7 +1193,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.85</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.86</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -2305,7 +2305,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.85';
+var VERSION='v0.16.86';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -7281,12 +7281,18 @@ function stravaAlreadyUploaded(id){
  var st=STRAVA.uploads[id];
  return !!(st&&(st.status==='ready'||st.status==='duplicate')&&st.activityId);
 }
+/* Upload läuft gerade oder Strava verarbeitet noch – nicht erneut POSTEN */
+function stravaUploadInFlight(id){
+ if(STRAVA.pending[id])return true;
+ var st=STRAVA.uploads[id];
+ return !!(st&&(st.status==='uploading'||st.status==='processing'));
+}
 /* Lokale Fahrten ab Catch-up-Datum mit Samples, die noch nie ready/duplicate sind */
 function stravaCatchUpLocal(){
  if(!comOn())return 0;
  var n=0;
  load('vt.rides',[]).forEach(function(r){
-  if(!stravaRideEligible(r)||stravaAlreadyUploaded(r.id))return;
+  if(!stravaRideEligible(r)||stravaAlreadyUploaded(r.id)||stravaUploadInFlight(r.id))return;
   stravaEnqueue(r.id);n++;
  });
  return n;
@@ -7372,6 +7378,12 @@ function uploadRideToStrava(rideOrId,isAuto,fitAttempt){
  if(STRAVA.pending[r.id])return Promise.resolve(null);
  var ex=STRAVA.uploads[r.id];
  if(ex&&(ex.status==='ready'||ex.status==='duplicate')&&ex.activityId){stravaDequeue(r.id);return Promise.resolve(ex)}
+ /* processing/uploading: kein zweiter POST – Status weiter pollen, Queue freihalten */
+ if(ex&&(ex.status==='uploading'||ex.status==='processing')){
+  stravaDequeue(r.id);
+  if(ex.status==='processing')stravaPollUpload(r.id,8);
+  return Promise.resolve(ex);
+ }
  var attempt=(fitAttempt|0)||0;
  var bytes=stravaFitBytesFor(r);
  if(!bytes){
