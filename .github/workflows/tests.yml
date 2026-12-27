@@ -1,13 +1,49 @@
 name: Tests
 on:
+  # Feature-Branches nur über pull_request; main einmal bei push.
+  # Vermeidet doppelte Läufe (push+PR) für denselben Commit und entlastet die Queue.
   push:
+    branches: [main]
   pull_request:
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # Wandzeit ≈ max(Shard) + Setup. Zeiten aus CI (m6 nach FPS-Kürzung ~3–4 Min).
+        shard:
+          - id: m6
+            tests: run-test-m6.js
+          - id: a
+            # ~385s (CI-Zeiten vor Parallelisierung)
+            tests: >-
+              run-test-m5.js run-test-v163.js run-test-v07.js
+              run-test-v142.js
+          - id: b
+            # ~382s
+            tests: >-
+              run-test-m4.js run-test-v08.js run-test-m3.js run-test.js
+              run-test-v1647-security.js run-test-v1649.js run-test-v162.js
+          - id: c
+            # ~390s inkl. neuerer Suites
+            tests: >-
+              run-test-m2.js run-test-v151.js run-test-v10.js run-test-v13.js
+              run-test-v161.js run-test-v1678-reconnect.js run-test-pwa.js
+              run-test-v13s.js run-test-v09.js run-test-v12.js
+              run-test-v1650-botwatt.js run-test-v143ui.js run-test-v11.js
+              run-test-v1648-strava.js run-test-v165.js run-test-v091.js
+              run-test-v14.js run-test-v1677-duration.js
+              run-test-v1680-ride-feedback.js run-test-v143.js
+              run-test-v1654-sync.js run-test-v1682-strava-auto.js
+              run-test-v1683-strava-path.js run-test-v1684-com-login-strava.js
+              run-test-v1685-comon-endride.js install
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -15,11 +51,24 @@ jobs:
           node-version: 24
       # v09/v13 decode QR codes with OpenCV (not preinstalled on ubuntu-latest)
       - run: pip3 install --user -r tests/requirements.txt
-      - run: ./tests/run-all.sh
+      - name: Run shard ${{ matrix.shard.id }}
+        run: ./tests/run-all.sh ${{ matrix.shard.tests }}
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-logs
+          name: test-logs-${{ matrix.shard.id }}
           path: |
             tests/out
             tests/shots
+          if-no-files-found: ignore
+
+  # Ein Status-Check für Branch-Protection: alle Shards müssen grün sein.
+  tests-ok:
+    needs: test
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - name: Alle Shards bestanden?
+        run: |
+          echo "result=${{ needs.test.result }}"
+          test "${{ needs.test.result }}" = "success"

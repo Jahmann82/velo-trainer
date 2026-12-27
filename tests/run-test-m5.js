@@ -1,5 +1,6 @@
 // M5-Test: GPX-Import, echte Routen, Ziel, Erfolge, Trainingsplan
-const { spawn, execSync } = require('child_process'); const fs = require('fs');
+const { execSync } = require('child_process'); const fs = require('fs');
+const { openChrome } = require('./lib-cdp');
 const OUT = __dirname + '/../tests/shots'; const sleep = ms => new Promise(r => setTimeout(r, ms));
 const errors = [], res = {};
 function gpx(name, pts) { return '<?xml version="1.0"?><gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>' + name + '</name><trkseg>' + pts.map(p => '<trkpt lat="' + p[0].toFixed(6) + '" lon="' + p[1].toFixed(6) + '"><ele>' + p[2].toFixed(1) + '</ele></trkpt>').join('') + '</trkseg></trk></gpx>'; }
@@ -11,9 +12,10 @@ const loop = []; for (let i = 0; i <= 500; i++) { const a = i / 500 * 2 * Math.P
 const ABGPX = gpx('Testpass &amp; Co', ab), LOOPGPX = gpx('Testrunde', loop);
 fs.writeFileSync('/tmp/vt-test-loop.gpx', LOOPGPX);
 (async () => {
-  const chrome = spawn('google-chrome', ['--headless=new', '--no-sandbox', '--remote-debugging-port=9339', '--user-data-dir=/tmp/vt-chrome-m5-' + Date.now(), '--window-size=1920,1080', 'about:blank'], { stdio: 'ignore' });
-  let list; for (let i = 0; i < 40; i++) { try { list = await (await fetch('http://127.0.0.1:9339/json')).json(); if (list.length) break; } catch (e) {} await sleep(250); }
-  const page = list.find(p => p.type === 'page'); const ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
+  const { chrome, ws } = await openChrome(9339, {
+    killPattern: 'vt-chrome[-]m5',
+    args: (a) => ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--remote-debugging-port=9339', '--user-data-dir=/tmp/vt-chrome-m5-' + Date.now() + '-' + a, '--window-size=1920,1080', 'about:blank']
+  });
   let id = 0; const pend = {};
   ws.onmessage = ev => { const m = JSON.parse(ev.data); if (m.id && pend[m.id]) { pend[m.id](m); delete pend[m.id]; }
     if (m.method === 'Runtime.exceptionThrown') errors.push('EXC ' + JSON.stringify(m.params.exceptionDetails).slice(0, 400));

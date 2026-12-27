@@ -1,12 +1,14 @@
 // v0.8-Test: Statistik (Power-Kurve, FTP-Verlauf, CTL/ATL/TSB, Wochen, Pulszonen), Audio (Töne, Hysterese, Sprache), Auto-FTP-Vorschlag
-const { spawn } = require('child_process'); const fs = require('fs');
+const fs = require('fs');
+const { openChrome } = require('./lib-cdp');
 const OUT = __dirname + '/../tests/shots'; const sleep = ms => new Promise(r => setTimeout(r, ms));
 const errors = [], res = {}, fail = [];
 const ok = (name, cond, info) => { if (!cond) fail.push(name + (info !== undefined ? ' ' + JSON.stringify(info).slice(0, 300) : '')); };
 (async () => {
-  const chrome = spawn('google-chrome', ['--headless=new', '--no-sandbox', '--remote-debugging-port=9346', '--user-data-dir=/tmp/vt-chrome-v08-' + Date.now(), '--window-size=1920,1080', '--autoplay-policy=no-user-gesture-required', 'about:blank'], { stdio: 'ignore' });
-  let list; for (let i = 0; i < 40; i++) { try { list = await (await fetch('http://127.0.0.1:9346/json')).json(); if (list.length) break; } catch (e) {} await sleep(250); }
-  const page = list.find(p => p.type === 'page'); const ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
+  const { chrome, ws } = await openChrome(9346, {
+    killPattern: 'vt-chrome[-]v08',
+    args: (a) => ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--remote-debugging-port=9346', '--user-data-dir=/tmp/vt-chrome-v08-' + Date.now() + '-' + a, '--window-size=1920,1080', '--autoplay-policy=no-user-gesture-required', 'about:blank']
+  });
   let id = 0; const pend = {};
   ws.onmessage = ev => { const m = JSON.parse(ev.data); if (m.id && pend[m.id]) { pend[m.id](m); delete pend[m.id]; }
     if (m.method === 'Runtime.exceptionThrown') errors.push('EXC ' + JSON.stringify(m.params.exceptionDetails).slice(0, 400));
