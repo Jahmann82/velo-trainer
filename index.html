@@ -1158,7 +1158,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.70</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.71</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -2189,7 +2189,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.70';
+var VERSION='v0.16.71';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -4299,12 +4299,19 @@ ringMesh=function(th){
      col=cmix(col,snowC,snAmt*.95);
     }
    }
+   /* v0.16.71: Tiefenfarbe nach Distanz+Hang – nah dunkler/grüner, fern heller/kühler (keine Querstreifen) */
+   if(bg==='alps'){
+    var nearTone=(1-sm(350,1250,rr))*(.50+.50*(1-steep));
+    col=cmix(col,forest,nearTone*.32);
+    var farTone=sm(850,2100,rr)*(.35+.65*steep);
+    col=cmix(col,[.58,.66,.78],farTone*.20);
+   }
    /* Starke, klare 3D-Sonnen- und Schattenmodellierung */
    var ndl=clamp(nx*sun[0]+ny*sun[1]+nz*sun[2],0,1);
     var sunLit=.50+.92*ndl;
     var shCol=cmix(sh(col,sunLit),cmix(col,[.30,.38,.34],.22),.30*(1-ndl)); /* v0.16.55: Schatten nicht blau-grau vernebeln */
    /* Kontinuierliche bläuliche Luftperspektive nach 3D-Distanz (trennt Vorder-, Mittel- & Hintergrund organisch) */
-    var aer=sm(1500,3600,rr)*(bg==='alps'?.16:.26);
+    var aer=sm(bg==='alps'?900:1500,bg==='alps'?3000:3600,rr)*(bg==='alps'?.20:.26);
     var aerCol=bg==='desert'?far:cmix(far,[.42,.62,.86],.45);
    var fin=cmix(shCol,aerCol,aer);
    C[iC]=clamp(fin[0],0,1);C[iC+1]=clamp(fin[1],0,1);C[iC+2]=clamp(fin[2],0,1);
@@ -4430,8 +4437,12 @@ function inst11Set(m,f){var TH=window.THREE,n=f.length/8;if(!m.geo||n>m.cap){m.c
 function terr11(r){return function(o,i){return terrHgt1651(r,o,i)}}
 function buildInst11(r){var o=inst11Init();if(!o)return;var bg=r.theme.bg,water=(bg==='sea'||bg==='lake'),hgt=terr11(r),N=r.n;
  var nC=Math.ceil(N/CH),BK=[];for(var c=0;c<nC;c++){BK.push({pine:[],tree:[],bush:[],grass:[],rock:[],fence:[],sh:[]})}
- function put(kind,i,off,sc,tint){if(Math.abs(terrClamp1651(r,i,off)-off)>.01||houseOnOtherRoad1651(r,i,off,9))return;var C=rpos(r,i),R0=rright(r,i),y=C[1]+hgt(off,i),b=BK[Math.min(nC-1,Math.floor(i/CH))];b[kind].push(C[0]+R0[0]*off,y,C[2]+R0[2]*off,hash(i*7+off)*6.28,sc,tint[0],tint[1],tint[2]);
+ function put(kind,i,off,sc,tint,roadMin){if(Math.abs(terrClamp1651(r,i,off)-off)>.01||houseOnOtherRoad1651(r,i,off,roadMin==null?9:roadMin))return;var C=rpos(r,i),R0=rright(r,i),y=C[1]+hgt(off,i),b=BK[Math.min(nC-1,Math.floor(i/CH))];b[kind].push(C[0]+R0[0]*off,y,C[2]+R0[2]*off,hash(i*7+off)*6.28,sc,tint[0],tint[1],tint[2]);
   if(kind!=='grass')b.sh.push(C[0]+R0[0]*off,y,C[2]+R0[2]*off,0,1,sc*1.5,sc*1.5,0)}
+ /* v0.16.71: Kehren-Abfahrt (gdn×stack) – nur Alpen; Anstieg km 11.38 bleibt unberührt. Einmal vorberechnet. */
+ var hpAt=null,TL=null;
+ if(bg==='alps'&&r.el&&r.mx){hpAt=new Float32Array(N);TL=terrLim1651(r);
+  for(var hi=0;hi<N;hi++){var ja=Math.min(N-1,hi+8),ka=Math.max(0,hi-8);var grd=(r.el[ja]-r.el[ka])/Math.max(1,(ja-ka)*SEG);var tg=clamp((-grd-0.030)/0.025,0,1);var gdn=tg*tg*(3-2*tg);if(gdn<.05){hpAt[hi]=0;continue}var cnt=0;for(var sj=0;sj<N;sj++){if(Math.abs(sj-hi)<30)continue;var ddx=r.mx[sj]-r.mx[hi],ddz=r.my[sj]-r.my[hi];if(ddx*ddx+ddz*ddz<180*180)cnt++}var st=clamp((cnt-42)/20,0,1);st=st*st*(3-2*st);hpAt[hi]=gdn*st}}
  var dens={alps:1,hills:1,lake:.9,sea:.5,desert:.25}[bg]||1;
  for(var i=0;i<N;i++){[-1,1].forEach(function(sd){if(water&&sd>0)return;
    if(i%4===0&&hash(i*3.1+sd*5)<.42*dens){var off=sd*(11+hash(i*4.7+sd)*26),k=hash(i*5.3+sd);put(bg==='alps'||k<.45?'pine':'tree',i,off,.75+hash(i*6.1)*.6,[.9+k*.2,.9+hash(i*6.7)*.2,.9])}
@@ -4442,6 +4453,18 @@ function buildInst11(r){var o=inst11Init();if(!o)return;var bg=r.theme.bg,water=
     if(i%5===1&&hash(i*5.8+3)<.42)put('pine',i,-(22+hash(i*4.2)*28),.8+hash(i*7.3)*.55,[.92,.96,.9]);
     if(i%7===3&&hash(i*4.9+6)<.38)put('pine',i,-(48+hash(i*3.1)*36),1.0+hash(i*8.2)*.7,[.93,.97,.91]);
     if(i%4===2&&hash(i*3.4+8)<.5)put('bush',i,-(7.2+hash(i*6.6)*10),.75+hash(i*2.2)*.5,[1,1,1]);
+    /* v0.16.71: Gotthard-Kehren – Nadelbäume/Felsen auf naher linker Böschung (innerhalb lim).
+       roadMin 5.2: bei lim≈11 m sonst blockiert houseOnOtherRoad(9) fast alles; Strasse/Fahrer bleiben frei. */
+    var hp=hpAt?hpAt[i]:0;
+    if(hp>.40&&TL){var lim=TL.L[i],span=Math.max(0,lim-6.8);
+     if(span>.25){
+      var tight=span<5?1.2:1,rm=5.2;
+      if(hash(i*8.1+2.3)<.90*hp*tight){var oR=-(6.65+hash(i*2.9)*Math.min(4.0,span*.75));var scR=.58+hash(i*4.4)*.55*(.6+(-oR-6.5)/Math.max(1,span));put('rock',i,oR,scR,[1,1,1],rm)}
+      if(hash(i*6.7+1.1)<.94*hp*tight){var oP=-(6.85+hash(i*5.2)*Math.min(4.6,span*.8));var scP=.62+hash(i*3.6)*.52*(.55+(-oP-6.5)/Math.max(1,span));put('pine',i,oP,scP,[.86,.92,.84],rm)}
+      if(span>4.2&&hash(i*9.2+4)<.75*hp){var oM=-(9.2+hash(i*7.1)*Math.min(span-3.0,10));var scM=.75+hash(i*1.9)*.5;put('pine',i,oM,scM,[.88,.94,.86],rm)}
+      if(span>7.5&&i%2===0&&hash(i*4.4+9)<.52*hp){var oF=-(13.5+hash(i*2.2)*Math.min(span-7,14));put('pine',i,oF,.88+hash(i*6.1)*.42,[.9,.95,.88],rm)}
+     }
+    }
    }
    if(i%3===0&&hash(i*4.1+sd*9)<.5)put('bush',i,sd*(7.5+hash(i*2.9)*3),.7+hash(i*3.3)*.6,[1,1,1]);
    if(i%2===0&&hash(i*11.3+sd)<.75&&bg!=='desert')put('grass',i,sd*(6.4+hash(i*13.7)*7),.7+hash(i*15.1)*.7,[.9+hash(i)*.2,1,.85]);
