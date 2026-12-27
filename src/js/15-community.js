@@ -26,17 +26,37 @@ function comApi(p,opt){opt=opt||{};var c=comCfg();if(!c.url)return Promise.rejec
  return fetch(c.url+p,{method:opt.method||(opt.body?'POST':'GET'),headers:h,body:opt.body?JSON.stringify(opt.body):undefined,signal:ctl?ctl.signal:undefined,cache:'no-store'}).then(function(r){if(to)clearTimeout(to);return r.json().catch(function(){return {}}).then(function(j){if(!r.ok){var e=new Error(j.error||('Fehler '+r.status));e.status=r.status;throw e}return j})},function(e){if(to)clearTimeout(to);var er=new Error(comMixed(c.url)?'Server nicht erreichbar: Die https-App kann keinen http-Server aufrufen (Mixed Content). Siehe Server-Anleitung.':'Server nicht erreichbar');er.net=true;throw er})}
 function comRidePayload(r){return {id:r.id||('d'+Date.parse(r.date)),date:r.date,route:r.route,mode:r.mode,t:r.t,dist:r.dist,elev:r.elev,avgP:r.avgP,np:r.np,tss:r.tss,avgHr:r.avgHr}}
 /* comSync / endRide-Sync: siehe 28-server-sync.js */
-/* URL-Parameter: ?join=CODE&srv=URL (Einladung) bzw. ?pair=CODE&srv=URL (TV-Anmeldung bestätigen) */
-/* Einladungscode überlebt ein Neuladen in diesem Tab (die URL wird bereinigt) */
+/* URL-Parameter: ?join= / ?pair= / ?recover=CODE&srv=URL (einmalige Konto-Wiederherstellung) */
+/* Einladungs-/Recovery-Code überlebt ein Neuladen in diesem Tab (die URL wird bereinigt) */
 function comKeepCode(){try{if(COM.joinCode)sessionStorage.setItem('iw.join',COM.joinCode);else sessionStorage.removeItem('iw.join')}catch(e){}}
-function comHandleUrl(){try{var kept=sessionStorage.getItem('iw.join');if(kept&&!Q.get('join')&&comCfg().url&&!comCfg().token){COM.joinCode=kept;show('community')}}catch(e){}
- var join=Q.get('join'),pair=Q.get('pair'),srv=Q.get('srv');if(!join&&!pair&&!srv)return;
- if(srv){var c=comCfg(),nu=comNormUrl(srv);if(c.token&&c.url&&nu!==c.url)COM.srvAsk=nu;else if(nu!==c.url){c.url=nu;delete c.token;delete c.user;delete c.noSelf;c.sent={};comSave(c)}}
+function comKeepRecover(){try{if(COM.recoverCode)sessionStorage.setItem('iw.recover',COM.recoverCode);else sessionStorage.removeItem('iw.recover')}catch(e){}}
+function comHandleUrl(){try{var kept=sessionStorage.getItem('iw.join');if(kept&&!Q.get('join')&&!Q.get('recover')&&comCfg().url&&!comCfg().token){COM.joinCode=kept;show('community')}}catch(e){}
+ try{var rk=sessionStorage.getItem('iw.recover');if(rk&&!Q.get('recover')&&!comCfg().token){COM.recoverCode=rk;show('community')}}catch(e){}
+ var join=Q.get('join'),pair=Q.get('pair'),recover=Q.get('recover'),srv=Q.get('srv');if(!join&&!pair&&!recover&&!srv)return;
+ if(srv){var c=comCfg(),nu=comNormUrl(srv);if(c.token&&c.url&&nu!==c.url)COM.srvAsk=nu;else if(nu!==c.url){if(c.token&&c.user&&typeof syncOnLogout==='function')syncOnLogout();c.url=nu;delete c.token;delete c.user;delete c.noSelf;c.sent={};comSave(c)}}
  try{history.replaceState(null,'',location.pathname+(Q.get('tv')?'?tv=1':''))}catch(e){}
+ if(recover){COM.recoverCode=String(recover).toUpperCase().replace(/[^A-Z2-9]/g,'').slice(0,20);comKeepRecover();show('community');comEnsureSelfUrl().then(function(){comRecover()});return}
  if(join){COM.joinCode=String(join).toUpperCase().slice(0,20);comKeepCode();show('community');return}
  if(pair){COM.pairCode=String(pair).toUpperCase().slice(0,20);show('community');return}}
+function comDeviceLabel(){return navigator.userAgent.indexOf('Android')>=0?'Handy':'Browser'}
 function comJoin(){var n=($('#comName')||{}).value||'',code=(($('#comCode')||{}).value||COM.joinCode||'').trim().toUpperCase();if(!/^[A-Z2-9]{8}$/.test(code)){toast('Beitritt nur mit Einladungscode (8 Zeichen) vom Admin',4000);return}if(!n.trim()){toast('Bitte einen Namen eingeben');return}
- comApi('/api/join',{method:'POST',noAuth:true,body:{code:code,name:n,label:navigator.userAgent.indexOf('Android')>=0?'Handy':'Browser'}}).then(function(j){var c=comCfg();c.token=j.token;c.user=j.user;c.sent={};delete c.noSelf;comSave(c);COM.joinCode=null;comKeepCode();toast('Willkommen, '+j.user.name+'!');comRender();comReloadAfterSync()},function(e){toast(e.message,4000)})}
+ comApi('/api/join',{method:'POST',noAuth:true,body:{code:code,name:n,label:comDeviceLabel()}}).then(function(j){var c=comCfg();c.token=j.token;c.user=j.user;c.sent={};delete c.noSelf;comSave(c);COM.joinCode=null;comKeepCode();toast('Willkommen, '+j.user.name+'!');comRender();comReloadAfterSync()},function(e){toast(e.message,4000)})}
+/* Bestehendes Konto (z. B. Admin) wieder auf diesem Gerät – kein neuer Nutzer */
+function comRecover(){
+ var code=(COM.recoverCode||'').trim().toUpperCase();
+ if(!/^[A-Z2-9]{16}$/.test(code)){COM.msg='Wiederherstellung ungültig oder abgelaufen';comRender();return}
+ if(COM.recoverBusy)return;COM.recoverBusy=true;COM.msg='Konto wird wiederhergestellt …';comRender();
+ comEnsureSelfUrl().then(function(){
+  return comApi('/api/recover',{method:'POST',noAuth:true,body:{code:code,label:comDeviceLabel()}});
+ }).then(function(j){
+  COM.recoverBusy=false;COM.recoverCode=null;comKeepRecover();
+  var c=comCfg();c.token=j.token;c.user=j.user;c.sent={};delete c.noSelf;comSave(c);
+  toast('Wieder angemeldet als '+j.user.name,3500);comRender();comReloadAfterSync();
+ },function(e){
+  COM.recoverBusy=false;COM.msg=e.message||'Wiederherstellung fehlgeschlagen';
+  toast(COM.msg,4000);comRender();
+ });
+}
 function comPairStart(){var tok=comNewToken();comApi('/api/pair/start',{method:'POST',noAuth:true,body:{label:'TV/PC',token:tok}}).then(function(j){j.tok=tok;COM.pair=j;comRender();clearInterval(COM.pairT);
   COM.pairT=setInterval(function(){comApi('/api/pair/poll',{method:'POST',noAuth:true,body:{code:j.code,secret:j.secret}}).then(function(p){if(p.status==='ok'){clearInterval(COM.pairT);var c=comCfg();c.token=j.tok;c.user=p.user;c.sent={};delete c.noSelf;comSave(c);COM.pair=null;toast('Angemeldet als '+p.user.name);comRender();comReloadAfterSync()}else if(p.status==='expired'||p.status==='claimed'){clearInterval(COM.pairT);COM.pair=null;COM.msg='Code abgelaufen – bitte neu starten';comRender()}},function(){})},2000)},function(e){toast(e.message,4000)})}
 var COM_ADM_WARN='⚠️ Du bist Admin. Das neue Gerät bekommt volle Admin-Rechte (Einladen, Nutzer entfernen).\n\nNur bestätigen, wenn genau dieser Code gerade auf DEINEM eigenen TV/PC angezeigt wird. Nie einen Code bestätigen, den dir jemand schickt.';
@@ -51,7 +71,7 @@ function comAdminHtml(){var A=COM.adm,f=function(t){return new Date(t).toLocaleS
  return h+'<button id="comAdmClose">Schliessen</button></div>'}
 function comLogout(){var c=comCfg();if(typeof syncOnLogout==='function')syncOnLogout();comApi('/api/logout',{method:'POST'}).catch(function(){});delete c.token;delete c.user;comSave(c);comRender();try{renderHome()}catch(e){}}
 function comFmtD(m){return (m/1000).toFixed(1)+' km'}
-function comSetUrl(u){var c=comCfg();u=comNormUrl(u);if(u!==c.url){delete c.token;delete c.user;c.sent={};COM.feed=null;COM.board=null}if(u){c.url=u;delete c.noSelf}else{delete c.url;c.noSelf=1}comSave(c)}
+function comSetUrl(u){var c=comCfg();u=comNormUrl(u);if(u!==c.url){if(c.token&&c.user&&typeof syncOnLogout==='function')syncOnLogout();delete c.token;delete c.user;c.sent={};COM.feed=null;COM.board=null}if(u){c.url=u;delete c.noSelf}else{delete c.url;c.noSelf=1}comSave(c)}
 function comNewToken(){var b=new Uint8Array(32);crypto.getRandomValues(b);return btoa(String.fromCharCode.apply(null,b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function comRender(){var el=$('#comBody');if(!el)return;var c=comCfg(),h='';
  if(!c.url){
@@ -62,6 +82,7 @@ function comRender(){var el=$('#comBody');if(!el)return;var c=comCfg(),h='';
    h+='<div class="row"><input id="comUrl" placeholder="https://…" style="font-size:1.1rem;padding:.4rem;width:20rem"><button id="comUrlSave" class="go">Speichern</button></div>';
   }
  }
+ else if(COM.recoverCode&&!c.token){h='<p>Server: <b>'+comEsc(c.url)+'</b></p><p class="note">'+(COM.msg||'Konto wird wiederhergestellt …')+'</p>';if(!COM.recoverBusy)h+='<div class="row"><button id="comRecoverGo" class="go">Wiederanmelden</button></div>'}
  else if(COM.joinCode||(!c.token&&COM.joinCode)){h=comJoinHtml(c)}
  else if(!c.token){h='<p>Server: <b>'+comEsc(c.url)+'</b></p>';
   if(COM.pairCode)h+='<div class="note">Dieser Code ist für die Anmeldung eines anderen Geräts. Melde dich zuerst auf diesem Gerät mit einer Einladung an.</div>';
@@ -111,6 +132,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('button');i
  if(id==='comPairNo'){COM.pairCode=null;comRender();return}
  if(id==='comSrvNo'){COM.srvAsk=null;COM.joinCode=null;COM.pairCode=null;comRender();return}
  if(id==='comJoin'){comJoin();return}
+ if(id==='comRecoverGo'){comRecover();return}
  if(id==='comAdmin'){comAdminLoad();return}
  if(id==='comAdmClose'){COM.adm=null;comRender();return}
  if(b.dataset.adm){var k=b.dataset.adm,bid=+b.dataset.id,q={user:['Dieses Mitglied samt Fahrten entfernen?','/api/admin/remove'],dev:['Dieses Gerät abmelden?','/api/admin/remove-device'],inv:['Diese Einladung widerrufen?','/api/admin/revoke']}[k];if(!q||!confirm(q[0]))return;comApi(q[1],{body:{id:bid}}).then(function(){toast('Erledigt');comAdminLoad()},function(e){toast(e.message,4000)});return}

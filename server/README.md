@@ -6,6 +6,14 @@ Node.js ohne externe Abhängigkeiten (eingebautes `node:sqlite`), Daten in einer
 App und Server laufen zusammen auf https://indoorwatt.jahmann.ch (`SERVE_APP=1`). Das GitHub-Repo ist nur die Quelle.
 Läuft die App vom Community-Server selbst (`SERVE_APP=1`, z. B. https://indoorwatt.jahmann.ch), setzt die App die Server-Adresse automatisch auf die aktuelle Origin – kein manuelles Eintragen. Sonst reicht ein Einladungs-/Pairing-Link oder die manuelle Adresse. Ohne Server läuft alles wie bisher offline.
 
+**Gerät-Anmeldung verloren (bestehendes Konto):** Keine neue Einladung verwenden (die legt einen neuen Nutzer an). Stattdessen einmalig im Container:
+
+~~~
+docker compose exec community node /app/server/server.js create-recovery [--user-id 1] [--hours 24]
+~~~
+
+Der Befehl schreibt einen einmaligen Link nach `recovery-link.txt` im Datenordner (und auf stdout). Den Link nur an den betroffenen Nutzer schicken – nicht öffentlich posten. Nach dem Öffnen ist dasselbe Konto wieder angemeldet; lokale bzw. unter `u<id>.*` abgelegte Fahrten werden abgeglichen.
+
 ## Lokal starten (Test)
 
 Hinweis: Auf der Build-Box gab es kein Docker. Getestet wurde der Server dort direkt mit Node.js 24 (inkl. Ende-zu-Ende-Tests in headless Chrome); die Compose-Datei ist syntaktisch geprüft, aber nicht mit Docker gestartet.

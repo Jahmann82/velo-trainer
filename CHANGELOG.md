@@ -1,3 +1,8 @@
+## v0.16.88 – 27.12.2026 (Admin-Wiederherstellung ohne neuen Nutzer)
+- **Befund:** Ohne Token zeigt Community nach Origin-Vorbelegung nur «Neu hier?». Normale/Admin-Einladung legt einen neuen Nutzer an – Fahrten hängen dann nicht am bestehenden Admin. Pairing braucht ein zweites angemeldetes Gerät.
+- **Fix:** Einmalige Wiederherstellung (`create-recovery` / `POST /api/recover`): neues Gerät am bestehenden Nutzer, kein neuer User. Link nur mit Geheimcode (nicht öffentlich). Nach Login: stashierte Daten unter `u<id>.*` werden übernommen und per Sync hochgeladen. «Andere Server-Adresse» stashiert vorher wie Abmelden.
+- **sw.js:** VERSION = App-Version.
+
 ## v0.16.87 – 27.12.2026 (Community-Origin vorbelegt, Sync nach Fahrt)
 - **Befund:** Unter Community musste eine Server-Adresse eingetragen werden; Einladungen fehlten. Gespeicherte Fahrten lagen nur lokal (`rides` auf dem Server ohne die heutige Fahrt). Ohne `vt.com.url` ist `comOn()` falsch → kein Sync, keine Admin-Einladung.
 - **Fix:** Läuft die App vom Community-Server (`/api/health` → `indoorwatt-community`), wird `location.origin` automatisch als Server-URL gesetzt (ohne manuelles Feld). «Andere Server-Adresse» setzt `noSelf`. Nach Login/Start/Online: `syncFull` holt lokale Fahrten nach, die noch fehlen. Strava-Catch-up-Grenze und «bereits ready/duplicate» bleiben – keine erneute Strava-Sendung für manuell hochgeladene Fahrten.

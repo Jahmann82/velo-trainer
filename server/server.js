@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // IndoorWatt Community-Server – Node.js ohne externe Abhängigkeiten (node:sqlite, Node >= 22.13 / 24)
 // Start: node server.js   |  Admin (im Container): node server.js create-invite [--admin] [--max-uses N] [--hours H]
-//   | invites | revoke-invite <id>|--all | users | remove <id> | devices | remove-device <id> | audit [n] | backup [datei]
+//   | create-recovery [--user-id N] [--hours H] [--url URL]  | invites | revoke-invite <id>|--all
+//   | users | remove <id> | devices | remove-device <id> | audit [n] | backup [datei]
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { DatabaseSync } = require('node:sqlite');
@@ -48,6 +49,8 @@ try { db.exec("ALTER TABLE strava_states ADD COLUMN ret TEXT"); } catch (e) { /*
 db.exec("CREATE TABLE IF NOT EXISTS strava_uploads(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, client_id TEXT NOT NULL, upload_id TEXT, activity_id TEXT, status TEXT NOT NULL, error TEXT, updated_at INTEGER NOT NULL, UNIQUE(user_id, client_id));");
 for (const c of ['summary_json TEXT', 'samples_json TEXT', 'updated_at INTEGER', 'deleted_at INTEGER']) { try { db.exec('ALTER TABLE rides ADD COLUMN ' + c); } catch (e) { /* Spalte existiert schon */ } }
 db.exec('CREATE TABLE IF NOT EXISTS user_kv(user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, k TEXT NOT NULL, v TEXT NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(user_id, k));');
+db.exec('CREATE TABLE IF NOT EXISTS recoveries(id INTEGER PRIMARY KEY AUTOINCREMENT, code_hash TEXT UNIQUE NOT NULL, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, created INTEGER NOT NULL, expires INTEGER NOT NULL, used_at INTEGER, created_by TEXT);');
+db.exec('CREATE INDEX IF NOT EXISTS recoveries_user ON recoveries(user_id);');
 
 const BODY_RIDE_MAX = 2500000;
 const STORE_KEYS_EXACT = new Set(['vt.settings', 'vt.sel', 'vt_last_cfg_v1', 'vt_custom_wo_v1', 'vt.wos', 'vt.wofav', 'vt.gpx', 'vt.plan', 'vt.ach', 'vt.ftpHist', 'vt.ftpDecl']);
@@ -161,6 +164,18 @@ function createInvite(o) {
   return { code, expires: exp, role, maxUses };
 }
 function inviteLink(base, code) { const srv = PUBLIC_URL || base; const u = new URL(SERVE_APP && srv ? srv + '/' : APP_URL); u.searchParams.set('join', code); if (srv) u.searchParams.set('srv', srv); return u.toString(); }
+function recoverLink(base, code) { const srv = PUBLIC_URL || base; const u = new URL(SERVE_APP && srv ? srv + '/' : APP_URL); u.searchParams.set('recover', code); if (srv) u.searchParams.set('srv', srv); return u.toString(); }
+function createRecovery(o) {
+  const uid = Math.floor(+o.userId);
+  const usr = db.prepare('SELECT id,name,admin FROM users WHERE id=?').get(uid);
+  if (!usr) throw new Error('Nutzer ' + uid + ' nicht gefunden');
+  const hours = o.hours > 0 ? o.hours : 24;
+  const code = code8() + code8();
+  const exp = now() + hours * 3600e3;
+  db.prepare('INSERT INTO recoveries(code_hash,user_id,created,expires,created_by) VALUES(?,?,?,?,?)').run(sha(code), uid, now(), exp, String(o.by || 'cli'));
+  audit(o.by || 'cli', 'recovery-create', 'user ' + uid + ' bis ' + new Date(exp).toISOString(), o.ip);
+  return { code, expires: exp, user: { id: usr.id, name: usr.name, admin: !!usr.admin } };
+}
 
 function adminToken() {
   if (db.prepare("SELECT v FROM meta WHERE k='admin_hash'").get()) return null;
@@ -186,6 +201,24 @@ if (cmd && cmd !== 'serve') {
       const j = createInvite({ role: flag('--admin') ? 'admin' : 'member', maxUses: +opt('--max-uses', 1), hours: +opt('--hours', 0), by: 'cli' });
       console.log((j.role === 'admin' ? 'ADMIN-Einladung' : 'Einladung') + ': ' + j.code + '\nNutzungen: ' + j.maxUses + '\nGültig bis: ' + fmt(j.expires) + '\nLink (QR-Inhalt): ' + inviteLink(opt('--url', ''), j.code));
     }
+    else if (cmd === 'create-recovery' || cmd === 'recovery') {
+      let uid = +opt('--user-id', 0);
+      if (!uid) {
+        const adm = db.prepare('SELECT id FROM users WHERE admin=1 ORDER BY id LIMIT 1').get();
+        if (!adm) { console.error('Kein Admin-Nutzer vorhanden'); process.exit(1); }
+        uid = adm.id;
+      }
+      try {
+        const j = createRecovery({ userId: uid, hours: +opt('--hours', 24), by: 'cli' });
+        const link = recoverLink(opt('--url', ''), j.code);
+        const outFile = path.join(DATA_DIR, 'recovery-link.txt');
+        fs.writeFileSync(outFile, link + '\n', { mode: 0o600 });
+        console.log('Wiederherstellung für ' + j.user.name + ' (id ' + j.user.id + (j.user.admin ? ', Admin' : '') + ')');
+        console.log('Gültig bis: ' + fmt(j.expires) + ' (einmalig)');
+        console.log('Link: ' + link);
+        console.log('Auch in: ' + outFile);
+      } catch (e) { console.error(e.message || e); process.exit(1); }
+    }
     else if (cmd === 'invites') { const l = db.prepare('SELECT id,created,expires,uses,max_uses,role,revoked FROM invites ORDER BY id').all(); console.log(l.map(i => i.id + '\t' + i.role + '\t' + i.uses + '/' + i.max_uses + '\t' + (i.revoked ? 'widerrufen' : i.expires < now() ? 'abgelaufen' : i.uses >= i.max_uses ? 'verbraucht' : 'OFFEN bis ' + fmt(i.expires))).join('\n') || 'Keine Einladungen'); }
     else if (cmd === 'revoke-invite') { const r = flag('--all') ? db.prepare('UPDATE invites SET revoked=1 WHERE revoked=0 AND uses<max_uses').run() : db.prepare('UPDATE invites SET revoked=1 WHERE id=?').run(+A[0]); audit('cli', 'invite-revoke', flag('--all') ? 'alle offenen' : 'id ' + A[0]); console.log('Widerrufen: ' + r.changes); }
     else if (cmd === 'users') { const l = db.prepare('SELECT u.id,u.name,u.admin,(SELECT COUNT(*) FROM devices d WHERE d.user_id=u.id) devices,' + RIDE_COUNT_SQL + ' rides FROM users u ORDER BY u.id').all(); console.log(l.map(u => u.id + '\t' + u.name + (u.admin ? ' (Admin)' : '') + '\tGeräte: ' + u.devices + '\tFahrten: ' + u.rides).join('\n') || 'Keine Nutzer'); console.log('Plätze: ' + l.length + '/' + MAX_USERS); }
@@ -193,7 +226,7 @@ if (cmd && cmd !== 'serve') {
     else if (cmd === 'devices') { console.log(db.prepare('SELECT d.id,u.name,d.label,d.created,d.last_seen FROM devices d JOIN users u ON u.id=d.user_id ORDER BY d.id').all().map(d => d.id + '\t' + d.name + '\t' + (d.label || '') + '\tzuletzt ' + fmt(d.last_seen || d.created)).join('\n') || 'Keine Geräte'); }
     else if (cmd === 'remove-device') { const r = db.prepare('DELETE FROM devices WHERE id=?').run(+A[0]); audit('cli', 'device-remove', 'id ' + A[0]); console.log(r.changes ? 'Gerät entfernt' : 'Nicht gefunden'); }
     else if (cmd === 'audit') { console.log(db.prepare('SELECT * FROM (SELECT ts,actor,action,detail FROM audit ORDER BY id DESC LIMIT ?) ORDER BY ts').all(+A[0] || 30).map(a => fmt(a.ts) + '\t' + a.actor + '\t' + a.action + '\t' + a.detail).join('\n') || 'Leer'); }
-    else console.log('Befehle: serve | create-invite [--admin] [--max-uses N] [--hours H] [--url URL] | invites | revoke-invite <id>|--all | users | remove <id> | devices | remove-device <id> | audit [n] | backup [datei]');
+    else console.log('Befehle: serve | create-invite [--admin] [--max-uses N] [--hours H] [--url URL] | create-recovery [--user-id N] [--hours H] [--url URL] | invites | revoke-invite <id>|--all | users | remove <id> | devices | remove-device <id> | audit [n] | backup [datei]');
     process.exit(0);
   })();
 } else {
@@ -204,7 +237,7 @@ function main() {
 const fresh = adminToken();
 const RL = new Map();
 function limited(ip, key, max, win, peek) { const k = ip + '|' + key, t = now(); let a = (RL.get(k) || []).filter(x => t - x < win); if (a.length >= max) { RL.set(k, a); return true; } if (!peek) a.push(t); RL.set(k, a); return false; }
-setInterval(() => { const t = now(); for (const [k, a] of RL) if (!a.length || t - a[a.length - 1] > 3600e3) RL.delete(k); db.prepare('DELETE FROM pairings WHERE expires < ?').run(t - 3600e3); db.prepare('DELETE FROM strava_states WHERE expires < ?').run(t); for (const [k, v] of stravaPending) if (v.expires < t) stravaPending.delete(k); }, 600e3).unref();
+setInterval(() => { const t = now(); for (const [k, a] of RL) if (!a.length || t - a[a.length - 1] > 3600e3) RL.delete(k); db.prepare('DELETE FROM pairings WHERE expires < ?').run(t - 3600e3); db.prepare('DELETE FROM recoveries WHERE (used_at IS NOT NULL AND used_at < ?) OR expires < ?').run(t - 7 * 864e5, t - 7 * 864e5); db.prepare('DELETE FROM strava_states WHERE expires < ?').run(t); for (const [k, v] of stravaPending) if (v.expires < t) stravaPending.delete(k); }, 600e3).unref();
 
 // v0.16.47: Sicherheits-Header für alle Antworten (App, API, 404)
 const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https: wss: http:; font-src 'self' data:; media-src 'self' blob: data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
@@ -447,6 +480,30 @@ const server = http.createServer(async (req, res) => {
       const usr = db.prepare('SELECT id,name,admin FROM users WHERE id=?').get(pr.user_id);
       db.prepare('UPDATE pairings SET claimed=1 WHERE id=?').run(pr.id);
       return send(res, 200, { status: 'ok', user: { id: usr.id, name: usr.name, admin: !!usr.admin } });
+    }
+
+    /* Einmalige Konto-Wiederherstellung: neues Gerät am bestehenden Nutzer, kein neuer User */
+    if (p === '/api/recover' && req.method === 'POST') {
+      if (limited(ip, 'recoverfail', 5, 15 * 60e3, true) || limited(ip, 'recover', 8, 15 * 60e3) || limited('*', 'recoverall', 100, 3600e3)) return send(res, 429, { error: 'Zu viele Versuche, bitte später nochmals' });
+      const fail = (st, msg) => { limited(ip, 'recoverfail', 5, 15 * 60e3); return send(res, st, { error: msg }); };
+      const b = await body(req);
+      if (!onlyKeys(b, ['code', 'label'])) { audit('anon', 'recover-denied', 'unzulässige Felder', ip); return fail(403, 'Unzulässige Felder'); }
+      const code = String(b.code == null ? '' : b.code).trim().toUpperCase();
+      if (!/^[A-Z2-9]{16}$/.test(code)) return fail(403, 'Wiederherstellung ungültig oder abgelaufen');
+      let out;
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const row = db.prepare('SELECT * FROM recoveries WHERE code_hash=?').get(sha(code));
+        if (!row || row.used_at || row.expires < now()) { db.exec('ROLLBACK'); return fail(403, 'Wiederherstellung ungültig oder abgelaufen'); }
+        const usr = db.prepare('SELECT id,name,admin FROM users WHERE id=?').get(row.user_id);
+        if (!usr) { db.exec('ROLLBACK'); return fail(403, 'Wiederherstellung ungültig oder abgelaufen'); }
+        const tok = newDevice(usr.id, b.label);
+        db.prepare('UPDATE recoveries SET used_at=? WHERE id=?').run(now(), row.id);
+        out = { token: tok, user: { id: usr.id, name: usr.name, admin: !!usr.admin } };
+        db.exec('COMMIT');
+        audit('user:' + usr.id, 'recover-device', 'recovery ' + row.id, ip);
+      } catch (e) { try { db.exec('ROLLBACK'); } catch (e2) { /* schon zu */ } throw e; }
+      return send(res, 200, out);
     }
 
     const u = device(req);
