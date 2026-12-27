@@ -9,7 +9,7 @@
 var SYNCQ_KEY='vt.syncq',SYNCMETA_KEY='vt.syncmeta',SYNCUID_KEY='vt.syncUid';
 var SYNC_STORE_EXACT=['vt.settings','vt.sel','vt_last_cfg_v1','vt_custom_wo_v1','vt.wos','vt.wofav','vt.gpx','vt.plan','vt.ach','vt.ftpHist','vt.ftpDecl'];
 var SYNC_SKIP_LS={'vt.com':1,'vt.antkey':1,'vt.devs':1,'vt.stravaq':1,'vt.syncq':1,'vt.syncmeta':1,'vt.syncUid':1};
-var SYNC={flushing:false,pulling:false,muteTouch:false};
+var SYNC={flushing:false,pulling:false,muteTouch:false,needFlush:false,_flushP:null};
 
 function syncUid(){var u=(comCfg().user||{}).id;return u>0?u:0}
 function syncPk(k){var id=syncUid();return id?'u'+id+'.'+k:k}
@@ -136,9 +136,15 @@ function syncFlushUploads(){
  }).catch(function(e){var c=comCfg();c.err=e.message;comSave(c);throw e});
 }
 function syncFlushQueue(){
- if(SYNC.flushing||!comOn())return Promise.resolve(null);
+ if(!comOn())return Promise.resolve(null);
+ /* Läuft schon ein Flush: neue Queue-Einträge danach nachziehen, nicht still verwerfen */
+ if(SYNC.flushing){SYNC.needFlush=true;return SYNC._flushP||Promise.resolve(null)}
  SYNC.flushing=true;
- return syncFlushUploads().finally(function(){SYNC.flushing=false});
+ SYNC._flushP=syncFlushUploads().finally(function(){
+  SYNC.flushing=false;
+  if(SYNC.needFlush){SYNC.needFlush=false;syncFlushQueue()}
+ });
+ return SYNC._flushP;
 }
 function syncEnqueueLocalRides(serverRides){
  var onSrv={};(serverRides||[]).forEach(function(sr){if(sr&&sr.id)onSrv[sr.id]=1});
@@ -160,14 +166,23 @@ function syncFull(manual){
   return null;
  });
 }
-function syncAfterEndRide(){
- if(!comOn()||!window.lastRide||!window.lastRide.id)return;
+function syncQueueLastRide(){
+ if(!comOn()||!window.lastRide||!window.lastRide.id)return false;
  var lr=window.lastRide;
- if(lr.t<30||lr.dist<100)return;
+ if(lr.t<30||lr.dist<100)return false;
  syncEnqueueRide(lr.id);
+ return true;
+}
+function syncAfterEndRide(){
+ if(!syncQueueLastRide())return;
  syncFlushQueue().then(function(){},function(e){
   toast('Community-Sync: '+(e&&e.message?e.message:'fehlgeschlagen – später erneut'),4000);
  });
+}
+function syncKickOnHide(){
+ if(!comOn())return;
+ try{if(window.lastRide)syncQueueLastRide()}catch(e){}
+ syncFlushQueue().catch(function(){});
 }
 function syncStatusLine(){
  var c=comCfg(),p=syncPendingN(),bits=[];
@@ -195,9 +210,14 @@ var _endRideSync28=endRide;
 endRide=function(keep){
  var r;
  try{r=_endRideSync28.apply(this,arguments)}
- finally{if(keep&&comOn())setTimeout(syncAfterEndRide,300)}
+ finally{
+  /* Sofort in die Sync-Queue (überlebt pagehide); Flush kurz danach */
+  if(keep&&comOn()){syncQueueLastRide();setTimeout(syncAfterEndRide,300)}
+ }
  return r;
 };
 
 addEventListener('online',function(){if(comOn())syncFlushQueue().catch(function(){})});
+document.addEventListener('visibilitychange',function(){if(document.hidden)syncKickOnHide()});
+addEventListener('pagehide',syncKickOnHide);
 if(comOn())syncFull(false);

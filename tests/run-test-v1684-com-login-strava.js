@@ -12,7 +12,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
   console.log('== Statisch ==');
   const idx = rd('index.html'), sw = rd('sw.js'), strava = rd('src/js/26-strava.js'), com = rd('src/js/15-community.js'), pwa = rd('src/js/13-installation-pwa.js');
   const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
-  ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && mIdx[1] === '0.16.84'), 'Version 0.16.84 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
+  ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && mIdx[1] >= '0.16.84'), 'Version ≥0.16.84 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
   ok(/STRAVA_CATCHUP_MIN_START\s*=\s*1798404600000/.test(strava), 'Catch-up-Grenze bleibt 21:50 Zürich');
   ok(/function stravaRideHasFit/.test(strava), 'stravaRideHasFit vorhanden');
   ok(/some\(stravaRideHasFit\)/.test(strava), 'Login-Hinweis nutzt HasFit (ohne Datumsgrenze)');

@@ -166,6 +166,8 @@ function stravaFlushQueue(){
  })},Promise.resolve(false)).then(function(){STRAVA.flushing=false},function(){STRAVA.flushing=false});
 }
 addEventListener('online',function(){if(!comOn())return;if(STRAVA.loaded)stravaFlushQueue();else stravaLoadStatus()});
+document.addEventListener('visibilitychange',function(){if(document.hidden)stravaKickOnHide()});
+addEventListener('pagehide',stravaKickOnHide);
 function stravaPollUpload(rideId,tries){
  if(!tries||tries<=0||!comOn())return;
  setTimeout(function(){
@@ -314,12 +316,22 @@ function stravaMaybeAutoAfterRide(lr){
   return;
  }
  stravaEnqueue(lr.id);
+ /* Status neu laden: connected/autoUpload nicht aus altem Cache vom App-Start */
+ STRAVA.loaded=false;
  /* Sofort anstossen und nach kurzer Pause nochmals – Samples sind dann sicher lesbar */
  stravaCatchUpAndFlush().then(function(){
   if(STRAVA.connected&&STRAVA.autoUpload)toast('Strava: Upload startet …',2200);
   else if(STRAVA.loaded&&!STRAVA.autoUpload)toast('Strava Auto-Upload ist aus – unter Community einschalten',3500);
  });
  setTimeout(function(){stravaCatchUpAndFlush()},500);
+}
+function stravaKickOnHide(){
+ if(!comOn())return;
+ try{
+  if(window.lastRide&&window.lastRide.id&&((window.lastRide.t>=60)||(window.lastRide.t>=30&&window.lastRide.dist>=100)))
+   stravaEnqueue(window.lastRide.id);
+ }catch(e){}
+ stravaCatchUpAndFlush();
 }
 var _endRide1648=endRide;
 endRide=function(keep){
