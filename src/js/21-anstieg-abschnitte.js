@@ -19,9 +19,10 @@ updHUD=function(){
   if(R){
    var el=document.getElementById('hLap');
    if(el){
-    var lapN=((R.laps?R.laps.length:0)+1),parts=[],left=typeof rideDurLeft==='function'?rideDurLeft():null;
-    if(left!=null){parts.push((R.durDone||left<=0)?'Zeit erreicht':('noch '+fmtT(left)));parts.push('R'+lapN)}
-    else parts.push('Runde '+lapN);
+    /* v0.16.80: Untertitel der Zeit-Kachel – Rest/Zeit + optional live TSS (keine Runden mehr) */
+    var parts=[],rem=typeof rideRemainSec==='function'?rideRemainSec():null,showRem=R.timeMode==='remain'&&rem!=null;
+    if(showRem)parts.push(R.durDone||rem<=0?'Zeit erreicht':'Restzeit');
+    else parts.push('Zeit');
     var tss=calcLiveTss1637();
     if(tss>=1)parts.push(tss+' TSS');
     el.textContent=parts.join(' · ');
@@ -506,6 +507,6 @@ document.addEventListener('click',function(e){
 document.addEventListener('keydown',function(e){
  if(e.key!=='Enter'&&e.key!==' ')return;
  var tt=e.target&&e.target.closest&&e.target.closest('#tTime');
- if(tt&&curScreen==='ride'&&R){e.preventDefault();e.stopPropagation();newLap('manuell')}
+ if(tt&&curScreen==='ride'&&R){e.preventDefault();e.stopPropagation();toggleTimeMode()}
 });
 

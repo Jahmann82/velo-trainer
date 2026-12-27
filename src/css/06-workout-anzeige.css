@@ -53,7 +53,7 @@ body.wo166 #hDraft{top:auto;bottom:calc(9.6rem + env(safe-area-inset-bottom,0px)
 #tTime{pointer-events:auto;cursor:pointer;touch-action:manipulation;user-select:none}
 #tTime:active{transform:scale(.97)}
 #hNext.lap-fb{border-color:#ffc83d;color:#fff7d6}
-#pauseLap{display:none}
+#pauseLap{display:none!important} /* v0.16.80: manuelle Runden entfernt */
 .week-card{margin:1rem 0 .4rem;padding:.95rem 1.15rem;border-radius:1rem;background:linear-gradient(135deg,rgba(24,35,62,.92),rgba(17,25,46,.92));border:1px solid rgba(255,255,255,.1);box-shadow:0 .25rem .9rem rgba(0,0,0,.25)}
 .week-card.done{border-color:rgba(61,220,132,.55);background:linear-gradient(135deg,rgba(20,52,44,.9),rgba(16,28,44,.92))}
 .wk-top{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:.45rem}

@@ -151,7 +151,7 @@ function ftmsSetRes(pct){var b=BT.ftms,rg=b&&b.resRange||[0,200],v=Math.round(rg
 function trainerCtl(){var b=BT.ftms;if(!R||!b||!b.control||b.status!=='verbunden'||R.paused||R.autoPaused)return;var now=performance.now(),tg=curTarget();
  if(R.cfg.mode==='erg'&&tg.p){if((Math.abs(tg.p-tc.lastP)>=3&&now-tc.tP>1000)||now-tc.tP>10000){ftmsSetPower(tg.p);tc.lastP=tg.p;tc.tP=now;tc.lastG=-99;tc.lastR=-1}}
  else if(S.tmode===1){if(tc.lastR!==S.res||now-(tc.tR||0)>10000){ftmsSetRes(S.res);tc.lastR=S.res;tc.tR=now;tc.lastP=-1;tc.lastG=-99}}
- else{var eg=gradeAt(R.route,R.s)*100*S.diff/100;if((Math.abs(eg-tc.lastG)>=.2&&now-tc.tG>1000)||now-tc.tG>10000){ftmsSetGrade(eg);tc.lastG=eg;tc.tG=now;tc.lastP=-1;tc.lastR=-1}}}
+ else{var eg=gradeAt(R.route,R.s)*100*(S.diff/100)*(R.int||1);if((Math.abs(eg-tc.lastG)>=.2&&now-tc.tG>1000)||now-tc.tG>10000){ftmsSetGrade(eg);tc.lastG=eg;tc.tG=now;tc.lastP=-1;tc.lastR=-1}}}
 
 /* ANT+ über USB-Stick (WebUSB) – Garmin/Dynastream ANT+ Stick 0x0fcf:0x1008/0x1009 */
 var ANT={dev:null,status:'',running:false,buf:[],epIn:1,epOut:1,seen:{}};

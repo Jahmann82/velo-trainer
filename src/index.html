@@ -36,7 +36,7 @@
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.79</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.81</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -193,7 +193,7 @@
    <div class="tile" id="tHr"><div class="lab">Puls</div><div class="val" id="hHr">–</div><div class="sub" id="hHrZ">bpm</div></div>
   </div>
   <div class="grp">
-   <div class="tile sm" id="tTime" role="button" tabindex="0" title="Neue Runde (L)" aria-label="Neue Runde starten"><div class="lab">Zeit</div><div class="val" id="hTime">0:00</div><div class="sub" id="hLap">Runde 1</div></div>
+   <div class="tile sm" id="tTime" role="button" tabindex="0" title="Tippen: vergangene / Restzeit (L)" aria-label="Zeitansicht umschalten"><div class="lab">Zeit</div><div class="val" id="hTime">0:00</div><div class="sub" id="hLap">Zeit</div></div>
    <div class="tile sm"><div class="lab">Distanz</div><div class="val" id="hDist">0.0</div><div class="sub">km</div></div>
    <div class="tile sm"><div class="lab">Tempo</div><div class="val" id="hSpd">0</div><div class="sub">km/h</div></div>
   </div>
@@ -224,10 +224,10 @@
     <div class="zb-chip now"><span class="zb-chip-k">Jetzt</span><span class="zb-chip-v" id="zbNowV"></span></div>
     <div class="zb-chip next"><span class="zb-chip-k">Danach</span><span class="zb-chip-v" id="zbNextV"></span></div>
    </div>
-   <div class="zb-foot"><div class="zb-next" id="zbNext"></div><div class="zb-ctl" id="zbCtl"><button type="button" class="zb-skip" id="woPrevBtn" data-act="woprev" aria-label="Abschnitt neu starten oder zurück" title="Abschnitt neu starten / zurück (B)">⏮</button><div id="woBias" role="group" aria-label="Workout-Intensität">
-    <button type="button" id="woBiasM" data-wobias="-5" aria-label="Intensität minus 5 Prozent">−</button>
-    <button type="button" id="woBiasV" data-wobias="0" title="Auf 100 % zurücksetzen" aria-label="Intensität auf 100 Prozent zurücksetzen">100 %</button>
-    <button type="button" id="woBiasP" data-wobias="5" aria-label="Intensität plus 5 Prozent">+</button>
+   <div class="zb-foot"><div class="zb-next" id="zbNext"></div><div class="zb-ctl" id="zbCtl"><button type="button" class="zb-skip" id="woPrevBtn" data-act="woprev" aria-label="Abschnitt neu starten oder zurück" title="Abschnitt neu starten / zurück (B)">⏮</button><div id="woBias" role="group" aria-label="Workout-Anstrengung">
+    <button type="button" id="woBiasM" data-wobias="-5" aria-label="Anstrengung minus 5 Prozent">−</button>
+    <button type="button" id="woBiasV" data-wobias="0" title="Auf 100 % zurücksetzen" aria-label="Anstrengung auf 100 Prozent zurücksetzen">100 %</button>
+    <button type="button" id="woBiasP" data-wobias="5" aria-label="Anstrengung plus 5 Prozent">+</button>
    </div><button type="button" class="zb-skip" id="zbSkip" data-act="woskip" aria-label="Intervall überspringen" title="Intervall überspringen (N)">⏭</button><button type="button" id="woCooldownBtn" hidden title="5 Minuten lockeres Ausfahren anhängen">+5 min Ausfahren</button></div></div>
   </div>
  </div>
@@ -242,7 +242,7 @@
  <div class="hud" id="hSeg"></div>
  <button type="button" class="hud" id="sensWarn" aria-live="polite" title="Antippen: Sensor neu verbinden"></button>
  <div class="hud" id="hCount"></div>
- <div id="touchbar"><button data-tc="pause" aria-label="Pause">⏸</button><button data-tc="plus" aria-label="Mehr">＋</button><button data-tc="minus" aria-label="Weniger">−</button><button data-tc="lap" aria-label="Runde">⏱</button><button data-tc="wx" aria-label="Wetter">🌦</button><button data-tc="fs" aria-label="Vollbild">⛶</button></div>
+ <div id="touchbar" hidden><button data-tc="pause" aria-label="Pause">⏸</button><button data-tc="plus" aria-label="Anstrengung +" title="Anstrengung +">＋</button><button data-tc="minus" aria-label="Anstrengung −" title="Anstrengung −">−</button><button data-tc="wx" aria-label="Wetter">🌦</button><button data-tc="fs" aria-label="Vollbild">⛶</button></div>
  <div class="hud" id="hDraft">💨 Windschatten</div>
  <div class="hud" id="hSim"></div>
  <canvas class="hud" id="prof"></canvas>
@@ -256,12 +256,11 @@
   <h1 style="font-size:2.4rem">Pause</h1>
   <div id="pauseStats" class="ps-card" aria-live="polite"></div>
   <button data-act="resume">▶ Weiter fahren</button>
-  <button data-act="lap" id="pauseLap">🏁 Neue Runde</button>
   <button type="button" data-act="freetz" id="pauseTz">🎯 Zielzone: Aus</button>
   <button type="button" data-act="cam3d" id="pauseCam">📷 Kamera: Verfolger</button>
   <button data-act="woskip" id="woSkip">⏭ Intervall überspringen</button>
-  <div id="pauseBias" role="group" aria-label="Workout-Intensität">
-   <span class="pb-lab">Intensität</span>
+  <div id="pauseBias" role="group" aria-label="Workout-Anstrengung">
+   <span class="pb-lab">Anstrengung</span>
    <button type="button" id="pBiasM" data-wobias="-5">−5 %</button>
    <button type="button" id="pBiasV" data-wobias="0" title="Auf 100 % zurücksetzen">100 %</button>
    <button type="button" id="pBiasP" data-wobias="5">+5 %</button>
@@ -270,7 +269,7 @@
   <button data-act="endsave">🏁 Beenden &amp; speichern</button>
   <button data-act="enddiscard">✖ Verwerfen</button>
   <button data-act="demoquit" id="demoQuit">✖ Demo beenden</button>
-  <p class="pause-keys" id="pauseKeys" style="font-size:.95rem;color:var(--mut);margin:.6rem 0 0;line-height:1.45">Tasten: Space Pause · L Runde · B/N Abschnitt · H Fokus · G Watt-Glättung · Z Zielzone · C Kamera · ↑/↓ Intensität · T/W Umwelt · Esc Pause</p>
+  <p class="pause-keys" id="pauseKeys" style="font-size:.95rem;color:var(--mut);margin:.6rem 0 0;line-height:1.45">Tasten: Space Pause · Mitte tippen = Menü · L Zeit/Rest · B/N Abschnitt · H Fokus · G Watt-Glättung · Z Zielzone · C Kamera · ↑/↓ Anstrengung · T/W Umwelt · Esc Pause</p>
  </div></div>
 </section>
 

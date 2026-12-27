@@ -1,3 +1,22 @@
+## v0.16.81 – 27.12.2026 (Menü ohne Pause, Anstrengung wirkt, Strava-Auto)
+
+- **Mitte-Menü:** Tippen auf leere Bildmitte zeigt die Touch-Leiste (Pause / ± Anstrengung / …), die Fahrt läuft weiter. Pause erst über den Pause-Knopf. Nochmal tippen oder Timeout blendet das Menü aus.
+- **Anstrengung:** ± (Touch & Pfeiltasten) steuert immer `R.int` (40–150 %, 10er-Schritte), nicht mehr wirkungsloses `S.diff` bei Pedalen ohne FTMS. Watt-Training: Ziel-Watt proportional (140→126 bei 90 %). Freie Fahrt: virtuelle Steigung × Anstrengung (tiefer = leichter). FTMS-Neigung berücksichtigt `R.int` ebenfalls.
+- **Strava Auto-Upload:** Warteschlange wird nicht mehr gelöscht, wenn (noch) nicht verbunden. Nach Fahrtende: Status laden, Upload anstossen, Fehler/Reconnect sichtbar. Summary holt ausstehende Uploads nach. FIT-Share aus v0.16.80 bleibt.
+- **Beibehalten:** Crawl-Floor an Steigungen, Runden entfernt, Zeit-Toggle, Pedal-Reconnect, Demo, Landschaft.
+- **sw.js:** VERSION = App-Version.
+
+## v0.16.80 – 27.12.2026 (Ride-Feedback: Steigung, Anstrengung, Menü, Zeit)
+
+- **Physik:** Bei pedallender Leistung (≥ 25 W) immer etwas Vortrieb – kein Stillstand mehr an steilen Rampen (z. B. Brienz) bei 100–110 W; gilt für dich und die Bots.
+- **Anstrengung:** ± %-Steuerung skaliert die Ziel-Watt im Watt-Training (100 % = Vorgabe, 90 % = −10 %). Toast zeigt «Anstrengung … % · Ziel … W»; Workout-HUD-Steuerung ist tippbar (`pointer-events`).
+- **Pause-Menü:** Touch-Leiste in der Mitte ist nicht mehr dauerhaft sichtbar. Tippen auf die freie Bildmitte (Canvas) öffnet das Pause-Menü.
+- **Runden:** Manuelle Rundenzeiten und der Runden-Knopf entfernt (sinnlos auf einer Route).
+- **Zeit-Kachel:** Tippen (oder L) wechselt zwischen vergangener Zeit und Restzeit, wenn eine Restzeit existiert (feste Dauer oder Workout).
+- **Strava/FIT:** FIT-Export nutzt `application/vnd.ant.fit` und Web Share (Android kann an die Strava-App reichen). Automatischer Upload bleibt über Community-Server + Strava-OAuth (`STRAVA_CLIENT_ID`/`SECRET` + «Mit Strava verbinden»); ohne das kein Fake-Erfolg.
+- **Beibehalten:** Pedal-Reconnect, Dauerwahl, Demo, Kurven-Glättung, Fahrer/Kurbel, 3D-Landschaft.
+- **sw.js:** VERSION = App-Version.
+
 ## v0.16.79 – 27.12.2026 (index.html an src angleichen)
 
 - **Build:** `index.html` mit `node build.js` neu erzeugt – eine Zeile in `btFailUI` (Diagnose-Log) wich von `src/js/08-sensoren.js` ab; CI «index.html passt nicht zu src/» behoben. Pedal-Reconnect-Verhalten unverändert (v0.16.78).
