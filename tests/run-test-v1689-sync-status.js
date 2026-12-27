@@ -31,7 +31,7 @@ function createInvite(dataDir, admin) {
     const idx = rd('index.html'), sw = rd('sw.js');
     const com = rd('src/js/15-community.js'), sync = rd('src/js/28-server-sync.js'), strava = rd('src/js/26-strava.js');
     const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
-    ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && mIdx[1] === '0.16.89'), 'Version 0.16.89 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
+    ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && mIdx[1] >= '0.16.89'), 'Version ≥0.16.89 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
     ok(/id="sumSync"/.test(idx) && /syncRideBarHtml/.test(sync) && /syncMarkUploaded/.test(sync), 'sumSync + Status-API');
     ok(/Auf dem Server gespeichert/.test(sync) && /Wird auf den Server hochgeladen/.test(sync) && /Nur auf diesem Gerät/.test(sync), 'Status-Texte');
     ok(/sumSyncRetry/.test(sync) && /syncRetrySum/.test(sync), 'Retry nach Fehler');

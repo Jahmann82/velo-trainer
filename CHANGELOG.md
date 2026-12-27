@@ -1,3 +1,8 @@
+## v0.16.90 – 28.12.2026 (Verlauf: Speicherort pro Fahrt + Abgleich)
+- **Befund:** Nach dem Speichern zeigt die Zusammenfassung den Speicherort (`_syncAt`). Im Verlauf war weiterhin unklar, welche Fahrten auf dem Server liegen und welche nur lokal.
+- **Fix:** Jede Verlaufszeile zeigt denselben bestätigten Stand wie die Zusammenfassung (✓ Server / Upload / nur Gerät) – kein vorgetäuschter Server-Erfolg. Angemeldet mit fehlenden Uploads: Hinweis + «Abgleichen». Ohne Anmeldung: klar «Fahrten liegen nur auf diesem Gerät» (kein Einladungs-CTA). Summary-Status, Self-Host, Recovery und Strava-Catch-up bleiben.
+- **sw.js:** VERSION = App-Version.
+
 ## v0.16.89 – 27.12.2026 (Speicherort sichtbar: Server / Upload / nur Gerät)
 - **Befund:** Nach dem Speichern war unklar, ob die Fahrt auf dem Server liegt oder nur lokal. Ohne Anmeldung auf dem eigenen Community-Server (SERVE_APP) wirkte Community wie «Server-Adresse fehlt», obwohl Origin schon passt.
 - **Fix:** Zusammenfassung zeigt klar «Auf dem Server», «Wird hochgeladen …» oder «Nur auf diesem Gerät» (mit Hinweis bei fehlender Anmeldung). Nach Speichern wird der Sync angestossen; Fehler mit «Erneut versuchen», Erfolg erst nach echtem Upload (`_syncAt`). Ohne laufenden Upload und ohne Bestätigung: «Noch nicht auf dem Server» mit Retry. Self-Host: kein Adress-Feld solange Origin geprüft/gesetzt; ohne Token klar «Anmeldung fehlt – Fahrten nur lokal», mit Hinweis auf das bestehende Konto. Origin-Vorbelegung und Admin-Recovery bleiben; kein offener Admin-Login; Einladungen nur für angemeldeten Admin.

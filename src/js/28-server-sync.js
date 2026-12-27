@@ -227,6 +227,7 @@ function syncFull(manual){
   var c=comCfg();c.lastSync=Date.now();c.err='';comSave(c);
   if(manual){var n=syncPendingN();toast(n?'Abgleich fertig ('+n+' ausstehend)':'Abgleich fertig',3000)}
   if(typeof renderHome==='function')try{renderHome()}catch(e){}
+  try{syncRefreshHistory()}catch(e){}
   syncRenderRideBar();
   return true;
  },function(e){
@@ -287,6 +288,71 @@ function syncRideBarHtml(r){
 function syncRenderRideBar(){
  var el=$('#sumSync');if(!el)return;
  el.innerHTML=syncRideBarHtml(syncRideForSum());
+ syncRenderHistBar();
+}
+/* Verlauf: gleicher bestätigter Stand (_syncAt) wie die Zusammenfassung – nie Server vortäuschen */
+function syncHistChipHtml(r){
+ var st=syncRideBarState(r);
+ if(st.kind==='none')return '';
+ if(st.kind==='ok')return '<span class="hist-sync ok" title="Auf dem Server gespeichert">✓ Server</span>';
+ if(st.kind==='pending')return '<span class="hist-sync" title="Wird auf den Server hochgeladen">☁ Upload</span>';
+ if(st.kind==='error'||st.kind==='missing')return '<span class="hist-sync err" title="Noch nicht auf dem Server – nur auf diesem Gerät">nur Gerät</span>';
+ if(st.needLogin)return '<span class="hist-sync" title="Nur auf diesem Gerät – Community-Anmeldung fehlt">nur Gerät</span>';
+ return '<span class="hist-sync" title="Nur auf diesem Gerät">nur Gerät</span>';
+}
+function syncHistMissingN(){
+ var n=0;
+ load('vt.rides',[]).forEach(function(r){
+  if(!syncRideEligible(r))return;
+  var stored=syncStoredRide(r.id);
+  if(!(stored&&stored._syncAt))n++;
+ });
+ return n;
+}
+function syncHistBarHtml(){
+ var rides=load('vt.rides',[]);
+ if(!rides||!rides.length)return '';
+ if(!comOn()){
+  var c=comCfg();
+  if(c.url)return '<span class="strava-chip">Fahrten liegen nur auf diesem Gerät – Community-Anmeldung fehlt</span>';
+  return '<span class="strava-chip">Fahrten liegen nur auf diesem Gerät</span>';
+ }
+ var miss=syncHistMissingN();
+ if(!miss)return '';
+ if(SYNC.flushing)return '<span class="strava-chip">☁ Abgleich läuft …</span>';
+ return '<span class="strava-chip err">'+(miss===1?'1 Fahrt noch nicht auf dem Server':miss+' Fahrten noch nicht auf dem Server')+' – nur auf diesem Gerät</span>'+
+  '<button type="button" class="go" id="histSyncGo">Abgleichen</button>';
+}
+function syncDecorateHistRows(){
+ var hl=$('#histList');if(!hl)return;
+ var rows=hl.querySelectorAll('.hist-row[data-id]');
+ for(var i=0;i<rows.length;i++){
+  var btn=rows[i],id=btn.getAttribute('data-id');if(!id)continue;
+  var r=syncStoredRide(id);if(!r)continue;
+  var mode=btn.querySelector('.hist-mode');if(!mode)continue;
+  var old=mode.querySelector('.hist-sync');if(old)old.remove();
+  var chip=syncHistChipHtml(r);if(chip)mode.insertAdjacentHTML('beforeend',chip);
+ }
+}
+function syncRenderHistBar(){
+ var el=$('#histSync');if(!el)return;
+ if(curScreen!=='history'){el.innerHTML='';return}
+ el.innerHTML=syncHistBarHtml();
+ syncDecorateHistRows();
+}
+/* Verlauf nach Abgleich neu zeichnen, ohne zusätzlichen Strava-Abgleich auszulösen */
+function syncRefreshHistory(){
+ if(curScreen!=='history')return;
+ if(typeof _renderHistory1648==='function'){
+  _renderHistory1648();
+  syncRenderHistBar();
+ }else syncRenderHistBar();
+}
+function syncRetryHist(){
+ if(!comOn()){toast('Bitte zuerst in Community anmelden',4000);return}
+ syncFull(true).then(function(result){
+  if(!result)syncRenderHistBar();
+ });
 }
 function syncRetrySum(){
  var r=syncRideForSum();
@@ -381,11 +447,21 @@ var _showSync28=show;
 show=function(id){
  var res=_showSync28.apply(this,arguments);
  if(id==='summary')syncRenderRideBar();
+ if(id==='history')syncRenderHistBar();
  return res;
 };
+var _renderHistorySync28=typeof renderHistory==='function'?renderHistory:null;
+if(_renderHistorySync28){
+ renderHistory=function(){
+  var res=_renderHistorySync28.apply(this,arguments);
+  syncRenderHistBar();
+  return res;
+ };
+}
 document.addEventListener('click',function(e){
  var b=e.target.closest&&e.target.closest('button');
  if(b&&b.id==='sumSyncRetry'){e.preventDefault();syncRetrySum()}
+ if(b&&b.id==='histSyncGo'){e.preventDefault();e.stopPropagation();syncRetryHist()}
 });
 
 addEventListener('online',function(){

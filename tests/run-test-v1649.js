@@ -57,6 +57,7 @@ const RIDE = "VT.S.bots=2;startRide({mode:'free',route:'coast'});R.cd=0;true";
   await b.ev(RIDE + ";for(let i=0;i<900;i++)rideStep(.1);rsSave();true"); await sleep(200); await b.ev('endRide(true);true'); await sleep(400); await b.nav(U, 1500);
   ok(await b.ev("!RS.cur&&load('vt.rides',[]).length===2"), 'Normal beendete Fahrt wird nicht nochmals angeboten');
   await b.ev(RIDE.replace("mode:'free',", "mode:'erg',wo:'short',") + ";for(let i=0;i<1500;i++)rideStep(.1);rsSave();window.W=[R.wo.i,Math.round(R.wo.t)];true"); const w = await b.ev('W'); await sleep(300); await b.nav(U, 1800);
+  for (let i = 0; i < 50 && !(await b.ev("!!document.getElementById('rsResume')")); i++) await sleep(100);
   await b.ev("document.getElementById('rsResume').click();true"); const w2 = await b.ev('[R.wo.i,Math.round(R.wo.t)]'); ok(w[0] === w2[0] && Math.abs(w[1] - w2[1]) <= 1, 'Workout geht im gleichen Abschnitt weiter', [w, w2]); await b.ev('endRide(false);true');
 
   console.log('== Export mit Pause ==');
