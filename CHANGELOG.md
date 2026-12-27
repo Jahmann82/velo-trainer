@@ -1,3 +1,8 @@
+## v0.16.73 – 27.12.2026 (Kehren: Vorgrat nur ~km 14.60–14.80)
+
+- **Gotthard:** Ring-Vorgrat (cmp77-Retarget rr≈950/rel≈280) mit Distanz-Gate kmW ≈14500–14950; aus bei 15.10 / 11.38 / Küste / Wald. Geschwungene Kontur, kein Spike, kein nah-links Klumpen. Baseline-Absenkung unverändert.
+- **sw.js:** VERSION = App-Version.
+
 ## v0.16.72 – 27.12.2026 (Landscape zurück auf v0.16.69)
 
 - **Revert v0.16.71:** Böschungs-Nadelbäume/Felsen inkl. `roadMin` 5.2 und Distanz-Tiefenfarbe entfernt.
