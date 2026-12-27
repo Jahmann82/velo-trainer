@@ -1,3 +1,10 @@
+## v0.16.82 – 27.12.2026 (Strava Auto-Upload zuverlässig)
+
+- **Strava Auto-Upload:** Community-Anmeldung ist Pflicht (`comOn`); ohne Login Toast. Warteschlange bleibt bei Auth-/Netz-/FIT-Fehlern (kein stilles Verwerfen). FIT-Bau mit mehreren Retries + Fallback. Nach Fahrtende sichtbarer Start/Fehler.
+- **Server:** Upload-Versuch wird *vor* Token-Refresh in `strava_uploads` geschrieben – abgelaufener Refresh hinterlässt eine Fehlerzeile + Audit statt 0 Zeilen. Status meldet `accessExpired`/`accessExpiresAt`.
+- **Community-Sync:** Sync-Fehler nach Fahrtende als Toast.
+- **sw.js:** VERSION = App-Version.
+
 ## v0.16.81 – 27.12.2026 (Menü ohne Pause, Anstrengung wirkt, Strava-Auto)
 
 - **Mitte-Menü:** Tippen auf leere Bildmitte zeigt die Touch-Leiste (Pause / ± Anstrengung / …), die Fahrt läuft weiter. Pause erst über den Pause-Knopf. Nochmal tippen oder Timeout blendet das Menü aus.

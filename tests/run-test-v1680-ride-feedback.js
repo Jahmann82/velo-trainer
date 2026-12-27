@@ -18,7 +18,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
   ok(/title="Tippen: vergangene \/ Restzeit/.test(idx), 'Zeit-Kachel: Restzeit-Toggle');
   ok(/id="touchbar" hidden/.test(idx), 'Touchbar standardmässig hidden');
   ok(/function rideEmptyTap1680[\s\S]*?showTouchbar1680\(\);\s*\}\s*\}/.test(idx) && /Leere Mitte: Menü zeigen/.test(idx), 'Leere Mitte zeigt Menü ohne pause(true)');
-  ok(/Warteschlange nicht löschen|nicht verbunden/.test(strava) && /stravaFlushQueue/.test(strava), 'Strava-Queue bleibt ohne Verbindung erhalten');
+  ok(/Warteschlange nie wegen disconnected|keepQueue|nicht löschen/.test(strava) && /stravaFlushQueue/.test(strava), 'Strava-Queue bleibt ohne Verbindung erhalten');
   ok(/application\/vnd\.ant\.fit/.test(idx) && /navigator\.share/.test(idx), 'FIT-Export: MIME + Web Share');
 
   const web = http.createServer((q, s) => {

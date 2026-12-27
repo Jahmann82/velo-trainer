@@ -455,16 +455,20 @@ const server = http.createServer(async (req, res) => {
 
     // v0.16.48: Authentifizierte Strava-Endpunkte (pro Community-Nutzer getrennt)
     if (p === '/api/strava/status' && req.method === 'GET') {
-      const row = db.prepare('SELECT athlete_id, athlete_name, auto_upload, connected_at, refresh_token_enc FROM strava_tokens WHERE user_id=?').get(u.id);
+      const row = db.prepare('SELECT athlete_id, athlete_name, auto_upload, connected_at, expires_at, refresh_token_enc FROM strava_tokens WHERE user_id=?').get(u.id);
       // Schlüssel verloren (z. B. Backup ohne .strava.key): als getrennt melden, damit man neu verbinden kann
       let usable = !!row; if (row) { try { decToken(row.refresh_token_enc); } catch (e) { usable = false; } }
+      const nowSec = Math.floor(now() / 1000);
       return send(res, 200, {
         configured: STRAVA_CONFIGURED,
         connected: usable,
         athleteName: row ? row.athlete_name : null,
         athleteId: row ? row.athlete_id : null,
         autoUpload: row ? !!row.auto_upload : true,
-        connectedAt: row ? row.connected_at : null
+        connectedAt: row ? row.connected_at : null,
+        /* Access-Token kann abgelaufen sein – Erneuerung läuft über Refresh beim Upload */
+        accessExpiresAt: row ? row.expires_at : null,
+        accessExpired: !!(row && row.expires_at <= nowSec)
       });
     }
     if (p === '/api/strava/connect' && req.method === 'POST') {
@@ -547,12 +551,20 @@ const server = http.createServer(async (req, res) => {
       if (typeof b.fitBase64 !== 'string' || !b.fitBase64 || !/^[A-Za-z0-9+/=\s]+$/.test(b.fitBase64)) return send(res, 400, { error: 'FIT-Daten ungültig' });
       const buf = Buffer.from(b.fitBase64, 'base64');
       if (buf.length < 16 || buf.length > 2 * 1024 * 1024 || buf.subarray(8, 12).toString('ascii') !== '.FIT') return send(res, 400, { error: 'Ungültige FIT-Datei' });
+      /* Versuch sofort speichern – sonst bleiben Token-/Netzfehler unsichtbar (0 Zeilen in strava_uploads) */
+      db.prepare('INSERT INTO strava_uploads(user_id,client_id,status,updated_at) VALUES(?,?,?,?) ON CONFLICT(user_id,client_id) DO UPDATE SET status=excluded.status, error=NULL, upload_id=NULL, activity_id=NULL, updated_at=excluded.updated_at').run(u.id, clientId, 'uploading', now());
       let accessToken;
       try { accessToken = await getValidStravaToken(u.id); } catch (e) {
-        return send(res, e.stravaStatus === 400 || e.stravaStatus === 401 ? 401 : 502, { error: 'Strava-Verbindung abgelaufen – bitte neu verbinden' });
+        const msg = 'Strava-Verbindung abgelaufen – bitte neu verbinden';
+        db.prepare('UPDATE strava_uploads SET status=?, error=?, updated_at=? WHERE user_id=? AND client_id=?').run('error', msg, now(), u.id, clientId);
+        audit('user:' + u.id, 'strava-upload-auth', clientId + ' refresh fail ' + (e.stravaStatus || ''), ip);
+        return send(res, e.stravaStatus === 400 || e.stravaStatus === 401 ? 401 : 502, { error: msg });
       }
-      if (!accessToken) return send(res, 400, { error: 'Nicht mit Strava verbunden' });
-      db.prepare('INSERT INTO strava_uploads(user_id,client_id,status,updated_at) VALUES(?,?,?,?) ON CONFLICT(user_id,client_id) DO UPDATE SET status=excluded.status, error=NULL, updated_at=excluded.updated_at').run(u.id, clientId, 'uploading', now());
+      if (!accessToken) {
+        db.prepare('UPDATE strava_uploads SET status=?, error=?, updated_at=? WHERE user_id=? AND client_id=?').run('error', 'Nicht mit Strava verbunden', now(), u.id, clientId);
+        audit('user:' + u.id, 'strava-upload-auth', clientId + ' not connected', ip);
+        return send(res, 400, { error: 'Nicht mit Strava verbunden' });
+      }
       const fd = new FormData();
       fd.append('file', new Blob([buf], { type: 'application/octet-stream' }), 'indoorwatt_' + clientId + '.fit');
       fd.append('data_type', 'fit');

@@ -96,7 +96,7 @@ function stravaEnqueue(id){var q=stravaQueue();if(q.indexOf(id)<0)q.push(id);sav
 function stravaDequeue(id){var q=stravaQueue();if(q.indexOf(id)>=0)save('vt.stravaq',q.filter(function(x){return x!==id}))}
 function stravaFlushQueue(){
  if(STRAVA.flushing||!comOn()||!STRAVA.loaded)return;
- /* v0.16.81: Warteschlange nicht löschen, wenn (noch) nicht verbunden – sonst gehen Auto-Uploads verloren */
+ /* Warteschlange nie wegen disconnected/auto=aus löschen – sonst gehen Auto-Uploads verloren */
  if(!STRAVA.connected)return;
  if(!STRAVA.autoUpload)return;
  STRAVA.flushing=true;
@@ -104,9 +104,10 @@ function stravaFlushQueue(){
   if(stop)return true;
   return uploadRideToStrava(id,true).then(function(j){
    var u=STRAVA.uploads[id];
-   if(u&&u.retry)return true;
+   /* Nur erfolgreiche Uploads aus der Queue nehmen. Auth-/Netz-/FIT-Fehler bleiben für Retry. */
    if(j&&(j.status==='ready'||j.status==='duplicate'||j.status==='processing'))stravaDequeue(id);
-   else if(u&&u.status==='error'&&!u.retry)stravaDequeue(id);
+   if(u&&u.keepQueue)return !!u.stopFlush;
+   return false;
   });
  })},Promise.resolve(false)).then(function(){STRAVA.flushing=false},function(){STRAVA.flushing=false});
 }
@@ -123,22 +124,46 @@ function stravaPollUpload(rideId,tries){
   },function(){});
  },Math.max(2500,(9-tries)*2000));
 }
-function uploadRideToStrava(rideOrId,isAuto){
+function stravaResolveRide(rideOrId){
  var id=typeof rideOrId==='string'?rideOrId:(rideOrId&&rideOrId.id);
- var r=typeof rideOrId==='object'&&rideOrId?rideOrId:load('vt.rides',[]).filter(function(x){return x.id===id})[0];
- if(!r||!r.id||!comOn()||!STRAVA.connected)return Promise.resolve(null);
+ var r=typeof rideOrId==='object'&&rideOrId&&rideOrId.id?rideOrId:null;
+ if(!r)r=load('vt.rides',[]).filter(function(x){return x.id===id})[0];
+ if(!r&&window.lastRide&&window.lastRide.id===id)r=window.lastRide;
+ return r||null;
+}
+function stravaFitBytesFor(r){
+ if(!r||!r.id)return null;
+ var bytes=typeof buildFitBytes==='function'?buildFitBytes(r):null;
+ if(bytes)return bytes;
+ /* Fallback: Samples direkt aus lastRide-Speicherpfad nochmals lesen */
+ var d=load('vt.ride.'+r.id,null);
+ if(d&&d.s&&typeof buildFIT==='function')try{return buildFIT(r,d.s)}catch(e){return null}
+ return null;
+}
+function uploadRideToStrava(rideOrId,isAuto,fitAttempt){
+ var id=typeof rideOrId==='string'?rideOrId:(rideOrId&&rideOrId.id);
+ var r=stravaResolveRide(rideOrId);
+ if(!comOn())return Promise.resolve(null);
+ if(!r||!r.id){
+  if(isAuto)return Promise.resolve(null);
+  toast('Fahrt nicht gefunden');return Promise.resolve(null);
+ }
+ if(!STRAVA.connected){
+  if(!isAuto)toast('Nicht mit Strava verbunden – unter Community verbinden',4000);
+  return Promise.resolve(null);
+ }
  if(STRAVA.pending[r.id])return Promise.resolve(null);
  var ex=STRAVA.uploads[r.id];
- if(ex&&(ex.status==='ready'||ex.status==='duplicate')&&ex.activityId)return Promise.resolve(ex);
- var bytes=buildFitBytes(r);
+ if(ex&&(ex.status==='ready'||ex.status==='duplicate')&&ex.activityId){stravaDequeue(r.id);return Promise.resolve(ex)}
+ var attempt=(fitAttempt|0)||0;
+ var bytes=stravaFitBytesFor(r);
  if(!bytes){
-  /* Samples evtl. noch nicht lesbar – einmal kurz nachholen */
-  if(isAuto&&!r._fitRetry){
-   r._fitRetry=1;
-   return new Promise(function(res){setTimeout(function(){res(uploadRideToStrava(id,true))},600)});
+  /* Samples evtl. noch nicht lesbar – mehrmals nachholen, Queue behalten */
+  if(isAuto&&attempt<5){
+   return new Promise(function(res){setTimeout(function(){res(uploadRideToStrava(id,true,attempt+1))},400+attempt*300)});
   }
   if(!isAuto)toast('Keine FIT-Daten für diese Fahrt');
-  STRAVA.uploads[r.id]={status:'error',error:'Keine FIT-Daten',retry:false};
+  STRAVA.uploads[r.id]={status:'error',error:'Keine FIT-Daten',retry:true,keepQueue:true};
   stravaRenderRideBars();
   return Promise.resolve(null);
  }
@@ -157,7 +182,7 @@ function uploadRideToStrava(rideOrId,isAuto){
   if(j&&(j.status==='ready'||j.status==='duplicate')){
    toast(j.status==='duplicate'?'Fahrt war bereits auf Strava':'✓ Fahrt auf Strava hochgeladen',3000);
   }else if(j&&j.status==='processing'){
-   toast(isAuto?'Strava verarbeitet die Fahrt …':'Strava verarbeitet die Fahrt …',2500);
+   toast('Strava verarbeitet die Fahrt …',2500);
    stravaPollUpload(r.id,8);
   }
   return j;
@@ -165,7 +190,9 @@ function uploadRideToStrava(rideOrId,isAuto){
   delete STRAVA.pending[r.id];
   var msg=(e&&e.message)||'Upload fehlgeschlagen';
   var needReauth=!!(e&&(e.status===401||/neu verbinden|abgelaufen/i.test(msg)));
-  STRAVA.uploads[r.id]={status:'error',error:msg,retry:!!(e&&(e.net||e.status===429||e.status>=500))};
+  var transient=!!(e&&(e.net||e.status===429||e.status>=500));
+  /* Auth-Fehler: Queue behalten, Flush stoppen bis neu verbunden */
+  STRAVA.uploads[r.id]={status:'error',error:msg,retry:transient||needReauth,keepQueue:true,stopFlush:needReauth};
   if(needReauth)STRAVA.connected=false;
   stravaRenderRideBars();
   toast('Strava: '+msg+(needReauth?' – unter Community neu verbinden':''),4500);
@@ -231,28 +258,32 @@ renderDetail=function(){
  if(comOn()&&!STRAVA.loaded&&!STRAVA.loading)stravaLoadStatus();
  return res;
 };
+function stravaMaybeAutoAfterRide(lr){
+ if(!lr||!lr.id)return;
+ if(!((lr.t>=60)||(lr.t>=30&&lr.dist>=100)))return;
+ if(!comOn()){
+  toast('Strava Auto-Upload: bitte in Community anmelden',4500);
+  return;
+ }
+ stravaEnqueue(lr.id);
+ /* Samples speichern → Status laden → Upload; bei Fehler sichtbar, Queue bleibt */
+ setTimeout(function(){
+  stravaEnsureLoaded().then(function(){
+   if(!STRAVA.connected){
+    if(STRAVA.configured)toast('Strava: unter Community verbinden für Auto-Upload',4500);
+    return;
+   }
+   if(!STRAVA.autoUpload){toast('Strava Auto-Upload ist aus – unter Community einschalten',3500);return}
+   toast('Strava: Upload startet …',2200);
+   stravaFlushQueue();
+  });
+ },500);
+}
 var _endRide1648=endRide;
 endRide=function(keep){
  var wasDemo=!!(R&&R.cfg&&R.cfg.demo);
  var res=_endRide1648.apply(this,arguments);
- if(keep&&!wasDemo&&window.lastRide&&window.lastRide.id&&comOn()){
-  var lr=window.lastRide;
-  if((lr.t>=60)||(lr.t>=30&&lr.dist>=100)){
-   stravaEnqueue(lr.id);
-   /* Kurz warten: Samples sind gespeichert; Status laden, dann Upload – und bei Fehler sichtbar melden */
-   setTimeout(function(){
-    stravaEnsureLoaded().then(function(){
-     if(!STRAVA.connected){
-      if(STRAVA.configured)toast('Strava verbunden? Unter Community erneut verbinden für Auto-Upload',4500);
-      return;
-     }
-     if(!STRAVA.autoUpload)return;
-     toast('Strava: Upload startet …',2200);
-     stravaFlushQueue();
-    });
-   },400);
-  }
- }
+ if(keep&&!wasDemo&&window.lastRide&&window.lastRide.id)stravaMaybeAutoAfterRide(window.lastRide);
  return res;
 };
 document.addEventListener('click',function(e){
