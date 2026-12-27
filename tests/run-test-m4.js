@@ -4,9 +4,24 @@ const OUT = __dirname + '/../tests/shots'; const sleep = ms => new Promise(r => 
 const MOCK = fs.readFileSync(__dirname + '/../tests/bt-mock.js', 'utf8');
 const errors = [], res = {};
 (async () => {
-  const chrome = spawn('google-chrome', ['--headless=new', '--no-sandbox', '--remote-debugging-port=9338', '--user-data-dir=/tmp/vt-chrome-m4-' + Date.now(), '--window-size=1920,1080', 'about:blank'], { stdio: 'ignore' });
-  let list; for (let i = 0; i < 40; i++) { try { list = await (await fetch('http://127.0.0.1:9338/json')).json(); if (list.length) break; } catch (e) {} await sleep(250); }
-  const page = list.find(p => p.type === 'page'); const ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
+  // CI-Shard b startet m4 als erste Suite auf frischem Runner: Debug-Port kann >10s brauchen.
+  // Gleicher Sensor-Test; nur Warten/Retry, keine Abdeckung entfernt.
+  let chrome, list, chromeErr = '';
+  for (let attempt = 0; attempt < 2; attempt++) {
+    chromeErr = '';
+    chrome = spawn('google-chrome', ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--remote-debugging-port=9338', '--user-data-dir=/tmp/vt-chrome-m4-' + Date.now() + '-' + attempt, '--window-size=1920,1080', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+    chrome.stderr.on('data', d => { chromeErr += d; if (chromeErr.length > 4000) chromeErr = chromeErr.slice(-4000); });
+    list = undefined;
+    for (let i = 0; i < 80; i++) { try { list = await (await fetch('http://127.0.0.1:9338/json')).json(); if (list && list.length) break; } catch (e) {} await sleep(250); }
+    if (list && list.length) break;
+    try { chrome.kill(); } catch (e) {}
+    try { execSync('pkill -f vt-chrome[-]m4 || true'); } catch (e) {}
+    await sleep(400);
+  }
+  if (!list || !list.length) throw new Error('Chrome Debug-Port 9338 nicht bereit' + (chromeErr ? ': ' + chromeErr.slice(0, 400) : ''));
+  const page = list.find(p => p.type === 'page');
+  if (!page) throw new Error('Chrome ohne page-Target: ' + JSON.stringify(list).slice(0, 240));
+  const ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
   let id = 0; const pend = {};
   ws.onmessage = ev => { const m = JSON.parse(ev.data); if (m.id && pend[m.id]) { pend[m.id](m); delete pend[m.id]; }
     if (m.method === 'Runtime.exceptionThrown') errors.push('EXC ' + JSON.stringify(m.params.exceptionDetails).slice(0, 400));
