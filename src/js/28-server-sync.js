@@ -165,7 +165,9 @@ function syncAfterEndRide(){
  var lr=window.lastRide;
  if(lr.t<30||lr.dist<100)return;
  syncEnqueueRide(lr.id);
- syncFlushQueue().catch(function(){});
+ syncFlushQueue().then(function(){},function(e){
+  toast('Community-Sync: '+(e&&e.message?e.message:'fehlgeschlagen – später erneut'),4000);
+ });
 }
 function syncStatusLine(){
  var c=comCfg(),p=syncPendingN(),bits=[];
