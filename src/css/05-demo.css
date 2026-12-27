@@ -47,3 +47,5 @@ body.demo #pause #demoQuit{display:block}
 /* v0.16.8: 2D/3D-Knopf in der normalen Fahrt auf TV und Desktop ohne Touch (dort fehlt die Touchbar). Gleiches Symbol und gleiche Funktion wie in der Touchbar. Am Handy bleibt der Knopf in der Touchbar. */
 /* v0.16.8: 2D/3D-Knopf in der Demo-Leiste, gleiches Symbol und gleiche Funktion wie in der normalen Fahrt */
 /* v0.16.10: Einheitlicher aktiver 3D-Status auf allen drei 🧊-Knöpfen */
+/* v0.16.76: Höhenprofil in der Demo antippbar (Seek) – sonst pointer-events:none durch .hud */
+body.demo #prof.demo-seek-on{pointer-events:auto;cursor:pointer;touch-action:manipulation}
