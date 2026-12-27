@@ -49,10 +49,12 @@ function rideStep(h){
   R.autoPaused=false;R.idleSec=0;if(typeof updNext1611==='function')updNext1611();
  }
  var g=gradeAt(rt,R.s),bd=R.bots.map(function(b){return b.dist});
+ /* v0.16.81: Anstrengung (R.int) skaliert die virtuelle Steigung in der freien Fahrt – tiefere % = leichter */
+ var gEff=(R.cfg&&R.cfg.demo)?g:g*(R.int||1);
  R.pw.push(P);if(R.pw.length>Math.max(1,Math.round(3/h)))R.pw.shift();R.p3=R.pw.reduce(function(a,b){return a+b},0)/R.pw.length;
  R.pwBuf=R.pwBuf||[];R.pwBuf.push({t:R.t+h,p:P});while(R.pwBuf.length>1&&((R.t+h-R.pwBuf[0].t)>10.5||R.pwBuf.length>1200))R.pwBuf.shift();
  R.draft=draftOf(R.dist,bd,L);
- R.v=physStep(R.v,P,S.weight+S.bike,g,1-R.draft,h);
+ R.v=physStep(R.v,P,S.weight+S.bike,gEff,1-R.draft,h);
  if(R.cfg.demo){var dv=DEMO.kmh/3.6;R.v+=(dv-R.v)*Math.min(1,h*1.5)} /* v0.16.1: Demo-Tempo */
  R.dist+=R.v*h;R.s=mod(R.dist,L);
  var e=elevAt(rt,R.s);if(e>R.lastElev)R.elevGain+=e-R.lastElev;R.lastElev=e;
@@ -120,25 +122,36 @@ function prevWoStep(){if(!canPrevWo())return false;var w=R.wo,S2=typeof ws1628==
  if(typeof ZW1627!=='undefined')ZW1627.sig='';
  if(R.paused)pause(false);syncBiasUI();updHUD();trainerCtl();return true}
 function canBiasWo(){return !!(R&&!R.ended&&!(R.cfg&&R.cfg.demo)&&R.cfg.mode==='erg'&&R.wo&&!R.wo.done&&R.wo.def&&R.wo.def.steps&&R.wo.i<R.wo.def.steps.length)}
+/* v0.16.81: Anstrengung in jeder echten Fahrt (nicht nur ERG) – Touch ± und Pfeiltasten */
+function canAdjEffort(){return !!(R&&!R.ended&&!(R.cfg&&R.cfg.demo)&&!R.demo&&!(R.cd>0))}
 function syncBiasUI(){
- var on=canBiasWo(),pct=Math.round(((R&&R.int)||1)*100),mod=pct!==100;
+ var pct=Math.round(((R&&R.int)||1)*100),mod=pct!==100;
+ var onWo=canBiasWo(),onAny=canAdjEffort();
  var wb=$('#woBias');
- if(wb){wb.classList.toggle('show',on);wb.classList.toggle('mod',on&&mod);wb.hidden=!on;
+ if(wb){wb.classList.toggle('show',onWo);wb.classList.toggle('mod',onWo&&mod);wb.hidden=!onWo;
   var mv=$('#woBiasV'),mm=$('#woBiasM'),mp=$('#woBiasP');
-  if(mv)mv.textContent=pct+' %';if(mm)mm.disabled=!on||pct<=50;if(mp)mp.disabled=!on||pct>=150;}
+  if(mv)mv.textContent=pct+' %';if(mm)mm.disabled=!onWo||pct<=40;if(mp)mp.disabled=!onWo||pct>=150;}
  var pb=$('#pauseBias');
- if(pb){pb.classList.toggle('show',on);pb.classList.toggle('mod',on&&mod);
+ if(pb){pb.classList.toggle('show',onAny);pb.classList.toggle('mod',onAny&&mod);
   var pv=$('#pBiasV'),pm=$('#pBiasM'),pp=$('#pBiasP');
-  if(pv)pv.textContent=pct+' %';if(pm)pm.disabled=!on||pct<=50;if(pp)pp.disabled=!on||pct>=150;}
+  if(pv)pv.textContent=pct+' %';if(pm)pm.disabled=!onAny||pct<=40;if(pp)pp.disabled=!onAny||pct>=150;}
+}
+function adjEffort(delta){
+ if(!canAdjEffort())return false;
+ var curPct=Math.round((R.int||1)*100);
+ /* 10er-Schritte (100/90/80/…/40), Reset auf 100; ERG-HUD ±5 bleibt über adjWoBias */
+ var step=Math.abs(delta)>=10?10:5;
+ var nextPct=delta===0?100:clamp(Math.round((curPct+delta)/step)*step,40,150);
+ R.int=nextPct/100;
+ var tw='';
+ if(canBiasWo()){var tg=curTarget();if(tg&&tg.p)tw=' · Ziel '+tg.p+' W'}
+ else if(R.cfg&&R.cfg.mode==='free')tw=' · Steigung '+(Math.round(nextPct))+' %';
+ toast('Anstrengung '+nextPct+' %'+tw,1400);
+ syncBiasUI();updHUD();trainerCtl();return true;
 }
 function adjWoBias(delta){
  if(!canBiasWo())return false;
- var curPct=Math.round((R.int||1)*100);
- var nextPct=delta===0?100:clamp(Math.round((curPct+delta)/5)*5,50,150);
- R.int=nextPct/100;
- var tg=curTarget(),tw=tg&&tg.p?(' · Ziel '+tg.p+' W'):'';
- toast('Anstrengung '+nextPct+' %'+tw,1400);
- syncBiasUI();updHUD();trainerCtl();return true;
+ return adjEffort(delta);
 }
 function woLogEntry(w,idx,skipped,partial,P,C){
  var st=w.def.steps[idx];if(!st)return null;

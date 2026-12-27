@@ -1193,7 +1193,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.80</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.81</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -1426,7 +1426,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
   <button data-act="endsave">🏁 Beenden &amp; speichern</button>
   <button data-act="enddiscard">✖ Verwerfen</button>
   <button data-act="demoquit" id="demoQuit">✖ Demo beenden</button>
-  <p class="pause-keys" id="pauseKeys" style="font-size:.95rem;color:var(--mut);margin:.6rem 0 0;line-height:1.45">Tasten: Space Pause · Mitte tippen = Pause · L Zeit/Rest · B/N Abschnitt · H Fokus · G Watt-Glättung · Z Zielzone · C Kamera · ↑/↓ Anstrengung · T/W Umwelt · Esc Pause</p>
+  <p class="pause-keys" id="pauseKeys" style="font-size:.95rem;color:var(--mut);margin:.6rem 0 0;line-height:1.45">Tasten: Space Pause · Mitte tippen = Menü · L Zeit/Rest · B/N Abschnitt · H Fokus · G Watt-Glättung · Z Zielzone · C Kamera · ↑/↓ Anstrengung · T/W Umwelt · Esc Pause</p>
  </div></div>
 </section>
 
@@ -1758,10 +1758,12 @@ function rideStep(h){
   R.autoPaused=false;R.idleSec=0;if(typeof updNext1611==='function')updNext1611();
  }
  var g=gradeAt(rt,R.s),bd=R.bots.map(function(b){return b.dist});
+ /* v0.16.81: Anstrengung (R.int) skaliert die virtuelle Steigung in der freien Fahrt – tiefere % = leichter */
+ var gEff=(R.cfg&&R.cfg.demo)?g:g*(R.int||1);
  R.pw.push(P);if(R.pw.length>Math.max(1,Math.round(3/h)))R.pw.shift();R.p3=R.pw.reduce(function(a,b){return a+b},0)/R.pw.length;
  R.pwBuf=R.pwBuf||[];R.pwBuf.push({t:R.t+h,p:P});while(R.pwBuf.length>1&&((R.t+h-R.pwBuf[0].t)>10.5||R.pwBuf.length>1200))R.pwBuf.shift();
  R.draft=draftOf(R.dist,bd,L);
- R.v=physStep(R.v,P,S.weight+S.bike,g,1-R.draft,h);
+ R.v=physStep(R.v,P,S.weight+S.bike,gEff,1-R.draft,h);
  if(R.cfg.demo){var dv=DEMO.kmh/3.6;R.v+=(dv-R.v)*Math.min(1,h*1.5)} /* v0.16.1: Demo-Tempo */
  R.dist+=R.v*h;R.s=mod(R.dist,L);
  var e=elevAt(rt,R.s);if(e>R.lastElev)R.elevGain+=e-R.lastElev;R.lastElev=e;
@@ -1829,25 +1831,36 @@ function prevWoStep(){if(!canPrevWo())return false;var w=R.wo,S2=typeof ws1628==
  if(typeof ZW1627!=='undefined')ZW1627.sig='';
  if(R.paused)pause(false);syncBiasUI();updHUD();trainerCtl();return true}
 function canBiasWo(){return !!(R&&!R.ended&&!(R.cfg&&R.cfg.demo)&&R.cfg.mode==='erg'&&R.wo&&!R.wo.done&&R.wo.def&&R.wo.def.steps&&R.wo.i<R.wo.def.steps.length)}
+/* v0.16.81: Anstrengung in jeder echten Fahrt (nicht nur ERG) – Touch ± und Pfeiltasten */
+function canAdjEffort(){return !!(R&&!R.ended&&!(R.cfg&&R.cfg.demo)&&!R.demo&&!(R.cd>0))}
 function syncBiasUI(){
- var on=canBiasWo(),pct=Math.round(((R&&R.int)||1)*100),mod=pct!==100;
+ var pct=Math.round(((R&&R.int)||1)*100),mod=pct!==100;
+ var onWo=canBiasWo(),onAny=canAdjEffort();
  var wb=$('#woBias');
- if(wb){wb.classList.toggle('show',on);wb.classList.toggle('mod',on&&mod);wb.hidden=!on;
+ if(wb){wb.classList.toggle('show',onWo);wb.classList.toggle('mod',onWo&&mod);wb.hidden=!onWo;
   var mv=$('#woBiasV'),mm=$('#woBiasM'),mp=$('#woBiasP');
-  if(mv)mv.textContent=pct+' %';if(mm)mm.disabled=!on||pct<=50;if(mp)mp.disabled=!on||pct>=150;}
+  if(mv)mv.textContent=pct+' %';if(mm)mm.disabled=!onWo||pct<=40;if(mp)mp.disabled=!onWo||pct>=150;}
  var pb=$('#pauseBias');
- if(pb){pb.classList.toggle('show',on);pb.classList.toggle('mod',on&&mod);
+ if(pb){pb.classList.toggle('show',onAny);pb.classList.toggle('mod',onAny&&mod);
   var pv=$('#pBiasV'),pm=$('#pBiasM'),pp=$('#pBiasP');
-  if(pv)pv.textContent=pct+' %';if(pm)pm.disabled=!on||pct<=50;if(pp)pp.disabled=!on||pct>=150;}
+  if(pv)pv.textContent=pct+' %';if(pm)pm.disabled=!onAny||pct<=40;if(pp)pp.disabled=!onAny||pct>=150;}
+}
+function adjEffort(delta){
+ if(!canAdjEffort())return false;
+ var curPct=Math.round((R.int||1)*100);
+ /* 10er-Schritte (100/90/80/…/40), Reset auf 100; ERG-HUD ±5 bleibt über adjWoBias */
+ var step=Math.abs(delta)>=10?10:5;
+ var nextPct=delta===0?100:clamp(Math.round((curPct+delta)/step)*step,40,150);
+ R.int=nextPct/100;
+ var tw='';
+ if(canBiasWo()){var tg=curTarget();if(tg&&tg.p)tw=' · Ziel '+tg.p+' W'}
+ else if(R.cfg&&R.cfg.mode==='free')tw=' · Steigung '+(Math.round(nextPct))+' %';
+ toast('Anstrengung '+nextPct+' %'+tw,1400);
+ syncBiasUI();updHUD();trainerCtl();return true;
 }
 function adjWoBias(delta){
  if(!canBiasWo())return false;
- var curPct=Math.round((R.int||1)*100);
- var nextPct=delta===0?100:clamp(Math.round((curPct+delta)/5)*5,50,150);
- R.int=nextPct/100;
- var tg=curTarget(),tw=tg&&tg.p?(' · Ziel '+tg.p+' W'):'';
- toast('Anstrengung '+nextPct+' %'+tw,1400);
- syncBiasUI();updHUD();trainerCtl();return true;
+ return adjEffort(delta);
 }
 function woLogEntry(w,idx,skipped,partial,P,C){
  var st=w.def.steps[idx];if(!st)return null;
@@ -2199,15 +2212,17 @@ document.addEventListener('keydown',function(e){var k=e.key,back=k==='Escape'||k
 function rideKey(e,back){var k=e.key;
  if(back||k===' '||k==='p'||k==='P'||k==='Enter'){e.preventDefault();pause(true);return}
  if(k==='ArrowUp'||k==='ArrowDown'||k==='PageUp'||k==='PageDown'){e.preventDefault();var d=(k==='ArrowUp'||k==='PageUp')?1:-1;
-  if(sim.on&&!sim.auto&&k.indexOf('Arrow')===0){sim.power=clamp(sim.power+d*(e.shiftKey?25:10),0,1500)}
-  else if(canBiasWo()){adjWoBias(d*5);return}
-  else{S.diff=clamp(S.diff+d*10,0,100);saveS();toast('Trainer-Schwierigkeit '+S.diff+' %',1200)}updHUD();return}
+  if(sim.on&&!sim.auto&&k.indexOf('Arrow')===0){sim.power=clamp(sim.power+d*(e.shiftKey?25:10),0,1500);updHUD();return}
+  /* v0.16.81: ± immer Anstrengung (R.int), nie wirkungsloses S.diff während der Fahrt */
+  if(typeof adjEffort==='function'&&canAdjEffort()){adjEffort(d*10);return}
+  if(canBiasWo()){adjWoBias(d*5);return}
+  updHUD();return}
  if(k==='ArrowLeft'||k==='ArrowRight'){e.preventDefault();if(sim.on)sim.cad=clamp(sim.cad+(k==='ArrowRight'?5:-5),0,180);updHUD();return}
  if(k==='t'||k==='T'){cycleEnv('tod');return}if(k==='w'||k==='W'){cycleEnv('wx');return}if(k==='l'||k==='L'){e.preventDefault();toggleTimeMode();return}if((k==='g'||k==='G')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){var tgG=(e.target&&e.target.tagName||'').toUpperCase();if(tgG!=='INPUT'&&tgG!=='TEXTAREA'&&tgG!=='SELECT'&&!(e.target&&e.target.isContentEditable)){e.preventDefault();cyclePwAvg();return}}if((k==='b'||k==='B')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){var tgB=(e.target&&e.target.tagName||'').toUpperCase();if(tgB!=='INPUT'&&tgB!=='TEXTAREA'&&tgB!=='SELECT'&&!(e.target&&e.target.isContentEditable)&&canPrevWo()){e.preventDefault();prevWoStep();return}}if((k==='n'||k==='N')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){var tg=(e.target&&e.target.tagName||'').toUpperCase();if(tg!=='INPUT'&&tg!=='TEXTAREA'&&tg!=='SELECT'&&!(e.target&&e.target.isContentEditable)&&canSkipWo()){e.preventDefault();skipWoStep();return}}if((k==='z'||k==='Z')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){var tgZ=(e.target&&e.target.tagName||'').toUpperCase();if(tgZ!=='INPUT'&&tgZ!=='TEXTAREA'&&tgZ!=='SELECT'&&!(e.target&&e.target.isContentEditable)&&canFreeTz()){e.preventDefault();cycleFreeTz();return}}if(k==='a'||k==='A'){if(sim.on){sim.auto=!sim.auto;toast('Auto-Fahrer '+(sim.auto?'ein':'aus'),1200)}}}
 document.addEventListener('click',function(e){var tp=e.target.closest&&e.target.closest('#tPow');if(tp&&curScreen==='ride'&&R){e.stopPropagation();cyclePwAvg();return}var tt=e.target.closest&&e.target.closest('#tTime');if(tt&&curScreen==='ride'&&R){e.stopPropagation();toggleTimeMode();return}var hb=e.target.closest&&e.target.closest('#hBots');if(hb&&portraitPhone()){hb.classList.toggle('open');return}},true);
 /* v0.16.7: Hochformat-Handy: Fahrerliste zu Beginn der Fahrt aufgeklappt, damit alle Fahrer sichtbar sind */
 var _startRide167=startRide;startRide=function(cfg){var r=_startRide167.apply(this,arguments);if(portraitPhone())$('#hBots').classList.add('open');return r};
-document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.wobias!=null){e.stopPropagation();adjWoBias(+b.dataset.wobias);return}var a=b.dataset.act;
+document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.wobias!=null){e.stopPropagation();(typeof adjEffort==='function'?adjEffort:adjWoBias)(+b.dataset.wobias);return}var a=b.dataset.act;
  if(a==='setup'||a==='sensors'||a==='settings'||a==='history'||a==='editor'||a==='boards'){if(a==='editor')ED.cur=null;show(a)}
  else if(a==='back'){goBack()}else if(a==='home'){show('home')}else if(a==='fs')toggleFS();
  else if(a==='start'){save('vt.sel',SEL);startRide(SEL.mode==='ftp'?{mode:'erg',route:SEL.route,wo:'ramp',ftp:true}:(SEL.mode==='free'?{mode:'free',route:SEL.route,tz:normFreeTz(SEL.tz),dur:normFreeDur(SEL.dur)}:{mode:SEL.mode,route:SEL.route,wo:SEL.wo[SEL.mode]}))}
@@ -2287,7 +2302,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.80';
+var VERSION='v0.16.81';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -3003,7 +3018,7 @@ function ftmsSetRes(pct){var b=BT.ftms,rg=b&&b.resRange||[0,200],v=Math.round(rg
 function trainerCtl(){var b=BT.ftms;if(!R||!b||!b.control||b.status!=='verbunden'||R.paused||R.autoPaused)return;var now=performance.now(),tg=curTarget();
  if(R.cfg.mode==='erg'&&tg.p){if((Math.abs(tg.p-tc.lastP)>=3&&now-tc.tP>1000)||now-tc.tP>10000){ftmsSetPower(tg.p);tc.lastP=tg.p;tc.tP=now;tc.lastG=-99;tc.lastR=-1}}
  else if(S.tmode===1){if(tc.lastR!==S.res||now-(tc.tR||0)>10000){ftmsSetRes(S.res);tc.lastR=S.res;tc.tR=now;tc.lastP=-1;tc.lastG=-99}}
- else{var eg=gradeAt(R.route,R.s)*100*S.diff/100;if((Math.abs(eg-tc.lastG)>=.2&&now-tc.tG>1000)||now-tc.tG>10000){ftmsSetGrade(eg);tc.lastG=eg;tc.tG=now;tc.lastP=-1;tc.lastR=-1}}}
+ else{var eg=gradeAt(R.route,R.s)*100*(S.diff/100)*(R.int||1);if((Math.abs(eg-tc.lastG)>=.2&&now-tc.tG>1000)||now-tc.tG>10000){ftmsSetGrade(eg);tc.lastG=eg;tc.tG=now;tc.lastP=-1;tc.lastR=-1}}}
 
 /* ANT+ über USB-Stick (WebUSB) – Garmin/Dynastream ANT+ Stick 0x0fcf:0x1008/0x1009 */
 var ANT={dev:null,status:'',running:false,buf:[],epIn:1,epOut:1,seen:{}};
@@ -4157,7 +4172,7 @@ var V9API={QRC:QRC,appUrl:appUrl,INST:INST,instClick:instClick,instHint:instHint
 function isTouch(){return matchMedia('(pointer:coarse)').matches||('ontouchstart' in window)}
 if(isTouch())document.body.classList.add('touch');
 addEventListener('touchstart',function(){document.body.classList.add('touch')},{once:true,passive:true});
-/* v0.16.80: Touch-Menü nur nach Tippen in die freie Bildmitte; Pause-Overlay mit den Fahrt-Steuerungen */
+/* v0.16.81: Touch-Menü nur nach Tippen in die freie Bildmitte – Fahrt läuft weiter, Pause erst per Knopf */
 var _tbHideTm1680=null;
 function hideTouchbar1680(){
  var tb=$('#touchbar');if(!tb)return;
@@ -4168,23 +4183,29 @@ function showTouchbar1680(){
  var tb=$('#touchbar');if(!tb||!R||R.ended)return;
  tb.hidden=false;tb.classList.add('show-tb');
  if(_tbHideTm1680)clearTimeout(_tbHideTm1680);
- _tbHideTm1680=setTimeout(hideTouchbar1680,5000);
+ _tbHideTm1680=setTimeout(hideTouchbar1680,6000);
 }
 function rideEmptyTap1680(e){
  if(curScreen!=='ride'||!R||R.ended)return;
  if($('#pause')&&$('#pause').classList.contains('show'))return;
  var t=e.target;if(!t)return;
  if(t.closest&&t.closest('button,a,input,select,textarea,label,.tile,#touchbar,#hWo,#woList,#woListChip,#hBots,#demoBar,#sensWarn,#hudFocusBtn,#sndBtn,#profTg,#pause,#climbHud,#hTz,#hDur,#hNext,#prof,#mini'))return;
- /* Leere Mitte (Canvas / Ride-Hintergrund): Pause-Menü öffnen */
+ /* Leere Mitte: Menü zeigen, Fahrt NICHT anhalten */
  if(t.id==='cv'||t.id==='ride'||(t.classList&&t.classList.contains('hud')&&!t.closest('.tile'))){
-  pause(true);
+  var tb=$('#touchbar');
+  if(tb&&tb.classList.contains('show-tb')&&!tb.hidden)hideTouchbar1680();
+  else showTouchbar1680();
  }
 }
 document.addEventListener('click',rideEmptyTap1680);
 document.addEventListener('click',function(e){var b=e.target.closest('[data-tc]');if(!b||!R)return;var k=b.dataset.tc;
  showTouchbar1680();
  if(k==='pause'){pause(true);return}
- if(k==='plus'||k==='minus'){rideKey({key:k==='plus'?'ArrowUp':'ArrowDown',shiftKey:false,preventDefault:function(){}},false);return}
+ if(k==='plus'||k==='minus'){
+  if(typeof adjEffort==='function')adjEffort(k==='plus'?10:-10);
+  else rideKey({key:k==='plus'?'ArrowUp':'ArrowDown',shiftKey:false,preventDefault:function(){}},false);
+  return;
+ }
  if(k==='wx')cycleEnv('wx');if(k==='fs')toggleFS()});
 var SWR=null,updReady=false;
 function showUpd(){updReady=true;$('#updBar').classList.add('show');if(curScreen==='home')renderHome()}
@@ -4212,7 +4233,7 @@ setInterval(function(){var now=performance.now(),gap=(now-last)/1000,dt=Math.min
  if(++uiN%3===0){if(curScreen==='ride')updHUD();if(curScreen==='sensors')updSensorVals();if(uiN%15===0&&curScreen==='home')$('#homeChips').innerHTML=chips()}},100);
 var lastF=0,emaF=16.7;function frame(ts){FTS163=ts;var d=ts-lastF;lastF=ts;if(d>0&&d<200)emaF+=(d-emaF)*.05;if(curScreen==='ride'&&R){try{render()}catch(e){console.error(e)}}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.VT={get R(){return R},S:S,sim:sim,startRide:startRide,endRide:endRide,cur:cur,render:render,show:show,ROUTES:ROUTES,setTS:function(v){TS=v},pause:pause,importWorkoutText:importWorkoutText,fitBase64:fitBase64,customWos:customWos,ED:ED,DET:DET,physStep:physStep,curTarget:curTarget,adjWoBias:adjWoBias,toggleTimeMode:toggleTimeMode,rideRemainSec:rideRemainSec,showTouchbar1680:showTouchbar1680,hideTouchbar1680:hideTouchbar1680};
+window.VT={get R(){return R},S:S,sim:sim,startRide:startRide,endRide:endRide,cur:cur,render:render,show:show,ROUTES:ROUTES,setTS:function(v){TS=v},pause:pause,importWorkoutText:importWorkoutText,fitBase64:fitBase64,customWos:customWos,ED:ED,DET:DET,physStep:physStep,curTarget:curTarget,adjWoBias:adjWoBias,adjEffort:adjEffort,canAdjEffort:canAdjEffort,toggleTimeMode:toggleTimeMode,rideRemainSec:rideRemainSec,showTouchbar1680:showTouchbar1680,hideTouchbar1680:hideTouchbar1680};
 
 /* ========== v0.10 Grafik: Gelände passend zum Höhenprofil, Sonnenlicht, Strassendetails, Himmel mit Wolken/Dunst, Bergkulisse ========== */
 var SUN10=(function(){var v=[-.45,.8,.4],l=Math.hypot(v[0],v[1],v[2]);return [v[0]/l,v[1]/l,v[2]/l]})();
@@ -7220,13 +7241,17 @@ function stravaEnqueue(id){var q=stravaQueue();if(q.indexOf(id)<0)q.push(id);sav
 function stravaDequeue(id){var q=stravaQueue();if(q.indexOf(id)>=0)save('vt.stravaq',q.filter(function(x){return x!==id}))}
 function stravaFlushQueue(){
  if(STRAVA.flushing||!comOn()||!STRAVA.loaded)return;
- if(!STRAVA.connected||!STRAVA.autoUpload){if(stravaQueue().length)save('vt.stravaq',[]);return}
+ /* v0.16.81: Warteschlange nicht löschen, wenn (noch) nicht verbunden – sonst gehen Auto-Uploads verloren */
+ if(!STRAVA.connected)return;
+ if(!STRAVA.autoUpload)return;
  STRAVA.flushing=true;
  stravaQueue().reduce(function(p,id){return p.then(function(stop){
   if(stop)return true;
-  return uploadRideToStrava(id,true).then(function(){
-   var u=STRAVA.uploads[id];if(u&&u.retry)return true;
-   stravaDequeue(id);
+  return uploadRideToStrava(id,true).then(function(j){
+   var u=STRAVA.uploads[id];
+   if(u&&u.retry)return true;
+   if(j&&(j.status==='ready'||j.status==='duplicate'||j.status==='processing'))stravaDequeue(id);
+   else if(u&&u.status==='error'&&!u.retry)stravaDequeue(id);
   });
  })},Promise.resolve(false)).then(function(){STRAVA.flushing=false},function(){STRAVA.flushing=false});
 }
@@ -7251,7 +7276,17 @@ function uploadRideToStrava(rideOrId,isAuto){
  var ex=STRAVA.uploads[r.id];
  if(ex&&(ex.status==='ready'||ex.status==='duplicate')&&ex.activityId)return Promise.resolve(ex);
  var bytes=buildFitBytes(r);
- if(!bytes){if(!isAuto)toast('Keine FIT-Daten für diese Fahrt');return Promise.resolve(null)}
+ if(!bytes){
+  /* Samples evtl. noch nicht lesbar – einmal kurz nachholen */
+  if(isAuto&&!r._fitRetry){
+   r._fitRetry=1;
+   return new Promise(function(res){setTimeout(function(){res(uploadRideToStrava(id,true))},600)});
+  }
+  if(!isAuto)toast('Keine FIT-Daten für diese Fahrt');
+  STRAVA.uploads[r.id]={status:'error',error:'Keine FIT-Daten',retry:false};
+  stravaRenderRideBars();
+  return Promise.resolve(null);
+ }
  STRAVA.pending[r.id]=true;
  STRAVA.uploads[r.id]={status:'uploading'};
  stravaRenderRideBars();
@@ -7267,15 +7302,18 @@ function uploadRideToStrava(rideOrId,isAuto){
   if(j&&(j.status==='ready'||j.status==='duplicate')){
    toast(j.status==='duplicate'?'Fahrt war bereits auf Strava':'✓ Fahrt auf Strava hochgeladen',3000);
   }else if(j&&j.status==='processing'){
-   if(!isAuto)toast('Strava verarbeitet die Fahrt …',2500);
+   toast(isAuto?'Strava verarbeitet die Fahrt …':'Strava verarbeitet die Fahrt …',2500);
    stravaPollUpload(r.id,8);
   }
   return j;
  },function(e){
   delete STRAVA.pending[r.id];
-  STRAVA.uploads[r.id]={status:'error',error:(e&&e.message)||'Upload fehlgeschlagen',retry:!!(e&&(e.net||e.status===429||e.status>=500))};
+  var msg=(e&&e.message)||'Upload fehlgeschlagen';
+  var needReauth=!!(e&&(e.status===401||/neu verbinden|abgelaufen/i.test(msg)));
+  STRAVA.uploads[r.id]={status:'error',error:msg,retry:!!(e&&(e.net||e.status===429||e.status>=500))};
+  if(needReauth)STRAVA.connected=false;
   stravaRenderRideBars();
-  if(!isAuto)toast('Strava: '+((e&&e.message)||'Upload fehlgeschlagen'),4000);
+  toast('Strava: '+msg+(needReauth?' – unter Community neu verbinden':''),4500);
   return null;
  });
 }
@@ -7317,7 +7355,13 @@ renderSummary=function(r,pw){
  STRAVA.sumRideId=r&&r.id||null;
  var res=_renderSummary1648.apply(this,arguments);
  stravaRenderRideBars();
- if(comOn()&&!STRAVA.loaded&&!STRAVA.loading)stravaLoadStatus();
+ if(comOn()){
+  stravaEnsureLoaded().then(function(){
+   stravaRenderRideBars();
+   /* Auto-Upload nachholen, falls Fahrtende die Warteschlange gefüllt hat */
+   if(STRAVA.connected&&STRAVA.autoUpload&&stravaQueue().length)stravaFlushQueue();
+  });
+ }
  return res;
 };
 var _renderDetail1648=renderDetail;
@@ -7340,7 +7384,18 @@ endRide=function(keep){
   var lr=window.lastRide;
   if((lr.t>=60)||(lr.t>=30&&lr.dist>=100)){
    stravaEnqueue(lr.id);
-   stravaEnsureLoaded().then(stravaFlushQueue);
+   /* Kurz warten: Samples sind gespeichert; Status laden, dann Upload – und bei Fehler sichtbar melden */
+   setTimeout(function(){
+    stravaEnsureLoaded().then(function(){
+     if(!STRAVA.connected){
+      if(STRAVA.configured)toast('Strava verbunden? Unter Community erneut verbinden für Auto-Upload',4500);
+      return;
+     }
+     if(!STRAVA.autoUpload)return;
+     toast('Strava: Upload startet …',2200);
+     stravaFlushQueue();
+    });
+   },400);
   }
  }
  return res;

@@ -1,3 +1,11 @@
+## v0.16.81 – 27.12.2026 (Menü ohne Pause, Anstrengung wirkt, Strava-Auto)
+
+- **Mitte-Menü:** Tippen auf leere Bildmitte zeigt die Touch-Leiste (Pause / ± Anstrengung / …), die Fahrt läuft weiter. Pause erst über den Pause-Knopf. Nochmal tippen oder Timeout blendet das Menü aus.
+- **Anstrengung:** ± (Touch & Pfeiltasten) steuert immer `R.int` (40–150 %, 10er-Schritte), nicht mehr wirkungsloses `S.diff` bei Pedalen ohne FTMS. Watt-Training: Ziel-Watt proportional (140→126 bei 90 %). Freie Fahrt: virtuelle Steigung × Anstrengung (tiefer = leichter). FTMS-Neigung berücksichtigt `R.int` ebenfalls.
+- **Strava Auto-Upload:** Warteschlange wird nicht mehr gelöscht, wenn (noch) nicht verbunden. Nach Fahrtende: Status laden, Upload anstossen, Fehler/Reconnect sichtbar. Summary holt ausstehende Uploads nach. FIT-Share aus v0.16.80 bleibt.
+- **Beibehalten:** Crawl-Floor an Steigungen, Runden entfernt, Zeit-Toggle, Pedal-Reconnect, Demo, Landschaft.
+- **sw.js:** VERSION = App-Version.
+
 ## v0.16.80 – 27.12.2026 (Ride-Feedback: Steigung, Anstrengung, Menü, Zeit)
 
 - **Physik:** Bei pedallender Leistung (≥ 25 W) immer etwas Vortrieb – kein Stillstand mehr an steilen Rampen (z. B. Brienz) bei 100–110 W; gilt für dich und die Bots.

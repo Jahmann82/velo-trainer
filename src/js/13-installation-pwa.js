@@ -70,7 +70,7 @@ var V9API={QRC:QRC,appUrl:appUrl,INST:INST,instClick:instClick,instHint:instHint
 function isTouch(){return matchMedia('(pointer:coarse)').matches||('ontouchstart' in window)}
 if(isTouch())document.body.classList.add('touch');
 addEventListener('touchstart',function(){document.body.classList.add('touch')},{once:true,passive:true});
-/* v0.16.80: Touch-Menü nur nach Tippen in die freie Bildmitte; Pause-Overlay mit den Fahrt-Steuerungen */
+/* v0.16.81: Touch-Menü nur nach Tippen in die freie Bildmitte – Fahrt läuft weiter, Pause erst per Knopf */
 var _tbHideTm1680=null;
 function hideTouchbar1680(){
  var tb=$('#touchbar');if(!tb)return;
@@ -81,23 +81,29 @@ function showTouchbar1680(){
  var tb=$('#touchbar');if(!tb||!R||R.ended)return;
  tb.hidden=false;tb.classList.add('show-tb');
  if(_tbHideTm1680)clearTimeout(_tbHideTm1680);
- _tbHideTm1680=setTimeout(hideTouchbar1680,5000);
+ _tbHideTm1680=setTimeout(hideTouchbar1680,6000);
 }
 function rideEmptyTap1680(e){
  if(curScreen!=='ride'||!R||R.ended)return;
  if($('#pause')&&$('#pause').classList.contains('show'))return;
  var t=e.target;if(!t)return;
  if(t.closest&&t.closest('button,a,input,select,textarea,label,.tile,#touchbar,#hWo,#woList,#woListChip,#hBots,#demoBar,#sensWarn,#hudFocusBtn,#sndBtn,#profTg,#pause,#climbHud,#hTz,#hDur,#hNext,#prof,#mini'))return;
- /* Leere Mitte (Canvas / Ride-Hintergrund): Pause-Menü öffnen */
+ /* Leere Mitte: Menü zeigen, Fahrt NICHT anhalten */
  if(t.id==='cv'||t.id==='ride'||(t.classList&&t.classList.contains('hud')&&!t.closest('.tile'))){
-  pause(true);
+  var tb=$('#touchbar');
+  if(tb&&tb.classList.contains('show-tb')&&!tb.hidden)hideTouchbar1680();
+  else showTouchbar1680();
  }
 }
 document.addEventListener('click',rideEmptyTap1680);
 document.addEventListener('click',function(e){var b=e.target.closest('[data-tc]');if(!b||!R)return;var k=b.dataset.tc;
  showTouchbar1680();
  if(k==='pause'){pause(true);return}
- if(k==='plus'||k==='minus'){rideKey({key:k==='plus'?'ArrowUp':'ArrowDown',shiftKey:false,preventDefault:function(){}},false);return}
+ if(k==='plus'||k==='minus'){
+  if(typeof adjEffort==='function')adjEffort(k==='plus'?10:-10);
+  else rideKey({key:k==='plus'?'ArrowUp':'ArrowDown',shiftKey:false,preventDefault:function(){}},false);
+  return;
+ }
  if(k==='wx')cycleEnv('wx');if(k==='fs')toggleFS()});
 var SWR=null,updReady=false;
 function showUpd(){updReady=true;$('#updBar').classList.add('show');if(curScreen==='home')renderHome()}
@@ -125,5 +131,5 @@ setInterval(function(){var now=performance.now(),gap=(now-last)/1000,dt=Math.min
  if(++uiN%3===0){if(curScreen==='ride')updHUD();if(curScreen==='sensors')updSensorVals();if(uiN%15===0&&curScreen==='home')$('#homeChips').innerHTML=chips()}},100);
 var lastF=0,emaF=16.7;function frame(ts){FTS163=ts;var d=ts-lastF;lastF=ts;if(d>0&&d<200)emaF+=(d-emaF)*.05;if(curScreen==='ride'&&R){try{render()}catch(e){console.error(e)}}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
-window.VT={get R(){return R},S:S,sim:sim,startRide:startRide,endRide:endRide,cur:cur,render:render,show:show,ROUTES:ROUTES,setTS:function(v){TS=v},pause:pause,importWorkoutText:importWorkoutText,fitBase64:fitBase64,customWos:customWos,ED:ED,DET:DET,physStep:physStep,curTarget:curTarget,adjWoBias:adjWoBias,toggleTimeMode:toggleTimeMode,rideRemainSec:rideRemainSec,showTouchbar1680:showTouchbar1680,hideTouchbar1680:hideTouchbar1680};
+window.VT={get R(){return R},S:S,sim:sim,startRide:startRide,endRide:endRide,cur:cur,render:render,show:show,ROUTES:ROUTES,setTS:function(v){TS=v},pause:pause,importWorkoutText:importWorkoutText,fitBase64:fitBase64,customWos:customWos,ED:ED,DET:DET,physStep:physStep,curTarget:curTarget,adjWoBias:adjWoBias,adjEffort:adjEffort,canAdjEffort:canAdjEffort,toggleTimeMode:toggleTimeMode,rideRemainSec:rideRemainSec,showTouchbar1680:showTouchbar1680,hideTouchbar1680:hideTouchbar1680};
 
