@@ -15,7 +15,8 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
   ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && mIdx[1] >= '0.16.83'), 'Version ≥0.16.83 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
   ok(/Summary-Fehler darf Speichern/.test(fahrt), 'endRide fängt Summary-Fehler ab');
   ok(/finally/.test(strava) && /stravaCatchUpLocal/.test(strava) && /stravaCatchUpAndFlush/.test(strava), 'Strava finally + Catch-up');
-  ok(/STRAVA_CATCHUP_MIN_START\s*=\s*1798326000000/.test(strava), 'Catch-up ab 27.12.2026 00:00 Zürich');
+  ok(/STRAVA_CATCHUP_MIN_START\s*=\s*1798404600000/.test(strava), 'Catch-up ab 27.12.2026 21:50 Zürich');
+  ok(/stravaEnqueue\(lr\.id\)/.test(strava) && /stravaMaybeAutoAfterRide/.test(strava), 'endRide enqueued direkt, ohne Catch-up-Grenze');
   ok(/finally/.test(sync) && /syncAfterEndRide/.test(sync), 'Sync-Wrapper finally');
 
   const hits = [];
@@ -57,23 +58,25 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
   })()`;
 
   try {
-    console.log('== Happy path: endRide sendet Upload ==');
+    console.log('== Happy path: endRide sendet Upload (auch Start vor Catch-up-Grenze) ==');
     await b.nav(base, 1600);
     await b.ev(seedCom);
     await b.nav(base, 1800);
     hits.length = 0;
     const ended = await b.ev(`(function(){
       S.bots=0; startRide({mode:'free', route:'alp', dur:45});
+      /* Start vor 21:50 Zürich – Catch-up würde nicht nachholen, endRide schon */
+      R.start=1798404600000-3600000;
       R.cd=0; R.t=120; R.dist=2000;
       for (var i=0;i<40;i++) R.samples.push([150,130,85,28,i*12,100,50]);
       endRide(true);
-      return {id: window.lastRide && window.lastRide.id, screen: curScreen, R: !!R};
+      return {id: window.lastRide && window.lastRide.id, start: window.lastRide && window.lastRide.start, screen: curScreen, R: !!R, min:STRAVA_CATCHUP_MIN_START};
     })()`);
     await sleep(1200);
     const uploads = hits.filter(h => h.method === 'POST' && h.url === '/api/strava/upload');
     const rides = hits.filter(h => h.method === 'POST' && (h.url === '/api/me/rides' || h.url === '/api/rides'));
-    ok(ended.screen === 'summary' && !ended.R && ended.id, 'Fahrt gespeichert, Summary sichtbar', ended);
-    ok(uploads.length >= 1, 'POST /api/strava/upload nach endRide', uploads.length);
+    ok(ended.screen === 'summary' && !ended.R && ended.id && ended.start < ended.min, 'Fahrt vor Grenze gespeichert, Summary sichtbar', ended);
+    ok(uploads.length >= 1, 'POST /api/strava/upload nach endRide trotz Start vor Catch-up-Grenze', uploads.length);
     ok(rides.length >= 1, 'Community-Ride-Sync nach endRide', rides.map(h => h.url));
 
     console.log('== Summary wirft: Upload trotzdem ==');
@@ -82,6 +85,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
       var _rs = renderSummary;
       renderSummary = function(){ throw new Error('sum-boom'); };
       startRide({mode:'free', route:'alp', dur:45});
+      R.start=1798404600000-1800000;
       R.cd=0; R.t=180; R.dist=3000;
       for (var i=0;i<50;i++) R.samples.push([160,130,85,28,i*12,100,50]);
       var err=null;
@@ -96,37 +100,37 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     ok(up2.length >= 1, 'Upload trotz Summary-Fehler', up2.length);
     ok(sync2.length >= 1, 'Ride-Sync trotz Summary-Fehler', sync2.length);
 
-    console.log('== Catch-up: Datumsgrenze + ready/duplicate ==');
+    console.log('== Catch-up: 21:50-Grenze + ready/duplicate ==');
     hits.length = 0;
     const elig = await b.ev(`(function(){
       var samples=[]; for(var i=0;i<40;i++) samples.push([150,130,85,28,i*12,100,50]);
-      var oldStart=1798326000000-3600000; /* 26.12.2026 23:00 Zürich */
-      var newStart=1798326000000+3600000; /* 27.12.2026 01:00 Zürich */
-      var oldR={id:'r-old',start:oldStart,date:new Date(oldStart).toISOString(),route:'Alpenpass',mode:'free',wo:'',t:900,dist:8000,avgP:150,tss:20};
-      var newR={id:'r-new',start:newStart,date:new Date(newStart).toISOString(),route:'Alpenpass',mode:'free',wo:'',t:900,dist:8000,avgP:150,tss:20};
-      save('vt.rides',[newR,oldR]);
-      save('vt.ride.r-old',{s:samples});
-      save('vt.ride.r-new',{s:samples});
+      var before=1798404600000-600000; /* 27.12.2026 21:40 Zürich */
+      var after=1798404600000; /* 27.12.2026 21:50 Zürich */
+      var beforeR={id:'r-before',start:before,date:new Date(before).toISOString(),route:'Alpenpass',mode:'free',wo:'',t:900,dist:8000,avgP:150,tss:20};
+      var afterR={id:'r-after',start:after,date:new Date(after).toISOString(),route:'Alpenpass',mode:'free',wo:'',t:900,dist:8000,avgP:150,tss:20};
+      save('vt.rides',[afterR,beforeR]);
+      save('vt.ride.r-before',{s:samples});
+      save('vt.ride.r-after',{s:samples});
       save('vt.stravaq',[]);
       STRAVA.uploads={}; STRAVA.loaded=false;
-      return {min:STRAVA_CATCHUP_MIN_START, oldOk:stravaRideEligible(oldR), newOk:stravaRideEligible(newR)};
+      return {min:STRAVA_CATCHUP_MIN_START, beforeOk:stravaRideEligible(beforeR), afterOk:stravaRideEligible(afterR)};
     })()`);
-    ok(elig && elig.min === 1798326000000 && elig.oldOk === false && elig.newOk === true, 'Eligible: alt nein, neu ja', elig);
+    ok(elig && elig.min === 1798404600000 && elig.beforeOk === false && elig.afterOk === true, 'Eligible: vor 21:50 nein, ab 21:50 ja', elig);
     await b.nav(base, 2000);
     await sleep(800);
     const upIds = hits.filter(h => h.method === 'POST' && h.url === '/api/strava/upload').map(h => { try { return JSON.parse(h.body).clientId; } catch (e) { return '?'; } });
-    ok(upIds.indexOf('r-old') < 0, 'Ältere Fahrt vor 27.12.2026 nicht nachgeholt', upIds);
-    ok(upIds.indexOf('r-new') >= 0, 'Fahrt ab 27.12.2026 nachgeholt', upIds);
+    ok(upIds.indexOf('r-before') < 0, 'Fahrt von heute vor 21:50 nicht nachgeholt', upIds);
+    ok(upIds.indexOf('r-after') >= 0, 'Fahrt ab 21:50 nachgeholt', upIds);
 
     hits.length = 0;
     await b.ev(`(function(){
       var samples=[]; for(var i=0;i<40;i++) samples.push([150,130,85,28,i*12,100,50]);
-      var newStart=1798326000000+7200000;
-      var dupR={id:'r-dup',start:newStart,date:new Date(newStart).toISOString(),route:'Alpenpass',mode:'free',wo:'',t:900,dist:8000,avgP:150,tss:20};
+      var dupStart=1798404600000+600000;
+      var dupR={id:'r-dup',start:dupStart,date:new Date(dupStart).toISOString(),route:'Alpenpass',mode:'free',wo:'',t:900,dist:8000,avgP:150,tss:20};
       save('vt.rides',[dupR].concat(load('vt.rides',[])));
       save('vt.ride.r-dup',{s:samples});
       STRAVA.uploads['r-dup']={status:'duplicate',activityId:'act-r-dup'};
-      STRAVA.uploads['r-new']={status:'ready',activityId:'act-r-new'};
+      STRAVA.uploads['r-after']={status:'ready',activityId:'act-r-after'};
       save('vt.stravaq',[]);
       stravaCatchUpAndFlush();
       return true;
@@ -134,7 +138,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     await sleep(800);
     const upSkip = hits.filter(h => h.method === 'POST' && h.url === '/api/strava/upload');
     const skipIds = upSkip.map(h => { try { return JSON.parse(h.body).clientId; } catch (e) { return '?'; } });
-    ok(skipIds.indexOf('r-dup') < 0 && skipIds.indexOf('r-new') < 0 && skipIds.indexOf('r-old') < 0, 'ready/duplicate und Alt nicht erneut', skipIds);
+    ok(skipIds.indexOf('r-dup') < 0 && skipIds.indexOf('r-after') < 0 && skipIds.indexOf('r-before') < 0, 'ready/duplicate und vor 21:50 nicht erneut', skipIds);
 
     console.log('== Ohne Community: Toast, kein Upload ==');
     hits.length = 0;

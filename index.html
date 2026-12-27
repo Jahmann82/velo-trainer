@@ -7244,8 +7244,9 @@ function stravaBytesToBase64(bytes){
 function stravaQueue(){var q=load('vt.stravaq',[]);return Array.isArray(q)?q:[]}
 function stravaEnqueue(id){var q=stravaQueue();if(q.indexOf(id)<0)q.push(id);save('vt.stravaq',q.slice(-40))}
 function stravaDequeue(id){var q=stravaQueue();if(q.indexOf(id)>=0)save('vt.stravaq',q.filter(function(x){return x!==id}))}
-/* Catch-up nur ab 27.12.2026 00:00 Europe/Zurich – ältere lokale Fahrten nicht nachholen */
-var STRAVA_CATCHUP_MIN_START=1798326000000;
+/* Catch-up nur ab 27.12.2026 21:50 Europe/Zurich – manuell hochgeladene heutige Fahrt nicht nachholen.
+   Direkter Upload nach endRide (stravaMaybeAutoAfterRide) ist davon unabhängig. */
+var STRAVA_CATCHUP_MIN_START=1798404600000;
 function stravaRideStartMs(r){
  if(!r)return 0;
  if(typeof r.start==='number'&&isFinite(r.start)&&r.start>0)return r.start;
