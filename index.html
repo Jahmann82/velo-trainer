@@ -7244,8 +7244,17 @@ function stravaBytesToBase64(bytes){
 function stravaQueue(){var q=load('vt.stravaq',[]);return Array.isArray(q)?q:[]}
 function stravaEnqueue(id){var q=stravaQueue();if(q.indexOf(id)<0)q.push(id);save('vt.stravaq',q.slice(-40))}
 function stravaDequeue(id){var q=stravaQueue();if(q.indexOf(id)>=0)save('vt.stravaq',q.filter(function(x){return x!==id}))}
+/* Catch-up nur ab 27.12.2026 00:00 Europe/Zurich – ältere lokale Fahrten nicht nachholen */
+var STRAVA_CATCHUP_MIN_START=1798326000000;
+function stravaRideStartMs(r){
+ if(!r)return 0;
+ if(typeof r.start==='number'&&isFinite(r.start)&&r.start>0)return r.start;
+ var t=Date.parse(r.date||'');
+ return isFinite(t)?t:0;
+}
 function stravaRideEligible(r){
  if(!r||!r.id)return false;
+ if(stravaRideStartMs(r)<STRAVA_CATCHUP_MIN_START)return false;
  if(!((r.t>=60)||(r.t>=30&&r.dist>=100)))return false;
  var d=load('vt.ride.'+r.id,null);
  return !!(d&&(d.s||Array.isArray(d)));
@@ -7254,7 +7263,7 @@ function stravaAlreadyUploaded(id){
  var st=STRAVA.uploads[id];
  return !!(st&&(st.status==='ready'||st.status==='duplicate')&&st.activityId);
 }
-/* Lokale Fahrten mit Samples, die noch nie erfolgreich hochgeladen wurden, in die Queue legen */
+/* Lokale Fahrten ab Catch-up-Datum mit Samples, die noch nie ready/duplicate sind */
 function stravaCatchUpLocal(){
  if(!comOn())return 0;
  var n=0;
