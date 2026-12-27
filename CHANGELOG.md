@@ -1,3 +1,9 @@
+## v0.16.83 – 27.12.2026 (Strava-Upload nach Speichern wirklich anstossen)
+
+- **Ursache:** Auto-Upload und Community-Sync liefen erst *nach* `renderSummary`. Wirft die Zusammenfassung, blieb die Fahrt lokal, aber es ging kein Request an den Server. Zusätzlich wurden lokal gespeicherte, nie hochgeladene Fahrten beim nächsten Start nicht nachgeholt, wenn die Queue leer war.
+- **Fix:** `endRide` fängt Summary-Fehler ab; Strava- und Sync-Wrapper nutzen `finally`. Nach Speichern sofort Upload anstossen. Beim Start, in Zusammenfassung, Verlauf und Detail: lokale Fahrten mit Samples ohne erfolgreichen Upload in die Queue und hochladen (Server-Duplikatschutz). Ohne Community-Anmeldung Toast, kein erfundener Upload.
+- **sw.js:** VERSION = App-Version.
+
 ## v0.16.82 – 27.12.2026 (Strava Auto-Upload zuverlässig)
 
 - **Strava Auto-Upload:** Community-Anmeldung ist Pflicht (`comOn`); ohne Login Toast. Warteschlange bleibt bei Auth-/Netz-/FIT-Fehlern (kein stilles Verwerfen). FIT-Bau mit mehreren Retries + Fallback. Nach Fahrtende sichtbarer Start/Fehler.

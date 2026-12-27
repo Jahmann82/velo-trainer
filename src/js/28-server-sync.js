@@ -192,7 +192,12 @@ function comSync(manual){return syncFull(manual)}
 var _saveSync28=save;
 save=function(k,v){var r=_saveSync28(k,v);if(r&&comOn()&&syncIsStoreKey(k))syncTouchStore(k);return r};
 var _endRideSync28=endRide;
-endRide=function(keep){var r=_endRideSync28.apply(this,arguments);if(keep&&comOn())setTimeout(syncAfterEndRide,300);return r};
+endRide=function(keep){
+ var r;
+ try{r=_endRideSync28.apply(this,arguments)}
+ finally{if(keep&&comOn())setTimeout(syncAfterEndRide,300)}
+ return r;
+};
 
 addEventListener('online',function(){if(comOn())syncFlushQueue().catch(function(){})});
 if(comOn())syncFull(false);
