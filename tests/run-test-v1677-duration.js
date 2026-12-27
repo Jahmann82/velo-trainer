@@ -48,8 +48,19 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
   console.log('== Fahrt Restzeit & Ende ==');
   await b.ev("document.querySelector('[data-act=start]').click();true"); await sleep(400);
   await b.ev("R.cd=0;R.cdDone=true;updHUD();true"); await sleep(150);
-  let ride = await b.ev("({dur:R.durMin,mode:R.cfg.mode,hDur:document.getElementById('hDur').textContent,show:document.getElementById('hDur').classList.contains('show'),lap:document.getElementById('hLap').textContent})");
-  ok(ride.dur === 45 && ride.mode === 'free' && ride.show && /noch/.test(ride.hDur) && /noch/.test(ride.lap), 'Restzeit im HUD nach Start', ride);
+  let ride = await b.ev("({dur:R.durMin,mode:R.cfg.mode,timeMode:R.timeMode,hDur:document.getElementById('hDur').textContent,show:document.getElementById('hDur').classList.contains('show'),lap:document.getElementById('hLap').textContent,hTime:document.getElementById('hTime').textContent})");
+  ok(ride.dur === 45 && ride.mode === 'free' && ride.show && /noch/.test(ride.hDur) && ride.timeMode === 'elapsed' && ride.lap === 'Zeit', 'Dauer-HUD nach Start: #hDur noch, #hLap Zeit (elapsed)', ride);
+
+  // Tippen auf Zeit: elapsed ↔ Restzeit (Standard ist elapsed, nicht Rundenzeit)
+  const tog = await b.ev(`(function(){
+    VT.toggleTimeMode();
+    var a={mode:R.timeMode,lap:document.getElementById('hLap').textContent,hTime:document.getElementById('hTime').textContent,rem:VT.rideRemainSec()};
+    VT.toggleTimeMode();
+    var b={mode:R.timeMode,lap:document.getElementById('hLap').textContent};
+    return {a:a,b:b};
+  })()`);
+  ok(tog.a.mode === 'remain' && /^Restzeit/.test(tog.a.lap) && tog.a.rem != null && /^4[45]:/.test(tog.a.hTime), 'Toggle → Restzeit: #hLap Restzeit + Rest in #hTime', tog.a);
+  ok(tog.b.mode === 'elapsed' && /^Zeit/.test(tog.b.lap), 'Erneutes Tippen → zurück auf Zeit (elapsed)', tog.b);
 
   await b.ev("R.t=45*60-5;updHUD();true"); await sleep(100);
   ok(await b.ev("/noch 0:0[0-5]/.test(document.getElementById('hDur').textContent)"), 'Restzeit nahe 0');
