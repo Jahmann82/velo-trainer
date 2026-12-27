@@ -33,7 +33,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   console.log(JSON.stringify(bx));
   ok(bx.hit.length === 0 && bx.s[0] >= 0 && bx.s[2] < bx.W / 2 && bx.belowTop, 'Stummschalt-Knopf frei platziert');
   // Stumm
-  await b.ev("document.getElementById('sndBtn').click();true"); await sleep(1500);
+  await b.ev("document.getElementById('sndBtn').click();true"); await sleep(2200); /* Master-Fade tau=.5: nach 1.5 s liegt mg knapp unter .05 und kann auf langsamen Runnern knapp darüber bleiben */
   s = await st(); ok(s.state === 'stumm' && s.mg < 0.05 && s.btn === '🔇', 'Stumm per Knopf');
   ok((await J("load('vt.audio',null)")).mute === 1, 'Stumm gemerkt');
   await b.ev("document.getElementById('sndBtn').click();true"); await sleep(2000);
