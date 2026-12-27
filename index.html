@@ -1193,7 +1193,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.84</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.85</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -2305,7 +2305,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.84';
+var VERSION='v0.16.85';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -7327,6 +7327,8 @@ function stravaFlushQueue(){
  })},Promise.resolve(false)).then(function(){STRAVA.flushing=false},function(){STRAVA.flushing=false});
 }
 addEventListener('online',function(){if(!comOn())return;if(STRAVA.loaded)stravaFlushQueue();else stravaLoadStatus()});
+document.addEventListener('visibilitychange',function(){if(document.hidden)stravaKickOnHide()});
+addEventListener('pagehide',stravaKickOnHide);
 function stravaPollUpload(rideId,tries){
  if(!tries||tries<=0||!comOn())return;
  setTimeout(function(){
@@ -7474,13 +7476,26 @@ function stravaMaybeAutoAfterRide(lr){
   toast('Strava Auto-Upload: bitte in Community anmelden',4500);
   return;
  }
+ /* Markiert für direkten Upload in dieser Sitzung (pagehide darf dann flushen) */
+ STRAVA.directId=lr.id;
  stravaEnqueue(lr.id);
+ /* Status neu laden: connected/autoUpload nicht aus altem Cache vom App-Start */
+ STRAVA.loaded=false;
  /* Sofort anstossen und nach kurzer Pause nochmals – Samples sind dann sicher lesbar */
  stravaCatchUpAndFlush().then(function(){
   if(STRAVA.connected&&STRAVA.autoUpload)toast('Strava: Upload startet …',2200);
   else if(STRAVA.loaded&&!STRAVA.autoUpload)toast('Strava Auto-Upload ist aus – unter Community einschalten',3500);
  });
  setTimeout(function(){stravaCatchUpAndFlush()},500);
+}
+function stravaKickOnHide(){
+ if(!comOn())return;
+ try{
+  var lr=window.lastRide;
+  /* Nur einreihen wenn Catch-up-Grenze ok ODER gerade per endRide für Direkt-Upload markiert */
+  if(lr&&lr.id&&(stravaRideEligible(lr)||STRAVA.directId===lr.id))stravaEnqueue(lr.id);
+ }catch(e){}
+ stravaCatchUpAndFlush();
 }
 var _endRide1648=endRide;
 endRide=function(keep){
@@ -7625,7 +7640,7 @@ window.VT.recover={RS:RS,save:rsSave,check:rsCheck};
 var SYNCQ_KEY='vt.syncq',SYNCMETA_KEY='vt.syncmeta',SYNCUID_KEY='vt.syncUid';
 var SYNC_STORE_EXACT=['vt.settings','vt.sel','vt_last_cfg_v1','vt_custom_wo_v1','vt.wos','vt.wofav','vt.gpx','vt.plan','vt.ach','vt.ftpHist','vt.ftpDecl'];
 var SYNC_SKIP_LS={'vt.com':1,'vt.antkey':1,'vt.devs':1,'vt.stravaq':1,'vt.syncq':1,'vt.syncmeta':1,'vt.syncUid':1};
-var SYNC={flushing:false,pulling:false,muteTouch:false};
+var SYNC={flushing:false,pulling:false,muteTouch:false,needFlush:false,_flushP:null};
 
 function syncUid(){var u=(comCfg().user||{}).id;return u>0?u:0}
 function syncPk(k){var id=syncUid();return id?'u'+id+'.'+k:k}
@@ -7752,9 +7767,15 @@ function syncFlushUploads(){
  }).catch(function(e){var c=comCfg();c.err=e.message;comSave(c);throw e});
 }
 function syncFlushQueue(){
- if(SYNC.flushing||!comOn())return Promise.resolve(null);
+ if(!comOn())return Promise.resolve(null);
+ /* Läuft schon ein Flush: neue Queue-Einträge danach nachziehen, nicht still verwerfen */
+ if(SYNC.flushing){SYNC.needFlush=true;return SYNC._flushP||Promise.resolve(null)}
  SYNC.flushing=true;
- return syncFlushUploads().finally(function(){SYNC.flushing=false});
+ SYNC._flushP=syncFlushUploads().finally(function(){
+  SYNC.flushing=false;
+  if(SYNC.needFlush){SYNC.needFlush=false;syncFlushQueue()}
+ });
+ return SYNC._flushP;
 }
 function syncEnqueueLocalRides(serverRides){
  var onSrv={};(serverRides||[]).forEach(function(sr){if(sr&&sr.id)onSrv[sr.id]=1});
@@ -7776,14 +7797,23 @@ function syncFull(manual){
   return null;
  });
 }
-function syncAfterEndRide(){
- if(!comOn()||!window.lastRide||!window.lastRide.id)return;
+function syncQueueLastRide(){
+ if(!comOn()||!window.lastRide||!window.lastRide.id)return false;
  var lr=window.lastRide;
- if(lr.t<30||lr.dist<100)return;
+ if(lr.t<30||lr.dist<100)return false;
  syncEnqueueRide(lr.id);
+ return true;
+}
+function syncAfterEndRide(){
+ if(!syncQueueLastRide())return;
  syncFlushQueue().then(function(){},function(e){
   toast('Community-Sync: '+(e&&e.message?e.message:'fehlgeschlagen – später erneut'),4000);
  });
+}
+function syncKickOnHide(){
+ if(!comOn())return;
+ try{if(window.lastRide)syncQueueLastRide()}catch(e){}
+ syncFlushQueue().catch(function(){});
 }
 function syncStatusLine(){
  var c=comCfg(),p=syncPendingN(),bits=[];
@@ -7811,11 +7841,16 @@ var _endRideSync28=endRide;
 endRide=function(keep){
  var r;
  try{r=_endRideSync28.apply(this,arguments)}
- finally{if(keep&&comOn())setTimeout(syncAfterEndRide,300)}
+ finally{
+  /* Sofort in die Sync-Queue (überlebt pagehide); Flush kurz danach */
+  if(keep&&comOn()){syncQueueLastRide();setTimeout(syncAfterEndRide,300)}
+ }
  return r;
 };
 
 addEventListener('online',function(){if(comOn())syncFlushQueue().catch(function(){})});
+document.addEventListener('visibilitychange',function(){if(document.hidden)syncKickOnHide()});
+addEventListener('pagehide',syncKickOnHide);
 if(comOn())syncFull(false);
 </script>
 </body>
