@@ -9,7 +9,7 @@
 var SYNCQ_KEY='vt.syncq',SYNCMETA_KEY='vt.syncmeta',SYNCUID_KEY='vt.syncUid';
 var SYNC_STORE_EXACT=['vt.settings','vt.sel','vt_last_cfg_v1','vt_custom_wo_v1','vt.wos','vt.wofav','vt.gpx','vt.plan','vt.ach','vt.ftpHist','vt.ftpDecl'];
 var SYNC_SKIP_LS={'vt.com':1,'vt.antkey':1,'vt.devs':1,'vt.stravaq':1,'vt.syncq':1,'vt.syncmeta':1,'vt.syncUid':1};
-var SYNC={flushing:false,pulling:false,muteTouch:false,needFlush:false,_flushP:null};
+var SYNC={flushing:false,pulling:false,muteTouch:false,needFlush:false,_flushP:null,sumRideId:null,sumErr:null};
 
 function syncUid(){var u=(comCfg().user||{}).id;return u>0?u:0}
 function syncPk(k){var id=syncUid();return id?'u'+id+'.'+k:k}
@@ -149,6 +149,14 @@ function syncPullMerge(){
   var c=comCfg();c.err=e.message;comSave(c);if(e.status===401){delete c.token;comSave(c)}throw e;
  }).finally(function(){SYNC.pulling=false});
 }
+function syncMarkUploaded(ids){
+ if(!ids||!ids.length)return;
+ var now=Date.now(),h=load('vt.rides',[]),ch=false,i;
+ for(i=0;i<h.length;i++){if(h[i]&&ids.indexOf(h[i].id)>=0){h[i]._syncAt=now;ch=true}}
+ if(ch)save('vt.rides',h);
+ if(window.lastRide&&ids.indexOf(window.lastRide.id)>=0)window.lastRide._syncAt=now;
+ if(SYNC.sumRideId&&ids.indexOf(SYNC.sumRideId)>=0)SYNC.sumErr=null;
+}
 function syncFlushUploads(){
  if(!comOn())return Promise.resolve(null);
  var q=syncQ(),ids=Object.keys(q.rides);
@@ -162,7 +170,7 @@ function syncFlushUploads(){
  if(rides.length){
   var batch=rides.slice(0,50);
   chain=chain.then(function(){return comApi('/api/me/rides',{body:{rides:batch},timeout:120000}).then(function(){
-   q=syncQ();batch.forEach(function(r){delete q.rides[r.id]});syncSaveQ(q);
+   q=syncQ();var done=batch.map(function(r){return r.id});batch.forEach(function(r){delete q.rides[r.id]});syncSaveQ(q);syncMarkUploaded(done);
    return comApi('/api/rides',{body:{rides:batch.map(comRidePayload)}}).catch(function(){return null});
   })});
  }
@@ -208,18 +216,79 @@ function syncFull(manual){
   return null;
  });
 }
+function syncRideEligible(r){return !!(r&&r.id&&r.t>=30&&r.dist>=100)}
 function syncQueueLastRide(){
  if(!comOn()||!window.lastRide||!window.lastRide.id)return false;
  var lr=window.lastRide;
- if(lr.t<30||lr.dist<100)return false;
+ if(!syncRideEligible(lr))return false;
  syncEnqueueRide(lr.id);
  return true;
 }
+function syncRideForSum(){
+ var id=SYNC.sumRideId||(window.lastRide&&window.lastRide.id)||null;
+ if(!id)return null;
+ if(window.lastRide&&window.lastRide.id===id)return window.lastRide;
+ return load('vt.rides',[]).filter(function(x){return x.id===id})[0]||null;
+}
+/* Zustand für die Zusammenfassung: ok / pending / error / local – nie «Server» vortäuschen */
+function syncRideBarState(r){
+ r=r||syncRideForSum();
+ if(!r||!r.id)return {kind:'none'};
+ if(!comOn()){
+  var c=comCfg();
+  return {kind:'local', needLogin:!!c.url};
+ }
+ if(!syncRideEligible(r))return {kind:'local', short:true};
+ if(SYNC.sumErr&&SYNC.sumRideId===r.id)return {kind:'error', err:SYNC.sumErr};
+ var q=syncQ();
+ if(q.rides[r.id]||SYNC.flushing)return {kind:'pending'};
+ if(r._syncAt)return {kind:'ok'};
+ return {kind:'pending'};
+}
+function syncRideBarHtml(r){
+ var st=syncRideBarState(r);
+ if(st.kind==='none')return '';
+ if(st.kind==='ok')return '<span class="strava-chip ok">✓ Auf dem Server gespeichert</span>';
+ if(st.kind==='pending')return '<span class="strava-chip">☁ Wird auf den Server hochgeladen …</span>';
+ if(st.kind==='error'){
+  return '<span class="strava-chip err">Server-Upload fehlgeschlagen'+(st.err?': '+comEsc(st.err):'')+'</span>'+
+   '<button type="button" class="go" id="sumSyncRetry">Erneut versuchen</button>';
+ }
+ if(st.needLogin)return '<span class="strava-chip">Nur auf diesem Gerät – Community-Anmeldung fehlt</span>';
+ if(st.short)return '<span class="strava-chip">Nur auf diesem Gerät</span>';
+ return '<span class="strava-chip">Nur auf diesem Gerät</span>';
+}
+function syncRenderRideBar(){
+ var el=$('#sumSync');if(!el)return;
+ el.innerHTML=syncRideBarHtml(syncRideForSum());
+}
+function syncRetrySum(){
+ var r=syncRideForSum();
+ if(!r||!r.id){toast('Keine Fahrt zum Hochladen');return}
+ if(!comOn()){toast('Bitte zuerst in Community anmelden',4000);return}
+ if(!syncRideEligible(r)){toast('Fahrt zu kurz für Server-Sync',3000);return}
+ SYNC.sumErr=null;SYNC.sumRideId=r.id;syncEnqueueRide(r.id);syncRenderRideBar();
+ syncFlushQueue().then(function(){
+  syncRenderRideBar();
+  var st=syncRideBarState(r);
+  if(st.kind==='ok')toast('✓ Auf dem Server gespeichert',2500);
+ },function(e){
+  SYNC.sumErr=(e&&e.message)||'fehlgeschlagen';
+  toast('Community-Sync: '+SYNC.sumErr,4000);
+  syncRenderRideBar();
+ });
+}
 function syncAfterEndRide(){
+ syncRenderRideBar();
  if(!comOn())return;
- if(!syncQueueLastRide()&&!syncPendingN())return;
- syncFlushQueue().then(function(){},function(e){
-  toast('Community-Sync: '+(e&&e.message?e.message:'fehlgeschlagen – später erneut'),4000);
+ if(!syncQueueLastRide()&&!syncPendingN()){syncRenderRideBar();return}
+ syncRenderRideBar();
+ syncFlushQueue().then(function(){
+  syncRenderRideBar();
+ },function(e){
+  SYNC.sumErr=(e&&e.message)||'fehlgeschlagen';
+  toast('Community-Sync: '+SYNC.sumErr+' – bitte erneut versuchen',4000);
+  syncRenderRideBar();
  });
 }
 function syncKickOnHide(){
@@ -231,6 +300,7 @@ function syncStatusLine(){
  var c=comCfg(),p=syncPendingN(),bits=[];
  if(c.lastSync)bits.push('Zuletzt abgeglichen: '+new Date(c.lastSync).toLocaleString('de-CH',{dateStyle:'short',timeStyle:'short'}));
  if(p)bits.push(p+' ausstehend');
+ if(c.err)bits.push(c.err);
  return bits.join(' · ');
 }
 function syncDownloadMyData(){
@@ -249,16 +319,34 @@ function comSync(manual){return syncFull(manual)}
 
 var _saveSync28=save;
 save=function(k,v){var r=_saveSync28(k,v);if(r&&comOn()&&syncIsStoreKey(k))syncTouchStore(k);return r};
+var _renderSummarySync28=typeof renderSummary==='function'?renderSummary:null;
+if(_renderSummarySync28){
+ renderSummary=function(r,pw){
+  SYNC.sumRideId=r&&r.id||null;SYNC.sumErr=null;
+  var res=_renderSummarySync28.apply(this,arguments);
+  syncRenderRideBar();
+  return res;
+ };
+}
 var _endRideSync28=endRide;
 endRide=function(keep){
  var r;
  try{r=_endRideSync28.apply(this,arguments)}
  finally{
-  /* Sofort in die Sync-Queue (überlebt pagehide); Flush kurz danach */
-  if(keep&&comOn()){syncQueueLastRide();setTimeout(syncAfterEndRide,300)}
+  if(keep){
+   SYNC.sumRideId=(window.lastRide&&window.lastRide.id)||SYNC.sumRideId;
+   SYNC.sumErr=null;
+   /* Sofort in die Sync-Queue (überlebt pagehide); Flush kurz danach */
+   if(comOn()){syncQueueLastRide();syncRenderRideBar();setTimeout(syncAfterEndRide,300)}
+   else syncRenderRideBar();
+  }
  }
  return r;
 };
+document.addEventListener('click',function(e){
+ var b=e.target.closest&&e.target.closest('button');
+ if(b&&b.id==='sumSyncRetry'){e.preventDefault();syncRetrySum()}
+});
 
 addEventListener('online',function(){
  if(!comOn())return;
