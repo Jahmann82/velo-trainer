@@ -1,3 +1,14 @@
+## v0.16.80 – 27.12.2026 (Ride-Feedback: Steigung, Anstrengung, Menü, Zeit)
+
+- **Physik:** Bei pedallender Leistung (≥ 25 W) immer etwas Vortrieb – kein Stillstand mehr an steilen Rampen (z. B. Brienz) bei 100–110 W; gilt für dich und die Bots.
+- **Anstrengung:** ± %-Steuerung skaliert die Ziel-Watt im Watt-Training (100 % = Vorgabe, 90 % = −10 %). Toast zeigt «Anstrengung … % · Ziel … W»; Workout-HUD-Steuerung ist tippbar (`pointer-events`).
+- **Pause-Menü:** Touch-Leiste in der Mitte ist nicht mehr dauerhaft sichtbar. Tippen auf die freie Bildmitte (Canvas) öffnet das Pause-Menü.
+- **Runden:** Manuelle Rundenzeiten und der Runden-Knopf entfernt (sinnlos auf einer Route).
+- **Zeit-Kachel:** Tippen (oder L) wechselt zwischen vergangener Zeit und Restzeit, wenn eine Restzeit existiert (feste Dauer oder Workout).
+- **Strava/FIT:** FIT-Export nutzt `application/vnd.ant.fit` und Web Share (Android kann an die Strava-App reichen). Automatischer Upload bleibt über Community-Server + Strava-OAuth (`STRAVA_CLIENT_ID`/`SECRET` + «Mit Strava verbinden»); ohne das kein Fake-Erfolg.
+- **Beibehalten:** Pedal-Reconnect, Dauerwahl, Demo, Kurven-Glättung, Fahrer/Kurbel, 3D-Landschaft.
+- **sw.js:** VERSION = App-Version.
+
 ## v0.16.79 – 27.12.2026 (index.html an src angleichen)
 
 - **Build:** `index.html` mit `node build.js` neu erzeugt – eine Zeile in `btFailUI` (Diagnose-Log) wich von `src/js/08-sensoren.js` ab; CI «index.html passt nicht zu src/» behoben. Pedal-Reconnect-Verhalten unverändert (v0.16.78).

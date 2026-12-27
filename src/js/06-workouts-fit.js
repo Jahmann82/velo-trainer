@@ -1,5 +1,5 @@
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.79';
+var VERSION='v0.16.80';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -197,7 +197,7 @@ function newLap(kind){if(!R||(R.ended&&kind!=='Ende'))return false;if(kind==='ma
  if(kind==='Route'){R.laps[R.laps.length-1].rank=lbAdd('vt.lb.'+R.route.id+'.Runde',t)}if(kind!=='Ende'&&kind!=='manuell')toast('Runde '+R.laps.length+': '+fmtT(t)+' · Ø '+st.avgP+' W',2500);
  updHUD();updNext1611();return true}
 function m2Step(h,P,C,H){var L=R.route.len,s=R.s,ps=R.prevS;R.prevS=s;
- var ln=Math.floor(R.dist/L);if(ln>R.lapN){R.lapN=ln;newLap('Route')}
+ /* v0.16.80: automatische Strecken-Runden entfernt (sinnlos auf einer Route) */
  if(s>=ps)(SEGS[R.route.id]||[]).forEach(function(g){
   if(ps<g.a&&s>=g.a){R.segOn[g.n]={t:R.t,i:R.samples.length};toast('▶ '+g.k+': '+g.n,1800);sfx('seg');say(g.k+' '+g.n)}
   if(ps<g.b&&s>=g.b&&R.segOn[g.n]){var on=R.segOn[g.n],tt=R.t-on.t,key='vt.best.'+R.route.id+'.'+g.n,best=load(key,0),pb=!best||tt<best;if(pb)save(key,Math.round(tt*10)/10);
@@ -489,8 +489,20 @@ function buildFitBytes(rideOrId){var id=typeof rideOrId==='string'?rideOrId:(rid
 function fitFor(id){var r=load('vt.rides',[]).filter(function(x){return x.id===id})[0],bytes=r?buildFitBytes(r):null;if(!r||!bytes)return null;return {r:r,bytes:bytes}}
 function exportFIT(id){var f=fitFor(id);if(!f){toast('Keine Daten für Export');return}var dt=new Date(f.r.start),p=function(v){return (v<10?'0':'')+v};
  var name='indoorwatt_'+dt.getFullYear()+p(dt.getMonth()+1)+p(dt.getDate())+'_'+p(dt.getHours())+p(dt.getMinutes())+'.fit';
- var url=URL.createObjectURL(new Blob([f.bytes],{type:'application/octet-stream'})),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},5000);
- toast('Gespeichert: '+name+' → in Garmin Connect / Strava hochladen',4000)}
+ /* v0.16.80: MIME + Web Share, damit Android die FIT-Datei an Strava weiterreichen kann */
+ var blob=new Blob([f.bytes],{type:'application/vnd.ant.fit'}),file=null;
+ try{file=new File([blob],name,{type:'application/vnd.ant.fit'})}catch(e){file=null}
+ function dl(){var url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},5000)}
+ if(file&&navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){
+  navigator.share({files:[file],title:name,text:'IndoorWatt Fahrt'}).then(function(){
+   toast('FIT geteilt – in der Strava-App öffnen oder speichern',4000);
+  }).catch(function(err){
+   if(err&&err.name==='AbortError')return;
+   dl();toast('FIT gespeichert: '+name+' → in Strava hochladen',4000);
+  });
+  return;
+ }
+ dl();toast('Gespeichert: '+name+' → in Garmin Connect / Strava hochladen',4000)}
 function fitBase64(id){var f=fitFor(id);if(!f)return null;var s='';for(var i=0;i<f.bytes.length;i++)s+=String.fromCharCode(f.bytes[i]);return btoa(s)}
 
 

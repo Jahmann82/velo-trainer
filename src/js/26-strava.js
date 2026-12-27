@@ -41,9 +41,9 @@ function stravaCardHtml(){
  if(!STRAVA.loaded){
   h+='<p class="mut" style="margin:.2rem 0">Strava-Status wird geladen …</p>';
  }else if(!STRAVA.configured){
-  h+='<p class="mut" style="margin:.2rem 0">Strava ist auf diesem Server noch nicht eingerichtet — der Admin kann <code>STRAVA_CLIENT_ID</code> &amp; <code>STRAVA_CLIENT_SECRET</code> in <code>.env</code> hinterlegen.</p>';
+  h+='<p class="mut" style="margin:.2rem 0">Automatischer Strava-Upload braucht Server-Schlüssel (<code>STRAVA_CLIENT_ID</code> &amp; <code>STRAVA_CLIENT_SECRET</code> in <code>.env</code>). Bis dahin: FIT exportieren und auf strava.com hochladen bzw. per Teilen an die Strava-App.</p>';
  }else if(!STRAVA.connected){
-  h+='<p class="mut" style="margin:.2rem 0 .65rem">Lädt deine IndoorWatt-Fahrten als <code>.fit</code> direkt in dein eigenes Strava-Konto.</p>';
+  h+='<p class="mut" style="margin:.2rem 0 .65rem">Einmal mit Strava verbinden – danach können Fahrten automatisch als <code>.fit</code> ins eigene Konto.</p>';
   h+='<div class="row" style="margin:0"><button id="stravaConnectBtn" class="strava-btn">'+STRAVA_SVG+' Mit Strava verbinden</button></div>';
  }else{
   h+='<p style="margin:.2rem 0 .45rem">✓ Verbunden als <b>'+escHtml(STRAVA.athleteName||'Strava-Athlet')+'</b></p>';

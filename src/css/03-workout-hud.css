@@ -1,6 +1,7 @@
 /* ===== v0.16.27: Zwift-Workout-HUD (Top-Center-Banner + Abschnittsliste) ===== */
 .wo-legacy{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important;opacity:0!important;pointer-events:none!important;margin:0!important;padding:0!important;border:0!important}
-body.wo166 #hWo,html body:not(.tv).wo166 #hWo{left:50%;right:auto;transform:translateX(-50%);width:min(35rem,calc(100vw - 42rem));padding:.55rem .95rem .5rem;border-radius:1rem;top:10.15rem;background:rgba(9,14,26,.82);border:.06rem solid rgba(255,255,255,.10);box-shadow:0 .3rem 1.2rem rgba(0,0,0,.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-sizing:border-box}
+body.wo166 #hWo,html body:not(.tv).wo166 #hWo{left:50%;right:auto;transform:translateX(-50%);width:min(35rem,calc(100vw - 42rem));padding:.55rem .95rem .5rem;border-radius:1rem;top:10.15rem;background:rgba(9,14,26,.82);border:.06rem solid rgba(255,255,255,.10);box-shadow:0 .3rem 1.2rem rgba(0,0,0,.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-sizing:border-box;pointer-events:auto}
+body.wo166 #hWo .zb-ctl,body.wo166 #hWo .zb-skip,body.wo166 #hWo #woBias{pointer-events:auto}
 .zb{display:flex;flex-direction:column;gap:.28rem;font-variant-numeric:tabular-nums;color:#eef3ff}
 .zb-head{display:flex;align-items:center;gap:.45rem;font-size:1rem;line-height:1.2;min-width:0;color:#b9c4d6}
 .zb-dot{flex:none;width:.7rem;height:.7rem;border-radius:50%;background:#8a96a8;box-shadow:0 0 0 .12rem rgba(255,255,255,.12)}
