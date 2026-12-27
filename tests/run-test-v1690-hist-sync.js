@@ -143,6 +143,19 @@ function createInvite(dataDir, admin) {
     ok(histOk && histOk.syncAt && histOk.kind === 'ok' && /✓ Server/.test(histOk.chip) && !histOk.hasGo,
       'Verlauf: nach Abgleich ✓ Server, kein Abgleichen-Button', histOk);
 
+    const stravaCalls = await b.ev(`(async function(){
+      var orig=stravaCatchUpAndFlush,calls=0;
+      stravaCatchUpAndFlush=function(){calls++;return Promise.resolve(null)};
+      try{
+        await syncFull(false);
+        var afterSync=calls;
+        show('history');
+        return {afterSync:afterSync,afterOpen:calls,chip:(document.querySelector('.hist-row .hist-sync')||{}).textContent||''};
+      }finally{stravaCatchUpAndFlush=orig}
+    })()`);
+    ok(stravaCalls && stravaCalls.afterSync === 0 && stravaCalls.afterOpen === 1 && /✓ Server/.test(stravaCalls.chip),
+      'Abgleich aktualisiert Verlauf ohne zusätzlichen Strava-Abgleich', stravaCalls);
+
     console.log('== Ohne Login: nur Gerät, kein Einladungs-CTA ==');
     await b.ev(`(function(){
       var c=comCfg(); delete c.token; delete c.user; comSave(c);

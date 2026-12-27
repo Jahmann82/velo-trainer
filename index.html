@@ -7928,7 +7928,7 @@ function syncFull(manual){
   var c=comCfg();c.lastSync=Date.now();c.err='';comSave(c);
   if(manual){var n=syncPendingN();toast(n?'Abgleich fertig ('+n+' ausstehend)':'Abgleich fertig',3000)}
   if(typeof renderHome==='function')try{renderHome()}catch(e){}
-  if(typeof renderHistory==='function'&&curScreen==='history')try{renderHistory()}catch(e){}
+  try{syncRefreshHistory()}catch(e){}
   syncRenderRideBar();
   return true;
  },function(e){
@@ -8041,11 +8041,18 @@ function syncRenderHistBar(){
  el.innerHTML=syncHistBarHtml();
  syncDecorateHistRows();
 }
+/* Verlauf nach Abgleich neu zeichnen, ohne zusätzlichen Strava-Abgleich auszulösen */
+function syncRefreshHistory(){
+ if(curScreen!=='history')return;
+ if(typeof _renderHistory1648==='function'){
+  _renderHistory1648();
+  syncRenderHistBar();
+ }else syncRenderHistBar();
+}
 function syncRetryHist(){
  if(!comOn()){toast('Bitte zuerst in Community anmelden',4000);return}
- syncFull(true).then(function(){
-  if(typeof renderHistory==='function'&&curScreen==='history')try{renderHistory()}catch(e){}
-  else syncRenderHistBar();
+ syncFull(true).then(function(result){
+  if(!result)syncRenderHistBar();
  });
 }
 function syncRetrySum(){
