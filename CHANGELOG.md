@@ -1,3 +1,8 @@
+## v0.16.75 – 27.12.2026 (Kehren: klarere Berg-Staffelung)
+
+- **Gotthard ~km 14.60–14.80:** Nah-Hügel mit Lappen-Kontur, tieferes Tal, Mittelgrat im Face-Probe-Band (rr/rel) und leichte Fernkette – erkennbare Schichten mit Himmel statt einer grünen Masse. Weiterhin nur mit kmW; aus bei 15.10 / 11.38 / Küste / Wald.
+- **Beibehalten:** v0.16.74-Idee (km-gegate Staffel-Grate), Fahrer-Fixes, Demo-Routenwahl. Kein Deploy.
+
 ## v0.16.74 – 27.12.2026 (Kehren: gestaffelte Berge mit Tiefe)
 
 - **Gotthard ~km 14.60–14.80:** Zwei km-gegate Staffel-Grate (nah + Mittel) mit Lappen-Kontur, Tal-Einschnitt dazwischen und etwas mehr Fern-Himmel; nahe Flächen dunkler, ferne etwas luftiger – erkennbare Schichten statt einer grünen Masse. Gate weiter aus bei 15.10 / 11.38 / Küste / Wald.
