@@ -4,7 +4,7 @@ Kleiner Server für die Mini-Community (höchstens 5 Nutzer). Für den Community
 Node.js ohne externe Abhängigkeiten (eingebautes `node:sqlite`), Daten in einer SQLite-Datei im Volume. Beim Start werden fehlende Tabellen/Spalten automatisch angelegt (`CREATE IF NOT EXISTS`, `ALTER TABLE` im Try/Catch) – vor grösseren Umstellungen wie üblich `./server/backup.sh` ausführen.
 
 App und Server laufen zusammen auf https://indoorwatt.jahmann.ch (`SERVE_APP=1`). Das GitHub-Repo ist nur die Quelle.
-Der Community-Teil wird erst aktiv, wenn in der App eine Server-Adresse eingetragen ist (oder per Einladungs-/Pairing-Link übernommen wird). Ohne Server läuft alles wie bisher offline.
+Läuft die App vom Community-Server selbst (`SERVE_APP=1`, z. B. https://indoorwatt.jahmann.ch), setzt die App die Server-Adresse automatisch auf die aktuelle Origin – kein manuelles Eintragen. Sonst reicht ein Einladungs-/Pairing-Link oder die manuelle Adresse. Ohne Server läuft alles wie bisher offline.
 
 ## Lokal starten (Test)
 
@@ -87,7 +87,7 @@ docker compose up -d community
    - Domain (oder Subdomain) per DNS-A-Record auf die IP des VPS zeigen lassen.
    - Docker installieren, Repo holen, `.env` aus `.env.example` mit `DOMAIN=` und `PUBLIC_URL=https://<domain>` anlegen, `BIND` muss nicht gesetzt werden: Port 8787 ist standardmässig nur auf 127.0.0.1 gebunden und damit nicht direkt aus dem Netz erreichbar.
    - `docker compose --profile vps up -d`
-   - In der App die Server-Adresse https://<domain> eintragen oder per Einladungs-QR übernehmen. Die App kann weiter von GitHub Pages kommen.
+   - App unter https://<domain> öffnen: die Server-Adresse ist vorbelegt. Alternativ Einladungs-QR oder manuell eintragen (z. B. wenn die App noch von GitHub Pages kommt).
 
 **Kosten (geprüft am 15.12.2026 auf den Anbieterseiten, vor dem Kauf nochmals prüfen)**
 - **Infomaniak VPS Lite (Schweiz, Genf):** ab CHF 2.70 pro Monat für 1 vCPU, 2 GB RAM, 20 GB. Der Preis gilt bei jährlicher Bindung und wird als Einmalbetrag für 12 Monate bezahlt. Quelle: https://www.infomaniak.com/de/hosting/vps-lite

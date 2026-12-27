@@ -174,7 +174,8 @@ function syncQueueLastRide(){
  return true;
 }
 function syncAfterEndRide(){
- if(!syncQueueLastRide())return;
+ if(!comOn())return;
+ if(!syncQueueLastRide()&&!syncPendingN())return;
  syncFlushQueue().then(function(){},function(e){
   toast('Community-Sync: '+(e&&e.message?e.message:'fehlgeschlagen – später erneut'),4000);
  });
@@ -217,7 +218,19 @@ endRide=function(keep){
  return r;
 };
 
-addEventListener('online',function(){if(comOn())syncFlushQueue().catch(function(){})});
+addEventListener('online',function(){
+ if(!comOn())return;
+ /* Offline gespeicherte Fahrten nachziehen (Queue + lokale, die noch fehlen) */
+ syncFull(false).catch(function(){syncFlushQueue().catch(function(){})});
+});
 document.addEventListener('visibilitychange',function(){if(document.hidden)syncKickOnHide()});
 addEventListener('pagehide',syncKickOnHide);
-if(comOn())syncFull(false);
+/* Nach Origin-Vorbelegung: Token+URL → Sync inkl. lokaler Fahrten, die noch fehlen */
+function syncBoot(){
+ if(typeof comEnsureSelfUrl==='function'){
+  return comEnsureSelfUrl().then(function(){if(comOn())return syncFull(false)});
+ }
+ if(comOn())return syncFull(false);
+ return Promise.resolve(null);
+}
+syncBoot();

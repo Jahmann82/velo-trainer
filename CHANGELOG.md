@@ -1,3 +1,8 @@
+## v0.16.87 – 27.12.2026 (Community-Origin vorbelegt, Sync nach Fahrt)
+- **Befund:** Unter Community musste eine Server-Adresse eingetragen werden; Einladungen fehlten. Gespeicherte Fahrten lagen nur lokal (`rides` auf dem Server ohne die heutige Fahrt). Ohne `vt.com.url` ist `comOn()` falsch → kein Sync, keine Admin-Einladung.
+- **Fix:** Läuft die App vom Community-Server (`/api/health` → `indoorwatt-community`), wird `location.origin` automatisch als Server-URL gesetzt (ohne manuelles Feld). «Andere Server-Adresse» setzt `noSelf`. Nach Login/Start/Online: `syncFull` holt lokale Fahrten nach, die noch fehlen. Strava-Catch-up-Grenze und «bereits ready/duplicate» bleiben – keine erneute Strava-Sendung für manuell hochgeladene Fahrten.
+- **sw.js:** VERSION = App-Version.
+
 ## v0.16.86 – 27.12.2026 (Kein zweiter Strava-POST solange processing)
 
 - **Befund:** Nach Offline-Ende und Online-Catch-up zählte v1649 `ups=6` statt `1`. Upload antwortete mit `processing` (ohne `activityId`); Catch-up und Flush reihten die Fahrt erneut ein und POSTETen mehrfach (endRide, Summary, online, verzögerter Flush).
