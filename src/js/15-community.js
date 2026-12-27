@@ -1,5 +1,5 @@
 /* ========== v0.12 Community (optional; URL oft die eigene Origin, wenn der Server die App ausliefert) ========== */
-var COM={busy:false,feed:null,board:null,period:'week',pair:null,pairT:null,msg:'',selfProbe:null};
+var COM={busy:false,feed:null,board:null,period:'week',pair:null,pairT:null,msg:'',selfProbe:null,selfChecked:false};
 function comCfg(){return load('vt.com',{})}
 function comSave(c){save('vt.com',c)}
 function comOn(){var c=comCfg();return !!(c.url&&c.token)}
@@ -9,15 +9,15 @@ function comMixed(u){return location.protocol==='https:'&&/^http:\/\//i.test(u)&
 /* App vom Community-Server (SERVE_APP): Origin ist der Server – kein manuelles Eintragen nötig */
 function comCanSelfHost(){try{return (location.protocol==='http:'||location.protocol==='https:')&&!!location.origin&&location.origin!=='null'}catch(e){return false}}
 function comEnsureSelfUrl(){
- var c=comCfg();if(c.url||c.noSelf||!comCanSelfHost())return Promise.resolve(!!(c&&c.url));
+ var c=comCfg();if(c.url||c.noSelf||!comCanSelfHost()){COM.selfChecked=true;return Promise.resolve(!!(c&&c.url))}
  if(COM.selfProbe)return COM.selfProbe;
  var origin=comNormUrl(location.origin);
  COM.selfProbe=fetch(origin+'/api/health',{method:'GET',cache:'no-store'}).then(function(r){return r.json().catch(function(){return null})}).then(function(j){
-  COM.selfProbe=null;
+  COM.selfProbe=null;COM.selfChecked=true;
   if(!(j&&j.ok&&j.app==='indoorwatt-community'))return false;
   c=comCfg();if(c.url||c.noSelf)return !!c.url;
   c.url=origin;delete c.noSelf;comSave(c);return true;
- },function(){COM.selfProbe=null;return false});
+ },function(){COM.selfProbe=null;COM.selfChecked=true;return false});
  return COM.selfProbe;
 }
 function comApi(p,opt){opt=opt||{};var c=comCfg();if(!c.url)return Promise.reject(new Error('Kein Server eingetragen'));
@@ -75,7 +75,11 @@ function comSetUrl(u){var c=comCfg();u=comNormUrl(u);if(u!==c.url){if(c.token&&c
 function comNewToken(){var b=new Uint8Array(32);crypto.getRandomValues(b);return btoa(String.fromCharCode.apply(null,b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function comRender(){var el=$('#comBody');if(!el)return;var c=comCfg(),h='';
  if(!c.url){
-  if(!c.noSelf&&comCanSelfHost()&&COM.selfProbe){h='<p class="mut">Community-Server wird erkannt …</p>'}
+  /* Self-Host: Origin prüfen, bevor ein Adress-Feld erscheint (indoorwatt.jahmann.ch) */
+  if(!c.noSelf&&comCanSelfHost()&&(COM.selfProbe||!COM.selfChecked)){
+   if(!COM.selfProbe)comEnsureSelfUrl().then(function(){if(curScreen==='community')comRender()});
+   h='<p class="mut">Community-Server wird erkannt …</p>';
+  }
   else{
    h='<p>Die Community ist optional. Trag die Adresse deines Community-Servers ein oder scanne einen Einladungs-QR-Code. Ohne Server bleibt alles wie bisher offline.</p>';
    if(comCanSelfHost()&&c.noSelf)h+='<p class="mut">Oder den Server dieser Seite nutzen, wenn die App vom Community-Server kommt.</p><div class="row"><button id="comUrlSelf" class="go">Diesen Server verwenden</button></div>';
@@ -85,6 +89,7 @@ function comRender(){var el=$('#comBody');if(!el)return;var c=comCfg(),h='';
  else if(COM.recoverCode&&!c.token){h='<p>Server: <b>'+comEsc(c.url)+'</b></p><p class="note">'+(COM.msg||'Konto wird wiederhergestellt …')+'</p>';if(!COM.recoverBusy)h+='<div class="row"><button id="comRecoverGo" class="go">Wiederanmelden</button></div>'}
  else if(COM.joinCode||(!c.token&&COM.joinCode)){h=comJoinHtml(c)}
  else if(!c.token){h='<p>Server: <b>'+comEsc(c.url)+'</b></p>';
+  h+='<div class="note" id="comLoginNote">Anmeldung fehlt – Fahrten liegen nur auf diesem Gerät. Für ein bestehendes Konto dieses Gerät über ein bereits angemeldetes Gerät per QR-Code verbinden oder den einmaligen Wiederherstellungslink öffnen. Eine Einladung erstellt ein neues Konto.</div>';
   if(COM.pairCode)h+='<div class="note">Dieser Code ist für die Anmeldung eines anderen Geräts. Melde dich zuerst auf diesem Gerät mit einer Einladung an.</div>';
   if(comMixed(c.url))h+='<div class="note">Achtung: Diese Seite läuft über https, der Server über http. Der Browser blockiert das (Mixed Content). Lösung: Server per https erreichbar machen oder die App vom Server selbst laden (siehe server/README.md).</div>';
   h+='<h2>Neu hier? Nur mit Einladung</h2><p class="mut">Beitreten geht nur mit einem Einladungscode oder QR vom Admin. Jeder Code gilt einmal und läuft ab.</p>'+comJoinHtml(c);
@@ -126,8 +131,8 @@ function comLoad(){if(!comOn())return;var seq=++COMLOAD;Promise.all([comApi('/ap
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var id=b.id;
  if(id==='toCom'){COM.feed=null;COM.msg='';show('community');return}
  if(id==='comUrlSave'){comSetUrl($('#comUrl').value);comRender();return}
- if(id==='comUrlSelf'){var c=comCfg();delete c.noSelf;comSave(c);comEnsureSelfUrl().then(function(){comRender()});return}
- if(id==='comUrlClear'){comSetUrl('');comRender();return}
+ if(id==='comUrlSelf'){var c=comCfg();delete c.noSelf;comSave(c);COM.selfChecked=false;comEnsureSelfUrl().then(function(){comRender()});return}
+ if(id==='comUrlClear'){comSetUrl('');COM.selfChecked=true;comRender();return}
  if(id==='comSrvYes'){comSetUrl(COM.srvAsk);COM.srvAsk=null;comRender();return}
  if(id==='comPairNo'){COM.pairCode=null;comRender();return}
  if(id==='comSrvNo'){COM.srvAsk=null;COM.joinCode=null;COM.pairCode=null;comRender();return}

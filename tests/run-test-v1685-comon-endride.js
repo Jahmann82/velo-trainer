@@ -12,7 +12,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
   console.log('== Statisch ==');
   const idx = rd('index.html'), sw = rd('sw.js'), strava = rd('src/js/26-strava.js'), sync = rd('src/js/28-server-sync.js');
   const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
-  ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && mIdx[1] === '0.16.88'), 'Version 0.16.88 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
+    ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && mIdx[1] >= '0.16.88'), 'Version ≥0.16.88 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
   ok(/STRAVA_CATCHUP_MIN_START\s*=\s*1798404600000/.test(strava), 'Catch-up-Grenze bleibt 21:50');
   ok(/syncQueueLastRide/.test(sync) && /needFlush/.test(sync), 'Sync: sofortige Queue + needFlush');
   ok(/pagehide/.test(sync) && /syncKickOnHide/.test(sync), 'Sync: pagehide-Flush');
