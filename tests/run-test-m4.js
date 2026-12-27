@@ -1,4 +1,5 @@
 // M4-Test: Sensoren (Mock-Bluetooth + Mock-WebUSB), Auto-Verbinden, Speed, ANT+, Trainer, Diagnose
+const { execSync } = require('child_process');
 const fs = require('fs');
 const { openChrome } = require('./lib-cdp');
 const OUT = __dirname + '/../tests/shots'; const sleep = ms => new Promise(r => setTimeout(r, ms));
