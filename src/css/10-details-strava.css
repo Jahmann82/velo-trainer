@@ -57,10 +57,10 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
 #hBots .pw50 b{font-weight:inherit}
 #hBots .pw50 small{font-size:.72em;opacity:.85;font-weight:600}
 #hBots .b>span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media (min-width:900px){#hBots{width:20.5rem}#hBots .b{grid-template-columns:1rem minmax(0,1fr) 5.2rem 4.4rem}}
+@media (min-width:900px){#hBots{width:20.5rem;max-height:calc(100vh - 10.5rem - 12rem - 1.2rem - .55rem);overflow:hidden}#hBots .b{grid-template-columns:1rem minmax(0,1fr) 5.2rem 4.4rem;padding:.1rem 0}}
 @media (orientation:landscape) and (max-height:500px){html body:not(.tv) #hBots{width:206px}html body:not(.tv) #hBots .b{grid-template-columns:8px minmax(0,1fr) 52px 44px}html body:not(.tv) #hBots .g{white-space:nowrap}}
 @media (orientation:portrait) and (max-width:500px){html body:not(.tv) #hBots{min-width:176px}html body:not(.tv) #hBots .b{grid-template-columns:10px minmax(0,1fr) 56px 46px}html body:not(.tv) #hBots .g{white-space:nowrap}}
 /* Hochformat: Watt und W/kg in einer Zeile, damit die Liste gleich hoch bleibt wie bisher */
 @media (orientation:portrait) and (max-width:500px){html body:not(.tv) #hBots{min-width:0;max-width:calc(100vw - 64px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}html body:not(.tv) #hBots .b{grid-template-columns:10px minmax(0,auto) auto 44px;column-gap:8px}html body:not(.tv) #hBots .pw50{flex-direction:row;align-items:baseline;gap:5px}html body:not(.tv) #hBots .pw50 small{font-size:.78em}}
 /* Hochformat: Fahrerliste sitzt über dem Simulator-Hinweis (links unten), damit die breitere W/kg-Liste ihn nicht überdeckt */
-@media (orientation:portrait) and (max-width:500px){html body:not(.tv) #hBots{bottom:calc(15.2rem + env(safe-area-inset-bottom,0px))}}
+@media (orientation:portrait) and (max-width:500px){html body:not(.tv) #hBots{bottom:calc(17.1rem + env(safe-area-inset-bottom,0px))}}

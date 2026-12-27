@@ -1,22 +1,18 @@
-/* ========== v0.7: Härtung – 2D-Leistung, Datensicherheit, Erste Fahrt ========== */
+/* ========== v0.7: Härtung – Datensicherheit, Erste Fahrt; Canvas-Skalierung für Fail-Meldung ========== */
 function amax(a){var m=-Infinity;for(var i=0;i<a.length;i++)if(a[i]>m)m=a[i];return m}
 function amin(a){var m=Infinity;for(var i=0;i<a.length;i++)if(a[i]<m)m=a[i];return m}
-/* --- 2D: Hintergrund-Cache (Himmel, Sonne, Wolken, Berge nur bei Bedarf neu zeichnen) --- */
-var BDC={c:null,key:'',h0:0,n:0};
-var _backdrop=backdrop;backdrop=function(x,W,H,hz,th,head){var key=W+'|'+H+'|'+Math.round(hz)+'|'+th.sky[0]+th.sky[1]+th.bg+th.far,off=(BDC.h0-head)/1.5*W;
- if(!BDC.c||BDC.key!==key||Math.abs(off)>W*.45){if(!BDC.c)BDC.c=document.createElement('canvas');var c=BDC.c;c.width=2*W;c.height=Math.ceil(hz)+4;var bx=c.getContext('2d');_backdrop(bx,2*W,H,hz,th,head,W);BDC.key=key;BDC.h0=head;BDC.n++;off=0}
- x.drawImage(BDC.c,Math.round(-W/2+off),0);x.fillStyle=th.bg==='lake'?'#3d7fae':(th.bg==='hills'||th.bg==='desert'||th.bg==='alps')?th.far:'#2b78b5';x.fillRect(0,Math.ceil(hz)+3,W,H-Math.ceil(hz)-3)};
-/* --- Auto-Qualität (2D und 3D): Auflösung stufenweise, mit Gedächtnis gegen Pendeln --- */
+var BDC={c:null,key:'',h0:0,n:0}; /* Stub: 2D-Hintergrund-Cache entfernt, V7API behält BDC */
+/* --- Auto-Qualität (3D): Auflösung stufenweise, mit Gedächtnis gegen Pendeln --- */
 function qAuto(o,dt,now,apply){if(S.q3d!==0||!R||R.cd>0||R.paused||dt<=0||dt>250)return;o.ema+=(dt-o.ema)*.08;var max=o.L.length-1;
  if(o.ema>21){o.slow+=dt;o.fast=0;if(o.slow>2500&&o.lvl<max){o.bad[o.lvl]=now;o.lvl++;o.slow=0;o.ema=16.7;apply(true)}}
  else if(o.ema<18){o.fast+=dt;o.slow=0;if(o.fast>15000&&o.lvl>0&&!(o.bad[o.lvl-1]>now-600000)){o.lvl--;o.fast=0;o.ema=16.7;apply(false)}}else{o.slow=0;o.fast=0}}
-var Q2={lvl:0,ema:16.7,slow:0,fast:0,last:0,bad:{},L:[1,.9,.8,.72]}; /* v0.16.5: feinere Stufen, Bild wird nicht mehr grob/eckig */
+var Q2={lvl:0,ema:16.7,slow:0,fast:0,last:0,bad:{},L:[1,.9,.8,.72]};
 function q2Scale(){var b=Math.min(DPR,1.5);if(S.q3d===1)return Math.min(DPR,1)*.6;if(S.q3d===2)return b;return b*Q2.L[Q2.lvl]}
 function q2Resize(){var d=q2Scale(),w=Math.max(2,Math.round(innerWidth*d)),h=Math.max(2,Math.round(innerHeight*d));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}}
 resize=function(){q2Resize();if(R)prepCanvases()};addEventListener('resize',function(){q2Resize()});
-var _r2=_render2d;_render2d=function(){var now=performance.now(),dt=Q2.last?now-Q2.last:16;Q2.last=now;qAuto(Q2,dt,now,function(d){dlog('2D-Qualität automatisch '+(d?'tiefer':'höher')+': Stufe '+Q2.lvl)});DRAW=(S.q3d===1||Q2.lvl>=3)?200:Q2.lvl>=1?250:300;q2Resize();_r2()};
+var _rFail=_renderFail;_renderFail=function(){q2Resize();_rFail()};
 G.L=[0,1,2,3];G.bad={};q3Auto=function(dt){qAuto(G,dt,performance.now(),function(d){dlog('3D-Qualität automatisch '+(d?'tiefer':'höher')+': Stufe '+G.lvl)})};
-for(var si=0;si<SETS.length;si++)if(SETS[si].k==='q3d')SETS[si].l='Grafik-Qualität (2D und 3D)';
+for(var si=0;si<SETS.length;si++)if(SETS[si].k==='q3d')SETS[si].l='Grafik-Qualität (3D)';
 /* --- Speicher: nie still scheitern, bei Platzmangel alte Sekundendaten opfern statt Verlauf --- */
 var STORE={full:false,persist:null,LIMIT:5000000};
 function isQuota(e){return e&&(e.name==='QuotaExceededError'||e.name==='NS_ERROR_DOM_QUOTA_REACHED'||e.code===22||e.code===1014)}

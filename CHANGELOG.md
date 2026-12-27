@@ -1,3 +1,68 @@
+## v0.16.72 – 27.12.2026 (Landscape zurück auf v0.16.69)
+
+- **Revert v0.16.71:** Böschungs-Nadelbäume/Felsen inkl. `roadMin` 5.2 und Distanz-Tiefenfarbe entfernt.
+- **Revert v0.16.70 Landscape:** Mittelband-Höhe, Vorberge, Chunk-Flecken, Ring-VS/Uniforms und ungated Mittelhang-Nadelbäume zurück – Anstieg km 11.38 und Kehren wieder wie v0.16.69.
+- **Beibehalten:** Fahrer-Fixes (kein Extra-Yaw, gerade Kamera, `wAng=+d/r`, `ph=-ph`), Demo-Routenwahl. Kein Deploy.
+
+## v0.16.71 – 27.12.2026 (Kehren: Tiefencues ohne Silhouette) – zurückgezogen
+
+- Böschungsprops + Distanzfarbe – regressierte Phone 15.10/14.80 und Anstieg 11.38; in v0.16.72 revertiert.
+
+## v0.16.70 – 26.12.2026 (Kehren: Mittelband-Grate, Vorberge näher)
+
+- **Gotthard-Kehren:** Mittelband im Ring-Shader behält Grate (`midL` senkt Weiches, nicht Spitzen); Nahzone sanfter; ferne Kette etwas tiefer für Himmel. Vorberge näher/höher, linkes Mittelband-Terrain etwas höher mit Wiesen-/Felsflecken und zusätzlichen Nadelbäumen – Staffelung ohne Curtain/Skirt/Fill.
+- **Geschützt:** Anstieg km 11.38 (gdn≈0), Küste und Wald unverändert. Gerade Kamera, kein Extra-Yaw, `wAng=+d/r`, `ph=-ph` und Demo-Routenwahl bleiben.
+
+## v0.16.69 – 26.12.2026 (Kurbel/Beine vorwärts, Räder wieder +d/r)
+
+- **Räder:** Vorzeichen aus v0.16.68 zurück auf `wAng=+(o.d)/.336`. `mRX(+a)` bewegt die Felgenoberkante nach +Z (Vorwärts).
+- **Kurbel/Beine:** In `drawRiderLegs11` die lokale Phase negieren (`ph=-ph`), gespeicherte Kadenz-Phase unverändert. Pedale und `mRX(-ph)` bleiben zueinander ausgerichtet; steigende Phase bewegt das Top-Pedal nach +Z.
+- **Eigener Fahrer:** Extra-Yaw-Entfernung aus v0.16.68 bleibt (kein `+0.14`).
+
+## v0.16.68 – 26.12.2026 (Fahrer geradeaus, Räder vorwärts)
+
+- **Eigener Fahrer:** Extra-Yaw `+0.14` aus v0.16.67 entfernt – Modell wieder parallel zur Spur wie die anderen. Verfolger-Kamera bleibt mittig gerade hinter dem Fahrer (kein Seitenversatz).
+- **Räder:** fälschlich auf `−d/r` gestellt (korrigiert in v0.16.69). Kurbel/Beine blieben rückwärts (korrigiert in v0.16.69).
+
+## v0.16.67 – 26.12.2026 (gerade Verfolger-Kamera, Demo-Route, Kehren-Staffelung)
+
+- **Kamera:** Verfolger (Phone/Desktop/Kehren/Hoch hinten) immer gerade hinter dem Fahrer – kein seitlicher Versatz (−1.05 m), kein Phone-Lens-Shift (`Pm[8]`), kein Rechtsziel in Desktop-Kehren.
+- **Demo:** Vor dem Start erscheint eine Routenwahl mit allen Setup-Routen (inkl. GPX). Auswahl wird getrennt von der echten Fahrt gespeichert (`vt.demoRoute`). Handyfreundlich als Bottom-Sheet.
+- **Gotthard km 15.10:** Linker Vorderhang gestaffelt (Mittelband, Vorberge, Bäume/Büsche, Wiesenflecken) ohne Curtain/Skirt/Fill und ohne stärkeren Rechtsblick. Phone-Fahrer bleibt voll sichtbar. Anstieg 11.38, Küste, Wald geschützt.
+- **CI-Fixes** aus dem vorherigen Commit bleiben (Community-Feed, Fahrerlisten-Layout, Bot-Watt-Version).
+
+## v0.16.66 – 26.12.2026 (beige Vorhang weg, Landscape = v0.16.64)
+
+- **Gotthard-Kehren:** Schürze + linke Vorhang-Kette aus v0.16.65 entfernt (beige Wand, Löcher, Überhänge). Gelände/Ring/Bank wieder wie v0.16.64 (grün/grau gestaffelte Berge, Himmel). Phone-Kamera in Kehren bleibt welt-hinter dem Fahrer (15.10 nicht abgeschnitten). Desktop-Kehren: nur Framing (leichter Rechtsblick + FOV), kein Fill-Mesh. Anstieg 11.38, Küste, Wald unverändert.
+- **Workout-HUD:** unverändert (volle Danach-Kadenz, kein Duplikat).
+- **CI:** Community-Feed nach Beitritt neu laden (Fahrten waren schon hochgeladen, die Seite zeigte «Noch keine Fahrten»). Fahrerliste mit W/kg bleibt auf Desktop über der Minikarte und auf dem Handy über dem Simulator-Hinweis. Der Bot-Watt-Test prüft die aktuelle Version statt fest 0.16.50.
+
+## v0.16.65 – 26.12.2026 (Kehren: Extent/Framing statt Shader-Höhe)
+
+- **Gotthard-Kehren (Framing/Extent):** Kamera in Kehren welt-hinter dem Fahrer; Schürze + Vorhang-Kette (Regression: beige Wand). Bank stark abgesenkt. Anstieg/Küste/Wald Gate ≈0.
+- **Workout-HUD:** unverändert aus v0.16.64.
+
+## v0.16.64 – 26.12.2026 (Kehren: linker Rand geschlossen, HUD ohne Duplikat)
+
+- **Gotthard-Kehren:** Abfahrt+Kehren öffnen links Himmel und gestaffelte Kulisse (wie km 11.38): ferne Kette und linke Vorberg-/Wandmasse absenken, nah-links grünes Dreieck dämpfen – kein Hochziehen am Bildrand (keine grüne Wand), kein leerer Wiesenrand. Phone-Kamera weiter + links, Ziel etwas rechts, leichter Lens-Shift. Anstieg km 11.38 unverändert (gdn≈0).
+- **Workout-HUD:** Danach-Chip umbricht (Watt·Kadenz ohne «U/min»), Kadenz vollständig lesbar. Die doppelte «Danach: …»-Fusszeile unter den Chips entfällt; Countdown («Gleich in … s») bleibt.
+
+## v0.16.63 – 25.12.2026 (Kehren ohne grüne Wand, 2D-Landschaft weg, HUD konsistent)
+
+- **Gotthard-Kehren:** Die linke Vorberg-Anhebung aus v0.16.61 (Ursache der grünen Wand / wenig Himmel) ist zurück. In Abfahrt+Kehren senken wir ferne Gipfel sanft ab für Himmel und gestaffelte Kulisse; linker Bildrand weich, keine Wand. Linke Böschung in engen Kehren flach auslaufen, ohne Vorderhang aufzurichten. Anstieg km 11.38, Küste und Wald unverändert geschützt (gdn≈0).
+- **Kein 2D-Landschafts-Fallback:** Bei WebGL-/3D-Fehler nur noch Meldungsfläche + HUD/Karten. `_renderFail` statt `_render2d`; 2D-Sprite-Zeichner (`SPR.tree`/…) entfernt. Tore, Profil, HUD, Workouts, Demo, Server-Sync und `M6API` bleiben.
+- **Workout-HUD (aus v0.16.62):** Jetzt/Danach und Banner teilen Name + Dauer + Watt/Kadenz; Live-Ziel wie `#zbTgt` bei Rampen.
+
+## v0.16.62 – 25.12.2026 (Workout-HUD: Abschnittsnamen konsistent)
+
+- **Jetzt/Danach-Chips & Fusszeile:** Abschnittsname + Dauer + Watt/Kadenz überall gleich. «Jetzt» nutzt dasselbe Live-Ziel wie `#zbTgt`/`#zbCad` (Rampen nicht mehr als Spanne vs. Momentanwert). «Danach»-Chip und `#zbNext` teilen dieselbe Zeile; `#zbNext` trägt wieder das Präfix «Danach:», damit der nächste Name nicht wie der aktuelle wirkt (v0.16.61-Regression neben dem Abschluss-Banner).
+
+## v0.16.61 – 25.12.2026 (nur 3D, Kehren-Kulisse, spielerische Intervall-Ziele)
+
+- **2D-Ansicht entfernt:** Schalter in Touchbar, Demo-Leiste und Desktop-Knopf, Einstellung «Ansicht 2D/3D» und Taste V sind weg. Die App startet immer in 3D; alte gespeicherte `v3d=0`-Werte öffnen in 3D. Geteilte Teile bleiben (Tore/`gates1610`, Profil/Karte, HUD, Workouts, Demo, Server-Sync, `M6API`). Fehlt WebGL2 oder bricht 3D ab, erscheint eine klare Notmeldung statt schwarzem Bildschirm – HUD und Training laufen weiter.
+- **3D-Kehren (Gotthard):** Linke Vorberge werden bildschirmseitig angehoben (weniger Himmelsspalt). Linke Böschung in engen Kehren flacher, Fernstreifen weggelassen (weniger Vorderhang-Dreieck bei km 15.10). Anstieg km 11.38, Küste und Wald geschützt. Offen: linker Bildrand in den Kehren kann je nach Kamerawinkel noch abrupter wirken – weiter iterieren.
+- **Intervall-Ziele spielerischer:** Im Workout-Banner sind Watt- und Kadenz-Ziel des aktuellen Abschnitts gemeinsam sichtbar; «Jetzt»/«Danach»-Chips zeigen Dauer plus Watt- und Kadenz-Ziel des nächsten Abschnitts. Das Zwift-Tor am Intervallende beschriftet ebenfalls beide Ziele.
+
 ## v0.16.58 – 25.12.2026 (Server-Speicherung Variante B)
 
 - Trainings- und Nutzerdaten liegen auf dem Server, das Gerät behält eine lokale Kopie. Keine Migration.

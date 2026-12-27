@@ -1,12 +1,6 @@
 /* ========== M3: Welt, Wetter, Tageszeit, Bot-Gruppen, Ghost, Countdown, Bestenlisten ========== */
 Object.assign(SEGS,{wald:[{n:'Sprint Lichtung',a:2000,b:2300,k:'Sprint'},{n:'Hexenstich',a:5100,b:6000,k:'Berg'}],see:[{n:'Rampe San Carlo',a:6080,b:7360,k:'Berg'},{n:'Sprint Uferpromenade',a:12000,b:12400,k:'Sprint'}],canyon:[{n:'KOM Mesa Alta',a:2400,b:8400,k:'Berg'},{n:'Sprint Wüstenstation',a:13000,b:13400,k:'Sprint'},{n:'KOM Roter Pass',a:15400,b:18700,k:'Berg'}]});
-Object.assign(SPR,{
- tree:function(x,X,Y,k){x.fillStyle='#5a3d22';x.fillRect(X-.25*k,Y-2.6*k,.5*k,2.6*k);x.fillStyle='#2f7d32';x.beginPath();x.arc(X,Y-3.6*k,1.9*k,0,7);x.fill();x.fillStyle='#3a9440';x.beginPath();x.arc(X-.7*k,Y-4.1*k,1.1*k,0,7);x.fill()},
- boat:function(x,X,Y,k){x.fillStyle='#f4f4f4';x.beginPath();x.moveTo(X-1.8*k,Y-.6*k);x.lineTo(X+1.8*k,Y-.6*k);x.lineTo(X+1.2*k,Y);x.lineTo(X-1.2*k,Y);x.fill();x.fillStyle='#ddd';x.fillRect(X-.05*k-1,Y-4*k,.1*k+2,3.4*k);x.fillStyle='#ff6b4a';x.beginPath();x.moveTo(X+.1*k,Y-4*k);x.lineTo(X+1.6*k,Y-.9*k);x.lineTo(X+.1*k,Y-.9*k);x.fill()},
- cactus:function(x,X,Y,k){x.fillStyle='#4f8a3c';x.fillRect(X-.25*k,Y-3*k,.5*k,3*k);x.fillRect(X-1*k,Y-2.2*k,.35*k,1*k);x.fillRect(X-1*k,Y-1.5*k,.9*k,.3*k);x.fillRect(X+.65*k,Y-2.6*k,.35*k,1.2*k);x.fillRect(X+.2*k,Y-1.7*k,.8*k,.3*k)},
- rockred:function(x,X,Y,k){x.fillStyle='#a34a2a';x.beginPath();x.moveTo(X-2.4*k,Y);x.lineTo(X-1.8*k,Y-3.2*k);x.lineTo(X+1.6*k,Y-3.4*k);x.lineTo(X+2.3*k,Y);x.fill();x.fillStyle='#c4643a';x.fillRect(X-1.8*k,Y-3.4*k,3.4*k,.5*k)},
- bush:function(x,X,Y,k){x.fillStyle='#8a8a4a';x.beginPath();x.ellipse(X,Y-.4*k,1*k,.5*k,0,0,7);x.fill()}
-});
+/* v0.16.63: 2D-Sprite-Zeichner (SPR.tree/boat/…) entfernt – nur noch 3D */
 var ENV={tod:'tag',wx:'klar'},TODS=[['auto','Auto (Uhrzeit)'],['morgen','Morgen'],['tag','Tag'],['abend','Abend'],['nacht','Nacht']],WXS=[['klar','Klar'],['wolkig','Wolkig'],['regen','Regen'],['nebel','Nebel'],['zufall','Zufall']];
 function hex2(v){v=Math.round(clamp(v,0,255)).toString(16);return v.length<2?'0'+v:v}
 function mixHex(a,b,t){if(!isFinite(t))t=0;var A=hex(a),B=hex(b);return '#'+hex2(A[0]+(B[0]-A[0])*t)+hex2(A[1]+(B[1]-A[1])*t)+hex2(A[2]+(B[2]-A[2])*t)}
