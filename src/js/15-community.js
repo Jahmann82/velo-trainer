@@ -89,7 +89,7 @@ function comRender(){var el=$('#comBody');if(!el)return;var c=comCfg(),h='';
  else if(COM.recoverCode&&!c.token){h='<p>Server: <b>'+comEsc(c.url)+'</b></p><p class="note">'+(COM.msg||'Konto wird wiederhergestellt …')+'</p>';if(!COM.recoverBusy)h+='<div class="row"><button id="comRecoverGo" class="go">Wiederanmelden</button></div>'}
  else if(COM.joinCode||(!c.token&&COM.joinCode)){h=comJoinHtml(c)}
  else if(!c.token){h='<p>Server: <b>'+comEsc(c.url)+'</b></p>';
-  h+='<div class="note">Anmeldung fehlt – Fahrten liegen nur auf diesem Gerät. Mit Einladung oder Geräte-QR anmelden, damit sie auf dem Server gespeichert werden.</div>';
+  h+='<div class="note" id="comLoginNote">Anmeldung fehlt – Fahrten liegen nur auf diesem Gerät. Für ein bestehendes Konto dieses Gerät über ein bereits angemeldetes Gerät per QR-Code verbinden oder den einmaligen Wiederherstellungslink öffnen. Eine Einladung erstellt ein neues Konto.</div>';
   if(COM.pairCode)h+='<div class="note">Dieser Code ist für die Anmeldung eines anderen Geräts. Melde dich zuerst auf diesem Gerät mit einer Einladung an.</div>';
   if(comMixed(c.url))h+='<div class="note">Achtung: Diese Seite läuft über https, der Server über http. Der Browser blockiert das (Mixed Content). Lösung: Server per https erreichbar machen oder die App vom Server selbst laden (siehe server/README.md).</div>';
   h+='<h2>Neu hier? Nur mit Einladung</h2><p class="mut">Beitreten geht nur mit einem Einladungscode oder QR vom Admin. Jeder Code gilt einmal und läuft ab.</p>'+comJoinHtml(c);

@@ -42,7 +42,8 @@ function createInvite(dataDir, admin) {
     ok(!com.includes('ß') && !sync.includes('ß'), 'Schweizer Rechtschreibung (ss)');
 
     console.log('== Mock-API: Summary-Status + Retry ==');
-    let failRides = false;
+    let failRides = false, holdRides = false;
+    const heldRides = [];
     const hits = [];
     const web = http.createServer((q, s) => {
       const u = q.url.split('?')[0];
@@ -56,6 +57,7 @@ function createInvite(dataDir, admin) {
           if (u === '/api/health') return json(200, { ok: true, app: 'indoorwatt-community', serveApp: false });
           if (u === '/api/me/rides' && q.method === 'POST') {
             if (failRides) return json(500, { error: 'Sync-Testfehler' });
+            if (holdRides) { heldRides.push(() => json(200, { added: 1 })); return; }
             return json(200, { added: 1 });
           }
           if (u === '/api/rides') return json(200, { ok: true });
@@ -123,6 +125,76 @@ function createInvite(dataDir, admin) {
     ok(barOk && barOk.kind === 'ok' && /Auf dem Server/.test(barOk.txt) && barOk.syncAt && !barOk.queued,
       'Summary: Auf dem Server nach Retry', barOk);
 
+    console.log('== Unbestätigte Fahrt ohne laufenden Upload ==');
+    const idle = await b.ev(`(function(){
+      var h=load('vt.rides',[]);
+      h.forEach(function(r){if(r.id===window.lastRide.id)delete r._syncAt});
+      save('vt.rides',h);
+      delete window.lastRide._syncAt;
+      var q=syncQ();delete q.rides[window.lastRide.id];syncSaveQ(q);
+      SYNC.sumErr=null;syncRenderRideBar();
+      var el=document.getElementById('sumSync');
+      return {kind:syncRideBarState().kind,txt:el.textContent,retry:!!document.getElementById('sumSyncRetry'),flushing:SYNC.flushing};
+    })()`);
+    ok(idle.kind === 'missing' && idle.retry && !idle.flushing && /Noch nicht auf dem Server/.test(idle.txt) && !/Wird auf den Server/.test(idle.txt),
+      'Ohne Upload und ohne Bestätigung: noch nicht auf Server + Retry', idle);
+
+    const queuedIdle = await b.ev(`(function(){
+      syncEnqueueRide(window.lastRide.id);syncRenderRideBar();
+      var el=document.getElementById('sumSync');
+      return {kind:syncRideBarState().kind,txt:el.textContent,retry:!!document.getElementById('sumSyncRetry')};
+    })()`);
+    ok(queuedIdle.kind === 'missing' && queuedIdle.retry && !/Wird auf den Server/.test(queuedIdle.txt),
+      'Wartende Fahrt ohne laufenden Upload: Retry sichtbar', queuedIdle);
+
+    holdRides = true;
+    await b.ev("document.getElementById('sumSyncRetry').click();true");
+    for (let i = 0; i < 30 && !heldRides.length; i++) await sleep(50);
+    const uploading = await b.ev(`({kind:syncRideBarState().kind,txt:document.getElementById('sumSync').textContent})`);
+    ok(heldRides.length === 1 && uploading.kind === 'pending' && /Wird auf den Server hochgeladen/.test(uploading.txt),
+      'Während laufendem Upload: wird hochgeladen', uploading);
+    holdRides = false;
+    heldRides.splice(0).forEach(fn => fn());
+    await sleep(500);
+    const uploaded = await b.ev(`(function(){
+      var h=load('vt.rides',[]).filter(function(r){return r.id===window.lastRide.id})[0];
+      return {kind:syncRideBarState().kind,txt:document.getElementById('sumSync').textContent,stored:!!(h&&h._syncAt),last:!!window.lastRide._syncAt};
+    })()`);
+    ok(uploaded.kind === 'ok' && uploaded.stored && uploaded.last && /Auf dem Server gespeichert/.test(uploaded.txt),
+      'Bestätigter Upload markiert vt.rides und lastRide', uploaded);
+
+    console.log('== Server-Abgleich gleicht lastRide an ==');
+    const merged = await b.ev(`(async function(){
+      var h=load('vt.rides',[]);
+      h.forEach(function(r){if(r.id===window.lastRide.id)delete r._syncAt});
+      save('vt.rides',h);
+      delete window.lastRide._syncAt;
+      var sr=JSON.parse(JSON.stringify(window.lastRide));
+      await syncMergeRides([{id:sr.id,date:sr.date,updatedAt:Date.now(),summary:sr,hasSamples:false}]);
+      var stored=load('vt.rides',[]).filter(function(r){return r.id===sr.id})[0];
+      return {kind:syncRideBarState().kind,txt:document.getElementById('sumSync').textContent,stored:stored&&stored._syncAt,last:window.lastRide._syncAt};
+    })()`);
+    ok(merged.kind === 'ok' && merged.stored && merged.last === merged.stored && /Auf dem Server gespeichert/.test(merged.txt),
+      'Server-Abgleich überträgt _syncAt auf lastRide', merged);
+
+    const stale = await b.ev(`(function(){
+      delete window.lastRide._syncAt;
+      syncRenderRideBar();
+      return {kind:syncRideBarState(window.lastRide).kind,txt:document.getElementById('sumSync').textContent,last:!!window.lastRide._syncAt};
+    })()`);
+    ok(stale.kind === 'ok' && stale.last && /Auf dem Server gespeichert/.test(stale.txt),
+      'Gespeicherte Bestätigung gilt auch bei veraltetem lastRide', stale);
+
+    const staleReverse = await b.ev(`(function(){
+      var h=load('vt.rides',[]);
+      h.forEach(function(r){if(r.id===window.lastRide.id)delete r._syncAt});
+      save('vt.rides',h);
+      syncRenderRideBar();
+      return {kind:syncRideBarState().kind,txt:document.getElementById('sumSync').textContent,retry:!!document.getElementById('sumSyncRetry')};
+    })()`);
+    ok(staleReverse.kind === 'missing' && staleReverse.retry && !/✓ Auf dem Server/.test(staleReverse.txt),
+      'Ohne gespeicherte Bestätigung kein Server-Erfolg', staleReverse);
+
     console.log('== Ohne Login: nur Gerät ==');
     await b.ev(`(function(){
       var c=comCfg(); delete c.token; delete c.user; comSave(c);
@@ -146,6 +218,16 @@ function createInvite(dataDir, admin) {
     const comBody = await b.ev("(document.getElementById('comBody')||{}).textContent||''");
     ok(/Anmeldung fehlt/.test(comBody) && /nur auf diesem Gerät/.test(comBody) && !/Trag die Adresse/.test(comBody),
       'Community ohne Token: Login-Hinweis, kein Adress-Feld', comBody.slice(0, 200));
+    const loginNote = await b.ev(`({
+      txt:(document.getElementById('comLoginNote')||{}).textContent||'',
+      invite:!!document.getElementById('comInvite'),
+      admin:!!document.getElementById('comAdmin'),
+      recover:!!document.getElementById('comRecoverGo')
+    })`);
+    ok(/bestehendes Konto/.test(loginNote.txt) && /einmaligen Wiederherstellungslink/.test(loginNote.txt) &&
+      /Eine Einladung erstellt ein neues Konto/.test(loginNote.txt) && !/Mit Einladung oder Geräte-QR anmelden/.test(loginNote.txt),
+      'Hinweis verweist auf bestehendes Konto und warnt vor neuem Konto', loginNote);
+    ok(!loginNote.invite && !loginNote.admin && !loginNote.recover, 'Ohne Anmeldung keine Einladungen oder Admin-Funktionen', loginNote);
 
     b.close();
     web.close();

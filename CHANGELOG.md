@@ -1,6 +1,6 @@
 ## v0.16.89 – 27.12.2026 (Speicherort sichtbar: Server / Upload / nur Gerät)
 - **Befund:** Nach dem Speichern war unklar, ob die Fahrt auf dem Server liegt oder nur lokal. Ohne Anmeldung auf dem eigenen Community-Server (SERVE_APP) wirkte Community wie «Server-Adresse fehlt», obwohl Origin schon passt.
-- **Fix:** Zusammenfassung zeigt klar «Auf dem Server», «Wird hochgeladen …» oder «Nur auf diesem Gerät» (mit Hinweis bei fehlender Anmeldung). Nach Speichern wird der Sync angestossen; Fehler mit «Erneut versuchen», Erfolg erst nach echtem Upload (`_syncAt`). Self-Host: kein Adress-Feld solange Origin geprüft/gesetzt; ohne Token klar «Anmeldung fehlt – Fahrten nur lokal». Origin-Vorbelegung und Admin-Recovery bleiben; kein offener Admin-Login; Einladungen nur für angemeldeten Admin.
+- **Fix:** Zusammenfassung zeigt klar «Auf dem Server», «Wird hochgeladen …» oder «Nur auf diesem Gerät» (mit Hinweis bei fehlender Anmeldung). Nach Speichern wird der Sync angestossen; Fehler mit «Erneut versuchen», Erfolg erst nach echtem Upload (`_syncAt`). Ohne laufenden Upload und ohne Bestätigung: «Noch nicht auf dem Server» mit Retry. Self-Host: kein Adress-Feld solange Origin geprüft/gesetzt; ohne Token klar «Anmeldung fehlt – Fahrten nur lokal», mit Hinweis auf das bestehende Konto. Origin-Vorbelegung und Admin-Recovery bleiben; kein offener Admin-Login; Einladungen nur für angemeldeten Admin.
 - **sw.js:** VERSION = App-Version.
 
 ## v0.16.88 – 27.12.2026 (Admin-Wiederherstellung ohne neuen Nutzer)

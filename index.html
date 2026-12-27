@@ -4843,7 +4843,7 @@ function comRender(){var el=$('#comBody');if(!el)return;var c=comCfg(),h='';
  else if(COM.recoverCode&&!c.token){h='<p>Server: <b>'+comEsc(c.url)+'</b></p><p class="note">'+(COM.msg||'Konto wird wiederhergestellt …')+'</p>';if(!COM.recoverBusy)h+='<div class="row"><button id="comRecoverGo" class="go">Wiederanmelden</button></div>'}
  else if(COM.joinCode||(!c.token&&COM.joinCode)){h=comJoinHtml(c)}
  else if(!c.token){h='<p>Server: <b>'+comEsc(c.url)+'</b></p>';
-  h+='<div class="note">Anmeldung fehlt – Fahrten liegen nur auf diesem Gerät. Mit Einladung oder Geräte-QR anmelden, damit sie auf dem Server gespeichert werden.</div>';
+  h+='<div class="note" id="comLoginNote">Anmeldung fehlt – Fahrten liegen nur auf diesem Gerät. Für ein bestehendes Konto dieses Gerät über ein bereits angemeldetes Gerät per QR-Code verbinden oder den einmaligen Wiederherstellungslink öffnen. Eine Einladung erstellt ein neues Konto.</div>';
   if(COM.pairCode)h+='<div class="note">Dieser Code ist für die Anmeldung eines anderen Geräts. Melde dich zuerst auf diesem Gerät mit einer Einladung an.</div>';
   if(comMixed(c.url))h+='<div class="note">Achtung: Diese Seite läuft über https, der Server über http. Der Browser blockiert das (Mixed Content). Lösung: Server per https erreichbar machen oder die App vom Server selbst laden (siehe server/README.md).</div>';
   h+='<h2>Neu hier? Nur mit Einladung</h2><p class="mut">Beitreten geht nur mit einem Einladungscode oder QR vom Admin. Jeder Code gilt einmal und läuft ab.</p>'+comJoinHtml(c);
@@ -7782,7 +7782,7 @@ function syncMergeRides(list){
  local.forEach(function(r){if(r&&r.id){byId[r.id]=r;order.push(r.id)}});
  (list||[]).forEach(function(sr){
   if(!sr||!sr.id)return;
-  if(sr.deletedAt){if(byId[sr.id]){delete byId[sr.id];order=order.filter(function(x){return x!==sr.id})}localStorage.removeItem('vt.ride.'+sr.id);return}
+  if(sr.deletedAt){if(byId[sr.id]){delete byId[sr.id];order=order.filter(function(x){return x!==sr.id})}if(window.lastRide&&window.lastRide.id===sr.id)delete window.lastRide._syncAt;localStorage.removeItem('vt.ride.'+sr.id);return}
   var nu=syncServerRideToLocal(sr),old=byId[sr.id];
   if(!old||(sr.updatedAt||0)>=(old._syncAt||0)){nu._syncAt=sr.updatedAt||Date.now();byId[sr.id]=nu;if(order.indexOf(sr.id)<0)order.unshift(sr.id)}
   if(sr.hasSamples)waits.push(syncFetchSamplesIfNeeded(sr.id));
@@ -7790,6 +7790,7 @@ function syncMergeRides(list){
  var out=order.map(function(id){return byId[id]}).filter(Boolean);
  out.sort(function(a,b){return (a.date||'')<(b.date||'')?1:-1});
  save('vt.rides',out.slice(0,500));
+ syncAlignLastRide();
  try{localStorage.removeItem('vt.stats')}catch(e){}
  return Promise.all(waits);
 }
@@ -7841,7 +7842,21 @@ function syncPullMerge(){
   return j;
  },function(e){
   var c=comCfg();c.err=e.message;comSave(c);if(e.status===401){delete c.token;comSave(c)}throw e;
- }).finally(function(){SYNC.pulling=false});
+ }).finally(function(){SYNC.pulling=false;syncRenderRideBar()});
+}
+function syncStoredRide(id){
+ var h=load('vt.rides',[]);if(!Array.isArray(h))return null;
+ for(var i=0;i<h.length;i++)if(h[i]&&h[i].id===id)return h[i];
+ return null;
+}
+/* vt.rides ist massgebend für den bestätigten Speicherstand */
+function syncAlignLastRide(){
+ var lr=window.lastRide;if(!lr||!lr.id)return;
+ var stored=syncStoredRide(lr.id);
+ if(stored&&stored._syncAt){
+  lr._syncAt=stored._syncAt;
+  if(SYNC.sumRideId===lr.id)SYNC.sumErr=null;
+ }else if(stored)delete lr._syncAt;
 }
 function syncMarkUploaded(ids){
  if(!ids||!ids.length)return;
@@ -7887,7 +7902,9 @@ function syncFlushQueue(){
  SYNC._flushP=syncFlushUploads().finally(function(){
   SYNC.flushing=false;
   if(SYNC.needFlush){SYNC.needFlush=false;syncFlushQueue()}
+  syncRenderRideBar();
  });
+ syncRenderRideBar();
  return SYNC._flushP;
 }
 function syncEnqueueLocalRides(serverRides){
@@ -7904,8 +7921,10 @@ function syncFull(manual){
   var c=comCfg();c.lastSync=Date.now();c.err='';comSave(c);
   if(manual){var n=syncPendingN();toast(n?'Abgleich fertig ('+n+' ausstehend)':'Abgleich fertig',3000)}
   if(typeof renderHome==='function')try{renderHome()}catch(e){}
+  syncRenderRideBar();
   return true;
  },function(e){
+  syncRenderRideBar();
   if(manual||e.status===401)toast(e.status===401?'Community: Anmeldung ungültig – bitte neu anmelden':e.message,4000);
   return null;
  });
@@ -7924,7 +7943,7 @@ function syncRideForSum(){
  if(window.lastRide&&window.lastRide.id===id)return window.lastRide;
  return load('vt.rides',[]).filter(function(x){return x.id===id})[0]||null;
 }
-/* Zustand für die Zusammenfassung: ok / pending / error / local – nie «Server» vortäuschen */
+/* Zustand für die Zusammenfassung: ok / pending / error / missing / local – nie «Server» vortäuschen */
 function syncRideBarState(r){
  r=r||syncRideForSum();
  if(!r||!r.id)return {kind:'none'};
@@ -7933,11 +7952,14 @@ function syncRideBarState(r){
   return {kind:'local', needLogin:!!c.url};
  }
  if(!syncRideEligible(r))return {kind:'local', short:true};
- if(SYNC.sumErr&&SYNC.sumRideId===r.id)return {kind:'error', err:SYNC.sumErr};
+ var stored=syncStoredRide(r.id);
+ var synced=!!(stored&&stored._syncAt);
+ if(synced&&window.lastRide&&window.lastRide.id===r.id)window.lastRide._syncAt=stored._syncAt;
  var q=syncQ();
- if(q.rides[r.id]||SYNC.flushing)return {kind:'pending'};
- if(r._syncAt)return {kind:'ok'};
- return {kind:'pending'};
+ if(q.rides[r.id]&&(SYNC.flushing||(SYNC.scheduled&&SYNC.scheduled[r.id])))return {kind:'pending'};
+ if(synced)return {kind:'ok'};
+ if(SYNC.sumErr&&SYNC.sumRideId===r.id)return {kind:'error', err:SYNC.sumErr};
+ return {kind:'missing'};
 }
 function syncRideBarHtml(r){
  var st=syncRideBarState(r);
@@ -7946,6 +7968,10 @@ function syncRideBarHtml(r){
  if(st.kind==='pending')return '<span class="strava-chip">☁ Wird auf den Server hochgeladen …</span>';
  if(st.kind==='error'){
   return '<span class="strava-chip err">Server-Upload fehlgeschlagen'+(st.err?': '+comEsc(st.err):'')+'</span>'+
+   '<button type="button" class="go" id="sumSyncRetry">Erneut versuchen</button>';
+ }
+ if(st.kind==='missing'){
+  return '<span class="strava-chip err">Noch nicht auf dem Server gespeichert – nur auf diesem Gerät</span>'+
    '<button type="button" class="go" id="sumSyncRetry">Erneut versuchen</button>';
  }
  if(st.needLogin)return '<span class="strava-chip">Nur auf diesem Gerät – Community-Anmeldung fehlt</span>';
@@ -8031,11 +8057,25 @@ endRide=function(keep){
    SYNC.sumRideId=(window.lastRide&&window.lastRide.id)||SYNC.sumRideId;
    SYNC.sumErr=null;
    /* Sofort in die Sync-Queue (überlebt pagehide); Flush kurz danach */
-   if(comOn()){syncQueueLastRide();syncRenderRideBar();setTimeout(syncAfterEndRide,300)}
+   if(comOn()){
+    var queued=syncQueueLastRide(),sid=queued&&window.lastRide.id;
+    if(sid){SYNC.scheduled=SYNC.scheduled||{};SYNC.scheduled[sid]=(SYNC.scheduled[sid]||0)+1}
+    syncRenderRideBar();
+    setTimeout(function(){
+     if(sid&&SYNC.scheduled[sid]){SYNC.scheduled[sid]--;if(!SYNC.scheduled[sid])delete SYNC.scheduled[sid]}
+     syncAfterEndRide();
+    },300);
+   }
    else syncRenderRideBar();
   }
  }
  return r;
+};
+var _showSync28=show;
+show=function(id){
+ var res=_showSync28.apply(this,arguments);
+ if(id==='summary')syncRenderRideBar();
+ return res;
 };
 document.addEventListener('click',function(e){
  var b=e.target.closest&&e.target.closest('button');
