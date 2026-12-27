@@ -1,3 +1,8 @@
+## v0.16.74 – 27.12.2026 (Kehren: gestaffelte Berge mit Tiefe)
+
+- **Gotthard ~km 14.60–14.80:** Zwei km-gegate Staffel-Grate (nah + Mittel) mit Lappen-Kontur, Tal-Einschnitt dazwischen und etwas mehr Fern-Himmel; nahe Flächen dunkler, ferne etwas luftiger – erkennbare Schichten statt einer grünen Masse. Gate weiter aus bei 15.10 / 11.38 / Küste / Wald.
+- **Beibehalten:** v0.16.73-Vorgrat-Idee (kmW), Fahrer-Fixes, Demo-Routenwahl. Kein Deploy.
+
 ## v0.16.73 – 27.12.2026 (Kehren: Vorgrat nur ~km 14.60–14.80)
 
 - **Gotthard:** Ring-Vorgrat (cmp77-Retarget rr≈950/rel≈280) mit Distanz-Gate kmW ≈14500–14950; aus bei 15.10 / 11.38 / Küste / Wald. Geschwungene Kontur, kein Spike, kein nah-links Klumpen. Baseline-Absenkung unverändert.
