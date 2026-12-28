@@ -933,6 +933,8 @@ body.dur1677.tz1623.hn1611:not(.wo166) #hDraft{top:19.4rem}
 .hist-sync{display:inline-flex;align-items:center;gap:.22rem;padding:.08rem .42rem;border-radius:.55rem;font-size:.78rem;font-weight:700;line-height:1.25;background:#1c2944;border:1px solid #2d4066;color:#dbe7ff;flex:0 0 auto}
 .hist-sync.ok{background:rgba(46,204,113,.15);border-color:rgba(46,204,113,.45);color:#7ef2ad}
 .hist-sync.err{background:rgba(255,77,94,.14);border-color:rgba(255,77,94,.45);color:#ff9aa4}
+/* v0.16.101: Streckenbest Ø in der Verlaufszeile (neben Sync/Zielzone, ohne sie zu ersetzen) */
+.hist-route-best{display:inline-flex;align-items:center;gap:.22rem;padding:.08rem .42rem;border-radius:.55rem;font-size:.78rem;font-weight:700;line-height:1.25;background:rgba(61,220,132,.14);border:1px solid rgba(61,220,132,.42);color:#7ef5b3;flex:0 0 auto;white-space:nowrap}
 #histSync .go,#detSync .go{font-size:.95rem;padding:.35rem .85rem}
 #homeSync .strava-chip{font-size:.9rem}
 @media (max-width:720px){
@@ -944,6 +946,7 @@ body.dur1677.tz1623.hn1611:not(.wo166) #hDraft{top:19.4rem}
  .hist-stat{font-size:.84rem;color:#c9d5ea;font-variant-numeric:tabular-nums}
  .hist-tz{font-size:.78rem;padding:.08rem .42rem}
  .hist-sync{font-size:.74rem;padding:.06rem .38rem}
+ .hist-route-best{font-size:.74rem;padding:.06rem .38rem}
 }
 /* v0.16.14: Eigener Workout-Baukasten (+ Eigenes Workout) */
 .wo-item{position:relative;display:inline-flex;align-items:stretch}
@@ -1224,7 +1227,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.100</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.101</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -2342,7 +2345,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.100';
+var VERSION='v0.16.101';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -7368,6 +7371,42 @@ renderSummary=function(r,pw){
  try{renderSumRouteBest16100(r)}catch(e){console.error(e)}
  return res;
 };
+/* v0.16.101: Verlauf – aktuelle Streckenbestwerte (Ø-Leistung) kompakt kennzeichnen */
+function finiteAvgP16101(r){
+ if(!r||r.avgP==null||r.avgP==='')return NaN;
+ var p=+r.avgP;return isFinite(p)?p:NaN;
+}
+function isHistRouteBestAvgP16101(r,rides){
+ if(!r||!(r.rid||r.route)||!Array.isArray(rides)||!rides.length)return false;
+ var p=finiteAvgP16101(r);if(!isFinite(p))return false;
+ var n=0,maxP=-Infinity,i,x,xp;
+ for(i=0;i<rides.length;i++){
+  x=rides[i];
+  if(!x||!(x.rid||x.route)||!sameRoute1698(r,x))continue;
+  xp=finiteAvgP16101(x);if(!isFinite(xp))continue;
+  n++;
+  if(xp>maxP)maxP=xp;
+ }
+ if(n<2)return false;
+ return p===maxP;
+}
+function histRouteBestChipHtml16101(){
+ return '<span class="hist-route-best" title="Beste Ø-Leistung auf dieser Strecke">Best Ø</span>';
+}
+function decorateHistRouteBest16101(){
+ var hl=document.getElementById('histList');if(!hl)return;
+ var rides=load('vt.rides',[]);
+ if(!Array.isArray(rides)||!rides.length)return;
+ var rows=hl.querySelectorAll('.hist-row[data-id]'),i,btn,id,mode,r,old,j;
+ for(i=0;i<rows.length;i++){
+  btn=rows[i];id=btn.getAttribute('data-id');if(!id)continue;
+  mode=btn.querySelector('.hist-mode');if(!mode)continue;
+  old=mode.querySelector('.hist-route-best');if(old)old.remove();
+  r=null;
+  for(j=0;j<rides.length;j++){if(rides[j]&&rides[j].id!=null&&String(rides[j].id)===String(id)){r=rides[j];break}}
+  if(r&&isHistRouteBestAvgP16101(r,rides))mode.insertAdjacentHTML('beforeend',histRouteBestChipHtml16101());
+ }
+}
 /* v0.16.45: Fokus-HUD-Feinschliff, Verlauf-Summenzeile + Suche, +5 min Ausfahren */
 function lay1629(){
  var hn=document.getElementById('hNext'),d=document.getElementById('hDraft');if(!hn)return;
@@ -8441,6 +8480,8 @@ function syncRenderHistBar(){
  if(curScreen!=='history'){el.innerHTML='';return}
  el.innerHTML=syncHistBarHtml();
  syncDecorateHistRows();
+ /* Streckenbest Ø nach Sync-Chips – speichert/ersetzt Sync- und Strava-Status nicht */
+ try{if(typeof decorateHistRouteBest16101==='function')decorateHistRouteBest16101()}catch(e){}
 }
 /* Verlauf nach Abgleich neu zeichnen, ohne zusätzlichen Strava-Abgleich auszulösen */
 function syncRefreshHistory(){
@@ -8576,6 +8617,7 @@ if(_renderHistorySync28){
  renderHistory=function(){
   var res=_renderHistorySync28.apply(this,arguments);
   syncRenderHistBar();
+  try{if(typeof decorateHistRouteBest16101==='function')decorateHistRouteBest16101()}catch(e){}
   return res;
  };
 }

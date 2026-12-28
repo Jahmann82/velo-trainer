@@ -152,6 +152,8 @@ body.dur1677.tz1623.hn1611:not(.wo166) #hDraft{top:19.4rem}
 .hist-sync{display:inline-flex;align-items:center;gap:.22rem;padding:.08rem .42rem;border-radius:.55rem;font-size:.78rem;font-weight:700;line-height:1.25;background:#1c2944;border:1px solid #2d4066;color:#dbe7ff;flex:0 0 auto}
 .hist-sync.ok{background:rgba(46,204,113,.15);border-color:rgba(46,204,113,.45);color:#7ef2ad}
 .hist-sync.err{background:rgba(255,77,94,.14);border-color:rgba(255,77,94,.45);color:#ff9aa4}
+/* v0.16.101: Streckenbest Ø in der Verlaufszeile (neben Sync/Zielzone, ohne sie zu ersetzen) */
+.hist-route-best{display:inline-flex;align-items:center;gap:.22rem;padding:.08rem .42rem;border-radius:.55rem;font-size:.78rem;font-weight:700;line-height:1.25;background:rgba(61,220,132,.14);border:1px solid rgba(61,220,132,.42);color:#7ef5b3;flex:0 0 auto;white-space:nowrap}
 #histSync .go,#detSync .go{font-size:.95rem;padding:.35rem .85rem}
 #homeSync .strava-chip{font-size:.9rem}
 @media (max-width:720px){
@@ -163,4 +165,5 @@ body.dur1677.tz1623.hn1611:not(.wo166) #hDraft{top:19.4rem}
  .hist-stat{font-size:.84rem;color:#c9d5ea;font-variant-numeric:tabular-nums}
  .hist-tz{font-size:.78rem;padding:.08rem .42rem}
  .hist-sync{font-size:.74rem;padding:.06rem .38rem}
+ .hist-route-best{font-size:.74rem;padding:.06rem .38rem}
 }
