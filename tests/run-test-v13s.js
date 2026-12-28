@@ -13,7 +13,7 @@ const tok = () => crypto.randomBytes(32).toString('base64url');
   for (let i = 0; i < 40; i++) { try { await fetch(SRV + '/api/health'); break; } catch (e) { await sleep(200); } }
   const admin = fs.readFileSync(DATA + '/admin-token.txt', 'utf8').trim();
   const inv = (await api('/api/admin/invite', { token: admin, body: { role: 'admin' } })).j.code;
-  const u1 = (await api('/api/join', { body: { code: inv, name: 'Ronny' } })).j;
+  const u1 = (await api('/api/join', { body: { code: inv, name: 'Alex' } })).j;
   ok('Beitritt per API', !!u1.token);
 
   // Pairing: TV bringt eigenes Token mit, Server speichert nur den Hash
@@ -27,7 +27,7 @@ const tok = () => crypto.randomBytes(32).toString('base64url');
   ok('poll mit falschem Secret: 404', (await api('/api/pair/poll', { body: { code: st.code, secret: 'x' } })).status === 404);
   ok('approve bestätigt', (await api('/api/pair/approve', { token: u1.token, body: { code: st.code, confirmAdmin: true } })).status === 200);
   const pl = (await api('/api/pair/poll', { body: { code: st.code, secret: st.secret } })).j;
-  ok('poll: ok, ohne Token in der Antwort', pl.status === 'ok' && !('token' in pl) && pl.user.name === 'Ronny', pl);
+  ok('poll: ok, ohne Token in der Antwort', pl.status === 'ok' && !('token' in pl) && pl.user.name === 'Alex', pl);
   ok('TV-Token jetzt gültig', (await api('/api/me', { token: tvTok })).status === 200);
   ok('zweites poll: claimed', (await api('/api/pair/poll', { body: { code: st.code, secret: st.secret } })).j.status === 'claimed');
   const st2 = (await api('/api/pair/start', { body: { label: 'TV2', token: tvTok } })).j;
@@ -48,7 +48,7 @@ const tok = () => crypto.randomBytes(32).toString('base64url');
 
   // Client: Link mit fremdem Server darf ein angemeldetes Gerät nicht umleiten
   const ph = await launch(9386); await ph.size(412, 891, 2.6, true);
-  await ph.nav(SRV + '/'); await ph.ev("localStorage.setItem('vt.com',JSON.stringify({url:'" + SRV + "',token:'" + u1.token + "',user:{id:1,name:'Ronny',admin:true},sent:{}}));true");
+  await ph.nav(SRV + '/'); await ph.ev("localStorage.setItem('vt.com',JSON.stringify({url:'" + SRV + "',token:'" + u1.token + "',user:{id:1,name:'Alex',admin:true},sent:{}}));true");
   await ph.nav(SRV + '/?pair=ABCDEFGH&srv=' + encodeURIComponent('https://evil.example')); await sleep(800);
   let cfg = await ph.ev("JSON.parse(localStorage.getItem('vt.com'))");
   ok('fremder srv-Link: Server und Token unverändert', cfg.url === SRV && cfg.token === u1.token, cfg.url);
@@ -69,7 +69,7 @@ const tok = () => crypto.randomBytes(32).toString('base64url');
   await ph.ev("var c=JSON.parse(localStorage.getItem('vt.com'));comSetUrl('https://andere.example');true");
   cfg = await ph.ev("JSON.parse(localStorage.getItem('vt.com'))");
   ok('Server wechseln löscht Token', cfg.url === 'https://andere.example' && !cfg.token);
-  await ph.ev("localStorage.setItem('vt.com',JSON.stringify({url:'" + SRV + "',token:'" + u1.token + "',user:{id:1,name:'Ronny',admin:true},sent:{}}));true");
+  await ph.ev("localStorage.setItem('vt.com',JSON.stringify({url:'" + SRV + "',token:'" + u1.token + "',user:{id:1,name:'Alex',admin:true},sent:{}}));true");
   await ph.nav(SRV + '/?pair=ABCDEFGH&srv=' + encodeURIComponent(SRV)); await sleep(600);
   ok('Pairing-Frage mit Warnhinweis', /eigenen TV/.test(await ph.ev("(document.getElementById('comPairAsk')||{}).textContent||''")));
   await ph.ev("document.getElementById('comPairNo').click();true"); await sleep(200);

@@ -108,7 +108,7 @@ function startMockStrava() {
 
     console.log('== Server Auth-Fail hinterlässt strava_uploads-Zeile ==');
     const inv = createInviteCli(dataDir);
-    const join = (await reqJson(PORT_APP, 'POST', '/api/join', { code: inv, name: 'Ronny', label: 'Phone' })).json;
+    const join = (await reqJson(PORT_APP, 'POST', '/api/join', { code: inv, name: 'Alex', label: 'Phone' })).json;
     const tok = join.token;
     const con = await reqJson(PORT_APP, 'POST', '/api/strava/connect', {}, tok);
     const state = new URL(con.json.url).searchParams.get('state');

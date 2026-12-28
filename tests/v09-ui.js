@@ -1,4 +1,4 @@
-var APP_URL='https://ronny-wullschleger.github.io/velo-trainer/';
+var APP_URL='https://jahmann82.github.io/velo-trainer/';
 function appUrl(){var h=location.hostname;if(location.protocol==='https:'&&h!=='localhost'&&h!=='127.0.0.1')return location.origin+location.pathname.replace(/index\.html$/,'');return APP_URL}
 var INST={ev:null,done:false,last:''};
 function isStandalone(){try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}}

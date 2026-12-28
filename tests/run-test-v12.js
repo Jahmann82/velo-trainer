@@ -16,7 +16,7 @@ async function api(p, o = {}) { const h = { 'Content-Type': 'application/json' }
   for (let i = 0; i < 6; i++) inv.push(await api('/api/admin/invite', { token: admin, body: i === 0 ? { role: 'admin' } : {} }));
   ok('Einladungen erzeugt', inv[0].status === 200 && /^[A-Z2-9]{8}$/.test(inv[0].j.code), inv[0].j.code);
   ok('Einladungslink enthält Code und Server', /join=/.test(inv[0].j.link) && /srv=/.test(inv[0].j.link), inv[0].j.link);
-  const names = ['Ronny', 'Anna', 'Beat', 'Clara', 'Dario'];
+  const names = ['Alex', 'Anna', 'Beat', 'Clara', 'Dario'];
   const users = [];
   for (let i = 0; i < 5; i++) { const r = await api('/api/join', { body: { code: inv[i].j.code, name: names[i] } }); users.push(r.j); ok('Beitritt ' + names[i], r.status === 200 && !!r.j.token, r.j); }
   ok('erster Nutzer ist Admin', users[0].user && users[0].user.admin === true);
@@ -73,12 +73,12 @@ async function api(p, o = {}) { const h = { 'Content-Type': 'application/json' }
   ok('Code vorausgefüllt', (await b.ev("(document.getElementById('comCode')||{}).value")) === code);
   ok('Server-URL aus Link übernommen', await b.ev("JSON.parse(localStorage.getItem('vt.com')).url") === SRV);
   ok('URL bereinigt (kein Code in Adresszeile)', !(await b.ev('location.search')).includes('join'));
-  await b.ev("document.getElementById('comName').value='Ronny';document.getElementById('comJoin').click();true");
+  await b.ev("document.getElementById('comName').value='Alex';document.getElementById('comJoin').click();true");
   let txt = '';
-  for (let i = 0; i < 25; i++) { await sleep(400); txt = await b.ev("document.getElementById('comBody').textContent"); if (/Angemeldet als Ronny/.test(txt) && /Rangliste/.test(txt) && /Feed/.test(txt) && /Alpenpass/.test(txt)) break; }
+  for (let i = 0; i < 25; i++) { await sleep(400); txt = await b.ev("document.getElementById('comBody').textContent"); if (/Angemeldet als Alex/.test(txt) && /Rangliste/.test(txt) && /Feed/.test(txt) && /Alpenpass/.test(txt)) break; }
   const cfg = await b.ev("JSON.parse(localStorage.getItem('vt.com'))");
-  ok('Beitritt im Client: Token gespeichert', !!cfg.token && cfg.user && cfg.user.name === 'Ronny', cfg.user);
-  ok('Community-Seite zeigt Name, Rangliste, Feed', /Angemeldet als Ronny/.test(txt) && /Rangliste/.test(txt) && /Feed/.test(txt) && /Alpenpass/.test(txt), txt.slice(0, 200));
+  ok('Beitritt im Client: Token gespeichert', !!cfg.token && cfg.user && cfg.user.name === 'Alex', cfg.user);
+  ok('Community-Seite zeigt Name, Rangliste, Feed', /Angemeldet als Alex/.test(txt) && /Rangliste/.test(txt) && /Feed/.test(txt) && /Alpenpass/.test(txt), txt.slice(0, 200));
   const srvRides = (await api('/api/feed', { token: cfg.token })).j.rides.length;
   ok('bestehende Fahrten automatisch hochgeladen', srvRides === 2, srvRides);
   await b.ev("document.getElementById('comSync').click();true"); await sleep(800);

@@ -26,7 +26,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
       let b = ''; q.on('data', c => b += c); q.on('end', () => {
         hits.push({ method: q.method, url: u, body: b, auth: q.headers.authorization || '' });
         s.writeHead(200, { 'Content-Type': 'application/json' });
-        if (u === '/api/join') return s.end(JSON.stringify({ token: 'tok-join', user: { id: 1, name: 'Ronny' } }));
+        if (u === '/api/join') return s.end(JSON.stringify({ token: 'tok-join', user: { id: 1, name: 'Alex' } }));
         if (u === '/api/strava/status') return s.end(JSON.stringify({ configured: true, connected: true, autoUpload: true, athleteName: 'T' }));
         if (u === '/api/strava/uploads') return s.end(JSON.stringify({ uploads: {} }));
         if (u === '/api/strava/upload' && q.method === 'POST') {
@@ -82,7 +82,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
       save('vt.ride.r-pre',{s:samples});
       save('vt.ride.r-post',{s:samples});
       save('vt.stravaq',[]);
-      localStorage.setItem('vt.com', JSON.stringify({url:'http://127.0.0.1:${PORT}', token:'devtok', user:{id:1,name:'Ronny'}, sent:{}}));
+      localStorage.setItem('vt.com', JSON.stringify({url:'http://127.0.0.1:${PORT}', token:'devtok', user:{id:1,name:'Alex'}, sent:{}}));
       STRAVA.uploads={}; STRAVA.loaded=false; STRAVA.loading=false;
       return true;
     })()`);

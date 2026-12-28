@@ -64,7 +64,7 @@ Body: `{ items: { [k]: { v, updatedAt } } }`
 Nur Whitelist-Keys. Merge: Server behält neueres `updatedAt`. Antwort `{ saved, skipped }`
 
 ### Kein /api/me/migrate
-Ronny 25.12.2026: Keine einmalige Übernahme lokaler Daten (es gibt noch keine). Nicht implementieren.
+Entscheid 25.12.2026: Keine einmalige Übernahme lokaler Daten (es gibt noch keine). Nicht implementieren.
 
 ### GET /api/me/sync
 Kombi-Pull: `{ rides: [...ohne samples, inkl. deletedAt], store: {...}, serverTime }`  

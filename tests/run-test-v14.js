@@ -11,7 +11,7 @@ async function api(p, o = {}) { const h = { 'Content-Type': 'application/json' }
   for (let i = 0; i < 40; i++) { try { await fetch(SRV + '/api/health'); break; } catch (e) { await sleep(200); } }
   const admin = fs.readFileSync(DATA + '/admin-token.txt', 'utf8').trim();
   const u = [];
-  for (const n of ['Ronny', 'Anna']) { const c = (await api('/api/admin/invite', { token: admin, body: n === 'Ronny' ? { role: 'admin' } : {} })).j.code; u.push((await api('/api/join', { body: { code: c, name: n } })).j); }
+  for (const n of ['Alex', 'Anna']) { const c = (await api('/api/admin/invite', { token: admin, body: n === 'Alex' ? { role: 'admin' } : {} })).j.code; u.push((await api('/api/join', { body: { code: c, name: n } })).j); }
   const today = new Date().toISOString();
   const ride = (id) => ({ id, date: today, route: 'Gotthard', mode: 'free', t: 1800, dist: 12000, elev: 300, avgP: 180, np: 190, tss: 40 });
   await api('/api/rides', { token: u[1].token, body: { rides: [ride('a1')] } });

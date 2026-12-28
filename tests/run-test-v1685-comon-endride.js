@@ -59,7 +59,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
   const base = 'http://127.0.0.1:' + PORT + '/index.html?wiz=0&sim=1&auto=1';
   const seedCom = `(function(){
     localStorage.clear();
-    localStorage.setItem('vt.com', JSON.stringify({url:'http://127.0.0.1:${PORT}', token:'devtok', user:{id:1,name:'Ronny'}, sent:{}}));
+    localStorage.setItem('vt.com', JSON.stringify({url:'http://127.0.0.1:${PORT}', token:'devtok', user:{id:1,name:'Alex'}, sent:{}}));
     return true;
   })()`;
 

@@ -12,7 +12,7 @@ let fails = 0, checks = 0;
 const ok = (c, m) => { checks++; console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
 
-const XSS_ATHLETE = 'Ronny <img src=x onerror="window.__xss=1">';
+const XSS_ATHLETE = 'Alex <img src=x onerror="window.__xss=1">';
 
 function reqJson(port, method, p, body, token) {
   return new Promise((res, rej) => {
@@ -186,7 +186,7 @@ function createInviteCli(dataDir, maxUses) {
     await sleep(900);
 
     const inv = createInviteCli(dataDir, 2);
-    const uA = (await reqJson(PORT_APP, 'POST', '/api/join', { code: inv, name: 'Ronny', label: 'PhoneA' })).json;
+    const uA = (await reqJson(PORT_APP, 'POST', '/api/join', { code: inv, name: 'Alex', label: 'PhoneA' })).json;
     const uB = (await reqJson(PORT_APP, 'POST', '/api/join', { code: inv, name: 'Lisa', label: 'PhoneB' })).json;
     ok(!!uA.token && !!uB.token && uA.user.id !== uB.user.id, '2 getrennte Community-Nutzer angemeldet (User A & User B)');
 
