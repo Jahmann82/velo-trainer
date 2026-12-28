@@ -57,7 +57,9 @@ function cleanImport(v,key){if(typeof v==='string')return IMP_NAME[key]?v:v.repl
  return v}
 function cleanSettings(o){if(o&&typeof o==='object'){Object.keys(o).forEach(function(k){if(typeof DEF[k]==='number'){var n=typeof o[k]==='string'?parseFloat(o[k]):+o[k];if(isFinite(n))o[k]=n;else delete o[k]}});
  /* v0.16.114: eigene Pulsgrenzen behalten, wenn gültig */
- if(o.hrBounds!=null){var hb=typeof normHrBounds==='function'?normHrBounds(o.hrBounds):null;if(hb)o.hrBounds=hb;else delete o.hrBounds}}return o}
+ if(o.hrBounds!=null){var hb=typeof normHrBounds==='function'?normHrBounds(o.hrBounds):null;if(hb)o.hrBounds=hb;else delete o.hrBounds}
+ /* v0.16.118: eigene Wattgrenzen behalten, wenn gültig */
+ if(o.powBounds!=null){var pb=typeof normPowBounds==='function'?normPowBounds(o.powBounds):null;if(pb)o.powBounds=pb;else delete o.powBounds}}return o}
 /* Zahlenfelder einer Fahrt sind immer Zahlen (oder leer) */
 var RIDE_NUM=['start','t','dist','avgSpd','avgP','maxP','np','avgHr','maxHr','avgCad','elev','kj','tss','cmp','rank','of','ftpAt','maxhrAt','bal'];
 function cleanRide(r){if(r&&typeof r==='object')RIDE_NUM.forEach(function(k){if(r[k]!=null&&typeof r[k]!=='number'){var n=+r[k];r[k]=isFinite(n)?n:0}});return r}
@@ -94,7 +96,7 @@ function importData(txt){var o;try{o=JSON.parse(txt)}catch(e){throw new Error('K
   for(var t=0;t<20;t++){try{localStorage.setItem(k,v);n++;return}catch(e){if(!isQuota(e)||!freeSpace(k))break}}STORE.full=true;
  });
  if(addedRides)localStorage.removeItem('vt.stats');
- try{var ns=load('vt.settings',null);if(ns&&typeof ns==='object'){Object.assign(S,ns);S.hrBounds=typeof normHrBounds==='function'?normHrBounds(S.hrBounds):null;if(!S.hrBounds)delete S.hrBounds}}catch(e){}
+ try{var ns=load('vt.settings',null);if(ns&&typeof ns==='object'){Object.assign(S,ns);S.hrBounds=typeof normHrBounds==='function'?normHrBounds(S.hrBounds):null;if(!S.hrBounds)delete S.hrBounds;S.powBounds=typeof normPowBounds==='function'?normPowBounds(S.powBounds):null;if(!S.powBounds)delete S.powBounds}}catch(e){}
  try{var nsel=load('vt.sel',null);if(nsel&&typeof nsel==='object')Object.assign(SEL,nsel)}catch(e){}
  var totRides=load('vt.rides',[]).length,totWos=customWos().length;
  try{renderSettings()}catch(e){}

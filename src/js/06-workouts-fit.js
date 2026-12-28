@@ -1,5 +1,5 @@
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.117';
+var VERSION='v0.16.118';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -296,7 +296,7 @@ function updNext1611(){
 }
 /* --- Zonen, Bestwerte --- */
 var PZN=['Z1 Erholung','Z2 Grundlage','Z3 Tempo','Z4 Schwelle','Z5 VO2max','Z6 Anaerob'],PZC=['#8a96a8','#3ea6ff','#3ddc84','#ffc83d','#ff8a1f','#ff4d5e'],HZN=['Z1','Z2','Z3','Z4','Z5'],HZNL=['Z1 Erholung','Z2 Grundlage','Z3 Tempo','Z4 Schwelle','Z5 Maximum'],HZC=['#8a96a8','#3ea6ff','#3ddc84','#ffc83d','#ff4d5e'];
-function zones(sm,ftp,maxhr){var p=[0,0,0,0,0,0],h=[0,0,0,0,0],f=ftp>0?ftp:S.ftp,m=maxhr>0?maxhr:S.maxhr,hb=getHrBounds(m);(sm||[]).forEach(function(x){var pv=isFinite(x[0])&&x[0]>0?x[0]:0,r=pv/f,z=r<.55?0:r<.76?1:r<.91?2:r<1.06?3:r<1.21?4:5;p[z]++;if(isFinite(x[1])&&x[1]>0){var hr=x[1];h[hr<hb[0]?0:hr<hb[1]?1:hr<hb[2]?2:hr<hb[3]?3:4]++}});return{p:p,h:h}}
+function zones(sm,ftp,maxhr){var p=[0,0,0,0,0,0],h=[0,0,0,0,0],f=ftp>0?ftp:S.ftp,m=maxhr>0?maxhr:S.maxhr,hb=getHrBounds(m),pb=getPowBounds(f);(sm||[]).forEach(function(x){var pv=isFinite(x[0])&&x[0]>0?x[0]:0,z=pv<pb[0]?0:pv<pb[1]?1:pv<pb[2]?2:pv<pb[3]?3:pv<pb[4]?4:5;p[z]++;if(isFinite(x[1])&&x[1]>0){var hr=x[1];h[hr<hb[0]?0:hr<hb[1]?1:hr<hb[2]?2:hr<hb[3]?3:4]++}});return{p:p,h:h}}
 function roundZones(arr,targetSum){
  var n=arr.length,raw=[],totRaw=0;
  for(var i=0;i<n;i++){var v=Number(arr[i]);v=isFinite(v)&&v>0?v:0;raw.push(v);totRaw+=v;}
@@ -458,7 +458,7 @@ function renderDetail(){var r=load('vt.rides',[]).filter(function(x){return x.id
 function drawRideChart(c,sm,ftp){if(!c)return;sizeC(c);var x=c.getContext('2d'),W=c.width,H=c.height,n=sm.length||1,mx=Math.max(ftp*1.5,amax(sm.map(function(s){return s[0]}).concat([1])));
  var el=sm.map(function(s){return s[5]}),emin=amin(el.concat([0])),emax=amax(el.concat([1]));
  x.fillStyle='rgba(160,170,190,.25)';x.beginPath();x.moveTo(0,H);sm.forEach(function(s,i){x.lineTo(i/n*W,H-(s[5]-emin)/Math.max(10,emax-emin)*H*.5)});x.lineTo(W,H);x.fill();
- for(var i=0;i<n;i++){var p=sm[i][0];x.fillStyle=pZone(p*S.ftp/ftp)[1];x.globalAlpha=.85;x.fillRect(i/n*W,H-p/mx*H,Math.max(1,W/n+.5),p/mx*H)}x.globalAlpha=1;
+ for(var i=0;i<n;i++){var p=sm[i][0];x.fillStyle=pZone(p,ftp)[1];x.globalAlpha=.85;x.fillRect(i/n*W,H-p/mx*H,Math.max(1,W/n+.5),p/mx*H)}x.globalAlpha=1;
  if(sm.some(function(s){return s[1]>0})){x.strokeStyle='#ff4d5e';x.lineWidth=Math.max(2,H*.012);x.beginPath();var st=false;sm.forEach(function(s,i){if(s[1]>0){var y=H-(s[1]-50)/(Math.max(S.maxhr,200)-50)*H;if(st)x.lineTo(i/n*W,y);else{x.moveTo(i/n*W,y);st=true}}});x.stroke()}
  x.strokeStyle='rgba(255,255,255,.5)';x.setLineDash([6,6]);var fy=H-ftp/mx*H;x.beginPath();x.moveTo(0,fy);x.lineTo(W,fy);x.stroke();x.setLineDash([]);x.fillStyle='#fff';x.font=Math.round(H*.09)+'px sans-serif';x.fillText('FTP '+ftp+' W · Puls rot · Höhe grau',8,fy-6)}
 /* --- FIT-Export (Garmin FIT, Activity) --- */

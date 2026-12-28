@@ -63,6 +63,7 @@ jobs:
               run-test-v16115-com-copy.js
               run-test-v16116-invite-gate.js
               run-test-v16117-serverdaten.js
+              run-test-v16118-pow-zones-custom.js
               install
     steps:
       - uses: actions/checkout@v4

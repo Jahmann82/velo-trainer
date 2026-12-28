@@ -1,15 +1,40 @@
 /* v0.16.43: Live-Zonen-Vorschau in #settings (#setPowZones / #setHrZones) & kompakter Wochenziel-Fortschritt (#homeWeekGoal) */
+/* v0.16.118: Leistungszonen-Vorschau mit festen oder %-Grenzen (getPowBounds) */
 function calcPowZoneBounds1643(ftp){
- var f=Math.max(50,Math.round(+ftp||S.ftp||220));
- var b1=Math.ceil(0.55*f-1e-9),b2=Math.ceil(0.76*f-1e-9),b3=Math.ceil(0.91*f-1e-9),b4=Math.ceil(1.06*f-1e-9),b5=Math.ceil(1.21*f-1e-9);
+ var b=getPowBounds(ftp),b1=b[0],b2=b[1],b3=b[2],b4=b[3],b5=b[4];
  return [
-  {z:'Z1',c:PZC[0],t:'<'+b1},
+  {z:'Z1',c:PZC[0],t:'unter '+b1},
   {z:'Z2',c:PZC[1],t:b1+'–'+(b2-1)},
   {z:'Z3',c:PZC[2],t:b2+'–'+(b3-1)},
   {z:'Z4',c:PZC[3],t:b3+'–'+(b4-1)},
   {z:'Z5',c:PZC[4],t:b4+'–'+(b5-1)},
-  {z:'Z6',c:PZC[5],t:'>'+(b5-1)+' W'}
+  {z:'Z6',c:PZC[5],t:'ab '+b5+' W'}
  ];
+}
+function fmtPowZoneRanges16118(b){
+ b=b||getPowBounds(S.ftp);
+ return 'Z1 unter '+b[0]+' · Z2 '+b[0]+'–'+(b[1]-1)+' · Z3 '+b[1]+'–'+(b[2]-1)+' · Z4 '+b[2]+'–'+(b[3]-1)+' · Z5 '+b[3]+'–'+(b[4]-1)+' · Z6 ab '+b[4];
+}
+function renderPowBoundsEditor16118(afterEl){
+ var ed=document.getElementById('setPowEdit');
+ if(!ed){
+  ed=document.createElement('div');
+  ed.id='setPowEdit';
+  ed.className='set-pow-edit';
+  ed.setAttribute('aria-label','Leistungszonen bearbeiten');
+  afterEl.insertAdjacentElement('afterend',ed);
+ }
+ var b=getPowBounds(S.ftp),custom=hasCustomPowBounds();
+ var rows=[{i:0,l:'Z2 ab'},{i:1,l:'Z3 ab'},{i:2,l:'Z4 ab'},{i:3,l:'Z5 ab'},{i:4,l:'Z6 ab'}];
+ ed.innerHTML='<div class="set-pow-ranges" id="setPowRanges">'+fmtPowZoneRanges16118(b)+'</div>'+
+  rows.map(function(r){
+   return '<div class="step set-pow-bound"><span>'+r.l+'</span>'+
+    '<button type="button" data-pwb="'+r.i+'" data-d="-1" id="pwb-'+r.i+'-m" aria-label="'+r.l+' verringern">−</button>'+
+    '<span class="val" id="pwb-'+r.i+'-v">'+b[r.i]+'</span>'+
+    '<button type="button" data-pwb="'+r.i+'" data-d="1" id="pwb-'+r.i+'-p" aria-label="'+r.l+' erhöhen">+</button></div>';
+  }).join('')+
+  '<div class="set-pow-actions"><button type="button" id="powBoundsReset"'+(custom?'':' disabled')+'>Aus FTP berechnen</button>'+
+  (custom?'<span class="set-pow-mode">eigene Grenzen</span>':'<span class="set-pow-mode">aus FTP (55/76/91/106/121 %)</span>')+'</div>';
 }
 /* v0.16.114: Pulszonen-Vorschau mit festen oder %-Grenzen (getHrBounds) */
 function calcHrZoneBounds1643(maxhr){
@@ -63,6 +88,7 @@ function renderSettingsZones1643(){
    pzEl.innerHTML=calcPowZoneBounds1643(S.ftp).map(function(b){
     return '<span class="sz-chip" style="--zc:'+b.c+'"><b class="sz-z">'+b.z+'</b> '+b.t+'</span>';
    }).join('');
+   renderPowBoundsEditor16118(pzEl);
   }
  }
  var hrBtn=document.getElementById('s-maxhr-m');
@@ -85,8 +111,23 @@ function renderSettingsZones1643(){
  }
 }
 /* v0.16.114: Stepper / Reset für eigene Pulsgrenzen */
+/* v0.16.118: Stepper / Reset für eigene Wattgrenzen */
 document.addEventListener('click',function(e){
  var b=e.target.closest&&e.target.closest('button');if(!b)return;
+ if(b.id==='powBoundsReset'){
+  if(!hasCustomPowBounds())return;
+  clearPowBoundsCustom();
+  try{renderSettings()}catch(err){}
+  toast('Leistungszonen aus FTP berechnet',2000);
+  return;
+ }
+ if(b.dataset.pwb!=null){
+  var okP=trySetPowBound(+b.dataset.pwb,+b.dataset.d);
+  if(!okP){toast('Grenze ungültig (20–800 W, streng steigend)',2200);return}
+  var pid=b.id;try{renderSettings()}catch(err){}
+  if(pid){var np=document.getElementById(pid);if(np)np.focus()}
+  return;
+ }
  if(b.id==='hrBoundsReset'){
   if(!hasCustomHrBounds())return;
   clearHrBoundsCustom();

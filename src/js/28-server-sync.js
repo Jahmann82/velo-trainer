@@ -121,7 +121,7 @@ function syncApplyStore(items){
    m.store=m.store||{};m.store[k]=ts;syncSaveMeta(m);
   }catch(e){SYNC.muteTouch=false}
  });
- try{var ns=load('vt.settings',null);if(ns&&typeof ns==='object'){Object.assign(S,ns);S.hrBounds=typeof normHrBounds==='function'?normHrBounds(S.hrBounds):null;if(!S.hrBounds)delete S.hrBounds}}catch(e){}
+ try{var ns=load('vt.settings',null);if(ns&&typeof ns==='object'){Object.assign(S,ns);S.hrBounds=typeof normHrBounds==='function'?normHrBounds(S.hrBounds):null;if(!S.hrBounds)delete S.hrBounds;S.powBounds=typeof normPowBounds==='function'?normPowBounds(S.powBounds):null;if(!S.powBounds)delete S.powBounds}}catch(e){}
  try{var nsel=load('vt.sel',null);if(nsel&&typeof nsel==='object')Object.assign(SEL,nsel)}catch(e){}
 }
 function syncCollectStorePush(){
