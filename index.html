@@ -579,14 +579,14 @@ html body #woEndCard .we-row.wu-row{grid-template-columns:minmax(0,1.4fr) auto a
 #sumWeekGoal .sw-left{color:#ffc83d;font-weight:800;white-space:nowrap}
 #sumWeekGoal .sw-ok{color:#7ef5b3;font-weight:800;white-space:nowrap}
 #sumWeekGoal.done{border-color:rgba(61,220,132,.28)}
-/* v0.16.98: Kompakte Strecken-Vergleichszeile in #summary (vor Wochenziel/Sync/Strava) */
-#sumRouteCmp.sum-route-cmp{display:none;align-items:center;gap:.35rem .55rem;flex-wrap:wrap;margin:.35rem 0 .25rem;padding:.42rem .78rem;border-radius:.75rem;background:rgba(16,25,44,.55);border:1px solid rgba(255,255,255,.07);font-size:.92rem;line-height:1.35;color:#dce6f7;font-variant-numeric:tabular-nums}
-#sumRouteCmp.sum-route-cmp.show{display:flex}
-#sumRouteCmp .src-lbl{font-weight:700;color:#fff}
-#sumRouteCmp .src-part{color:#cfe0ff;white-space:nowrap}
-#sumRouteCmp .src-up{color:#7ef5b3;font-weight:700}
-#sumRouteCmp .src-dn{color:#ffc83d;font-weight:700}
-#sumRouteCmp .src-eq{color:#aebcd4}
+/* v0.16.98/v0.16.99: Kompakte Strecken-Vergleichszeile in #summary und #detail */
+#sumRouteCmp.sum-route-cmp,#detRouteCmp.sum-route-cmp{display:none;align-items:center;gap:.35rem .55rem;flex-wrap:wrap;margin:.35rem 0 .25rem;padding:.42rem .78rem;border-radius:.75rem;background:rgba(16,25,44,.55);border:1px solid rgba(255,255,255,.07);font-size:.92rem;line-height:1.35;color:#dce6f7;font-variant-numeric:tabular-nums}
+#sumRouteCmp.sum-route-cmp.show,#detRouteCmp.sum-route-cmp.show{display:flex}
+#sumRouteCmp .src-lbl,#detRouteCmp .src-lbl{font-weight:700;color:#fff}
+#sumRouteCmp .src-part,#detRouteCmp .src-part{color:#cfe0ff;white-space:nowrap}
+#sumRouteCmp .src-up,#detRouteCmp .src-up{color:#7ef5b3;font-weight:700}
+#sumRouteCmp .src-dn,#detRouteCmp .src-dn{color:#ffc83d;font-weight:700}
+#sumRouteCmp .src-eq,#detRouteCmp .src-eq{color:#aebcd4}
 /* v0.16.45: Fokus-HUD (#hSeg ausblenden), Verlauf-Summe & Suche, +5 min Ausfahren */
 #hSeg{transition:opacity .35s}
 body.hud-focus #hSeg{opacity:0!important;pointer-events:none!important;visibility:hidden!important}
@@ -1224,7 +1224,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.98</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.99</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -2341,7 +2341,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.98';
+var VERSION='v0.16.99';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -7183,7 +7183,7 @@ function fmtRouteCmp1698(cur,prev){
  if(!dp)pPart=srcPart1698('src-eq','Ø Leistung gleich');
  else if(dp>0)pPart=srcPart1698('src-up','Ø '+dp+' W stärker');
  else pPart=srcPart1698('src-dn','Ø '+(-dp)+' W schwächer');
- return '<span class="src-lbl">Vs. letzte Fahrt:</span> '+tPart+' · '+dPart+' · '+pPart;
+ return '<span class="src-lbl">Gegenüber letzter Fahrt:</span> '+tPart+' · '+dPart+' · '+pPart;
 }
 function ensureSumRouteCmpEl1698(){
  var el=document.getElementById('sumRouteCmp');
@@ -7223,6 +7223,49 @@ var _renderSummary1698=renderSummary;
 renderSummary=function(r,pw){
  var res=_renderSummary1698.apply(this,arguments);
  try{renderSumRouteCmp1698(r)}catch(e){console.error(e)}
+ return res;
+};
+/* v0.16.99: Dieselbe Strecken-Vergleichszeile in der Detailansicht einer gespeicherten Fahrt */
+function ensureDetRouteCmpEl1699(){
+ var det=document.getElementById('detail');
+ if(!det)return null;
+ var el=document.getElementById('detRouteCmp');
+ if(el)return el;
+ el=document.createElement('div');
+ el.id='detRouteCmp';
+ el.className='sum-route-cmp';
+ el.setAttribute('aria-live','polite');
+ var row=det.querySelector('.row');
+ var best=document.getElementById('detWoBest');
+ var mut=det.querySelector('.mut');
+ if(row&&row.parentNode)row.parentNode.insertBefore(el,row);
+ else if(best&&best.parentNode)best.parentNode.insertBefore(el,best.nextSibling);
+ else if(mut&&mut.parentNode)mut.parentNode.insertBefore(el,mut.nextSibling);
+ else{det.insertAdjacentElement('afterbegin',el)}
+ return el;
+}
+function renderDetRouteCmp1699(){
+ var el=ensureDetRouteCmpEl1699();
+ if(!el)return;
+ el.classList.remove('show');
+ el.innerHTML='';
+ if(typeof DET==='undefined'||!DET||!DET.id)return;
+ var rides=load('vt.rides',[]);
+ if(!Array.isArray(rides)||!rides.length)return;
+ var r=null,i;
+ for(i=0;i<rides.length;i++){if(rides[i]&&rides[i].id===DET.id){r=rides[i];break}}
+ if(!r||!(r.rid||r.route))return;
+ var prev=findPrevSameRoute1698(r,rides);
+ if(!prev)return;
+ var html=fmtRouteCmp1698(r,prev);
+ if(!html)return;
+ el.innerHTML=html;
+ el.classList.add('show');
+}
+var _renderDetail1699=renderDetail;
+renderDetail=function(){
+ var res=_renderDetail1699.apply(this,arguments);
+ try{renderDetRouteCmp1699()}catch(e){console.error(e)}
  return res;
 };
 /* v0.16.45: Fokus-HUD-Feinschliff, Verlauf-Summenzeile + Suche, +5 min Ausfahren */

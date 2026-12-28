@@ -87,7 +87,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
           prevId:prev&&prev.id, prevRoute:prev&&prev.route, prevRid:prev&&prev.rid,
           hasEl:!!el, shown:el&&el.classList.contains('show'),
           txt:txt,
-          hasVs:/Vs\\. letzte Fahrt/.test(txt),
+          hasVs:/Gegenüber letzter Fahrt/.test(txt),
           hasTime:/kürzer/.test(txt)&&/Zeit/.test(txt),
           hasDist:/weiter/.test(txt)&&/Distanz/.test(txt),
           hasPow:/stärker/.test(txt),
