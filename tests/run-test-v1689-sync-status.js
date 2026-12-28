@@ -257,11 +257,15 @@ function createInvite(dataDir, admin) {
     await sleep(900);
     const selfUi = await b2.ev(`(function(){
       var c=comCfg();
+      show('home');
       var body=(document.getElementById('comBody')||{}).textContent||'';
-      return {url:c.url, hasUrlField:!!document.getElementById('comUrl'), note:/Anmeldung fehlt/.test(body), invite:/Einladung/.test(body)};
+      document.getElementById('comName').value='Ohne Code';
+      document.getElementById('comJoin').click();
+      return {url:c.url, hasUrlField:!!document.getElementById('comUrl'), entry:!!document.getElementById('comGate') && /Nur mit Einladungscode/.test(body), invite:/Einladung/.test(body), screen:curScreen, on:comOn(), pair:!!document.getElementById('comPairBtn')};
     })()`);
-    ok(selfUi && selfUi.url === SRV && !selfUi.hasUrlField && selfUi.note && selfUi.invite,
-      'Self-Host: Origin gesetzt, kein Adress-Feld, Anmeldung fehlt', selfUi);
+    ok(selfUi && selfUi.url === SRV && !selfUi.hasUrlField && selfUi.entry && selfUi.invite &&
+      selfUi.screen === 'community' && !selfUi.on && selfUi.pair,
+      'Self-Host: Origin gesetzt, kein Adress-Feld, Einstieg nur mit Einladung', selfUi);
 
     const code = createInvite(DATA, true);
     await b2.ev("document.getElementById('comCode').value='" + code + "';document.getElementById('comName').value='Alex';document.getElementById('comJoin').click();true");

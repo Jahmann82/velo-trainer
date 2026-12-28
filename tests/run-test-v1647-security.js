@@ -84,7 +84,7 @@ async function setFiles(b, selector, files) {
   // ---------- Server starten ----------
   const dataDir = fs.mkdtempSync('/tmp/iw1647-');
   let up = false; try { up = (await get(APP_PORT, '/api/health')).status === 200; } catch (e) {}
-  if (!up) { const p = spawn('node', ['server/server.js'], { cwd: REPO, env: Object.assign({}, process.env, { DATA_DIR: dataDir, PORT: String(APP_PORT), SERVE_APP: '1' }), stdio: 'ignore' }); procs.push(p); await sleep(1200); }
+  if (!up) { const p = spawn('node', ['server/server.js'], { cwd: REPO, env: Object.assign({}, process.env, { DATA_DIR: dataDir, PORT: String(APP_PORT), SERVE_APP: '1', STRAVA_CLIENT_ID: '', STRAVA_CLIENT_SECRET: '' }), stdio: 'ignore' }); procs.push(p); await sleep(1200); }
   const caddyH = {}; Object.keys(cad).forEach(k => { if (!k.startsWith('-')) caddyH[k] = cad[k]; });
   const st = await startStatic(caddyH);
 
@@ -107,6 +107,24 @@ async function setFiles(b, selector, files) {
     await b.nav(base + '?wiz=0&sim=1&auto=0', 2200);
     const v = JSON.parse(await b.ev("JSON.stringify({v:VERSION,ant:ANT_NETWORK_KEY})"));
     ok(/^v0\.16\.\d+$/.test(v.v) && v.ant === null, 'App geladen: ' + v.v + ', ANT_NETWORK_KEY=' + v.ant);
+
+    // XSS- und CSP-Prüfungen als eingeladenes Mitglied ausführen; die Einladungspflicht bleibt aktiv
+    ok(await b.ev("show('home');curScreen==='community'&&!!document.getElementById('comGate')&&!comOn()"), 'Ohne Einladung bleibt die App gesperrt');
+    const appSrv = 'http://127.0.0.1:' + APP_PORT;
+    const adminToken = fs.readFileSync(path.join(dataDir, 'admin-token.txt'), 'utf8').trim();
+    const post = async (p, body, token) => {
+      const r = await fetch(appSrv + p, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}), body: JSON.stringify(body) });
+      if (!r.ok) throw new Error(p + ': HTTP ' + r.status);
+      return r.json();
+    };
+    const invite = await post('/api/admin/invite', {}, adminToken);
+    const member = await post('/api/join', { code: invite.code, name: 'Sicherheitstest', label: 'Test' });
+    const login = async () => {
+      await b.ev("comSave({url:" + JSON.stringify(appSrv) + ",token:" + JSON.stringify(member.token) + ",user:" + JSON.stringify(member.user) + ",sent:{},serveApp:1});save('vt.syncUid'," + Number(member.user.id) + ");true");
+      await b.nav(base + '?wiz=0&sim=1&auto=0', 2200);
+    };
+    await login();
+    ok(await b.ev("comOn()&&curScreen==='home'"), 'Eingeladenes Mitglied erreicht die Startseite');
 
     console.log('\n== XSS: Datei-Importe ==');
     const tmp = fs.mkdtempSync('/tmp/iw1647f-');
@@ -198,6 +216,7 @@ async function setFiles(b, selector, files) {
       await b.nav(u + '?wiz=0&sim=1&auto=0', 2200);
       await b.ev("localStorage.clear();true");
       await b.nav(u + '?wiz=0&sim=1&auto=0', 2500);
+      if (port === APP_PORT) await login();
       const sw = await b.ev("navigator.serviceWorker ? navigator.serviceWorker.getRegistration().then(function(r){return r?'registered':'none'}) : 'unsupported'");
       // 2D freie Fahrt
       await b.ev("VT.startRide({mode:'free',route:'coast'});R.cd=0;true"); await sleep(2500);
