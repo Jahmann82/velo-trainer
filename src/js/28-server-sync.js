@@ -268,6 +268,14 @@ function syncRideBarState(r){
  if(SYNC.sumErr&&SYNC.sumRideId===r.id)return {kind:'error', err:SYNC.sumErr};
  return {kind:'missing'};
 }
+/* Klarer Weg zur bestehenden Community-Ansicht – kein Einladungs-/Recovery-CTA, kein Upload */
+function syncGoComBtn(){
+ return '<button type="button" class="go syncGoCom">Zur Community</button>';
+}
+function syncGoCommunity(){
+ if(typeof COM!=='undefined'){COM.feed=null;COM.msg=''}
+ show('community');
+}
 function syncRideBarHtml(r,retryId){
  var st=syncRideBarState(r),btn=retryId||'sumSyncRetry';
  if(st.kind==='none')return '';
@@ -281,7 +289,7 @@ function syncRideBarHtml(r,retryId){
   return '<span class="strava-chip err">Noch nicht auf dem Server gespeichert – nur auf diesem Gerät</span>'+
    '<button type="button" class="go" id="'+btn+'">Erneut versuchen</button>';
  }
- if(st.needLogin)return '<span class="strava-chip">Nur auf diesem Gerät – Community-Anmeldung fehlt</span>';
+ if(st.needLogin)return '<span class="strava-chip">Nur auf diesem Gerät – Community-Anmeldung fehlt</span>'+syncGoComBtn();
  if(st.short)return '<span class="strava-chip">Nur auf diesem Gerät</span>';
  return '<span class="strava-chip">Nur auf diesem Gerät</span>';
 }
@@ -332,7 +340,7 @@ function syncDataBarHtml(){
  if(!rides||!rides.length)return '';
  if(!comOn()){
   var c=comCfg();
-  if(c.url)return '<span class="strava-chip">Fahrten liegen nur auf diesem Gerät – Community-Anmeldung fehlt</span>';
+  if(c.url)return '<span class="strava-chip">Fahrten liegen nur auf diesem Gerät – Community-Anmeldung fehlt</span>'+syncGoComBtn();
   return '<span class="strava-chip">Fahrten liegen nur auf diesem Gerät</span>';
  }
  if(SYNC.flushing)return '<span class="strava-chip">☁ Abgleich läuft …</span>';
@@ -359,7 +367,7 @@ function syncHomeBarHtml(){
  if(!rides||!rides.length)return '';
  if(!comOn()){
   var c=comCfg();
-  if(c.url)return '<span class="strava-chip">Fahrten liegen nur auf diesem Gerät – Community-Anmeldung fehlt</span>';
+  if(c.url)return '<span class="strava-chip">Fahrten liegen nur auf diesem Gerät – Community-Anmeldung fehlt</span>'+syncGoComBtn();
   return '<span class="strava-chip">Fahrten liegen nur auf diesem Gerät</span>';
  }
  return '';
@@ -414,7 +422,7 @@ function syncHistBarHtml(){
  if(!rides||!rides.length)return '';
  if(!comOn()){
   var c=comCfg();
-  if(c.url)return '<span class="strava-chip">Fahrten liegen nur auf diesem Gerät – Community-Anmeldung fehlt</span>';
+  if(c.url)return '<span class="strava-chip">Fahrten liegen nur auf diesem Gerät – Community-Anmeldung fehlt</span>'+syncGoComBtn();
   return '<span class="strava-chip">Fahrten liegen nur auf diesem Gerät</span>';
  }
  var miss=syncHistMissingN();
@@ -591,6 +599,7 @@ document.addEventListener('click',function(e){
  if(b&&b.id==='detSyncRetry'){e.preventDefault();syncRetryDet()}
  if(b&&b.id==='histSyncGo'){e.preventDefault();e.stopPropagation();syncRetryHist()}
  if(b&&b.id==='dataSyncGo'){e.preventDefault();e.stopPropagation();syncRetryData()}
+ if(b&&b.classList&&b.classList.contains('syncGoCom')){e.preventDefault();e.stopPropagation();syncGoCommunity()}
 });
 var _renderDataSync28=typeof renderData==='function'?renderData:null;
 if(_renderDataSync28){

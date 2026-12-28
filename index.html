@@ -1204,7 +1204,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.93</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.94</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -2319,7 +2319,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.93';
+var VERSION='v0.16.94';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -7979,6 +7979,14 @@ function syncRideBarState(r){
  if(SYNC.sumErr&&SYNC.sumRideId===r.id)return {kind:'error', err:SYNC.sumErr};
  return {kind:'missing'};
 }
+/* Klarer Weg zur bestehenden Community-Ansicht – kein Einladungs-/Recovery-CTA, kein Upload */
+function syncGoComBtn(){
+ return '<button type="button" class="go syncGoCom">Zur Community</button>';
+}
+function syncGoCommunity(){
+ if(typeof COM!=='undefined'){COM.feed=null;COM.msg=''}
+ show('community');
+}
 function syncRideBarHtml(r,retryId){
  var st=syncRideBarState(r),btn=retryId||'sumSyncRetry';
  if(st.kind==='none')return '';
@@ -7992,7 +8000,7 @@ function syncRideBarHtml(r,retryId){
   return '<span class="strava-chip err">Noch nicht auf dem Server gespeichert – nur auf diesem Gerät</span>'+
    '<button type="button" class="go" id="'+btn+'">Erneut versuchen</button>';
  }
- if(st.needLogin)return '<span class="strava-chip">Nur auf diesem Gerät – Community-Anmeldung fehlt</span>';
+ if(st.needLogin)return '<span class="strava-chip">Nur auf diesem Gerät – Community-Anmeldung fehlt</span>'+syncGoComBtn();
  if(st.short)return '<span class="strava-chip">Nur auf diesem Gerät</span>';
  return '<span class="strava-chip">Nur auf diesem Gerät</span>';
 }
@@ -8043,7 +8051,7 @@ function syncDataBarHtml(){
  if(!rides||!rides.length)return '';
  if(!comOn()){
   var c=comCfg();
-  if(c.url)return '<span class="strava-chip">Fahrten liegen nur auf diesem Gerät – Community-Anmeldung fehlt</span>';
+  if(c.url)return '<span class="strava-chip">Fahrten liegen nur auf diesem Gerät – Community-Anmeldung fehlt</span>'+syncGoComBtn();
   return '<span class="strava-chip">Fahrten liegen nur auf diesem Gerät</span>';
  }
  if(SYNC.flushing)return '<span class="strava-chip">☁ Abgleich läuft …</span>';
@@ -8070,7 +8078,7 @@ function syncHomeBarHtml(){
  if(!rides||!rides.length)return '';
  if(!comOn()){
   var c=comCfg();
-  if(c.url)return '<span class="strava-chip">Fahrten liegen nur auf diesem Gerät – Community-Anmeldung fehlt</span>';
+  if(c.url)return '<span class="strava-chip">Fahrten liegen nur auf diesem Gerät – Community-Anmeldung fehlt</span>'+syncGoComBtn();
   return '<span class="strava-chip">Fahrten liegen nur auf diesem Gerät</span>';
  }
  return '';
@@ -8125,7 +8133,7 @@ function syncHistBarHtml(){
  if(!rides||!rides.length)return '';
  if(!comOn()){
   var c=comCfg();
-  if(c.url)return '<span class="strava-chip">Fahrten liegen nur auf diesem Gerät – Community-Anmeldung fehlt</span>';
+  if(c.url)return '<span class="strava-chip">Fahrten liegen nur auf diesem Gerät – Community-Anmeldung fehlt</span>'+syncGoComBtn();
   return '<span class="strava-chip">Fahrten liegen nur auf diesem Gerät</span>';
  }
  var miss=syncHistMissingN();
@@ -8302,6 +8310,7 @@ document.addEventListener('click',function(e){
  if(b&&b.id==='detSyncRetry'){e.preventDefault();syncRetryDet()}
  if(b&&b.id==='histSyncGo'){e.preventDefault();e.stopPropagation();syncRetryHist()}
  if(b&&b.id==='dataSyncGo'){e.preventDefault();e.stopPropagation();syncRetryData()}
+ if(b&&b.classList&&b.classList.contains('syncGoCom')){e.preventDefault();e.stopPropagation();syncGoCommunity()}
 });
 var _renderDataSync28=typeof renderData==='function'?renderData:null;
 if(_renderDataSync28){
