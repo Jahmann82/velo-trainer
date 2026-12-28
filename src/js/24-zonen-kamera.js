@@ -246,6 +246,7 @@ renderSummary=function(r,pw){
  return res;
 };
 /* v0.16.97: Wochenziel-Rest in #summary – dieselbe Zahl wie Startseite/Verlauf (weekStats().leftMin) */
+/* v0.16.106: Vorwochen-Vergleich der Trainingszeit wie Startseite/Verlauf (fmtWeekVsPrev16104) */
 function renderSumWeekGoal1697(){
  var el=document.getElementById('sumWeekGoal');
  if(!el){
@@ -266,8 +267,12 @@ function renderSumWeekGoal1697(){
  var statusHtml=st.done
   ?'<span class="sw-ok">✓ Wochenziel erreicht</span>'
   :'<span class="sw-left">noch '+fmt(st.leftMin)+'</span>';
+ /* v0.16.106: kompakter Vorwochen-Vergleich (nur wenn Vorwoche ≥1 Fahrt) */
+ var prev=weekStats(rides,Date.now()-7*86400000);
+ var cmpHtml=(prev.cnt>0&&typeof fmtWeekVsPrev16104==='function')
+  ?('<span class="sw-cmp">'+fmtWeekVsPrev16104(st.min,prev.min)+'</span>'):'';
  el.className='sum-week show'+(st.done?' done':'');
- el.innerHTML='<span class="sw-lbl">Diese Woche:</span> '+timeHtml+' · '+statusHtml;
+ el.innerHTML='<span class="sw-lbl">Diese Woche:</span> '+timeHtml+' · '+statusHtml+cmpHtml;
 }
 var _renderSummary1697=renderSummary;
 renderSummary=function(r,pw){
