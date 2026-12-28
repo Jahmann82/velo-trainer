@@ -168,7 +168,7 @@ function createInvite(dataDir, admin) {
     await sleep(400);
     const histLocal = await b.ev(`(function(){
       var bar=document.getElementById('histSync');
-      var chips=[].map.call(document.querySelectorAll('.hist-sync'),function(el){return el.textContent});
+      var chips=[].map.call(document.querySelectorAll('#histList .hist-row .hist-sync'),function(el){return el.textContent});
       var txt=(bar&&bar.textContent)||'';
       return {
         bar:txt,

@@ -1,3 +1,8 @@
+## v0.16.92 – 28.12.2026 (Startseite: Speicherort unter Letzte Fahrten)
+- **Befund:** Zusammenfassung, Verlauf und Detail zeigen seit v0.16.89–v0.16.91 den bestätigten Speicherstand (`_syncAt`). Unter «Letzte Fahrten» auf der Startseite fehlte dieser Stand – unklar, ob die letzten Fahrten auf dem Server liegen.
+- **Fix:** Jede Zeile unter «Letzte Fahrten» zeigt denselben bestätigten Stand wie Verlauf/Detail (✓ Server / Upload / nur Gerät) – kein vorgetäuschter Server-Erfolg. Ohne Anmeldung: kurzer Hinweis «Fahrten liegen nur auf diesem Gerät – Community-Anmeldung fehlt» (kein Einladungs-CTA, kein Wiederherstellungscode). Klick auf eine Zeile öffnet weiterhin das Detail. Der Speicherstand der Startseite wird auch bei ausgeblendeter Startseite aktualisiert, insbesondere nach dem Abmelden oder bei fehlender Anmeldung. Sensoren, Anstrengung, Mitte-Menü, Zeit-Toggle, Strava-Status und Catch-up-Grenze bleiben.
+- **sw.js:** VERSION = App-Version.
+
 ## v0.16.91 – 28.12.2026 (Detail: Speicherort wie Zusammenfassung)
 - **Befund:** Zusammenfassung und Verlauf zeigen seit v0.16.89/v0.16.90 den bestätigten Speicherstand (`_syncAt`). In der Detailansicht einer später geöffneten Fahrt fehlte dieser Stand – unklar, ob die Fahrt auf dem Server oder nur lokal liegt.
 - **Fix:** Detail zeigt denselben Stand wie Zusammenfassung/Verlauf (✓ Server / Upload / nur Gerät) – kein vorgetäuschter Server-Erfolg. Angemeldet und noch nicht auf dem Server: «Erneut versuchen». Ohne Anmeldung: klar «nur auf diesem Gerät» + Anmeldung fehlt (kein Einladungs-CTA, kein Wiederherstellungscode in der UI). Strava-Status in Detail bleibt; Catch-up-Grenze unverändert.

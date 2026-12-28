@@ -312,6 +312,44 @@ function syncRenderRideBar(){
  if(el)el.innerHTML=syncRideBarHtml(syncRideForSum());
  syncRenderHistBar();
  syncRenderDetBar();
+ syncRenderHomeBar();
+}
+/* Startseite: Hinweis wenn Fahrten nur lokal (Anmeldung fehlt) – kein Einladungs-CTA */
+function syncHomeBarHtml(){
+ var rides=load('vt.rides',[]);
+ if(!rides||!rides.length)return '';
+ if(!comOn()){
+  var c=comCfg();
+  if(c.url)return '<span class="strava-chip">Fahrten liegen nur auf diesem Gerät – Community-Anmeldung fehlt</span>';
+  return '<span class="strava-chip">Fahrten liegen nur auf diesem Gerät</span>';
+ }
+ return '';
+}
+function syncDecorateHomeRows(){
+ var el=$('#homeRides');if(!el)return;
+ var rows=el.querySelectorAll('.hr-row[data-hrid]');
+ if(!rows.length)return;
+ var h=load('vt.rides',[]);if(!Array.isArray(h))h=[];
+ for(var i=0;i<rows.length;i++){
+  var row=rows[i],id=row.getAttribute('data-hrid');if(!id)continue;
+  var end=row.querySelector('.hr-end');if(!end)continue;
+  var r=null;
+  for(var j=0;j<h.length;j++){if(h[j]&&h[j].id!=null&&String(h[j].id)===id){r=h[j];break}}
+  var chip=r?syncHistChipHtml(r):'';
+  var old=end.querySelector('.hist-sync');
+  if(old&&old.outerHTML===chip)continue;
+  if(old)old.remove();
+  if(chip)end.insertAdjacentHTML('afterbegin',chip);
+ }
+}
+/* Startseite auch aktualisieren, wenn sie gerade ausgeblendet ist */
+function syncRenderHomeBar(){
+ var el=$('#homeSync');
+ if(el){
+  var html=syncHomeBarHtml();
+  if(el.innerHTML!==html)el.innerHTML=html;
+ }
+ syncDecorateHomeRows();
 }
 /* Verlauf: gleicher bestätigter Stand (_syncAt) wie die Zusammenfassung – nie Server vortäuschen */
 function syncHistChipHtml(r){
@@ -434,7 +472,14 @@ function syncDownloadMyData(){
 function comSync(manual){return syncFull(manual)}
 
 var _saveSync28=save;
-save=function(k,v){var r=_saveSync28(k,v);if(r&&comOn()&&syncIsStoreKey(k))syncTouchStore(k);return r};
+save=function(k,v){
+ var r=_saveSync28(k,v);
+ if(r&&comOn()&&syncIsStoreKey(k))syncTouchStore(k);
+ if(r&&(k==='vt.com'||k==='vt.rides')){
+  try{syncRenderHomeBar()}catch(e){console.error(e)}
+ }
+ return r;
+};
 var _renderSummarySync28=typeof renderSummary==='function'?renderSummary:null;
 if(_renderSummarySync28){
  renderSummary=function(r,pw){
@@ -473,8 +518,17 @@ show=function(id){
  if(id==='summary')syncRenderRideBar();
  if(id==='history')syncRenderHistBar();
  if(id==='detail')syncRenderDetBar();
+ syncRenderHomeBar();
  return res;
 };
+var _renderHomeSync28=typeof renderHome==='function'?renderHome:null;
+if(_renderHomeSync28){
+ renderHome=function(){
+  var res=_renderHomeSync28.apply(this,arguments);
+  syncRenderHomeBar();
+  return res;
+ };
+}
 var _renderHistorySync28=typeof renderHistory==='function'?renderHistory:null;
 if(_renderHistorySync28){
  renderHistory=function(){

@@ -153,6 +153,7 @@ body.dur1677.tz1623.hn1611:not(.wo166) #hDraft{top:19.4rem}
 .hist-sync.ok{background:rgba(46,204,113,.15);border-color:rgba(46,204,113,.45);color:#7ef2ad}
 .hist-sync.err{background:rgba(255,77,94,.14);border-color:rgba(255,77,94,.45);color:#ff9aa4}
 #histSync .go,#detSync .go{font-size:.95rem;padding:.35rem .85rem}
+#homeSync .strava-chip{font-size:.9rem}
 @media (max-width:720px){
  .hist-row{display:flex;flex-wrap:wrap;gap:.28rem .65rem;padding:.68rem .82rem;font-size:.92rem}
  .hist-row>span{white-space:normal}
