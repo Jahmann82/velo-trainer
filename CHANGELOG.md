@@ -1,5 +1,5 @@
 ## v0.16.114 – 28.12.2026 (Einstellungen: eigene Pulszonen)
-- **Befund:** Pulszonen kamen nur aus Max. Puls (60/70/80/90 %). Ronny wollte die Pulsbereiche der Zonen selbst setzen können, nicht nur den Max-Puls.
+- **Befund:** Pulszonen kamen nur aus Max. Puls (60/70/80/90 %). Die Pulsbereiche der Zonen sollen selbst gesetzt werden können, nicht nur der Max-Puls.
 - **Fix:** Unter Max. Puls und der Zonen-Vorschau (`#setHrZones`) editierbare Grenzen für Z2–Z5-Beginn (Stepper, 40–240 bpm, streng steigend). Anzeige als Bereiche (Z1 unter …, Z2 …–…, Z5 ab …). Ohne eigene Grenzen bleibt die %-Berechnung; Max-Puls aktualisiert dann die Zonen. Nach manueller Änderung speichert `vt.settings.hrBounds` die Grenzen und gilt für HUD (`hZone`), Fahrten-Zonenzeit, Summary/Detail/Statistik (`zones()`) und die Vorschau – Max-Puls überschreibt sie nicht mehr. «Aus Max-Puls berechnen» löscht die eigenen Grenzen. Ungültige Eingaben werden verworfen. Leistungszonen, Sensoren, Anstrengung, Mitte-Menü, Zeit-Toggle und Catch-up-Grenze bleiben. Backup/Import behält gültige `hrBounds`. Test-Mindestversionsprüfungen numerisch (verGte).
 - **sw.js:** VERSION = App-Version.
 
