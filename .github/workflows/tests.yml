@@ -47,7 +47,8 @@ jobs:
               run-test-v1688-recover-admin.js run-test-v1689-sync-status.js
               run-test-v1690-hist-sync.js run-test-v1691-detail-sync.js
               run-test-v1692-home-sync.js run-test-v1693-data-sync.js
-              run-test-v1694-com-cta.js run-test-v1695-week-left.js install
+              run-test-v1694-com-cta.js run-test-v1695-week-left.js
+              run-test-v1696-hist-week-left.js install
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

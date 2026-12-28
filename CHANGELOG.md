@@ -1,3 +1,8 @@
+## v0.16.96 – 28.12.2026 (Verlauf: Wochenziel-Rest wie Startseite)
+- **Befund:** Startseite und Statistik-Wochenkarte zeigen seit v0.16.95, wie viel noch bis zum Wochenziel fehlt. Die Wochenzeile im Verlauf (`#histWeekBar`) zeigte Fahrzeit/TSS/Sterne und den Balken – aber nicht die Restzeit.
+- **Fix:** `#histWeekBar` zeigt dieselbe Restangabe «noch …» aus `weekStats().leftMin`, solange das Wochenziel nicht erreicht ist. Ist es erreicht, bleibt der erreichte Stand ohne Rest. Keine neue Ansicht. Sensoren, Anstrengung, Mitte-Menü, Zeit-Toggle, Speicherstand, «Zur Community», Strava-Status und Catch-up-Grenze bleiben; kein Einladungs-CTA, kein Wiederherstellungscode.
+- **sw.js:** VERSION = App-Version.
+
 ## v0.16.95 – 28.12.2026 (Wochenziel: Restminuten auf der Startseite)
 - **Befund:** Die Wochenkarte auf der Startseite zeigte Prozent und gefahrene Zeit (`X / Ziel · %`), aber nicht, wie viel noch bis zum Wochenziel fehlt – unpraktisch beim Indoor-Training mit Wochenziel.
 - **Fix:** Solange das Wochenziel nicht erreicht ist, zeigt `#homeWeekGoal` klar «noch …» (Restminuten). Ist es erreicht, bleibt «✓ Wochenziel erreicht». Dieselbe Restangabe in der Wochenkarte (`#weekCard` / `#homeWeekGoal`), keine neue Ansicht. Sensoren, Anstrengung, Mitte-Menü, Zeit-Toggle, Speicherstand, «Zur Community», Strava-Status und Catch-up-Grenze bleiben; kein Einladungs-CTA, kein Wiederherstellungscode.

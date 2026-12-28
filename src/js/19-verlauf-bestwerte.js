@@ -27,16 +27,18 @@ var _renderDetail1631=renderDetail;renderDetail=function(){var res=_renderDetail
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#detRepeat');if(!b)return;e.preventDefault();var r=load('vt.rides',[]).filter(function(x){return x.id===DET.id})[0];if(!r)return;var c=repeatCfg1631(r);
  SEL.mode=c.ftp?'ftp':c.mode;SEL.route=c.route;if(c.mode!=='free'&&!c.ftp)SEL.wo[c.mode]=c.wo;if(c.mode==='free'){SEL.tz=c.tz;SEL.dur=normFreeDur(c.dur)}save('vt.sel',SEL);setHudFocus(false);startRide(c)});
 /* v0.16.32: Verlauf-Wochenzeile & Detail-Workout-Bestwert */
+/* v0.16.96: Rest bis Wochenziel aus weekStats().leftMin («noch …»), wie Startseite */
 function renderHistWeek1632(all){var el=document.getElementById('histWeekBar');if(!el)return;
- var rg=weekRange(),cnt=0,sec=0,tss=0,stars=0;
- (all||[]).forEach(function(r){if(!r)return;var ts=r.date?Date.parse(r.date):NaN;if(!isFinite(ts)&&typeof r.start==='number')ts=r.start;if(!isFinite(ts)||ts<rg.start||ts>=rg.end)return;
-  cnt++;sec+=Math.max(0,+r.t||0);tss+=Math.max(0,+r.tss||0);if(r.woStars&&isFinite(+r.woStars.earned))stars+=Math.max(0,+r.woStars.earned)});
- if(!cnt){el.className='empty';el.innerHTML='<span class="hw-lbl">Diese Woche:</span> noch keine Fahrt';return}
- var min=Math.round(sec/60),goal=normWeekGoalMin(S.weekGoalMin),pct=goal>0?Math.round(sec/(goal*60)*100):0;
- el.className=pct>=100?'done':'';
+ var rides=all||[],st=weekStats(rides),rg=weekRange(),stars=0;
+ rides.forEach(function(r){if(!r)return;var ts=r.date?Date.parse(r.date):NaN;if(!isFinite(ts)&&typeof r.start==='number')ts=r.start;if(!isFinite(ts)||ts<rg.start||ts>=rg.end)return;
+  if(r.woStars&&isFinite(+r.woStars.earned))stars+=Math.max(0,+r.woStars.earned)});
+ var fmtLeft=typeof fmtHMCompact1643==='function'?fmtHMCompact1643:fmtHM;
+ var leftHtml=!st.done&&st.goalMin>0?' · <span class="hw-left">noch '+fmtLeft(st.leftMin)+'</span>':'';
+ if(!st.cnt){el.className='empty';el.innerHTML='<span class="hw-lbl">Diese Woche:</span> noch keine Fahrt'+leftHtml;return}
+ el.className=st.done?'done':'';
  var stTxt=stars>0?' · <span class="hw-star">★ '+(Math.round(stars*10)/10).toFixed(1)+'</span>':'';
- var bar=goal>0?'<span class="hw-bar" title="'+pct+' % vom Wochenziel ('+fmtHM(goal)+')"><i style="width:'+Math.min(100,pct)+'%"></i></span>':'';
- el.innerHTML='<span class="hw-lbl">Diese Woche:</span> <span class="hw-val">'+fmtHM(min)+' · '+Math.round(tss)+' TSS'+stTxt+'</span>'+bar}
+ var bar=st.goalMin>0?'<span class="hw-bar" title="'+st.pct+' % vom Wochenziel ('+fmtHM(st.goalMin)+')"><i style="width:'+Math.min(100,st.pct)+'%"></i></span>':'';
+ el.innerHTML='<span class="hw-lbl">Diese Woche:</span> <span class="hw-val">'+fmtHM(st.min)+' · '+st.tss+' TSS'+stTxt+leftHtml+'</span>'+bar}
 var _renderHistory1632=renderHistory;renderHistory=function(){var res=_renderHistory1632.apply(this,arguments);try{renderHistWeek1632(load('vt.rides',[]))}catch(e){}return res};
 var _renderDetail1632=renderDetail;renderDetail=function(){var res=_renderDetail1632.apply(this,arguments);
  try{var r=load('vt.rides',[]).filter(function(x){return x.id===DET.id})[0],el=document.getElementById('detail');
