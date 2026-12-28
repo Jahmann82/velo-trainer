@@ -56,6 +56,7 @@ jobs:
               run-test-v16106-sum-week-vs-prev.js run-test-v16107-home-last-ago.js
               run-test-v16108-stats-week-vs-prev.js run-test-v16109-hist-last-ago.js
               run-test-v16110-home-dist-vs-prev.js
+              run-test-v16111-hist-dist-vs-prev.js
               install
     steps:
       - uses: actions/checkout@v4

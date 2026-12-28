@@ -30,6 +30,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 /* v0.16.96: Rest bis Wochenziel aus weekStats().leftMin («noch …»), wie Startseite */
 /* v0.16.105: Vorwochen-Vergleich der Trainingszeit wie Startseite (fmtWeekVsPrev16104) */
 /* v0.16.109: unter der Wochenzeile Kalendertage seit neuester gespeicherter Fahrt (#histLastAgo) */
+/* v0.16.111: Distanz vs. Vorwoche wie Startseite (fmtWeekDistVsPrev16110) */
 function renderHistLastAgo16109(all){var el=document.getElementById('histLastAgo');if(!el)return;
  var txt='';
  try{
@@ -45,9 +46,15 @@ function renderHistWeek1632(all){var el=document.getElementById('histWeekBar');i
  var fmtLeft=typeof fmtHMCompact1643==='function'?fmtHMCompact1643:fmtHM;
  var leftHtml=!st.done&&st.goalMin>0?' · <span class="hw-left">noch '+fmtLeft(st.leftMin)+'</span>':'';
  /* v0.16.105: kompakter Vorwochen-Vergleich (nur wenn Vorwoche ≥1 Fahrt) */
+ /* v0.16.111: zusätzlich Distanz-Vergleich (weekStats.distKm) */
  var prev=weekStats(rides,Date.now()-7*86400000);
- var cmpHtml=(prev.cnt>0&&typeof fmtWeekVsPrev16104==='function')
-  ?('<span class="hw-cmp">'+fmtWeekVsPrev16104(st.min,prev.min)+'</span>'):'';
+ var cmpHtml='';
+ if(prev.cnt>0){
+  if(typeof fmtWeekVsPrev16104==='function')
+   cmpHtml+='<span class="hw-cmp">'+fmtWeekVsPrev16104(st.min,prev.min)+'</span>';
+  if(typeof fmtWeekDistVsPrev16110==='function')
+   cmpHtml+='<span class="hw-cmp hw-cmp-dist">'+fmtWeekDistVsPrev16110(st.distKm,prev.distKm)+'</span>';
+ }
  /* v0.16.109: Letzte Fahrt unter Wochenzeile, vor Fahrtenliste */
  try{renderHistLastAgo16109(rides)}catch(e){}
  if(!st.cnt){el.className='empty';el.innerHTML='<span class="hw-lbl">Diese Woche:</span> noch keine Fahrt'+leftHtml+cmpHtml;return}
