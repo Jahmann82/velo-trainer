@@ -1,3 +1,8 @@
+## v0.16.97 – 28.12.2026 (Zusammenfassung: Wochenziel-Rest wie Startseite)
+- **Befund:** Startseite, Statistik-Wochenkarte und Verlauf-Wochenzeile zeigen seit v0.16.95/v0.16.96, wie viel noch bis zum Wochenziel fehlt. Die Zusammenfassung nach einer Fahrt (`renderSummary`) zeigte das noch nicht.
+- **Fix:** Nach einer gespeicherten Fahrt zeigt `#sumWeekGoal` kompakt die gefahrene Zeit dieser Woche und solange das Ziel nicht erreicht ist «noch …» aus `weekStats().leftMin` (dieselbe Zahl wie Startseite/Verlauf). Ist es erreicht: «✓ Wochenziel erreicht» ohne Rest. Speicherung, Strava-Status und «Zur Community» bleiben sichtbar und unverändert. Keine neue grosse Ansicht. Sensoren, Anstrengung, Mitte-Menü, Zeit-Toggle und Catch-up-Grenze bleiben; kein Einladungs-CTA, kein Wiederherstellungscode.
+- **sw.js:** VERSION = App-Version.
+
 ## v0.16.96 – 28.12.2026 (Verlauf: Wochenziel-Rest wie Startseite)
 - **Befund:** Startseite und Statistik-Wochenkarte zeigen seit v0.16.95, wie viel noch bis zum Wochenziel fehlt. Die Wochenzeile im Verlauf (`#histWeekBar`) zeigte Fahrzeit/TSS/Sterne und den Balken – aber nicht die Restzeit.
 - **Fix:** `#histWeekBar` zeigt dieselbe Restangabe «noch …» aus `weekStats().leftMin`, solange das Wochenziel nicht erreicht ist. Ist es erreicht, bleibt der erreichte Stand ohne Rest. Keine neue Ansicht. Sensoren, Anstrengung, Mitte-Menü, Zeit-Toggle, Speicherstand, «Zur Community», Strava-Status und Catch-up-Grenze bleiben; kein Einladungs-CTA, kein Wiederherstellungscode.

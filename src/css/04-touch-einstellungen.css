@@ -173,6 +173,14 @@
 #sumNote.sum-note.easy{border-left-color:rgba(90,196,255,.65)}
 #sumNote.sum-note.base{border-left-color:rgba(61,220,132,.68)}
 #sumNote.sum-note.hard{border-left-color:rgba(255,159,67,.78)}
+/* v0.16.97: Kompakte Wochenziel-Zeile in #summary (vor Sync/Strava) */
+#sumWeekGoal.sum-week{display:none;align-items:center;gap:.35rem .65rem;flex-wrap:wrap;margin:.45rem 0 .35rem;padding:.48rem .78rem;border-radius:.75rem;background:rgba(16,25,44,.72);border:1px solid rgba(255,255,255,.09);font-size:.94rem;line-height:1.35;color:#dce6f7;font-variant-numeric:tabular-nums}
+#sumWeekGoal.sum-week.show{display:flex}
+#sumWeekGoal .sw-lbl{font-weight:700;color:#fff}
+#sumWeekGoal .sw-val{color:#cfe0ff}
+#sumWeekGoal .sw-left{color:#ffc83d;font-weight:800;white-space:nowrap}
+#sumWeekGoal .sw-ok{color:#7ef5b3;font-weight:800;white-space:nowrap}
+#sumWeekGoal.done{border-color:rgba(61,220,132,.28)}
 /* v0.16.45: Fokus-HUD (#hSeg ausblenden), Verlauf-Summe & Suche, +5 min Ausfahren */
 #hSeg{transition:opacity .35s}
 body.hud-focus #hSeg{opacity:0!important;pointer-events:none!important;visibility:hidden!important}
