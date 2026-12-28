@@ -134,12 +134,22 @@
 }
 
 /* v0.16.43: Live-Zonen-Leisten in #settings (#setPowZones / #setHrZones) & kompakter Wochenziel-Fortschritt (#homeWeekGoal) */
-.set-zones{display:flex;flex-wrap:wrap;align-items:center;gap:.34rem;margin:-.2rem 0 .7rem;padding:.38rem .52rem;border-radius:.62rem;background:rgba(16,24,44,.72);border:1px solid rgba(255,255,255,.07);max-width:100%;box-sizing:border-box}
+.set-zones{display:flex;flex-wrap:wrap;align-items:center;gap:.34rem;margin:-.2rem 0 .35rem;padding:.38rem .52rem;border-radius:.62rem;background:rgba(16,24,44,.72);border:1px solid rgba(255,255,255,.07);max-width:100%;box-sizing:border-box}
 .set-zones .sz-chip{display:inline-flex;align-items:center;gap:.26rem;padding:.18rem .46rem;border-radius:.42rem;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);border-left:3px solid var(--zc,#8a96a8);font-size:.82rem;line-height:1.2;color:#d6e0f5;font-variant-numeric:tabular-nums;white-space:nowrap}
 .set-zones .sz-z{font-weight:800;color:var(--zc,#eef3ff);font-size:.8rem;letter-spacing:.01em}
+/* v0.16.114: eigene Pulsgrenzen unter #setHrZones */
+.set-hr-edit{margin:0 0 .7rem;padding:.42rem .52rem .5rem;border-radius:.62rem;background:rgba(16,24,44,.55);border:1px solid rgba(255,255,255,.07);max-width:100%;box-sizing:border-box}
+.set-hr-edit .set-hr-ranges{font-size:.82rem;line-height:1.35;color:var(--mut,#9aa8c2);font-variant-numeric:tabular-nums;margin:0 0 .42rem}
+.set-hr-edit .set-hr-bound{padding:.28rem 0}
+.set-hr-edit .set-hr-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem .7rem;margin-top:.28rem}
+.set-hr-edit #hrBoundsReset{min-height:2.4rem;padding:.35rem .85rem;font-size:.92rem}
+.set-hr-edit #hrBoundsReset:disabled{opacity:.45}
+.set-hr-edit .set-hr-mode{font-size:.78rem;color:var(--mut,#9aa8c2)}
 @media (max-width:600px){
  .set-zones{gap:.28rem;padding:.34rem .44rem}
  .set-zones .sz-chip{font-size:.76rem;padding:.16rem .38rem}
+ .set-hr-edit{padding:.36rem .44rem .44rem}
+ .set-hr-edit .set-hr-ranges{font-size:.76rem}
 }
 #weekCard.week-card{margin:.62rem 0 .48rem;padding:.56rem .78rem;border-radius:.72rem;background:rgba(19,29,51,.78);border:1px solid rgba(255,255,255,.09);box-shadow:none}
 #weekCard.week-card.done{border-color:rgba(61,220,132,.46);background:rgba(18,46,38,.78)}

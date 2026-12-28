@@ -532,12 +532,22 @@ html body #woEndCard .we-row.wu-row{grid-template-columns:minmax(0,1.4fr) auto a
 }
 
 /* v0.16.43: Live-Zonen-Leisten in #settings (#setPowZones / #setHrZones) & kompakter Wochenziel-Fortschritt (#homeWeekGoal) */
-.set-zones{display:flex;flex-wrap:wrap;align-items:center;gap:.34rem;margin:-.2rem 0 .7rem;padding:.38rem .52rem;border-radius:.62rem;background:rgba(16,24,44,.72);border:1px solid rgba(255,255,255,.07);max-width:100%;box-sizing:border-box}
+.set-zones{display:flex;flex-wrap:wrap;align-items:center;gap:.34rem;margin:-.2rem 0 .35rem;padding:.38rem .52rem;border-radius:.62rem;background:rgba(16,24,44,.72);border:1px solid rgba(255,255,255,.07);max-width:100%;box-sizing:border-box}
 .set-zones .sz-chip{display:inline-flex;align-items:center;gap:.26rem;padding:.18rem .46rem;border-radius:.42rem;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);border-left:3px solid var(--zc,#8a96a8);font-size:.82rem;line-height:1.2;color:#d6e0f5;font-variant-numeric:tabular-nums;white-space:nowrap}
 .set-zones .sz-z{font-weight:800;color:var(--zc,#eef3ff);font-size:.8rem;letter-spacing:.01em}
+/* v0.16.114: eigene Pulsgrenzen unter #setHrZones */
+.set-hr-edit{margin:0 0 .7rem;padding:.42rem .52rem .5rem;border-radius:.62rem;background:rgba(16,24,44,.55);border:1px solid rgba(255,255,255,.07);max-width:100%;box-sizing:border-box}
+.set-hr-edit .set-hr-ranges{font-size:.82rem;line-height:1.35;color:var(--mut,#9aa8c2);font-variant-numeric:tabular-nums;margin:0 0 .42rem}
+.set-hr-edit .set-hr-bound{padding:.28rem 0}
+.set-hr-edit .set-hr-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem .7rem;margin-top:.28rem}
+.set-hr-edit #hrBoundsReset{min-height:2.4rem;padding:.35rem .85rem;font-size:.92rem}
+.set-hr-edit #hrBoundsReset:disabled{opacity:.45}
+.set-hr-edit .set-hr-mode{font-size:.78rem;color:var(--mut,#9aa8c2)}
 @media (max-width:600px){
  .set-zones{gap:.28rem;padding:.34rem .44rem}
  .set-zones .sz-chip{font-size:.76rem;padding:.16rem .38rem}
+ .set-hr-edit{padding:.36rem .44rem .44rem}
+ .set-hr-edit .set-hr-ranges{font-size:.76rem}
 }
 #weekCard.week-card{margin:.62rem 0 .48rem;padding:.56rem .78rem;border-radius:.72rem;background:rgba(19,29,51,.78);border:1px solid rgba(255,255,255,.09);box-shadow:none}
 #weekCard.week-card.done{border-color:rgba(61,220,132,.46);background:rgba(18,46,38,.78)}
@@ -1261,7 +1271,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.113</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.114</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -1616,6 +1626,15 @@ function normWeekGoalMin(v){v=Math.round(+v);if(!isFinite(v)||v<60||v>900)return
 function fmtHM(min){min=Math.max(0,Math.round(min));var h=Math.floor(min/60),m=min%60;if(h&&m)return h+' h '+m+' min';if(h)return h+' h';return m+' min'}
 var S=Object.assign({},DEF,load('vt.settings',{}));
 S.pwAvg=normPwAvg(S.pwAvg);S.drinkMin=normDrinkMin(S.drinkMin);S.autoPause=normAutoPause(S.autoPause);S.weekGoalMin=normWeekGoalMin(S.weekGoalMin);S.kit=normKit(S.kit);
+/* v0.16.114: optionale eigene Pulsgrenzen [Z2-Start,Z3-Start,Z4-Start,Z5-Start] in bpm; sonst 60/70/80/90 % von Max. Puls */
+function hrBoundsFromMax(maxhr){var m=Math.max(100,Math.round(+maxhr||(S&&S.maxhr)||185));return[Math.ceil(0.60*m-1e-9),Math.ceil(0.70*m-1e-9),Math.ceil(0.80*m-1e-9),Math.ceil(0.90*m-1e-9)]}
+function validHrBounds(b){if(!Array.isArray(b)||b.length!==4)return false;var prev=39;for(var i=0;i<4;i++){var n=Math.round(+b[i]);if(!isFinite(n)||n<40||n>240||n<=prev)return false;prev=n}return true}
+function normHrBounds(b){if(!validHrBounds(b))return null;return[Math.round(+b[0]),Math.round(+b[1]),Math.round(+b[2]),Math.round(+b[3])]}
+function hasCustomHrBounds(){return !!normHrBounds(S.hrBounds)}
+function getHrBounds(maxhr){var c=normHrBounds(S.hrBounds);return c||hrBoundsFromMax(maxhr!=null?maxhr:S.maxhr)}
+function clearHrBoundsCustom(){if(S.hrBounds==null)return;delete S.hrBounds;saveS()}
+function trySetHrBound(i,delta){i=+i;delta=+delta;if(!(i>=0&&i<=3)||!delta)return false;var cur=hasCustomHrBounds()?normHrBounds(S.hrBounds).slice():hrBoundsFromMax(S.maxhr),next=cur.slice();next[i]=Math.round(next[i]+delta);var n=normHrBounds(next);if(!n)return false;S.hrBounds=n;saveS();return true}
+S.hrBounds=normHrBounds(S.hrBounds);
 var LAST_CFG_KEY='vt_last_cfg_v1',VALID_MODES={free:1,erg:1,cad:1,ftp:1};
 function findWoExact(mode,id){if(!id)return null;var l=woList(mode);for(var i=0;i<l.length;i++)if(l[i].id===id)return l[i];return null}
 function normFreeTz(z){z=+z;return (z===2||z===3||z===4)?z:0}
@@ -1642,7 +1661,7 @@ function toast(m,ms){var t=$('#toast');t.textContent=m;t.classList.add('show');c
 var AC=null;
 function beep(f,d){if(!S.sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();var o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f||880;g.gain.value=.08;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.12))}catch(e){}}
 function pZone(p){var r=p/S.ftp;if(r<.55)return[1,'#8a96a8'];if(r<.76)return[2,'#3ea6ff'];if(r<.91)return[3,'#3ddc84'];if(r<1.06)return[4,'#ffc83d'];if(r<1.21)return[5,'#ff8a1f'];return[6,'#ff4d5e']}
-function hZone(h){var r=h/S.maxhr;if(r<.6)return[1,'#8a96a8'];if(r<.7)return[2,'#3ea6ff'];if(r<.8)return[3,'#3ddc84'];if(r<.9)return[4,'#ffc83d'];return[5,'#ff4d5e']}
+function hZone(h){var b=getHrBounds(S.maxhr);if(h<b[0])return[1,'#8a96a8'];if(h<b[1])return[2,'#3ea6ff'];if(h<b[2])return[3,'#3ddc84'];if(h<b[3])return[4,'#ffc83d'];return[5,'#ff4d5e']}
 
 /* ---------- Routen ---------- */
 var SEG=5;
@@ -2381,7 +2400,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.113';
+var VERSION='v0.16.114';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -2678,7 +2697,7 @@ function updNext1611(){
 }
 /* --- Zonen, Bestwerte --- */
 var PZN=['Z1 Erholung','Z2 Grundlage','Z3 Tempo','Z4 Schwelle','Z5 VO2max','Z6 Anaerob'],PZC=['#8a96a8','#3ea6ff','#3ddc84','#ffc83d','#ff8a1f','#ff4d5e'],HZN=['Z1','Z2','Z3','Z4','Z5'],HZNL=['Z1 Erholung','Z2 Grundlage','Z3 Tempo','Z4 Schwelle','Z5 Maximum'],HZC=['#8a96a8','#3ea6ff','#3ddc84','#ffc83d','#ff4d5e'];
-function zones(sm,ftp,maxhr){var p=[0,0,0,0,0,0],h=[0,0,0,0,0],f=ftp>0?ftp:S.ftp,m=maxhr>0?maxhr:S.maxhr;(sm||[]).forEach(function(x){var pv=isFinite(x[0])&&x[0]>0?x[0]:0,r=pv/f,z=r<.55?0:r<.76?1:r<.91?2:r<1.06?3:r<1.21?4:5;p[z]++;if(isFinite(x[1])&&x[1]>0){var q=x[1]/m;h[q<.6?0:q<.7?1:q<.8?2:q<.9?3:4]++}});return{p:p,h:h}}
+function zones(sm,ftp,maxhr){var p=[0,0,0,0,0,0],h=[0,0,0,0,0],f=ftp>0?ftp:S.ftp,m=maxhr>0?maxhr:S.maxhr,hb=getHrBounds(m);(sm||[]).forEach(function(x){var pv=isFinite(x[0])&&x[0]>0?x[0]:0,r=pv/f,z=r<.55?0:r<.76?1:r<.91?2:r<1.06?3:r<1.21?4:5;p[z]++;if(isFinite(x[1])&&x[1]>0){var hr=x[1];h[hr<hb[0]?0:hr<hb[1]?1:hr<hb[2]?2:hr<hb[3]?3:4]++}});return{p:p,h:h}}
 function roundZones(arr,targetSum){
  var n=arr.length,raw=[],totRaw=0;
  for(var i=0;i<n;i++){var v=Number(arr[i]);v=isFinite(v)&&v>0?v:0;raw.push(v);totRaw+=v;}
@@ -3930,7 +3949,9 @@ function cleanImport(v,key){if(typeof v==='string')return IMP_NAME[key]?v:v.repl
  if(Array.isArray(v))return v.map(function(x){return cleanImport(x,key)});
  if(v&&typeof v==='object'){var o={};Object.keys(v).forEach(function(k){if(k!=='__proto__')o[k.replace(/[<>&"'`]/g,'')]=cleanImport(v[k],k)});return o}
  return v}
-function cleanSettings(o){if(o&&typeof o==='object')Object.keys(o).forEach(function(k){if(typeof DEF[k]==='number'){var n=typeof o[k]==='string'?parseFloat(o[k]):+o[k];if(isFinite(n))o[k]=n;else delete o[k]}});return o}
+function cleanSettings(o){if(o&&typeof o==='object'){Object.keys(o).forEach(function(k){if(typeof DEF[k]==='number'){var n=typeof o[k]==='string'?parseFloat(o[k]):+o[k];if(isFinite(n))o[k]=n;else delete o[k]}});
+ /* v0.16.114: eigene Pulsgrenzen behalten, wenn gültig */
+ if(o.hrBounds!=null){var hb=typeof normHrBounds==='function'?normHrBounds(o.hrBounds):null;if(hb)o.hrBounds=hb;else delete o.hrBounds}}return o}
 /* Zahlenfelder einer Fahrt sind immer Zahlen (oder leer) */
 var RIDE_NUM=['start','t','dist','avgSpd','avgP','maxP','np','avgHr','maxHr','avgCad','elev','kj','tss','cmp','rank','of','ftpAt','maxhrAt','bal'];
 function cleanRide(r){if(r&&typeof r==='object')RIDE_NUM.forEach(function(k){if(r[k]!=null&&typeof r[k]!=='number'){var n=+r[k];r[k]=isFinite(n)?n:0}});return r}
@@ -3967,7 +3988,7 @@ function importData(txt){var o;try{o=JSON.parse(txt)}catch(e){throw new Error('K
   for(var t=0;t<20;t++){try{localStorage.setItem(k,v);n++;return}catch(e){if(!isQuota(e)||!freeSpace(k))break}}STORE.full=true;
  });
  if(addedRides)localStorage.removeItem('vt.stats');
- try{var ns=load('vt.settings',null);if(ns&&typeof ns==='object')Object.assign(S,ns)}catch(e){}
+ try{var ns=load('vt.settings',null);if(ns&&typeof ns==='object'){Object.assign(S,ns);S.hrBounds=typeof normHrBounds==='function'?normHrBounds(S.hrBounds):null;if(!S.hrBounds)delete S.hrBounds}}catch(e){}
  try{var nsel=load('vt.sel',null);if(nsel&&typeof nsel==='object')Object.assign(SEL,nsel)}catch(e){}
  var totRides=load('vt.rides',[]).length,totWos=customWos().length;
  try{renderSettings()}catch(e){}
@@ -6969,16 +6990,41 @@ function calcPowZoneBounds1643(ftp){
   {z:'Z6',c:PZC[5],t:'>'+(b5-1)+' W'}
  ];
 }
+/* v0.16.114: Pulszonen-Vorschau mit festen oder %-Grenzen (getHrBounds) */
 function calcHrZoneBounds1643(maxhr){
- var m=Math.max(100,Math.round(+maxhr||S.maxhr||185));
- var b1=Math.ceil(0.60*m-1e-9),b2=Math.ceil(0.70*m-1e-9),b3=Math.ceil(0.80*m-1e-9),b4=Math.ceil(0.90*m-1e-9);
+ var b=getHrBounds(maxhr),b1=b[0],b2=b[1],b3=b[2],b4=b[3];
  return [
-  {z:'Z1',c:HZC[0],t:'<'+b1},
+  {z:'Z1',c:HZC[0],t:'unter '+b1},
   {z:'Z2',c:HZC[1],t:b1+'–'+(b2-1)},
   {z:'Z3',c:HZC[2],t:b2+'–'+(b3-1)},
   {z:'Z4',c:HZC[3],t:b3+'–'+(b4-1)},
-  {z:'Z5',c:HZC[4],t:'>'+(b4-1)+' bpm'}
+  {z:'Z5',c:HZC[4],t:'ab '+b4+' bpm'}
  ];
+}
+function fmtHrZoneRanges16114(b){
+ b=b||getHrBounds(S.maxhr);
+ return 'Z1 unter '+b[0]+' · Z2 '+b[0]+'–'+(b[1]-1)+' · Z3 '+b[1]+'–'+(b[2]-1)+' · Z4 '+b[2]+'–'+(b[3]-1)+' · Z5 ab '+b[3];
+}
+function renderHrBoundsEditor16114(afterEl){
+ var ed=document.getElementById('setHrEdit');
+ if(!ed){
+  ed=document.createElement('div');
+  ed.id='setHrEdit';
+  ed.className='set-hr-edit';
+  ed.setAttribute('aria-label','Pulszonen bearbeiten');
+  afterEl.insertAdjacentElement('afterend',ed);
+ }
+ var b=getHrBounds(S.maxhr),custom=hasCustomHrBounds();
+ var rows=[{i:0,l:'Z2 ab'},{i:1,l:'Z3 ab'},{i:2,l:'Z4 ab'},{i:3,l:'Z5 ab'}];
+ ed.innerHTML='<div class="set-hr-ranges" id="setHrRanges">'+fmtHrZoneRanges16114(b)+'</div>'+
+  rows.map(function(r){
+   return '<div class="step set-hr-bound"><span>'+r.l+'</span>'+
+    '<button type="button" data-hrb="'+r.i+'" data-d="-1" id="hrb-'+r.i+'-m" aria-label="'+r.l+' verringern">−</button>'+
+    '<span class="val" id="hrb-'+r.i+'-v">'+b[r.i]+'</span>'+
+    '<button type="button" data-hrb="'+r.i+'" data-d="1" id="hrb-'+r.i+'-p" aria-label="'+r.l+' erhöhen">+</button></div>';
+  }).join('')+
+  '<div class="set-hr-actions"><button type="button" id="hrBoundsReset"'+(custom?'':' disabled')+'>Aus Max-Puls berechnen</button>'+
+  (custom?'<span class="set-hr-mode">eigene Grenzen</span>':'<span class="set-hr-mode">aus Max. Puls (60/70/80/90 %)</span>')+'</div>';
 }
 function renderSettingsZones1643(){
  var ftpBtn=document.getElementById('s-ftp-m');
@@ -7013,9 +7059,27 @@ function renderSettingsZones1643(){
    hzEl.innerHTML=calcHrZoneBounds1643(S.maxhr).map(function(b){
     return '<span class="sz-chip" style="--zc:'+b.c+'"><b class="sz-z">'+b.z+'</b> '+b.t+'</span>';
    }).join('');
+   renderHrBoundsEditor16114(hzEl);
   }
  }
 }
+/* v0.16.114: Stepper / Reset für eigene Pulsgrenzen */
+document.addEventListener('click',function(e){
+ var b=e.target.closest&&e.target.closest('button');if(!b)return;
+ if(b.id==='hrBoundsReset'){
+  if(!hasCustomHrBounds())return;
+  clearHrBoundsCustom();
+  try{renderSettings()}catch(err){}
+  toast('Pulszonen aus Max. Puls berechnet',2000);
+  return;
+ }
+ if(b.dataset.hrb!=null){
+  var ok=trySetHrBound(+b.dataset.hrb,+b.dataset.d);
+  if(!ok){toast('Grenze ungültig (40–240, streng steigend)',2200);return}
+  var bid=b.id;try{renderSettings()}catch(err){}
+  if(bid){var nb=document.getElementById(bid);if(nb)nb.focus()}
+ }
+});
 var _renderSettings1643=renderSettings;
 renderSettings=function(){
  var res=_renderSettings1643.apply(this,arguments);
@@ -8381,7 +8445,7 @@ function syncApplyStore(items){
    m.store=m.store||{};m.store[k]=ts;syncSaveMeta(m);
   }catch(e){SYNC.muteTouch=false}
  });
- try{var ns=load('vt.settings',null);if(ns&&typeof ns==='object')Object.assign(S,ns)}catch(e){}
+ try{var ns=load('vt.settings',null);if(ns&&typeof ns==='object'){Object.assign(S,ns);S.hrBounds=typeof normHrBounds==='function'?normHrBounds(S.hrBounds):null;if(!S.hrBounds)delete S.hrBounds}}catch(e){}
  try{var nsel=load('vt.sel',null);if(nsel&&typeof nsel==='object')Object.assign(SEL,nsel)}catch(e){}
 }
 function syncCollectStorePush(){
