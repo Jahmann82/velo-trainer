@@ -102,17 +102,21 @@
  #statBestCard .sb-meta{font-size:.78rem}
 }
 /* v0.16.102: Statistik – Beste Ø je Strecke (#statRouteBestCard) */
+/* v0.16.103: Meta-Zeile mit Fahrtenanzahl + Best-Datum */
 #statRouteBestCard{margin:.55rem 0 .8rem}
 #statRouteBestCard .srb-top{display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:.55rem}
 #statRouteBestCard .srb-top h2{margin:0;font-size:1.35rem;color:#eef3ff}
 #statRouteBestCard .srb-empty{margin:.15rem 0 .05rem;font-size:1rem;color:var(--mut)}
 #statRouteBestCard .srb-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.28rem}
-#statRouteBestCard .srb-row{display:flex;align-items:baseline;justify-content:space-between;gap:.75rem;padding:.38rem .55rem;border-radius:.65rem;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);min-width:0}
+#statRouteBestCard .srb-row{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.38rem .55rem;border-radius:.65rem;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);min-width:0}
+#statRouteBestCard .srb-left{display:flex;flex-direction:column;gap:.12rem;min-width:0;flex:1 1 auto}
 #statRouteBestCard .srb-name{font-size:1rem;font-weight:700;color:#eef3ff;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#statRouteBestCard .srb-meta{font-size:.86rem;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #statRouteBestCard .srb-val{font-size:1.05rem;font-weight:800;color:#7ef5b3;font-variant-numeric:tabular-nums;flex:0 0 auto;white-space:nowrap}
 @media (max-width:720px){
  #statRouteBestCard .srb-top h2{font-size:1.25rem}
  #statRouteBestCard .srb-name{font-size:.95rem}
+ #statRouteBestCard .srb-meta{font-size:.78rem}
  #statRouteBestCard .srb-val{font-size:.98rem}
 }
 

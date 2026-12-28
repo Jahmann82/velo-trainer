@@ -522,6 +522,7 @@ function decorateHistRouteBest16101(){
  }
 }
 /* v0.16.102: Statistik – Beste Ø-Leistung je Strecke (nur Strecken mit ≥2 Fahrten, wie Verlauf «Best Ø») */
+/* v0.16.103: zusätzlich Anzahl Fahrten + Datum der besten Ø (bei Gleichstand die neueste) */
 function routeGroupKey16102(r){
  if(!r)return '';
  if(r.rid)return 'r:'+String(r.rid);
@@ -536,19 +537,32 @@ function routeLabel16102(r){
 function escRouteLbl16102(s){
  return String(s==null?'':s).replace(/[<>&]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;'}[c]});
 }
+function rideDateMs16103(d){
+ if(d==null||d==='')return NaN;
+ var t=new Date(d).getTime();
+ return t;
+}
+function fmtStatRouteBestDate16103(d){
+ if(!d)return '';
+ var dt=new Date(d);if(isNaN(dt.getTime()))return '';
+ var dd=('0'+dt.getDate()).slice(-2),mm=('0'+(dt.getMonth()+1)).slice(-2);
+ return dd+'.'+mm+'.'+dt.getFullYear();
+}
 function statRouteBestData16102(rides){
  var list=Array.isArray(rides)?rides:load('vt.rides',[]);
- var map={},i,r,key,p,g,out,a,b;
+ var map={},i,r,key,p,g,out,a,b,dt,t;
  for(i=0;i<list.length;i++){
   r=list[i];
   if(!r||!(r.rid||r.route))continue;
   p=finiteAvgP16101(r);if(!isFinite(p))continue;
   key=routeGroupKey16102(r);if(!key)continue;
+  dt=r.date||'';t=rideDateMs16103(dt);
   g=map[key];
-  if(!g){map[key]={key:key,name:routeLabel16102(r),n:0,bestP:p};g=map[key]}
+  if(!g){map[key]={key:key,name:routeLabel16102(r),n:0,bestP:p,bestDate:dt,bestAt:t};g=map[key]}
   else{
    if(!g.name||g.name==='Strecke')g.name=routeLabel16102(r);
-   if(p>g.bestP)g.bestP=p;
+   if(p>g.bestP){g.bestP=p;g.bestDate=dt;g.bestAt=t}
+   else if(p===g.bestP&&isFinite(t)&&(!isFinite(g.bestAt)||t>g.bestAt)){g.bestDate=dt;g.bestAt=t}
   }
   g.n++;
  }
@@ -563,7 +577,7 @@ function statRouteBestData16102(rides){
 }
 function renderStatRouteBest16102(){
  var el=document.getElementById('statRouteBestCard');if(!el)return;
- var rows=statRouteBestData16102(load('vt.rides',[])),html,i,it;
+ var rows=statRouteBestData16102(load('vt.rides',[])),html,i,it,meta,dt;
  html='<div class="srb-top"><h2>Beste Ø je Strecke</h2><span class="zc-sub">Mindestens zwei Fahrten</span></div>';
  if(!rows.length){
   html+='<p class="srb-empty" id="srbEmpty">Noch kein Streckenvergleich möglich</p>';
@@ -574,7 +588,10 @@ function renderStatRouteBest16102(){
  html+='<ul class="srb-list" id="srbList">';
  for(i=0;i<rows.length;i++){
   it=rows[i];
-  html+='<li class="srb-row"><span class="srb-name">'+escRouteLbl16102(it.name)+'</span><span class="srb-val">'+Math.round(it.bestP)+' W</span></li>';
+  meta=it.n+' Fahrten';
+  dt=fmtStatRouteBestDate16103(it.bestDate);
+  if(dt)meta+=' · '+dt;
+  html+='<li class="srb-row"><span class="srb-left"><span class="srb-name">'+escRouteLbl16102(it.name)+'</span><span class="srb-meta">'+meta+'</span></span><span class="srb-val">'+Math.round(it.bestP)+' W</span></li>';
  }
  html+='</ul>';
  el.innerHTML=html;
