@@ -59,6 +59,8 @@
 #histWeekBar .hw-lbl{font-weight:700;color:#fff}
 #histWeekBar .hw-val{color:#cfe0ff}
 #histWeekBar .hw-star{color:#ffc83d;font-weight:800}
+/* v0.16.96: Restminuten bis Wochenziel in der Verlauf-Wochenzeile */
+#histWeekBar .hw-left{color:#ffc83d;font-weight:800;white-space:nowrap}
 #histWeekBar .hw-bar{flex:1 1 7rem;min-width:4.5rem;max-width:12rem;height:5px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden;margin-left:auto}
 #histWeekBar .hw-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#3ea6ff,#3ddc84)}
 #histWeekBar.done .hw-bar i{background:linear-gradient(90deg,#3ddc84,#ffc83d)}
