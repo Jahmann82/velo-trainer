@@ -16,6 +16,7 @@ services:
       MAX_USERS: ${MAX_USERS:-20}
       PUBLIC_URL: ${PUBLIC_URL:-}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://jahmann82.github.io,http://localhost:8765,http://localhost:8080}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       STRAVA_CLIENT_ID: ${STRAVA_CLIENT_ID:-}
       STRAVA_CLIENT_SECRET: ${STRAVA_CLIENT_SECRET:-}
       STRAVA_TOKEN_KEY: ${STRAVA_TOKEN_KEY:-}

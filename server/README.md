@@ -39,6 +39,15 @@ docker compose exec community node /app/server/server.js remove 3  # Nutzer inkl
 ~~~
 Der Link aus `invite` lässt sich in der App als QR zeigen (Community → «＋ Einladung (QR)», nur als Admin). Admin wird nur, wer mit einer Admin-Einladung beitritt (`server.js create-invite --admin`).
 
+## Serverdaten-Zugang (Betreiber, v0.16.117)
+Zusätzlicher Zugang nur für den Betreiber, getrennt vom Community-Login und von der Admin-Rolle in der App. Dort sieht man pro Community-Nutzer die gespeicherten Fahrten (inkl. als gelöscht markierte) und kann einzelne Einträge soft-löschen (`deleted_at`), damit Sync sie nicht wieder hochlädt.
+
+1. In der Server-`.env` die Variable `ADMIN_PASSWORD` setzen (nicht committen). Fehlt sie oder ist leer, ist der Zugang aus und liefert keine Daten.
+2. App öffnen: `https://<deine-domain>/?serverdaten=1` (lokal z. B. `http://127.0.0.1:8787/?serverdaten=1`).
+3. Passwort eingeben. Sitzung gilt serverseitig (Bearer-Token); nach Abmelden oder Ablaufen keine Daten mehr.
+
+API (nur mit gültiger Betreiber-Sitzung): `POST /api/serverdaten/login`, `GET /api/serverdaten/rides`, `POST /api/serverdaten/rides/delete`, `POST /api/serverdaten/logout`. Community-Mitglieder kommen ohne dieses Passwort nicht hinein. Rate-Limit gegen Durchprobieren; Passwortvergleich zeitkonstant; keine Secrets in Logs.
+
 ## Ablauf für Nutzer
 1. **Beitreten (Handy):** Einladungs-QR mit der Kamera scannen → App öffnet sich mit Server und Code → nur den Namen eingeben → «Beitreten». Das Gerät bekommt ein langlebiges Geräte-Token.
 2. **TV/PC anmelden:** Dort Community öffnen → «QR-Code zum Anmelden zeigen». Mit dem angemeldeten Handy scannen → «Bestätigen». Alternativ den angezeigten Code im Handy unter Community → «Gerät anmelden» eintippen. Der Code gilt 5 Minuten und nur einmal.

@@ -36,7 +36,7 @@
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.116</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.117</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -153,6 +153,7 @@
 </section>
 
 <section id="community" class="screen"><div class="row" style="align-items:center;justify-content:space-between;margin:0"><h1 style="margin:0">👥 Community</h1><button data-act="back">Zurück</button></div><div id="comBody"></div></section>
+<section id="serverdaten" class="screen"><div class="row" style="align-items:center;justify-content:space-between;margin:0"><h1 style="margin:0">Serverdaten</h1><button data-act="back">Zurück</button></div><p class="mut" style="margin:.4rem 0 0">Fahrten auf dem Community-Server einsehen und falsche Einträge löschen.</p><div id="sdBody"></div></section>
 
 <section id="settings" class="screen">
  <h1>Einstellungen</h1>
@@ -390,6 +391,7 @@
 @@include js/26-strava.js
 @@include js/27-fahrt-wiederherstellen.js
 @@include js/28-server-sync.js
+@@include js/29-serverdaten.js
 </script>
 </body>
 </html>

@@ -198,22 +198,25 @@ document.addEventListener('click',function(e){var b=e.target.closest('button');i
  if(id==='comInvite'){comApi('/api/admin/invite',{method:'POST',body:{}}).then(function(j){COM.invite=j;comRender()},function(e){toast(e.message,4000)});return}
  if(b.dataset.comper){COM.period=b.dataset.comper;COM.board=null;comApi('/api/leaderboard?period='+COM.period).then(function(j){COM.board=j;comRender()},function(){});return}});
 var _show12=show;show=function(id){
- if((comNeedsGate()||(comMaybeGate()&&!COM.selfChecked))&&id!=='community'){id='community'}
+ /* v0.16.117: Serverdaten-Zugang bleibt trotz Einladungspflicht erreichbar (UI erst in 29-serverdaten.js) */
+ if((comNeedsGate()||(comMaybeGate()&&!COM.selfChecked))&&id!=='community'&&id!=='serverdaten'){id='community'}
  _show12(id);
  if(id==='community'){comRender();comEnsureSelfUrl().then(function(got){if(comNeedsGate()){if(curScreen!=='community')_show12('community');comRender()}else if(got||comCfg().url)comRender()})}
 };
-var _goBackCom=goBack;goBack=function(){if(comNeedsGate()&&curScreen==='community')return;_goBackCom()};
+var _goBackCom=goBack;goBack=function(){if(comNeedsGate()&&curScreen==='community')return;if(curScreen==='serverdaten'){if(comNeedsGate())show('community');else show('home');return}_goBackCom()};
 
 Object.assign(window.VT,M5API);if(typeof M6API!=='undefined')Object.assign(window.VT,M6API);Object.assign(window.VT,V7API);Object.assign(window.VT,V8API);Object.assign(window.VT,V9API);
-/* Boot: bei SERVE_APP / spekulativ zuerst Einstieg, sonst Startseite */
-show(comMaybeGate()?'community':'home');
+/* Boot: bei SERVE_APP / spekulativ zuerst Einstieg, sonst Startseite – Serverdaten-URL ausnehmen */
+var sdBoot=!!(typeof Q!=='undefined'&&Q.get&&(Q.get('serverdaten')==='1'||Q.get('serverdaten')==='true'));
+show(sdBoot?'serverdaten':(comMaybeGate()?'community':'home'));
 comHandleUrl();
 comEnsureSelfUrl().then(function(){
+ if(curScreen==='serverdaten')return;
  if(comNeedsGate())show('community');
  else if(curScreen==='community'&&!COM.joinCode&&!COM.recoverCode&&!COM.pairCode&&!comOn()){
   /* Statische App / kein SERVE_APP: nach Fehlprobe zur Startseite */
   if(!comCfg().url)show('home');else comRender();
  }else if(curScreen==='community')comRender();
 });
-if(Q.get('start')&&!comNeedsGate()&&!comMaybeGate()){var a=Q.get('start').split(':');startRide({mode:a[0],route:a[2]||'coast',wo:a[1]})}
+if(Q.get('start')&&!comNeedsGate()&&!comMaybeGate()&&!sdBoot){var a=Q.get('start').split(':');startRide({mode:a[0],route:a[2]||'coast',wo:a[1]})}
 

@@ -62,6 +62,7 @@ jobs:
               run-test-v16114-hr-zones-custom.js
               run-test-v16115-com-copy.js
               run-test-v16116-invite-gate.js
+              run-test-v16117-serverdaten.js
               install
     steps:
       - uses: actions/checkout@v4
