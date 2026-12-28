@@ -261,3 +261,85 @@ renderSummary=function(r,pw){
  try{renderSumWeekGoal1697()}catch(e){console.error(e)}
  return res;
 };
+/* v0.16.98: Nach gespeicherter Fahrt – kompakter Vergleich zur letzten früheren Fahrt auf derselben Strecke */
+function sameRoute1698(a,b){
+ if(!a||!b)return false;
+ if(a.rid&&b.rid)return String(a.rid)===String(b.rid);
+ var an=String(a.route||''),bn=String(b.route||'');
+ return !!an&&an===bn;
+}
+function isSameRide1698(a,b){
+ if(!a||!b)return false;
+ if(a.id&&b.id)return a.id===b.id;
+ return !!(a.date&&b.date&&a.date===b.date&&sameRoute1698(a,b));
+}
+function findPrevSameRoute1698(cur,rides){
+ if(!cur||!(cur.rid||cur.route)||!Array.isArray(rides)||!rides.length)return null;
+ var curT=Date.parse(cur.date)||0,best=null,bestT=-Infinity,i,x,t;
+ for(i=0;i<rides.length;i++){
+  x=rides[i];
+  if(!x||isSameRide1698(cur,x)||!sameRoute1698(cur,x))continue;
+  t=Date.parse(x.date)||0;
+  if(curT&&t&&t>curT)continue;
+  if(t>=bestT){bestT=t;best=x}
+ }
+ return best;
+}
+function srcPart1698(cls,txt){return '<span class="src-part '+cls+'">'+txt+'</span>'}
+function fmtRouteCmp1698(cur,prev){
+ if(!cur||!prev)return '';
+ var dt=(+cur.t||0)-(+prev.t||0);
+ var dd=(+cur.dist||0)-(+prev.dist||0);
+ var dp=Math.round((+cur.avgP||0)-(+prev.avgP||0));
+ var tPart,dPart,pPart;
+ if(!dt)tPart=srcPart1698('src-eq','Zeit gleich');
+ else if(dt>0)tPart=srcPart1698('src-dn','Zeit '+fmtT(dt)+' länger');
+ else tPart=srcPart1698('src-up','Zeit '+fmtT(-dt)+' kürzer');
+ if(!dd)dPart=srcPart1698('src-eq','Distanz gleich');
+ else if(dd>0)dPart=srcPart1698('src-up','Distanz '+(dd/1000).toFixed(1)+' km weiter');
+ else dPart=srcPart1698('src-dn','Distanz '+((-dd)/1000).toFixed(1)+' km kürzer');
+ if(!dp)pPart=srcPart1698('src-eq','Ø Leistung gleich');
+ else if(dp>0)pPart=srcPart1698('src-up','Ø '+dp+' W stärker');
+ else pPart=srcPart1698('src-dn','Ø '+(-dp)+' W schwächer');
+ return '<span class="src-lbl">Vs. letzte Fahrt:</span> '+tPart+' · '+dPart+' · '+pPart;
+}
+function ensureSumRouteCmpEl1698(){
+ var el=document.getElementById('sumRouteCmp');
+ if(el)return el;
+ var week=document.getElementById('sumWeekGoal');
+ var sync=document.getElementById('sumSync');
+ var extra=document.getElementById('sumExtra');
+ el=document.createElement('div');
+ el.id='sumRouteCmp';
+ el.className='sum-route-cmp';
+ el.setAttribute('aria-live','polite');
+ if(week&&week.parentNode)week.parentNode.insertBefore(el,week);
+ else if(sync&&sync.parentNode)sync.parentNode.insertBefore(el,sync);
+ else if(extra&&extra.parentNode)extra.parentNode.insertBefore(el,extra.nextSibling);
+ else return null;
+ return el;
+}
+function renderSumRouteCmp1698(r){
+ var el=ensureSumRouteCmpEl1698();
+ if(!el)return;
+ el.classList.remove('show');
+ el.innerHTML='';
+ if(!r||!(r.rid||r.route))return;
+ var rides=load('vt.rides',[]);
+ if(!Array.isArray(rides)||!rides.length)return;
+ /* Nur gespeicherte Fahrten vergleichen – Demo speichert nicht und landet nicht in vt.rides */
+ var inStore=rides.some(function(x){return isSameRide1698(r,x)});
+ if(!inStore)return;
+ var prev=findPrevSameRoute1698(r,rides);
+ if(!prev)return;
+ var html=fmtRouteCmp1698(r,prev);
+ if(!html)return;
+ el.innerHTML=html;
+ el.classList.add('show');
+}
+var _renderSummary1698=renderSummary;
+renderSummary=function(r,pw){
+ var res=_renderSummary1698.apply(this,arguments);
+ try{renderSumRouteCmp1698(r)}catch(e){console.error(e)}
+ return res;
+};
