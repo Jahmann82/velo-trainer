@@ -245,28 +245,34 @@ function fanCactus(A,p,sc){
  boxY(A,[p[0]+.5*sc,p[1]+1.4*sc,p[2]],.11*sc,.32*sc,.11*sc,0,g,FAN_MAT_LEAF);
 }
 function fanCliff(A,p,a,sc,seed){
- /* Felswand als geneigte Textur-Flächen mit Schichten (keine Kisten-Stapel) */
- var cs=Math.cos(a),sn=Math.sin(a),W=(5.5+seed*3)*sc,H=(4.5+seed*3.5)*sc,lean=1.2+seed*.8;
+ /* Unregelmässige Felswand: gezackte Silhouette + Schichten, keine Kisten */
+ var cs=Math.cos(a),sn=Math.sin(a),W=(6.5+seed*3.5)*sc,H=(5+seed*4)*sc,lean=1.6+seed;
  function P(x,y,z){return [p[0]+cs*x+sn*z,p[1]+y,p[2]-sn*x+cs*z]}
- var col0=[.78,.42,.28],col1=[.58,.30,.18],col2=[.85,.52,.34];
- /* Hauptfläche zur Strasse */
- var x0=-W*.5,x1=W*.5,z0=0.2,z1=lean;
- qd(A,P(x0,0,z0),P(x1,0,z0),P(x1*.85,H,z1),P(x0*.9,H*0.92,z1),col0,FAN_MAT_ROCK);
- /* Rückseite / Dicke */
- qd(A,P(x1,0,z0+1.4),P(x0,0,z0+1.4),P(x0*.9,H*0.92,z1+1.1),P(x1*.85,H,z1+1.1),col1,FAN_MAT_ROCK);
- /* Seitliche Keile */
- tri(A,P(x0,0,z0),P(x0*.9,H*0.92,z1),P(x0,0,z0+1.4),sh(col0,.85),FAN_MAT_ROCK);
- tri(A,P(x1,0,z0),P(x1,0,z0+1.4),P(x1*.85,H,z1),sh(col0,.9),FAN_MAT_ROCK);
- /* Schichtbänder */
- for(var li=0;li<4;li++){
-  var y0=H*(0.18+li*0.2),y1=y0+0.22*sc,t=li/3;
-  var xa=x0*(1-t*.12),xb=x1*(1-t*.15);
-  qd(A,P(xa,y0,z0+lean*(y0/H)*.15),P(xb,y0,z0+lean*(y0/H)*.15),P(xb,y1,z0+lean*(y1/H)*.15),P(xa,y1,z0+lean*(y1/H)*.15),li%2?col2:col1,FAN_MAT_ROCK);
+ var col0=[.82,.45,.30],col1=[.55,.28,.16],col2=[.9,.55,.36];
+ var segs=6,i,front=[],back=[];
+ for(i=0;i<=segs;i++){
+  var t=i/segs,x=W*(-.5+t),jag=(hash(seed*9+i)-.5)*W*.22,hj=H*(0.75+hash(seed*4+i)*.35);
+  front.push({x:x+jag*.3,y:0,z:0.15+(hash(seed+i)*.4)});
+  front.push({x:x+jag,y:hj,z:lean+.3*hash(seed*2+i)});
+  back.push({x:x+jag*.2,y:0,z:2.2+hash(seed*3+i)*.5});
+  back.push({x:x+jag*.7,y:hj*.95,z:lean+1.4});
  }
- /* Geröllfuss */
- boxY(A,P(0,.18*sc,0.9),W*.55,.18*sc,1.1,a+seed*.1,[.68,.38,.24],FAN_MAT_ROCK);
- boxY(A,P(-W*.2,.12*sc,1.5),W*.3,.12*sc,.7,a-.2,[.62,.34,.22],FAN_MAT_ROCK);
- boxY(A,P(W*.25,.1*sc,1.3),W*.25,.1*sc,.6,a+.15,[.72,.4,.26],FAN_MAT_ROCK);
+ for(i=0;i<segs;i++){
+  var a0=front[i*2],a1=front[i*2+1],a2=front[i*2+2],a3=front[i*2+3];
+  qd(A,P(a0.x,a0.y,a0.z),P(a2.x,a2.y,a2.z),P(a3.x,a3.y,a3.z),P(a1.x,a1.y,a1.z),i%2?col0:col2,FAN_MAT_ROCK);
+  var b0=back[i*2],b1=back[i*2+1],b2=back[i*2+2],b3=back[i*2+3];
+  qd(A,P(b2.x,b2.y,b2.z),P(b0.x,b0.y,b0.z),P(b1.x,b1.y,b1.z),P(b3.x,b3.y,b3.z),col1,FAN_MAT_ROCK);
+ }
+ /* Schichtlinien */
+ for(i=1;i<=4;i++){
+  var y=H*(i/5.2),inset=.1*i;
+  qd(A,P(-W*.48,y,0.3+inset),P(W*.48,y,0.3+inset),P(W*.42,y+.18*sc,0.45+inset),P(-W*.42,y+.18*sc,0.45+inset),i%2?col1:col0,FAN_MAT_ROCK);
+ }
+ /* Geröllhang */
+ for(i=0;i<5;i++){
+  var rx=(hash(seed*7+i)-.5)*W*.7,rz=.8+hash(seed*8+i)*1.4,rs=.25+hash(seed*5+i)*.35;
+  boxY(A,P(rx,rs*.45,rz),rs*1.1,rs*.45,rs*.9,a+hash(seed+i),cmix(col0,col1,hash(seed*3+i)),FAN_MAT_ROCK);
+ }
 }
 
 var _spr3_fan=spr3;
@@ -364,11 +370,12 @@ buildInst11=function(r){
   if(desert){
    /* Geröll nur als Chunk-Props (fanRock), nicht als grüne i11-Kegel */
   }else{
-   /* dichter Wald über i11-Meshes (skirt/blob), zusätzlich zu den Basis-Instanzen */
-   if(i%2===0&&hash(i*14.2+sd)<.9)put(hash(i*3+sd)<.5?'pine':'tree',i,sd*(8+hash(i*2.2)*7),.7+hash(i)*.7,[.92,1,.9]);
-   if(i%2===1&&hash(i*15.1+sd)<.85)put(hash(i*5+sd)<.55?'pine':'tree',i,sd*(14+hash(i*3.1)*12),.85+hash(i*2)*.75,[.9,.98,.88]);
-   if(i%3===0&&hash(i*16.4+sd)<.75)put('pine',i,sd*(22+hash(i*4)*16),.9+hash(i)*.8,[.88,.95,.86]);
-   if(i%2===1&&hash(i*18.3+sd)<.95)put('grass',i,sd*(5.2+hash(i*1.5)*5.5),.55+hash(i)*.85,[.92,1.08,.88]);
+   /* dichter Wald: nah am Rand + Staffelung in die Tiefe */
+   if(i%1===0&&hash(i*14.2+sd)<.95)put(hash(i*3+sd)<.5?'pine':'tree',i,sd*(6.2+hash(i*2.2)*4),.65+hash(i)*.55,[.92,1,.9]);
+   if(i%2===0&&hash(i*15.1+sd)<.92)put(hash(i*5+sd)<.55?'pine':'tree',i,sd*(10+hash(i*3.1)*6),.8+hash(i*2)*.7,[.9,.98,.88]);
+   if(i%2===1&&hash(i*16.4+sd)<.88)put(hash(i*7+sd)<.5?'pine':'tree',i,sd*(16+hash(i*4)*10),.9+hash(i)*.85,[.88,.95,.86]);
+   if(i%3===0&&hash(i*17.2+sd)<.8)put('pine',i,sd*(24+hash(i*5)*14),1.0+hash(i)*.9,[.86,.94,.84]);
+   if(i%2===1&&hash(i*18.3+sd)<.97)put('grass',i,sd*(5.0+hash(i*1.5)*4.5),.55+hash(i)*.85,[.92,1.08,.88]);
   }
  })}
  o.visKey=null;
