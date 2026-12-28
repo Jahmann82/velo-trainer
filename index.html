@@ -1204,7 +1204,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.92</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.93</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -2319,7 +2319,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.92';
+var VERSION='v0.16.93';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -3915,8 +3915,10 @@ function importData(txt){var o;try{o=JSON.parse(txt)}catch(e){throw new Error('K
  return {keys:n,rides:addedRides,totalRides:totRides,workouts:addedWos,totalWorkouts:totWos,skipped:skipped,full:STORE.full}}
 function renderData(){var el=document.getElementById('dataBox');if(!el)return;storeWarn();var le=load('vt.lastExport',0),rN=load('vt.rides',[]).length,wN=customWos().length;
  el.className='bak-card';
- el.innerHTML='<h2>Datensicherung</h2><p class="bak-meta" id="dataUse">Fahrten: '+rN+' · Eigene Workouts: '+wN+' · Speicher: '+kb(STORE.use)+' ('+STORE.pct+' %) · Letzte Sicherung: '+(le?new Date(le).toLocaleDateString('de-CH'):'noch nie')+'</p>'+(STORE.pct>80||STORE.full?'<p class="bak-warn">⚠ Speicher fast voll – bitte Backup sichern.</p>':'')+
- '<div class="row"><button type="button" id="dataExp">↓ Backup sichern</button><button type="button" id="dataImp">↑ Backup laden</button><button type="button" id="dataDlMe">↓ Meine Daten herunterladen</button><button type="button" id="wizOpen2">🧭 Erste Fahrt</button></div>'}
+ /* v0.16.93: #dataSync = bestätigter Speicherstand (_syncAt), gefüllt von syncRenderDataBar */
+ el.innerHTML='<h2>Datensicherung</h2><p class="bak-meta" id="dataUse">Fahrten: '+rN+' · Eigene Workouts: '+wN+' · Speicher: '+kb(STORE.use)+' ('+STORE.pct+' %) · Letzte Sicherung: '+(le?new Date(le).toLocaleDateString('de-CH'):'noch nie')+'</p><div id="dataSync" class="strava-bar" aria-live="polite"></div>'+(STORE.pct>80||STORE.full?'<p class="bak-warn">⚠ Speicher fast voll – bitte Backup sichern.</p>':'')+
+ '<div class="row"><button type="button" id="dataExp">↓ Backup sichern</button><button type="button" id="dataImp">↑ Backup laden</button><button type="button" id="dataDlMe">↓ Meine Daten herunterladen</button><button type="button" id="wizOpen2">🧭 Erste Fahrt</button></div>';
+ if(typeof syncRenderDataBar==='function')try{syncRenderDataBar()}catch(e){}}
 (function(){var st=document.getElementById('settings');if(!st)return;var d=document.createElement('div');d.id='dataBox';var rows=document.getElementById('setRows');rows.parentNode.insertBefore(d,rows.nextSibling);
  var inp=document.createElement('input');inp.type='file';inp.id='dataIn';inp.accept='.json,application/json';inp.style.display='none';document.body.appendChild(inp);
  inp.addEventListener('change',function(){var f=inp.files&&inp.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){try{var r=importData(String(rd.result));toast('Backup geladen: '+r.totalRides+' Fahrten, '+r.totalWorkouts+' Workouts'+(r.full?' · Speicher voll!':''),3400)}catch(e){toast('Backup ungültig: '+e.message,3800)}inp.value=''};rd.readAsText(f)})})();
@@ -8022,6 +8024,45 @@ function syncRenderRideBar(){
  syncRenderHistBar();
  syncRenderDetBar();
  syncRenderHomeBar();
+ syncRenderDataBar();
+}
+/* Datensicherung: bestätigter Stand (_syncAt) – Server vs. nur Gerät, kein vorgetäuschter Erfolg */
+function syncDataCounts(){
+ var rides=load('vt.rides',[]),server=0,local=0,i,r,stored;
+ if(!Array.isArray(rides))rides=[];
+ if(!comOn())return {total:rides.length,server:0,local:rides.length,needLogin:!!(comCfg().url),miss:rides.length};
+ for(i=0;i<rides.length;i++){
+  r=rides[i];if(!r||!r.id){local++;continue}
+  stored=syncStoredRide(r.id);
+  if(stored&&stored._syncAt)server++;else local++;
+ }
+ return {total:rides.length,server:server,local:local,needLogin:false,miss:syncHistMissingN()};
+}
+function syncDataBarHtml(){
+ var rides=load('vt.rides',[]);
+ if(!rides||!rides.length)return '';
+ if(!comOn()){
+  var c=comCfg();
+  if(c.url)return '<span class="strava-chip">Fahrten liegen nur auf diesem Gerät – Community-Anmeldung fehlt</span>';
+  return '<span class="strava-chip">Fahrten liegen nur auf diesem Gerät</span>';
+ }
+ if(SYNC.flushing)return '<span class="strava-chip">☁ Abgleich läuft …</span>';
+ var cnt=syncDataCounts(),html='<span class="strava-chip'+(cnt.local?'':' ok')+'">'+cnt.server+' auf dem Server · '+cnt.local+' nur auf diesem Gerät</span>';
+ if(cnt.miss)html+='<button type="button" class="go" id="dataSyncGo">Abgleichen</button>';
+ return html;
+}
+function syncRenderDataBar(){
+ var el=$('#dataSync');if(!el)return;
+ var html=syncDataBarHtml();
+ if(el.innerHTML!==html)el.innerHTML=html;
+}
+/* Abgleich aus Datensicherung: bestehendes syncFull, kein zusätzlicher Strava-Catch-up */
+function syncRetryData(){
+ if(!comOn()){toast('Bitte zuerst in Community anmelden',4000);return}
+ syncFull(true).then(function(){
+  if(typeof renderData==='function')try{renderData()}catch(e){syncRenderDataBar()}
+  else syncRenderDataBar();
+ });
 }
 /* Startseite: Hinweis wenn Fahrten nur lokal (Anmeldung fehlt) – kein Einladungs-CTA */
 function syncHomeBarHtml(){
@@ -8186,6 +8227,7 @@ save=function(k,v){
  if(r&&comOn()&&syncIsStoreKey(k))syncTouchStore(k);
  if(r&&(k==='vt.com'||k==='vt.rides')){
   try{syncRenderHomeBar()}catch(e){console.error(e)}
+  try{syncRenderDataBar()}catch(e){console.error(e)}
  }
  return r;
 };
@@ -8259,7 +8301,16 @@ document.addEventListener('click',function(e){
  if(b&&b.id==='sumSyncRetry'){e.preventDefault();syncRetrySum()}
  if(b&&b.id==='detSyncRetry'){e.preventDefault();syncRetryDet()}
  if(b&&b.id==='histSyncGo'){e.preventDefault();e.stopPropagation();syncRetryHist()}
+ if(b&&b.id==='dataSyncGo'){e.preventDefault();e.stopPropagation();syncRetryData()}
 });
+var _renderDataSync28=typeof renderData==='function'?renderData:null;
+if(_renderDataSync28){
+ renderData=function(){
+  var res=_renderDataSync28.apply(this,arguments);
+  syncRenderDataBar();
+  return res;
+ };
+}
 
 addEventListener('online',function(){
  if(!comOn())return;
