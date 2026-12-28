@@ -72,11 +72,19 @@ function fmtHMCompact1643(min){
  if(h)return h+'h';
  return m+'m';
 }
+/* v0.16.104: Trainingszeit diese Woche vs. Vorwoche (nur wenn Vorwoche ≥1 Fahrt) */
+function fmtWeekVsPrev16104(curMin,prevMin){
+ var d=(+curMin||0)-(+prevMin||0);
+ if(d===0)return 'Gegenüber Vorwoche: gleich';
+ if(d>0)return 'Gegenüber Vorwoche: '+d+' min mehr';
+ return 'Gegenüber Vorwoche: '+(-d)+' min weniger';
+}
 var _renderWeekCard1643=renderWeekCard;
 renderWeekCard=function(rides){
  var el=document.getElementById('weekCard');
  if(!el)return;
- var st=weekStats(rides||load('vt.rides',[]));
+ var all=rides||load('vt.rides',[]);
+ var st=weekStats(all);
  el.classList.toggle('done',st.done);
  var doneStr=fmtHMCompact1643(st.min),goalStr=fmtHMCompact1643(st.goalMin);
  var ridesPart=st.cnt>0?(' · '+(st.cnt===1?'1 Fahrt':st.cnt+' Fahrten')):'';
@@ -86,9 +94,15 @@ renderWeekCard=function(rides){
  var statusHtml=st.done
   ?'<span class="hwg-ok">✓ Wochenziel erreicht</span>'
   :'<span class="hwg-left">noch '+fmtHMCompact1643(leftMin)+'</span>';
+ /* v0.16.104: kompakter Vorwochen-Vergleich der Trainingszeit (Mo–So) */
+ var prev=weekStats(all,Date.now()-7*86400000);
+ var cmpHtml=prev.cnt>0
+  ?('<div class="hwg-cmp">'+fmtWeekVsPrev16104(st.min,prev.min)+'</div>')
+  :'';
  el.innerHTML='<div id="homeWeekGoal"'+(st.done?' class="done"':'')+'>'
   +'<div class="hwg-row"><span class="hwg-txt">'+txt+'</span>'+statusHtml+'</div>'
   +'<div class="hwg-bar"><div class="hwg-fill" style="width:'+Math.min(100,st.pct)+'%"></div></div>'
+  +cmpHtml
   +'</div>';
 };
 try{renderWeekCard()}catch(e){}
