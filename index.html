@@ -580,6 +580,8 @@ html body #woEndCard .we-row.wu-row{grid-template-columns:minmax(0,1.4fr) auto a
 #sumWeekGoal .sw-val{color:#cfe0ff}
 #sumWeekGoal .sw-left{color:#ffc83d;font-weight:800;white-space:nowrap}
 #sumWeekGoal .sw-ok{color:#7ef5b3;font-weight:800;white-space:nowrap}
+/* v0.16.106: Vorwochen-Vergleich der Trainingszeit in der Summary-Wochenzeile */
+#sumWeekGoal .sw-cmp{flex:1 1 100%;font-size:.82rem;line-height:1.25;color:var(--mut,#9aa8c2);font-variant-numeric:tabular-nums}
 #sumWeekGoal.done{border-color:rgba(61,220,132,.28)}
 /* v0.16.98–v0.16.100: Strecken-Vergleich (letzte Fahrt + beste Ø-Leistung) in #summary und #detail */
 #sumRouteCmp.sum-route-cmp,#detRouteCmp.sum-route-cmp,#sumRouteBest.sum-route-cmp,#detRouteBest.sum-route-cmp{display:none;align-items:center;gap:.35rem .55rem;flex-wrap:wrap;margin:.35rem 0 .25rem;padding:.42rem .78rem;border-radius:.75rem;background:rgba(16,25,44,.55);border:1px solid rgba(255,255,255,.07);font-size:.92rem;line-height:1.35;color:#dce6f7;font-variant-numeric:tabular-nums}
@@ -1249,7 +1251,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.105</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.106</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -2368,7 +2370,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.105';
+var VERSION='v0.16.106';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -7160,6 +7162,7 @@ renderSummary=function(r,pw){
  return res;
 };
 /* v0.16.97: Wochenziel-Rest in #summary – dieselbe Zahl wie Startseite/Verlauf (weekStats().leftMin) */
+/* v0.16.106: Vorwochen-Vergleich der Trainingszeit wie Startseite/Verlauf (fmtWeekVsPrev16104) */
 function renderSumWeekGoal1697(){
  var el=document.getElementById('sumWeekGoal');
  if(!el){
@@ -7180,8 +7183,12 @@ function renderSumWeekGoal1697(){
  var statusHtml=st.done
   ?'<span class="sw-ok">✓ Wochenziel erreicht</span>'
   :'<span class="sw-left">noch '+fmt(st.leftMin)+'</span>';
+ /* v0.16.106: kompakter Vorwochen-Vergleich (nur wenn Vorwoche ≥1 Fahrt) */
+ var prev=weekStats(rides,Date.now()-7*86400000);
+ var cmpHtml=(prev.cnt>0&&typeof fmtWeekVsPrev16104==='function')
+  ?('<span class="sw-cmp">'+fmtWeekVsPrev16104(st.min,prev.min)+'</span>'):'';
  el.className='sum-week show'+(st.done?' done':'');
- el.innerHTML='<span class="sw-lbl">Diese Woche:</span> '+timeHtml+' · '+statusHtml;
+ el.innerHTML='<span class="sw-lbl">Diese Woche:</span> '+timeHtml+' · '+statusHtml+cmpHtml;
 }
 var _renderSummary1697=renderSummary;
 renderSummary=function(r,pw){
