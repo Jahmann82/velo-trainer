@@ -1,5 +1,5 @@
 // v0.16.99: Detailansicht zeigt dieselbe Strecken-Vergleichszeile wie die Zusammenfassung
-const { launch, sleep } = require('./lib-cdp');
+const { launch, sleep, verGte } = require('./lib-cdp');
 const fs = require('fs'), path = require('path'), http = require('http');
 
 const REPO = path.resolve(__dirname, '..');
@@ -19,8 +19,9 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     const sync = rd('src/js/28-server-sync.js');
     const verlauf = rd('src/js/19-verlauf-bestwerte.js');
     const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
-    ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && mIdx[1] >= '0.16.99'), 'Version ≥0.16.99 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
-    ok(/v0\.16\.99/.test(srcIdx), 'Startseiten-Version v0.16.99');
+    ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.99')), 'Version ≥0.16.99 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
+    const mHome = srcIdx.match(/v(0\.16\.\d+)/);
+    ok(!!(mHome && verGte(mHome[1], '0.16.99')), 'Startseiten-Version ≥0.16.99', mHome && mHome[1]);
     ok(/renderDetRouteCmp1699/.test(home) && /ensureDetRouteCmpEl1699/.test(home) && /detRouteCmp/.test(home), 'detRouteCmp + Renderer in Detail');
     ok(/findPrevSameRoute1698/.test(home) && /fmtRouteCmp1698/.test(home), 'Dieselbe Finder-/Format-Logik wie Summary');
     ok(/Gegenüber letzter Fahrt/.test(home) && !/Vs\. letzte Fahrt/.test(home), 'Deutsches Label ohne Vs.');

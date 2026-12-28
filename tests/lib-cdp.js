@@ -76,4 +76,16 @@ async function launch(port, opts = {}) {
   return { chrome, send, ev, shot, nav, size, errors, sleep, close: () => { try { ws.close(); } catch (e) {} chrome.kill(); } };
 }
 const START = (rt, tod, wx, pos) => "SEL.tod='" + tod + "';SEL.wx='" + wx + "';VT.S.bots=6;VT.setTS(1);VT.startRide({mode:'free',route:'" + rt + "'});R.cd=0;R.dist=" + pos + ";R.s=" + pos + ";R.prevS=" + pos + ";R.v=8;R.bots.forEach((b,i)=>{b.dist=" + pos + "+[-8,3,6,9,14,18][i];b.v=8});true";
-module.exports = { launch, openChrome, waitJson, sleep, START };
+/* Numerischer Semver-Vergleich (major.minor.patch), damit 0.16.100 > 0.16.99 gilt */
+function verGte(a, b) {
+  const pa = String(a || '').replace(/^v/, '').split('.').map(n => parseInt(n, 10) || 0);
+  const pb = String(b || '').replace(/^v/, '').split('.').map(n => parseInt(n, 10) || 0);
+  const n = Math.max(pa.length, pb.length, 3);
+  for (let i = 0; i < n; i++) {
+    const x = pa[i] || 0, y = pb[i] || 0;
+    if (x > y) return true;
+    if (x < y) return false;
+  }
+  return true;
+}
+module.exports = { launch, openChrome, waitJson, sleep, START, verGte };

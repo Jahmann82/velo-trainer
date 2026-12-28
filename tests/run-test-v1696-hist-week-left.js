@@ -1,5 +1,5 @@
 // v0.16.96: Verlauf-Wochenzeile zeigt Restminuten («noch …») aus weekStats().leftMin
-const { launch, sleep } = require('./lib-cdp');
+const { launch, sleep, verGte } = require('./lib-cdp');
 const fs = require('fs'), path = require('path'), http = require('http');
 
 const REPO = path.resolve(__dirname, '..');
@@ -19,7 +19,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     const strava = rd('src/js/26-strava.js');
     const sync = rd('src/js/28-server-sync.js');
     const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
-    ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && mIdx[1] >= '0.16.96'), 'Version ≥0.16.96 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
+    ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.96')), 'Version ≥0.16.96 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
     ok(/weekStats\(rides\)/.test(hist) && /st\.leftMin/.test(hist) && /hw-left/.test(hist), 'histWeekBar nutzt weekStats().leftMin');
     ok(/noch '\+fmtLeft\(st\.leftMin\)/.test(hist) || /noch '\+fmtHMCompact1643\(st\.leftMin\)/.test(hist), 'Verlauf zeigt noch …');
     ok(/#histWeekBar \.hw-left/.test(css), 'CSS für Verlauf-Restminuten');

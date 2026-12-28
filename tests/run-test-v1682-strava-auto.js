@@ -1,5 +1,5 @@
 // v0.16.82: Strava Auto-Upload – Queue behalten, Auth-Fehler sichtbar, FIT-Retry, Community-Pflicht
-const { launch, sleep } = require('./lib-cdp');
+const { launch, sleep, verGte } = require('./lib-cdp');
 const fs = require('fs'), path = require('path'), http = require('http'), { spawn, execSync } = require('child_process');
 const { DatabaseSync } = require('node:sqlite');
 
@@ -80,7 +80,7 @@ function startMockStrava() {
     console.log('== Statisch ==');
     const idx = rd('index.html'), sw = rd('sw.js'), strava = rd('src/js/26-strava.js'), srvSrc = rd('server/server.js');
     const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
-    ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && mIdx[1] >= '0.16.82'), 'Version ≥0.16.82 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
+    ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.82')), 'Version ≥0.16.82 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
     ok(/keepQueue/.test(strava) && /stravaMaybeAutoAfterRide/.test(strava), 'Client: Queue behalten + Auto nach Fahrt');
     ok(/Community anmelden/.test(strava) && /attempt<5/.test(strava), 'Client: Community-Pflicht + FIT-Retries');
     ok(/strava-upload-auth/.test(srvSrc) && /accessExpired/.test(srvSrc), 'Server: Auth-Audit + accessExpired');

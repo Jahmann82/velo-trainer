@@ -1,5 +1,5 @@
 // v0.16.93: Datensicherung zeigt Server vs. nur Gerät (_syncAt), ohne Einladungs-CTA
-const { launch, sleep } = require('./lib-cdp');
+const { launch, sleep, verGte } = require('./lib-cdp');
 const { spawn, execSync } = require('child_process');
 const fs = require('fs'), path = require('path'), http = require('http');
 const { DatabaseSync } = require('node:sqlite');
@@ -32,7 +32,7 @@ function createInvite(dataDir, admin) {
     const sync = rd('src/js/28-server-sync.js'), data = rd('src/js/11-datensicherheit-assistent.js');
     const com = rd('src/js/15-community.js'), strava = rd('src/js/26-strava.js');
     const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
-    ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && mIdx[1] >= '0.16.93'), 'Version ≥0.16.93 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
+    ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.93')), 'Version ≥0.16.93 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
     ok(/id="dataSync"/.test(data) && /syncRenderDataBar/.test(sync) && /syncDataBarHtml/.test(sync), 'dataSync + Datensicherung-Sync-API');
     ok(/dataSyncGo/.test(sync) && /syncRetryData/.test(sync) && /syncDataCounts/.test(sync), 'Abgleichen in Datensicherung');
     ok(/Community-Anmeldung fehlt/.test(sync.match(/syncDataBarHtml[\s\S]*?function syncRenderDataBar/)[0]) &&

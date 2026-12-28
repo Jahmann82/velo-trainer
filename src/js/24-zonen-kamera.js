@@ -384,5 +384,104 @@ var _renderDetail1699=renderDetail;
 renderDetail=function(){
  var res=_renderDetail1699.apply(this,arguments);
  try{renderDetRouteCmp1699()}catch(e){console.error(e)}
+ try{renderDetRouteBest16100()}catch(e){console.error(e)}
+ return res;
+};
+/* v0.16.100: Kompakt – beste frühere Ø-Leistung auf derselben Strecke (Summary + Detail) */
+function findBestPrevAvgPSameRoute16100(cur,rides){
+ if(!cur||!(cur.rid||cur.route)||!Array.isArray(rides)||!rides.length)return null;
+ var curT=Date.parse(cur.date)||0,best=null,bestP=-Infinity,i,x,t,p;
+ for(i=0;i<rides.length;i++){
+  x=rides[i];
+  if(!x||isSameRide1698(cur,x)||!sameRoute1698(cur,x))continue;
+  t=Date.parse(x.date)||0;
+  if(curT&&t&&t>curT)continue;
+  p=+x.avgP;
+  if(!isFinite(p))continue;
+  if(p>bestP){bestP=p;best=x}
+ }
+ return best;
+}
+function fmtRouteBest16100(cur,best){
+ if(!cur||!best)return '';
+ var cp=Math.round(+cur.avgP||0),bp=Math.round(+best.avgP||0),dp=cp-bp;
+ if(dp>=0)return '<span class="src-lbl">Bisher beste Ø-Leistung:</span> '+srcPart1698('src-up','auf dieser Strecke');
+ return '<span class="src-lbl">Gegenüber Bestwert:</span> '+srcPart1698('src-dn','Ø '+(-dp)+' W unter bester früherer Leistung');
+}
+function ensureSumRouteBestEl16100(){
+ var el=document.getElementById('sumRouteBest');
+ if(el)return el;
+ var cmp=document.getElementById('sumRouteCmp');
+ var week=document.getElementById('sumWeekGoal');
+ var sync=document.getElementById('sumSync');
+ el=document.createElement('div');
+ el.id='sumRouteBest';
+ el.className='sum-route-cmp';
+ el.setAttribute('aria-live','polite');
+ if(cmp&&cmp.parentNode){
+  if(cmp.nextSibling)cmp.parentNode.insertBefore(el,cmp.nextSibling);
+  else cmp.parentNode.appendChild(el);
+ }else if(week&&week.parentNode)week.parentNode.insertBefore(el,week);
+ else if(sync&&sync.parentNode)sync.parentNode.insertBefore(el,sync);
+ else return null;
+ return el;
+}
+function renderSumRouteBest16100(r){
+ var el=ensureSumRouteBestEl16100();
+ if(!el)return;
+ el.classList.remove('show');
+ el.innerHTML='';
+ if(!r||!(r.rid||r.route))return;
+ var rides=load('vt.rides',[]);
+ if(!Array.isArray(rides)||!rides.length)return;
+ var inStore=rides.some(function(x){return isSameRide1698(r,x)});
+ if(!inStore)return;
+ var best=findBestPrevAvgPSameRoute16100(r,rides);
+ if(!best)return;
+ var html=fmtRouteBest16100(r,best);
+ if(!html)return;
+ el.innerHTML=html;
+ el.classList.add('show');
+}
+function ensureDetRouteBestEl16100(){
+ var det=document.getElementById('detail');
+ if(!det)return null;
+ var el=document.getElementById('detRouteBest');
+ if(el)return el;
+ el=document.createElement('div');
+ el.id='detRouteBest';
+ el.className='sum-route-cmp';
+ el.setAttribute('aria-live','polite');
+ var cmp=document.getElementById('detRouteCmp');
+ var row=det.querySelector('.row');
+ if(cmp&&cmp.parentNode){
+  if(cmp.nextSibling)cmp.parentNode.insertBefore(el,cmp.nextSibling);
+  else cmp.parentNode.appendChild(el);
+ }else if(row&&row.parentNode)row.parentNode.insertBefore(el,row);
+ else{det.insertAdjacentElement('afterbegin',el)}
+ return el;
+}
+function renderDetRouteBest16100(){
+ var el=ensureDetRouteBestEl16100();
+ if(!el)return;
+ el.classList.remove('show');
+ el.innerHTML='';
+ if(typeof DET==='undefined'||!DET||!DET.id)return;
+ var rides=load('vt.rides',[]);
+ if(!Array.isArray(rides)||!rides.length)return;
+ var r=null,i;
+ for(i=0;i<rides.length;i++){if(rides[i]&&rides[i].id===DET.id){r=rides[i];break}}
+ if(!r||!(r.rid||r.route))return;
+ var best=findBestPrevAvgPSameRoute16100(r,rides);
+ if(!best)return;
+ var html=fmtRouteBest16100(r,best);
+ if(!html)return;
+ el.innerHTML=html;
+ el.classList.add('show');
+}
+var _renderSummary16100=renderSummary;
+renderSummary=function(r,pw){
+ var res=_renderSummary16100.apply(this,arguments);
+ try{renderSumRouteBest16100(r)}catch(e){console.error(e)}
  return res;
 };
