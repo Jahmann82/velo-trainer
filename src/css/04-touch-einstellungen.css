@@ -111,6 +111,7 @@
 #statWeek8Card .w8-tab.sel{background:#22406e;border-color:var(--blue);color:#eef3ff}
 #statWeek8Card .w8-tab.sel::before{content:""}
 #statWeek8Card .w8-empty{margin:.2rem 0 .1rem;font-size:1rem;color:var(--mut)}
+#statWeek8Card .w8-cmp{font-size:.82rem;line-height:1.25;color:var(--mut,#9aa8c2);font-variant-numeric:tabular-nums;margin:.05rem 0 .4rem}
 #statWeek8Card .w8-bars{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.45rem;align-items:end;padding-top:.2rem}
 #statWeek8Card .w8-col{display:flex;flex-direction:column;align-items:center;gap:.28rem;min-width:0}
 #statWeek8Card .w8-val{font-size:.82rem;font-weight:700;color:#cfd9ee;font-variant-numeric:tabular-nums;line-height:1.1;white-space:nowrap}

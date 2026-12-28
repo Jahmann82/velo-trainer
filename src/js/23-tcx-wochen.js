@@ -200,6 +200,14 @@ function statWeek8Data(now){
  weeks.forEach(function(w){w.min=Math.round(w.min);w.tss=Math.round(w.tss)});
  return {weeks:weeks,cur:weeks[7],totalRides:totalRides,mode:W8_MODE1642};
 }
+/* v0.16.108: Kennzahl dieser Woche vs. Vorwoche (min oder TSS) */
+function fmtWeekVsPrev16108(cur,prev,unit){
+ var u=unit||'min';
+ var d=(+cur||0)-(+prev||0);
+ if(d===0)return 'Gegenüber Vorwoche: gleich';
+ if(d>0)return 'Gegenüber Vorwoche: '+d+' '+u+' mehr';
+ return 'Gegenüber Vorwoche: '+(-d)+' '+u+' weniger';
+}
 function renderStatWeek8(now){
  var el=document.getElementById('statWeek8Card');if(!el)return;
  var d=statWeek8Data(now);
@@ -208,6 +216,11 @@ function renderStatWeek8(now){
  var curUnit=isTss?'TSS':'min';
  var fLbl=d.cur.rides===1?'1 Fahrt':(d.cur.rides+' Fahrten');
  var curTxt='Diese Woche: '+curVal+' '+curUnit+' · '+fLbl;
+ /* Vorwoche = weeks[6] (8 Balken: Index 0 älteste, 7 aktuelle KW) */
+ var prev=d.weeks[6]||{rides:0,min:0,tss:0};
+ var cmpHtml=prev.rides>0
+  ?('<div class="w8-cmp" id="w8Cmp">'+fmtWeekVsPrev16108(curVal,isTss?prev.tss:prev.min,curUnit)+'</div>')
+  :'';
  var html='<div class="w8-top">'
   +'<div class="w8-title"><h2>Letzte 8 Wochen</h2><span class="zc-sub">Kalenderwochen (Mo–So)</span></div>'
   +'<div class="w8-right">'
@@ -215,7 +228,7 @@ function renderStatWeek8(now){
   +'<div class="w8-tabs" role="group" aria-label="Wochen-Kennzahl">'
   +'<button type="button" class="w8-tab'+(!isTss?' sel':'')+'" id="w8Min" data-w8mode="min" aria-pressed="'+(!isTss)+'">Minuten</button>'
   +'<button type="button" class="w8-tab'+(isTss?' sel':'')+'" id="w8Tss" data-w8mode="tss" aria-pressed="'+(isTss)+'">TSS</button>'
-  +'</div></div></div>';
+  +'</div></div></div>'+cmpHtml;
  if(d.totalRides<=0){
   html+='<p class="w8-empty" id="w8Empty">Noch keine Fahrten in den letzten 8 Wochen</p>';
  }else{

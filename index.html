@@ -509,6 +509,7 @@ html body #woEndCard .we-row.wu-row{grid-template-columns:minmax(0,1.4fr) auto a
 #statWeek8Card .w8-tab.sel{background:#22406e;border-color:var(--blue);color:#eef3ff}
 #statWeek8Card .w8-tab.sel::before{content:""}
 #statWeek8Card .w8-empty{margin:.2rem 0 .1rem;font-size:1rem;color:var(--mut)}
+#statWeek8Card .w8-cmp{font-size:.82rem;line-height:1.25;color:var(--mut,#9aa8c2);font-variant-numeric:tabular-nums;margin:.05rem 0 .4rem}
 #statWeek8Card .w8-bars{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.45rem;align-items:end;padding-top:.2rem}
 #statWeek8Card .w8-col{display:flex;flex-direction:column;align-items:center;gap:.28rem;min-width:0}
 #statWeek8Card .w8-val{font-size:.82rem;font-weight:700;color:#cfd9ee;font-variant-numeric:tabular-nums;line-height:1.1;white-space:nowrap}
@@ -1253,7 +1254,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.107</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.108</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -2372,7 +2373,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.107';
+var VERSION='v0.16.108';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -6839,6 +6840,14 @@ function statWeek8Data(now){
  weeks.forEach(function(w){w.min=Math.round(w.min);w.tss=Math.round(w.tss)});
  return {weeks:weeks,cur:weeks[7],totalRides:totalRides,mode:W8_MODE1642};
 }
+/* v0.16.108: Kennzahl dieser Woche vs. Vorwoche (min oder TSS) */
+function fmtWeekVsPrev16108(cur,prev,unit){
+ var u=unit||'min';
+ var d=(+cur||0)-(+prev||0);
+ if(d===0)return 'Gegenüber Vorwoche: gleich';
+ if(d>0)return 'Gegenüber Vorwoche: '+d+' '+u+' mehr';
+ return 'Gegenüber Vorwoche: '+(-d)+' '+u+' weniger';
+}
 function renderStatWeek8(now){
  var el=document.getElementById('statWeek8Card');if(!el)return;
  var d=statWeek8Data(now);
@@ -6847,6 +6856,11 @@ function renderStatWeek8(now){
  var curUnit=isTss?'TSS':'min';
  var fLbl=d.cur.rides===1?'1 Fahrt':(d.cur.rides+' Fahrten');
  var curTxt='Diese Woche: '+curVal+' '+curUnit+' · '+fLbl;
+ /* Vorwoche = weeks[6] (8 Balken: Index 0 älteste, 7 aktuelle KW) */
+ var prev=d.weeks[6]||{rides:0,min:0,tss:0};
+ var cmpHtml=prev.rides>0
+  ?('<div class="w8-cmp" id="w8Cmp">'+fmtWeekVsPrev16108(curVal,isTss?prev.tss:prev.min,curUnit)+'</div>')
+  :'';
  var html='<div class="w8-top">'
   +'<div class="w8-title"><h2>Letzte 8 Wochen</h2><span class="zc-sub">Kalenderwochen (Mo–So)</span></div>'
   +'<div class="w8-right">'
@@ -6854,7 +6868,7 @@ function renderStatWeek8(now){
   +'<div class="w8-tabs" role="group" aria-label="Wochen-Kennzahl">'
   +'<button type="button" class="w8-tab'+(!isTss?' sel':'')+'" id="w8Min" data-w8mode="min" aria-pressed="'+(!isTss)+'">Minuten</button>'
   +'<button type="button" class="w8-tab'+(isTss?' sel':'')+'" id="w8Tss" data-w8mode="tss" aria-pressed="'+(isTss)+'">TSS</button>'
-  +'</div></div></div>';
+  +'</div></div></div>'+cmpHtml;
  if(d.totalRides<=0){
   html+='<p class="w8-empty" id="w8Empty">Noch keine Fahrten in den letzten 8 Wochen</p>';
  }else{
