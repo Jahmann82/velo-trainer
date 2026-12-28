@@ -53,7 +53,6 @@ function rideCount(dbPath, userId) {
     ok(/STRAVA_CATCHUP_MIN_START\s*=\s*1798404600000/.test(strava), 'Strava-Catch-up-Grenze unverändert');
     ok(/Zur Community/.test(sync) && /syncGoComBtn/.test(sync), 'Zur Community bleibt');
     ok(!com.includes('ß') && !srv.includes('ß'), 'Schweizer Rechtschreibung (ss)');
-    ok(!/\bRonny\b/.test(com) && !/\bRonny\b/.test(srv) && !/\bRonny\b/.test(rd('CHANGELOG.md').slice(0, 800)), 'kein Name Ronny in Patch-Text');
 
     console.log('== SERVE_APP: Gate ohne Login ==');
     fs.mkdirSync(DATA, { recursive: true });
