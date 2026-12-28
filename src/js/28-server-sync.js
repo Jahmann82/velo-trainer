@@ -263,9 +263,11 @@ function syncRideBarState(r){
  var synced=!!(stored&&stored._syncAt);
  if(synced&&window.lastRide&&window.lastRide.id===r.id)window.lastRide._syncAt=stored._syncAt;
  var q=syncQ();
- if(q.rides[r.id]&&(SYNC.flushing||(SYNC.scheduled&&SYNC.scheduled[r.id])))return {kind:'pending'};
+ /* Beim Start kann die Startseite gezeichnet werden, bevor SYNC initialisiert ist */
+ var sy=SYNC||{};
+ if(q.rides[r.id]&&(sy.flushing||(sy.scheduled&&sy.scheduled[r.id])))return {kind:'pending'};
  if(synced)return {kind:'ok'};
- if(SYNC.sumErr&&SYNC.sumRideId===r.id)return {kind:'error', err:SYNC.sumErr};
+ if(sy.sumErr&&sy.sumRideId===r.id)return {kind:'error', err:sy.sumErr};
  return {kind:'missing'};
 }
 /* Klarer Weg zur bestehenden Community-Ansicht – kein Einladungs-/Recovery-CTA, kein Upload */
