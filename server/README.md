@@ -1,10 +1,10 @@
 # IndoorWatt Community-Server
 
-Kleiner Server für die Mini-Community (höchstens 5 Nutzer). Für den Community-Feed und die Rangliste reichen Zusammenfassungen; angemeldete Nutzer können zusätzlich Fahrten inkl. Sekundendaten und Einstellungen serverseitig ablegen (Variante B).
+Kleiner Server für die Mini-Community (standardmässig höchstens 20 Nutzer, `MAX_USERS`). Für den Community-Feed und die Rangliste reichen Zusammenfassungen; angemeldete Nutzer können zusätzlich Fahrten inkl. Sekundendaten und Einstellungen serverseitig ablegen (Variante B).
 Node.js ohne externe Abhängigkeiten (eingebautes `node:sqlite`), Daten in einer SQLite-Datei im Volume. Beim Start werden fehlende Tabellen/Spalten automatisch angelegt (`CREATE IF NOT EXISTS`, `ALTER TABLE` im Try/Catch) – vor grösseren Umstellungen wie üblich `./server/backup.sh` ausführen.
 
 App und Server laufen zusammen auf https://indoorwatt.jahmann.ch (`SERVE_APP=1`). Das GitHub-Repo ist nur die Quelle.
-Läuft die App vom Community-Server selbst (`SERVE_APP=1`, z. B. https://indoorwatt.jahmann.ch), setzt die App die Server-Adresse automatisch auf die aktuelle Origin – kein manuelles Eintragen. Sonst reicht ein Einladungs-/Pairing-Link oder die manuelle Adresse. Ohne Server läuft alles wie bisher offline.
+Läuft die App vom Community-Server selbst (`SERVE_APP=1`, z. B. https://indoorwatt.jahmann.ch), gilt Einladungspflicht: ohne Code und ohne bestehende Anmeldung keine App-Nutzung und kein Speichern auf dem Server. Die Server-Adresse ist die aktuelle Origin – kein manuelles Eintragen. Wer das Projekt selbst hostet, hat eigene URL und eigenen Server. Ohne Community-Server (nur statische App) läuft alles wie bisher offline.
 
 **Gerät-Anmeldung verloren (bestehendes Konto):** Keine neue Einladung verwenden (die legt einen neuen Nutzer an). Stattdessen einmalig im Container:
 
@@ -114,7 +114,7 @@ docker compose exec community node /app/server/server.js create-invite --admin  
 ~~~
 Danach den Einladungslink als QR auf dem Handy öffnen (oder in der App unter Community die Adresse eintragen).
 
-Für 5 Nutzer reicht der kleinste Tarif locker.
+Für eine kleine Community (bis ca. 20 Nutzer) reicht der kleinste Tarif locker.
 
 Tunnel-Lösungen auf dem Home-PC (Tailscale Funnel, Cloudflare Tunnel) wären technisch möglich, sind aber nicht der Hauptweg, weil der Home-PC dann dauerhaft laufen und gepflegt werden muss.
 

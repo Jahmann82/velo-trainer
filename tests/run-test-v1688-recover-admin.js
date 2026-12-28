@@ -85,7 +85,7 @@ function cli(args) {
       show('community');
       await new Promise(r=>setTimeout(r,400));
       var t=(document.getElementById('comBody')||{}).textContent||'';
-      return {url:comCfg().url,token:!!comCfg().token,hasInviteBtn:!!document.getElementById('comInvite'),neu:/Neu hier/.test(t),adr:/Trag die Adresse/.test(t)};
+      return {url:comCfg().url,token:!!comCfg().token,hasInviteBtn:!!document.getElementById('comInvite'),neu:/Einladungscode|Community beitreten|Nur mit Einladung/.test(t),adr:/Trag die Adresse/.test(t),gate:!!document.getElementById('comGate')};
     })()`);
     ok(auto && auto.url === SRV && !auto.token && !auto.hasInviteBtn && auto.neu && !auto.adr, 'Origin gesetzt, nur Beitritt, kein Adressfeld', auto);
 
