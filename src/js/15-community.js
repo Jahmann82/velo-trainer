@@ -73,6 +73,16 @@ function comLogout(){var c=comCfg();if(typeof syncOnLogout==='function')syncOnLo
 function comFmtD(m){return (m/1000).toFixed(1)+' km'}
 function comSetUrl(u){var c=comCfg();u=comNormUrl(u);if(u!==c.url){if(c.token&&c.user&&typeof syncOnLogout==='function')syncOnLogout();delete c.token;delete c.user;c.sent={};COM.feed=null;COM.board=null}if(u){c.url=u;delete c.noSelf}else{delete c.url;c.noSelf=1}comSave(c)}
 function comNewToken(){var b=new Uint8Array(32);crypto.getRandomValues(b);return btoa(String.fromCharCode.apply(null,b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+/* v0.16.115: Community-Codes/Links auf dem Handy kopieren (Clipboard + Fallback wie copyLog) */
+function comSelectTxt(id){var e=typeof id==='string'?document.getElementById(id):id;if(!e)return;try{var r=document.createRange();r.selectNodeContents(e);var s=getSelection();s.removeAllRanges();s.addRange(r)}catch(x){}}
+function comCopyText(t,kind,selId){
+ t=String(t==null?'':t);if(!t){toast('Nichts zu kopieren');return}
+ var okMsg=kind==='link'?'Link kopiert':'Code kopiert';
+ function fb(){if(typeof copyFallback==='function'&&copyFallback(t))toast(okMsg);else{comSelectTxt(selId);toast('Kopieren nicht möglich – Text ist markiert: lange drücken → Kopieren',4000)}}
+ if(navigator.clipboard&&navigator.clipboard.writeText&&window.isSecureContext){navigator.clipboard.writeText(t).then(function(){toast(okMsg)},fb)}else fb()
+}
+function comCopyClick(b){var kind=b.dataset.comcopy||'code',sel=b.dataset.comsel,el=sel?document.getElementById(sel):null,t=el?(el.textContent||'').trim():'';comCopyText(t,kind,sel)}
+function comCopyBtn(kind,selId){return '<button type="button" class="comCopy" data-comcopy="'+kind+'" data-comsel="'+selId+'">Kopieren</button>'}
 function comRender(){var el=$('#comBody');if(!el)return;var c=comCfg(),h='';
  if(!c.url){
   /* Self-Host: Origin prüfen, bevor ein Adress-Feld erscheint (indoorwatt.jahmann.ch) */
@@ -95,13 +105,13 @@ function comRender(){var el=$('#comBody');if(!el)return;var c=comCfg(),h='';
   h+='<h2>Neu hier? Nur mit Einladung</h2><p class="mut">Beitreten geht nur mit einem Einladungscode oder QR vom Admin. Jeder Code gilt einmal und läuft ab.</p>'+comJoinHtml(c);
   h+='<h2>Schon angemeldet auf dem Handy? Per QR anmelden</h2>';
   if(!COM.pair)h+='<button id="comPairBtn" class="go">QR-Code zum Anmelden zeigen</button>';
-  else h+='<div class="qrwrap"><canvas id="comQr"></canvas><div class="qrtxt"><p>Mit dem angemeldeten Handy scannen und bestätigen.</p><p>Oder in der Handy-App: Community → «Gerät anmelden» → Code <b style="font-size:1.6rem;letter-spacing:.15em">'+comEsc(COM.pair.code)+'</b></p><p class="mut">Gültig 5 Minuten. Warte auf Bestätigung …</p></div></div>';
+  else h+='<div class="qrwrap"><canvas id="comQr"></canvas><div class="qrtxt"><p>Mit dem angemeldeten Handy scannen und bestätigen.</p><p>Oder in der Handy-App: Community → «Gerät anmelden» → Code <b id="comPairWaitCode" style="font-size:1.6rem;letter-spacing:.15em">'+comEsc(COM.pair.code)+'</b> '+comCopyBtn('code','comPairWaitCode')+'</p><p class="mut">Gültig 5 Minuten. Warte auf Bestätigung …</p></div></div>';
   h+='<div class="row" style="margin-top:1rem"><button id="comUrlClear">Andere Server-Adresse</button></div>'}
  else{var u=c.user||{},stl=typeof syncStatusLine==='function'?syncStatusLine():'';h='<p>Angemeldet als <b>'+comEsc(u.name||'?')+'</b> · Server: <span class="mut">'+comEsc(c.url)+'</span>'+(c.err?' · <span style="color:#ffb35c">'+comEsc(c.err)+'</span>':'')+(stl?' · <span class="mut">'+comEsc(stl)+'</span>':'')+'</p>';
-  if(COM.pairCode&&!COM.srvAsk)h+='<div class="note" id="comPairAsk">Gerät mit Code <b>'+comEsc(COM.pairCode)+'</b> mit deinem Konto anmelden? Nur bestätigen, wenn genau dieser Code gerade auf deinem eigenen TV/PC angezeigt wird. <button id="comPairOk" class="go">Bestätigen</button> <button id="comPairNo">Abbrechen</button></div>';
+  if(COM.pairCode&&!COM.srvAsk)h+='<div class="note" id="comPairAsk">Gerät mit Code <b id="comPairAskCode">'+comEsc(COM.pairCode)+'</b> '+comCopyBtn('code','comPairAskCode')+' mit deinem Konto anmelden? Nur bestätigen, wenn genau dieser Code gerade auf deinem eigenen TV/PC angezeigt wird. <button id="comPairOk" class="go">Bestätigen</button> <button id="comPairNo">Abbrechen</button></div>';
   h+='<div class="row"><button id="comSync" class="go">↻ Abgleichen</button><button id="comRefresh">Aktualisieren</button>'+(u.admin?'<button id="comInvite">＋ Einladung (QR)</button><button id="comAdmin">🔒 Verwaltung</button>':'')+'</div>';
   h+='<div class="row"><span>Gerät anmelden (Code vom TV):</span><input id="comPairIn" maxlength="8" placeholder="CODE" style="font-size:1.2rem;padding:.4rem;width:9rem;text-transform:uppercase"><button id="comPairApprove">Bestätigen</button></div>';
-  if(COM.invite)h+='<div class="qrwrap" id="comInvBox"><canvas id="comInvQr"></canvas><div class="qrtxt"><p>Einladung: Mit der Handy-Kamera scannen, Namen eingeben, fertig.</p><p>Code: <b>'+comEsc(COM.invite.code)+'</b></p><p class="qrurl">'+comEsc(COM.invite.link)+'</p></div></div>';
+  if(COM.invite)h+='<div class="qrwrap" id="comInvBox"><canvas id="comInvQr"></canvas><div class="qrtxt"><p>Einladung: Mit der Handy-Kamera scannen, Namen eingeben, fertig.</p><p>Code: <b id="comInvCodeTxt">'+comEsc(COM.invite.code)+'</b> '+comCopyBtn('code','comInvCodeTxt')+'</p><p class="qrurl"><span id="comInvLinkTxt">'+comEsc(COM.invite.link)+'</span></p><p>'+comCopyBtn('link','comInvLinkTxt')+'</p></div></div>';
   if(COM.adm&&u.admin)h+=comAdminHtml();
   if(COM.msg)h+='<p class="note">'+comEsc(COM.msg)+'</p>';
   h+='<div id="stravaCard"></div>';
@@ -129,6 +139,7 @@ function comReloadAfterSync(){
 }
 function comLoad(){if(!comOn())return;var seq=++COMLOAD;Promise.all([comApi('/api/feed'),comApi('/api/leaderboard?period='+COM.period)]).then(function(a){if(seq!==COMLOAD)return;COM.feed=a[0];COM.board=a[1];var c=comCfg();c.err='';comSave(c);if(curScreen==='community')comRender()},function(e){if(seq!==COMLOAD)return;if(e.status===401){var c=comCfg();delete c.token;comSave(c)}COM.msg=e.message;if(curScreen==='community'){COM.feed={rides:[]};COM.board={rows:[]};comRender();COM.feed=null;COM.board=null}})}
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var id=b.id;
+ if(b.dataset.comcopy){comCopyClick(b);return}
  if(id==='toCom'){COM.feed=null;COM.msg='';show('community');return}
  if(id==='comUrlSave'){comSetUrl($('#comUrl').value);comRender();return}
  if(id==='comUrlSelf'){var c=comCfg();delete c.noSelf;comSave(c);COM.selfChecked=false;comEnsureSelfUrl().then(function(){comRender()});return}
