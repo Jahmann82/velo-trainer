@@ -25,10 +25,11 @@ fs.mkdirSync(ART, { recursive: true });
   await b.nav(BASE + '?sim=1&auto=1', 1800);
   await b.ev("S.v3d=1;S.q3d=2;true");
 
+  /* Positionen mit Häusern + parkierenden Autos voraus (Segmentindex * SEG=5) */
   const scenes = [
-    ['see', 1800, 'see-dorf'],
-    ['coast', 4200, 'coast-kueste'],
-    ['alp', 1200, 'alp-pass']
+    ['see', 765, 'see-dorf'],
+    ['coast', 545, 'coast-kueste'],
+    ['alp', 19045, 'alp-pass']
   ];
   const sizes = [
     [1920, 1080, false, 'desk'],
@@ -39,7 +40,9 @@ fs.mkdirSync(ART, { recursive: true });
     for (const [w, h, mobile, lab] of sizes) {
       await b.size(w, h, mobile ? 2 : 1, mobile);
       await b.ev(START(rt, 'tag', 'klar', pos));
-      await sleep(3200);
+      await sleep(4500);
+      await b.ev("R.cd=0;R.cdDone=true;typeof syncRiderHi16119==='function'&&syncRiderHi16119();true");
+      await sleep(800);
       const name = 'v16119-' + tag + '-' + lab + '.png';
       const p1 = path.join(OUT, name);
       const p2 = path.join(ART, name);
