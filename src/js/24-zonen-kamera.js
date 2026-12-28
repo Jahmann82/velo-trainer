@@ -521,3 +521,68 @@ function decorateHistRouteBest16101(){
   if(r&&isHistRouteBestAvgP16101(r,rides))mode.insertAdjacentHTML('beforeend',histRouteBestChipHtml16101());
  }
 }
+/* v0.16.102: Statistik – Beste Ø-Leistung je Strecke (nur Strecken mit ≥2 Fahrten, wie Verlauf «Best Ø») */
+function routeGroupKey16102(r){
+ if(!r)return '';
+ if(r.rid)return 'r:'+String(r.rid);
+ var n=String(r.route||'');
+ return n?'n:'+n:'';
+}
+function routeLabel16102(r){
+ if(!r)return 'Strecke';
+ var n=String(r.route||'').trim();
+ return n||(r.rid?'Strecke '+r.rid:'Strecke');
+}
+function escRouteLbl16102(s){
+ return String(s==null?'':s).replace(/[<>&]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;'}[c]});
+}
+function statRouteBestData16102(rides){
+ var list=Array.isArray(rides)?rides:load('vt.rides',[]);
+ var map={},i,r,key,p,g,out,a,b;
+ for(i=0;i<list.length;i++){
+  r=list[i];
+  if(!r||!(r.rid||r.route))continue;
+  p=finiteAvgP16101(r);if(!isFinite(p))continue;
+  key=routeGroupKey16102(r);if(!key)continue;
+  g=map[key];
+  if(!g){map[key]={key:key,name:routeLabel16102(r),n:0,bestP:p};g=map[key]}
+  else{
+   if(!g.name||g.name==='Strecke')g.name=routeLabel16102(r);
+   if(p>g.bestP)g.bestP=p;
+  }
+  g.n++;
+ }
+ out=[];
+ for(key in map){if(Object.prototype.hasOwnProperty.call(map,key)&&map[key].n>=2)out.push(map[key])}
+ out.sort(function(x,y){
+  if(y.bestP!==x.bestP)return y.bestP-x.bestP;
+  a=String(x.name||'');b=String(y.name||'');
+  return a.localeCompare(b,'de');
+ });
+ return out;
+}
+function renderStatRouteBest16102(){
+ var el=document.getElementById('statRouteBestCard');if(!el)return;
+ var rows=statRouteBestData16102(load('vt.rides',[])),html,i,it;
+ html='<div class="srb-top"><h2>Beste Ø je Strecke</h2><span class="zc-sub">Mindestens zwei Fahrten</span></div>';
+ if(!rows.length){
+  html+='<p class="srb-empty" id="srbEmpty">Noch kein Streckenvergleich möglich</p>';
+  el.innerHTML=html;
+  el.classList.add('show');
+  return;
+ }
+ html+='<ul class="srb-list" id="srbList">';
+ for(i=0;i<rows.length;i++){
+  it=rows[i];
+  html+='<li class="srb-row"><span class="srb-name">'+escRouteLbl16102(it.name)+'</span><span class="srb-val">'+Math.round(it.bestP)+' W</span></li>';
+ }
+ html+='</ul>';
+ el.innerHTML=html;
+ el.classList.add('show');
+}
+var _renderStats16102=renderStats;
+renderStats=function(){
+ var res=_renderStats16102.apply(this,arguments);
+ try{renderStatRouteBest16102()}catch(e){console.error(e)}
+ return res;
+};
