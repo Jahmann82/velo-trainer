@@ -1051,6 +1051,20 @@ body.dur1677.tz1623.hn1611:not(.wo166) #hDraft{top:19.4rem}
  #statBestCard .sb-val{font-size:1.2rem}
  #statBestCard .sb-meta{font-size:.78rem}
 }
+/* v0.16.102: Statistik – Beste Ø je Strecke (#statRouteBestCard) */
+#statRouteBestCard{margin:.55rem 0 .8rem}
+#statRouteBestCard .srb-top{display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:.55rem}
+#statRouteBestCard .srb-top h2{margin:0;font-size:1.35rem;color:#eef3ff}
+#statRouteBestCard .srb-empty{margin:.15rem 0 .05rem;font-size:1rem;color:var(--mut)}
+#statRouteBestCard .srb-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.28rem}
+#statRouteBestCard .srb-row{display:flex;align-items:baseline;justify-content:space-between;gap:.75rem;padding:.38rem .55rem;border-radius:.65rem;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);min-width:0}
+#statRouteBestCard .srb-name{font-size:1rem;font-weight:700;color:#eef3ff;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#statRouteBestCard .srb-val{font-size:1.05rem;font-weight:800;color:#7ef5b3;font-variant-numeric:tabular-nums;flex:0 0 auto;white-space:nowrap}
+@media (max-width:720px){
+ #statRouteBestCard .srb-top h2{font-size:1.25rem}
+ #statRouteBestCard .srb-name{font-size:.95rem}
+ #statRouteBestCard .srb-val{font-size:.98rem}
+}
 
 /* v0.16.34: Empfehlung (#homePick), Pause-Status (#pauseStats), Workout-Favoriten (.wo-fav-btn), ~kcal & Handy-Toast */
 .hp-card{margin:.65rem 0 .75rem;padding:.75rem .95rem;border-radius:.95rem;background:linear-gradient(135deg,rgba(25,40,70,.92),rgba(17,26,44,.95));border:1px solid rgba(255,255,255,.11);display:flex;flex-direction:column;gap:.45rem}
@@ -1227,7 +1241,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.101</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.102</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -1323,6 +1337,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div id="statZoneCard" class="card zc-card"></div>
  <div id="statWeek8Card" class="card zc-card"></div>
  <div id="statBestCard" class="card zc-card"></div>
+ <div id="statRouteBestCard" class="card zc-card"></div>
  <div class="sgrid">
   <div class="sc"><h3>Power-Kurve (beste Leistung)</h3><canvas id="stPC"></canvas></div>
   <div class="sc"><h3>Trainingslast (letzte 90 Tage)</h3><canvas id="stLoad"></canvas></div>
@@ -2345,7 +2360,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.101';
+var VERSION='v0.16.102';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -7407,6 +7422,71 @@ function decorateHistRouteBest16101(){
   if(r&&isHistRouteBestAvgP16101(r,rides))mode.insertAdjacentHTML('beforeend',histRouteBestChipHtml16101());
  }
 }
+/* v0.16.102: Statistik – Beste Ø-Leistung je Strecke (nur Strecken mit ≥2 Fahrten, wie Verlauf «Best Ø») */
+function routeGroupKey16102(r){
+ if(!r)return '';
+ if(r.rid)return 'r:'+String(r.rid);
+ var n=String(r.route||'');
+ return n?'n:'+n:'';
+}
+function routeLabel16102(r){
+ if(!r)return 'Strecke';
+ var n=String(r.route||'').trim();
+ return n||(r.rid?'Strecke '+r.rid:'Strecke');
+}
+function escRouteLbl16102(s){
+ return String(s==null?'':s).replace(/[<>&]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;'}[c]});
+}
+function statRouteBestData16102(rides){
+ var list=Array.isArray(rides)?rides:load('vt.rides',[]);
+ var map={},i,r,key,p,g,out,a,b;
+ for(i=0;i<list.length;i++){
+  r=list[i];
+  if(!r||!(r.rid||r.route))continue;
+  p=finiteAvgP16101(r);if(!isFinite(p))continue;
+  key=routeGroupKey16102(r);if(!key)continue;
+  g=map[key];
+  if(!g){map[key]={key:key,name:routeLabel16102(r),n:0,bestP:p};g=map[key]}
+  else{
+   if(!g.name||g.name==='Strecke')g.name=routeLabel16102(r);
+   if(p>g.bestP)g.bestP=p;
+  }
+  g.n++;
+ }
+ out=[];
+ for(key in map){if(Object.prototype.hasOwnProperty.call(map,key)&&map[key].n>=2)out.push(map[key])}
+ out.sort(function(x,y){
+  if(y.bestP!==x.bestP)return y.bestP-x.bestP;
+  a=String(x.name||'');b=String(y.name||'');
+  return a.localeCompare(b,'de');
+ });
+ return out;
+}
+function renderStatRouteBest16102(){
+ var el=document.getElementById('statRouteBestCard');if(!el)return;
+ var rows=statRouteBestData16102(load('vt.rides',[])),html,i,it;
+ html='<div class="srb-top"><h2>Beste Ø je Strecke</h2><span class="zc-sub">Mindestens zwei Fahrten</span></div>';
+ if(!rows.length){
+  html+='<p class="srb-empty" id="srbEmpty">Noch kein Streckenvergleich möglich</p>';
+  el.innerHTML=html;
+  el.classList.add('show');
+  return;
+ }
+ html+='<ul class="srb-list" id="srbList">';
+ for(i=0;i<rows.length;i++){
+  it=rows[i];
+  html+='<li class="srb-row"><span class="srb-name">'+escRouteLbl16102(it.name)+'</span><span class="srb-val">'+Math.round(it.bestP)+' W</span></li>';
+ }
+ html+='</ul>';
+ el.innerHTML=html;
+ el.classList.add('show');
+}
+var _renderStats16102=renderStats;
+renderStats=function(){
+ var res=_renderStats16102.apply(this,arguments);
+ try{renderStatRouteBest16102()}catch(e){console.error(e)}
+ return res;
+};
 /* v0.16.45: Fokus-HUD-Feinschliff, Verlauf-Summenzeile + Suche, +5 min Ausfahren */
 function lay1629(){
  var hn=document.getElementById('hNext'),d=document.getElementById('hDraft');if(!hn)return;
