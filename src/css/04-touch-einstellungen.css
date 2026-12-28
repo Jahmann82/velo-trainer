@@ -145,11 +145,19 @@
 .set-hr-edit #hrBoundsReset{min-height:2.4rem;padding:.35rem .85rem;font-size:.92rem}
 .set-hr-edit #hrBoundsReset:disabled{opacity:.45}
 .set-hr-edit .set-hr-mode{font-size:.78rem;color:var(--mut,#9aa8c2)}
+/* v0.16.118: eigene Wattgrenzen unter #setPowZones */
+.set-pow-edit{margin:0 0 .7rem;padding:.42rem .52rem .5rem;border-radius:.62rem;background:rgba(16,24,44,.55);border:1px solid rgba(255,255,255,.07);max-width:100%;box-sizing:border-box}
+.set-pow-edit .set-pow-ranges{font-size:.82rem;line-height:1.35;color:var(--mut,#9aa8c2);font-variant-numeric:tabular-nums;margin:0 0 .42rem}
+.set-pow-edit .set-pow-bound{padding:.28rem 0}
+.set-pow-edit .set-pow-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem .7rem;margin-top:.28rem}
+.set-pow-edit #powBoundsReset{min-height:2.4rem;padding:.35rem .85rem;font-size:.92rem}
+.set-pow-edit #powBoundsReset:disabled{opacity:.45}
+.set-pow-edit .set-pow-mode{font-size:.78rem;color:var(--mut,#9aa8c2)}
 @media (max-width:600px){
  .set-zones{gap:.28rem;padding:.34rem .44rem}
  .set-zones .sz-chip{font-size:.76rem;padding:.16rem .38rem}
- .set-hr-edit{padding:.36rem .44rem .44rem}
- .set-hr-edit .set-hr-ranges{font-size:.76rem}
+ .set-hr-edit,.set-pow-edit{padding:.36rem .44rem .44rem}
+ .set-hr-edit .set-hr-ranges,.set-pow-edit .set-pow-ranges{font-size:.76rem}
 }
 #weekCard.week-card{margin:.62rem 0 .48rem;padding:.56rem .78rem;border-radius:.72rem;background:rgba(19,29,51,.78);border:1px solid rgba(255,255,255,.09);box-shadow:none}
 #weekCard.week-card.done{border-color:rgba(61,220,132,.46);background:rgba(18,46,38,.78)}
