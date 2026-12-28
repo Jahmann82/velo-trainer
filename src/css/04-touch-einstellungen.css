@@ -186,6 +186,7 @@
 #sumWeekGoal .sw-left{color:#ffc83d;font-weight:800;white-space:nowrap}
 #sumWeekGoal .sw-ok{color:#7ef5b3;font-weight:800;white-space:nowrap}
 /* v0.16.106: Vorwochen-Vergleich der Trainingszeit in der Summary-Wochenzeile */
+/* v0.16.112: Distanz-Vergleich (.sw-cmp-dist) nutzt dieselbe Darstellung */
 #sumWeekGoal .sw-cmp{flex:1 1 100%;font-size:.82rem;line-height:1.25;color:var(--mut,#9aa8c2);font-variant-numeric:tabular-nums}
 #sumWeekGoal.done{border-color:rgba(61,220,132,.28)}
 /* v0.16.98–v0.16.100: Strecken-Vergleich (letzte Fahrt + beste Ø-Leistung) in #summary und #detail */
