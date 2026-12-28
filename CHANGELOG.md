@@ -1,3 +1,8 @@
+## v0.16.91 – 28.12.2026 (Detail: Speicherort wie Zusammenfassung)
+- **Befund:** Zusammenfassung und Verlauf zeigen seit v0.16.89/v0.16.90 den bestätigten Speicherstand (`_syncAt`). In der Detailansicht einer später geöffneten Fahrt fehlte dieser Stand – unklar, ob die Fahrt auf dem Server oder nur lokal liegt.
+- **Fix:** Detail zeigt denselben Stand wie Zusammenfassung/Verlauf (✓ Server / Upload / nur Gerät) – kein vorgetäuschter Server-Erfolg. Angemeldet und noch nicht auf dem Server: «Erneut versuchen». Ohne Anmeldung: klar «nur auf diesem Gerät» + Anmeldung fehlt (kein Einladungs-CTA, kein Wiederherstellungscode in der UI). Strava-Status in Detail bleibt; Catch-up-Grenze unverändert.
+- **sw.js:** VERSION = App-Version.
+
 ## v0.16.90 – 28.12.2026 (Verlauf: Speicherort pro Fahrt + Abgleich)
 - **Befund:** Nach dem Speichern zeigt die Zusammenfassung den Speicherort (`_syncAt`). Im Verlauf war weiterhin unklar, welche Fahrten auf dem Server liegen und welche nur lokal.
 - **Fix:** Jede Verlaufszeile zeigt denselben bestätigten Stand wie die Zusammenfassung (✓ Server / Upload / nur Gerät) – kein vorgetäuschter Server-Erfolg. Angemeldet mit fehlenden Uploads: Hinweis + «Abgleichen». Ohne Anmeldung: klar «Fahrten liegen nur auf diesem Gerät» (kein Einladungs-CTA). Summary-Status, Self-Host, Recovery und Strava-Catch-up bleiben.
