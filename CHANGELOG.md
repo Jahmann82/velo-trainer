@@ -1,3 +1,8 @@
+## v0.16.95 – 28.12.2026 (Wochenziel: Restminuten auf der Startseite)
+- **Befund:** Die Wochenkarte auf der Startseite zeigte Prozent und gefahrene Zeit (`X / Ziel · %`), aber nicht, wie viel noch bis zum Wochenziel fehlt – unpraktisch beim Indoor-Training mit Wochenziel.
+- **Fix:** Solange das Wochenziel nicht erreicht ist, zeigt `#homeWeekGoal` klar «noch …» (Restminuten). Ist es erreicht, bleibt «✓ Wochenziel erreicht». Dieselbe Restangabe in der Wochenkarte (`#weekCard` / `#homeWeekGoal`), keine neue Ansicht. Sensoren, Anstrengung, Mitte-Menü, Zeit-Toggle, Speicherstand, «Zur Community», Strava-Status und Catch-up-Grenze bleiben; kein Einladungs-CTA, kein Wiederherstellungscode.
+- **sw.js:** VERSION = App-Version.
+
 ## v0.16.94 – 28.12.2026 (Zur Community aus Speicherhinweis)
 - **Befund:** Zusammenfassung, Verlauf, Detail, Startseite und Datensicherung zeigen den bestätigten Speicherstand. Wenn die Community-Anmeldung fehlt, stand dort «Community-Anmeldung fehlt» – ohne Weg zur bestehenden Community-Ansicht. Ohne Anmeldung bleiben Fahrten lokal und der automatische Strava-Upload kann nicht laufen.
 - **Fix:** Überall, wo der Speicherhinweis «Community-Anmeldung fehlt» sagt, führt «Zur Community» zur bestehenden Community-Ansicht (anmelden am bestehenden Konto oder bereits angemeldetes Gerät nutzen). Kein Einladungs-CTA, kein Wiederherstellungscode und kein Recovery-Link in diesen Hinweisen. Navigation pausiert die Fahrt nicht und täuscht keinen Upload vor; ohne Anmeldung weiterhin ehrlich «nur auf diesem Gerät». Sensoren, Anstrengung, Mitte-Menü, Zeit-Toggle, Strava-Status und Catch-up-Grenze bleiben.

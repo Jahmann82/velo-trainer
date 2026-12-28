@@ -81,9 +81,13 @@ renderWeekCard=function(rides){
  var doneStr=fmtHMCompact1643(st.min),goalStr=fmtHMCompact1643(st.goalMin);
  var ridesPart=st.cnt>0?(' · '+(st.cnt===1?'1 Fahrt':st.cnt+' Fahrten')):'';
  var txt='Wochenziel: '+doneStr+' / '+goalStr+' · '+st.pct+' %'+ridesPart;
- var okHtml=st.done?'<span class="hwg-ok">✓ Wochenziel erreicht</span>':'';
+ /* v0.16.95: Rest bis Wochenziel, solange nicht erreicht */
+ var leftMin=st.leftMin!=null?st.leftMin:Math.max(0,st.goalMin-st.min);
+ var statusHtml=st.done
+  ?'<span class="hwg-ok">✓ Wochenziel erreicht</span>'
+  :'<span class="hwg-left">noch '+fmtHMCompact1643(leftMin)+'</span>';
  el.innerHTML='<div id="homeWeekGoal"'+(st.done?' class="done"':'')+'>'
-  +'<div class="hwg-row"><span class="hwg-txt">'+txt+'</span>'+okHtml+'</div>'
+  +'<div class="hwg-row"><span class="hwg-txt">'+txt+'</span>'+statusHtml+'</div>'
   +'<div class="hwg-bar"><div class="hwg-fill" style="width:'+Math.min(100,st.pct)+'%"></div></div>'
   +'</div>';
 };
@@ -180,10 +184,10 @@ renderWeekCard=function(rides){
    wg.setAttribute('aria-label','Wochenziel – Statistik öffnen');
    var row=wg.querySelector('.hwg-row');
    if(row&&!row.querySelector('.hwg-chev')){
-    var okEl=row.querySelector('.hwg-ok');
+    var statusEl=row.querySelector('.hwg-ok,.hwg-left');
     var right=document.createElement('span');
     right.className='hwg-right';
-    if(okEl)right.appendChild(okEl);
+    if(statusEl)right.appendChild(statusEl);
     var ch=document.createElement('span');
     ch.className='hwg-chev';
     ch.setAttribute('aria-hidden','true');

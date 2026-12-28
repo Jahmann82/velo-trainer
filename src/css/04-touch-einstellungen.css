@@ -146,6 +146,8 @@
 #homeWeekGoal .hwg-row{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem;flex-wrap:wrap;font-size:.94rem;line-height:1.3;color:#cfd9ee;font-variant-numeric:tabular-nums}
 #homeWeekGoal .hwg-txt{font-weight:600;color:#dce5f7}
 #homeWeekGoal .hwg-ok{font-weight:800;color:#7ef5b3;white-space:nowrap}
+/* v0.16.95: Restminuten bis Wochenziel */
+#homeWeekGoal .hwg-left{font-weight:800;color:#ffc83d;white-space:nowrap}
 #homeWeekGoal .hwg-bar{height:5px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
 #homeWeekGoal .hwg-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#ff8a1f,#ffc83d);transition:width .25s ease}
 #homeWeekGoal.done .hwg-fill{background:linear-gradient(90deg,#28c76f,#3ddc84)}
