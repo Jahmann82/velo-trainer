@@ -1052,17 +1052,21 @@ body.dur1677.tz1623.hn1611:not(.wo166) #hDraft{top:19.4rem}
  #statBestCard .sb-meta{font-size:.78rem}
 }
 /* v0.16.102: Statistik – Beste Ø je Strecke (#statRouteBestCard) */
+/* v0.16.103: Meta-Zeile mit Fahrtenanzahl + Best-Datum */
 #statRouteBestCard{margin:.55rem 0 .8rem}
 #statRouteBestCard .srb-top{display:flex;align-items:baseline;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:.55rem}
 #statRouteBestCard .srb-top h2{margin:0;font-size:1.35rem;color:#eef3ff}
 #statRouteBestCard .srb-empty{margin:.15rem 0 .05rem;font-size:1rem;color:var(--mut)}
 #statRouteBestCard .srb-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.28rem}
-#statRouteBestCard .srb-row{display:flex;align-items:baseline;justify-content:space-between;gap:.75rem;padding:.38rem .55rem;border-radius:.65rem;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);min-width:0}
+#statRouteBestCard .srb-row{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.38rem .55rem;border-radius:.65rem;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);min-width:0}
+#statRouteBestCard .srb-left{display:flex;flex-direction:column;gap:.12rem;min-width:0;flex:1 1 auto}
 #statRouteBestCard .srb-name{font-size:1rem;font-weight:700;color:#eef3ff;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#statRouteBestCard .srb-meta{font-size:.86rem;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #statRouteBestCard .srb-val{font-size:1.05rem;font-weight:800;color:#7ef5b3;font-variant-numeric:tabular-nums;flex:0 0 auto;white-space:nowrap}
 @media (max-width:720px){
  #statRouteBestCard .srb-top h2{font-size:1.25rem}
  #statRouteBestCard .srb-name{font-size:.95rem}
+ #statRouteBestCard .srb-meta{font-size:.78rem}
  #statRouteBestCard .srb-val{font-size:.98rem}
 }
 
@@ -1241,7 +1245,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.102</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.103</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -2360,7 +2364,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.102';
+var VERSION='v0.16.103';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -7423,6 +7427,7 @@ function decorateHistRouteBest16101(){
  }
 }
 /* v0.16.102: Statistik – Beste Ø-Leistung je Strecke (nur Strecken mit ≥2 Fahrten, wie Verlauf «Best Ø») */
+/* v0.16.103: zusätzlich Anzahl Fahrten + Datum der besten Ø (bei Gleichstand die neueste) */
 function routeGroupKey16102(r){
  if(!r)return '';
  if(r.rid)return 'r:'+String(r.rid);
@@ -7437,19 +7442,32 @@ function routeLabel16102(r){
 function escRouteLbl16102(s){
  return String(s==null?'':s).replace(/[<>&]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;'}[c]});
 }
+function rideDateMs16103(d){
+ if(d==null||d==='')return NaN;
+ var t=new Date(d).getTime();
+ return t;
+}
+function fmtStatRouteBestDate16103(d){
+ if(!d)return '';
+ var dt=new Date(d);if(isNaN(dt.getTime()))return '';
+ var dd=('0'+dt.getDate()).slice(-2),mm=('0'+(dt.getMonth()+1)).slice(-2);
+ return dd+'.'+mm+'.'+dt.getFullYear();
+}
 function statRouteBestData16102(rides){
  var list=Array.isArray(rides)?rides:load('vt.rides',[]);
- var map={},i,r,key,p,g,out,a,b;
+ var map={},i,r,key,p,g,out,a,b,dt,t;
  for(i=0;i<list.length;i++){
   r=list[i];
   if(!r||!(r.rid||r.route))continue;
   p=finiteAvgP16101(r);if(!isFinite(p))continue;
   key=routeGroupKey16102(r);if(!key)continue;
+  dt=r.date||'';t=rideDateMs16103(dt);
   g=map[key];
-  if(!g){map[key]={key:key,name:routeLabel16102(r),n:0,bestP:p};g=map[key]}
+  if(!g){map[key]={key:key,name:routeLabel16102(r),n:0,bestP:p,bestDate:dt,bestAt:t};g=map[key]}
   else{
    if(!g.name||g.name==='Strecke')g.name=routeLabel16102(r);
-   if(p>g.bestP)g.bestP=p;
+   if(p>g.bestP){g.bestP=p;g.bestDate=dt;g.bestAt=t}
+   else if(p===g.bestP&&isFinite(t)&&(!isFinite(g.bestAt)||t>g.bestAt)){g.bestDate=dt;g.bestAt=t}
   }
   g.n++;
  }
@@ -7464,7 +7482,7 @@ function statRouteBestData16102(rides){
 }
 function renderStatRouteBest16102(){
  var el=document.getElementById('statRouteBestCard');if(!el)return;
- var rows=statRouteBestData16102(load('vt.rides',[])),html,i,it;
+ var rows=statRouteBestData16102(load('vt.rides',[])),html,i,it,meta,dt;
  html='<div class="srb-top"><h2>Beste Ø je Strecke</h2><span class="zc-sub">Mindestens zwei Fahrten</span></div>';
  if(!rows.length){
   html+='<p class="srb-empty" id="srbEmpty">Noch kein Streckenvergleich möglich</p>';
@@ -7475,7 +7493,10 @@ function renderStatRouteBest16102(){
  html+='<ul class="srb-list" id="srbList">';
  for(i=0;i<rows.length;i++){
   it=rows[i];
-  html+='<li class="srb-row"><span class="srb-name">'+escRouteLbl16102(it.name)+'</span><span class="srb-val">'+Math.round(it.bestP)+' W</span></li>';
+  meta=it.n+' Fahrten';
+  dt=fmtStatRouteBestDate16103(it.bestDate);
+  if(dt)meta+=' · '+dt;
+  html+='<li class="srb-row"><span class="srb-left"><span class="srb-name">'+escRouteLbl16102(it.name)+'</span><span class="srb-meta">'+meta+'</span></span><span class="srb-val">'+Math.round(it.bestP)+' W</span></li>';
  }
  html+='</ul>';
  el.innerHTML=html;
