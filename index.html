@@ -549,6 +549,8 @@ html body #woEndCard .we-row.wu-row{grid-template-columns:minmax(0,1.4fr) auto a
 #homeWeekGoal .hwg-left{font-weight:800;color:#ffc83d;white-space:nowrap}
 /* v0.16.104: Vorwochen-Vergleich der Trainingszeit auf der Startseiten-Wochenkarte */
 #homeWeekGoal .hwg-cmp{font-size:.82rem;line-height:1.25;color:var(--mut,#9aa8c2);font-variant-numeric:tabular-nums}
+/* v0.16.113: Höhenmeter diese Woche + vs. Vorwoche */
+#homeWeekGoal .hwg-elev,#homeWeekGoal .hwg-cmp-elev{font-size:.82rem;line-height:1.25;color:var(--mut,#9aa8c2);font-variant-numeric:tabular-nums}
 #homeWeekGoal .hwg-bar{height:5px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
 #homeWeekGoal .hwg-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#ff8a1f,#ffc83d);transition:width .25s ease}
 #homeWeekGoal.done .hwg-fill{background:linear-gradient(90deg,#28c76f,#3ddc84)}
@@ -1259,7 +1261,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.112</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.113</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -2325,7 +2327,7 @@ function renderHome(){if(typeof updReady!=='undefined'&&updReady&&!$('#updBtn2')
  $('#homeProfile').textContent=S.weight+' kg · FTP '+S.ftp+' W ('+(S.ftp/S.weight).toFixed(1)+' W/kg) · Max-Puls '+S.maxhr+' · '+S.bots+' Bots';
  var h=load('vt.rides',[]);renderHomeRepeat();renderWeekCard(h);$('#homeRides').innerHTML=h.length?h.slice(0,4).map(function(r){return '<div style="margin:.3rem 0">'+new Date(r.date).toLocaleDateString('de-CH')+' · '+escHtml(r.route)+' · '+(r.dist/1000).toFixed(1)+' km · '+fmtT(r.t)+' · Ø '+r.avgP+' W</div>'}).join(''):'Noch keine Fahrten.'}
 function weekRange(nowMs){var d=new Date(nowMs||Date.now()),day=(d.getDay()+6)%7;return{start:new Date(d.getFullYear(),d.getMonth(),d.getDate()-day,0,0,0,0).getTime(),end:new Date(d.getFullYear(),d.getMonth(),d.getDate()-day+7,0,0,0,0).getTime()}}
-function weekStats(rides,nowMs){var rg=weekRange(nowMs),cnt=0,sec=0,dist=0,tss=0;(rides||[]).forEach(function(r){if(!r)return;var ts=r.date?Date.parse(r.date):NaN;if(!isFinite(ts)&&typeof r.start==='number')ts=r.start;if(!isFinite(ts)||ts<rg.start||ts>=rg.end)return;cnt++;sec+=Math.max(0,+r.t||0);dist+=Math.max(0,+r.dist||0);tss+=Math.max(0,+r.tss||0)});var min=Math.round(sec/60),goal=normWeekGoalMin(S.weekGoalMin),pct=goal>0?Math.round(sec/(goal*60)*100):0,done=pct>=100,leftMin=done?0:Math.max(0,goal-min);return{cnt:cnt,sec:sec,min:min,distKm:dist/1000,tss:Math.round(tss),goalMin:goal,pct:pct,done:done,leftMin:leftMin}}
+function weekStats(rides,nowMs){var rg=weekRange(nowMs),cnt=0,sec=0,dist=0,tss=0,elev=0;(rides||[]).forEach(function(r){if(!r)return;var ts=r.date?Date.parse(r.date):NaN;if(!isFinite(ts)&&typeof r.start==='number')ts=r.start;if(!isFinite(ts)||ts<rg.start||ts>=rg.end)return;cnt++;sec+=Math.max(0,+r.t||0);dist+=Math.max(0,+r.dist||0);tss+=Math.max(0,+r.tss||0);elev+=Math.max(0,+r.elev||0)});var min=Math.round(sec/60),goal=normWeekGoalMin(S.weekGoalMin),pct=goal>0?Math.round(sec/(goal*60)*100):0,done=pct>=100,leftMin=done?0:Math.max(0,goal-min);return{cnt:cnt,sec:sec,min:min,distKm:dist/1000,elev:Math.round(elev),tss:Math.round(tss),goalMin:goal,pct:pct,done:done,leftMin:leftMin}}
 function renderHomeRepeat(){var b=$('#homeRepeat');if(!b)return;var c=loadLastCfg();if(!c){b.style.display='none';b.textContent='';b.title='';return}var txt='↻ Nochmal: '+c.label;b.textContent=txt;b.title=txt;b.style.display=''}
 function renderWeekCard(rides){var el=$('#weekCard');if(!el)return;var st=weekStats(rides||load('vt.rides',[]));el.classList.toggle('done',st.done);var badge=st.done?('✓ Wochenziel erreicht! ('+st.pct+' %)'):(st.pct+' % von '+fmtHM(st.goalMin)+' · noch '+fmtHM(st.leftMin));var meta=st.cnt===0?('Noch keine Fahrt diese Woche · Ziel: '+fmtHM(st.goalMin)):((st.cnt===1?'1 Fahrt':st.cnt+' Fahrten')+' · '+fmtHM(st.min)+' · '+st.distKm.toFixed(1)+' km'+(st.tss>0?' · '+st.tss+' TSS':''));el.innerHTML='<div class="wk-top"><span class="wk-title">Diese Woche · Mo–So</span><span class="wk-badge">'+badge+'</span></div><div class="wk-meta">'+meta+'</div><div class="wk-bar"><div class="wk-fill" style="width:'+Math.min(100,st.pct)+'%"></div></div>'}
 var MODES=[{id:'free',l:'Freie Fahrt',d:'Steigung wirkt aufs virtuelle Tempo'},{id:'erg',l:'Ziel-Watt-Training',d:'Intervalle: du hältst die Watt (Gang/Widerstand)'},{id:'cad',l:'Kadenz-Training',d:'Trittfrequenz-Bereiche halten'},{id:'ftp',l:'FTP-Test',d:'Rampentest, bestimmt deine FTP'}];
@@ -2379,7 +2381,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.112';
+var VERSION='v0.16.113';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -7043,6 +7045,14 @@ function fmtWeekDistVsPrev16110(curKm,prevKm){
  if(d>0)return 'Distanz gegenüber Vorwoche: '+d.toFixed(1)+' km mehr';
  return 'Distanz gegenüber Vorwoche: '+(-d).toFixed(1)+' km weniger';
 }
+/* v0.16.113: Höhenmeter diese Woche vs. Vorwoche (ganze Hm; gleich bei gleichen gerundeten Werten) */
+function fmtWeekElevVsPrev16113(curHm,prevHm){
+ var a=Math.round(+curHm||0),b=Math.round(+prevHm||0);
+ if(a===b)return 'Höhenmeter gegenüber Vorwoche: gleich';
+ var d=a-b;
+ if(d>0)return 'Höhenmeter gegenüber Vorwoche: '+d+' Hm mehr';
+ return 'Höhenmeter gegenüber Vorwoche: '+(-d)+' Hm weniger';
+}
 var _renderWeekCard1643=renderWeekCard;
 renderWeekCard=function(rides){
  var el=document.getElementById('weekCard');
@@ -7060,15 +7070,20 @@ renderWeekCard=function(rides){
   :'<span class="hwg-left">noch '+fmtHMCompact1643(leftMin)+'</span>';
  /* v0.16.104: kompakter Vorwochen-Vergleich der Trainingszeit (Mo–So) */
  /* v0.16.110: zusätzlich Distanz-Vergleich (weekStats.distKm) */
+ /* v0.16.113: Höhenmeter diese Woche + optional vs. Vorwoche (weekStats.elev) */
  var prev=weekStats(all,Date.now()-7*86400000);
  var cmpHtml=prev.cnt>0
   ?('<div class="hwg-cmp">'+fmtWeekVsPrev16104(st.min,prev.min)+'</div>'
     +'<div class="hwg-cmp hwg-cmp-dist">'+fmtWeekDistVsPrev16110(st.distKm,prev.distKm)+'</div>')
   :'';
+ var elevHtml='';
+ if(st.cnt>0)elevHtml+='<div class="hwg-elev">Höhenmeter diese Woche: '+st.elev+' Hm</div>';
+ if(prev.cnt>0)elevHtml+='<div class="hwg-cmp hwg-cmp-elev">'+fmtWeekElevVsPrev16113(st.elev,prev.elev)+'</div>';
  el.innerHTML='<div id="homeWeekGoal"'+(st.done?' class="done"':'')+'>'
   +'<div class="hwg-row"><span class="hwg-txt">'+txt+'</span>'+statusHtml+'</div>'
   +'<div class="hwg-bar"><div class="hwg-fill" style="width:'+Math.min(100,st.pct)+'%"></div></div>'
   +cmpHtml
+  +elevHtml
   +'</div>';
 };
 try{renderWeekCard()}catch(e){}

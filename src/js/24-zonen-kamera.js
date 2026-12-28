@@ -87,6 +87,14 @@ function fmtWeekDistVsPrev16110(curKm,prevKm){
  if(d>0)return 'Distanz gegenüber Vorwoche: '+d.toFixed(1)+' km mehr';
  return 'Distanz gegenüber Vorwoche: '+(-d).toFixed(1)+' km weniger';
 }
+/* v0.16.113: Höhenmeter diese Woche vs. Vorwoche (ganze Hm; gleich bei gleichen gerundeten Werten) */
+function fmtWeekElevVsPrev16113(curHm,prevHm){
+ var a=Math.round(+curHm||0),b=Math.round(+prevHm||0);
+ if(a===b)return 'Höhenmeter gegenüber Vorwoche: gleich';
+ var d=a-b;
+ if(d>0)return 'Höhenmeter gegenüber Vorwoche: '+d+' Hm mehr';
+ return 'Höhenmeter gegenüber Vorwoche: '+(-d)+' Hm weniger';
+}
 var _renderWeekCard1643=renderWeekCard;
 renderWeekCard=function(rides){
  var el=document.getElementById('weekCard');
@@ -104,15 +112,20 @@ renderWeekCard=function(rides){
   :'<span class="hwg-left">noch '+fmtHMCompact1643(leftMin)+'</span>';
  /* v0.16.104: kompakter Vorwochen-Vergleich der Trainingszeit (Mo–So) */
  /* v0.16.110: zusätzlich Distanz-Vergleich (weekStats.distKm) */
+ /* v0.16.113: Höhenmeter diese Woche + optional vs. Vorwoche (weekStats.elev) */
  var prev=weekStats(all,Date.now()-7*86400000);
  var cmpHtml=prev.cnt>0
   ?('<div class="hwg-cmp">'+fmtWeekVsPrev16104(st.min,prev.min)+'</div>'
     +'<div class="hwg-cmp hwg-cmp-dist">'+fmtWeekDistVsPrev16110(st.distKm,prev.distKm)+'</div>')
   :'';
+ var elevHtml='';
+ if(st.cnt>0)elevHtml+='<div class="hwg-elev">Höhenmeter diese Woche: '+st.elev+' Hm</div>';
+ if(prev.cnt>0)elevHtml+='<div class="hwg-cmp hwg-cmp-elev">'+fmtWeekElevVsPrev16113(st.elev,prev.elev)+'</div>';
  el.innerHTML='<div id="homeWeekGoal"'+(st.done?' class="done"':'')+'>'
   +'<div class="hwg-row"><span class="hwg-txt">'+txt+'</span>'+statusHtml+'</div>'
   +'<div class="hwg-bar"><div class="hwg-fill" style="width:'+Math.min(100,st.pct)+'%"></div></div>'
   +cmpHtml
+  +elevHtml
   +'</div>';
 };
 try{renderWeekCard()}catch(e){}
