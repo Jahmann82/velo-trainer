@@ -559,6 +559,10 @@ html body #woEndCard .we-row.wu-row{grid-template-columns:minmax(0,1.4fr) auto a
 #homeRides .hr-row:hover,#homeRides .hr-row:focus-visible{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14);color:#eef3ff;outline:none}
 #homeRides .hr-row:hover .hr-chev,#homeRides .hr-row:focus-visible .hr-chev{color:#ff9f43;transform:translateX(2px)}
 #homeRides .hr-txt{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* v0.16.92: Speicherstand-Chip unter Letzte Fahrten */
+#homeRides .hr-end{display:inline-flex;align-items:center;gap:.35rem;flex:0 0 auto}
+#homeRides .hr-end .hist-sync{font-size:.74rem;padding:.06rem .36rem}
+#homeSync{margin:.1rem 0 .15rem}
 #pauseCam{display:none}
 #sumNote.sum-note{display:none;margin:.35rem 0 .55rem;padding:.34rem .7rem;border-left:3px solid rgba(138,162,210,.45);border-radius:0 .45rem .45rem 0;background:rgba(255,255,255,.035);font-size:.94rem;line-height:1.38;color:#cfd9ee}
 #sumNote.sum-note.show{display:block}
@@ -912,6 +916,7 @@ body.dur1677.tz1623.hn1611:not(.wo166) #hDraft{top:19.4rem}
 .hist-sync.ok{background:rgba(46,204,113,.15);border-color:rgba(46,204,113,.45);color:#7ef2ad}
 .hist-sync.err{background:rgba(255,77,94,.14);border-color:rgba(255,77,94,.45);color:#ff9aa4}
 #histSync .go,#detSync .go{font-size:.95rem;padding:.35rem .85rem}
+#homeSync .strava-chip{font-size:.9rem}
 @media (max-width:720px){
  .hist-row{display:flex;flex-wrap:wrap;gap:.28rem .65rem;padding:.68rem .82rem;font-size:.92rem}
  .hist-row>span{white-space:normal}
@@ -1199,7 +1204,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.91</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.92</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -1229,6 +1234,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
    <h2>Profil</h2>
    <div class="mut" id="homeProfile"></div>
    <h2>Letzte Fahrten</h2>
+   <div id="homeSync" class="strava-bar" aria-live="polite"></div>
    <div id="homeRides" class="mut"></div>
   </div>
  </div>
@@ -2313,7 +2319,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.91';
+var VERSION='v0.16.92';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -7008,9 +7014,11 @@ renderHome=function(){
  try{
   var h=load('vt.rides',[]),el=document.getElementById('homeRides');
   if(el){
+   /* v0.16.92: Speicherstand pro Zeile wie Verlauf (_syncAt via syncHistChipHtml) */
    el.innerHTML=h.length?h.slice(0,4).map(function(r){
     var line=new Date(r.date).toLocaleDateString('de-CH')+' · '+escHtml(r.route)+' · '+(r.dist/1000).toFixed(1)+' km · '+fmtT(r.t)+' · Ø '+r.avgP+' W';
-    return '<div class="hr-row" role="button" tabindex="0" data-hrid="'+escHtml(r.id)+'" title="Fahrt-Details öffnen"><span class="hr-txt">'+line+'</span><span class="hr-chev" aria-hidden="true">›</span></div>';
+    var chip=(typeof syncHistChipHtml==='function')?syncHistChipHtml(r):'';
+    return '<div class="hr-row" role="button" tabindex="0" data-hrid="'+escHtml(r.id)+'" title="Fahrt-Details öffnen"><span class="hr-txt">'+line+'</span><span class="hr-end">'+chip+'<span class="hr-chev" aria-hidden="true">›</span></span></div>';
    }).join(''):'Noch keine Fahrten.';
   }
  }catch(e){console.error(e)}
@@ -8013,6 +8021,37 @@ function syncRenderRideBar(){
  if(el)el.innerHTML=syncRideBarHtml(syncRideForSum());
  syncRenderHistBar();
  syncRenderDetBar();
+ syncRenderHomeBar();
+}
+/* Startseite: Hinweis wenn Fahrten nur lokal (Anmeldung fehlt) – kein Einladungs-CTA */
+function syncHomeBarHtml(){
+ var rides=load('vt.rides',[]);
+ if(!rides||!rides.length)return '';
+ if(!comOn()){
+  var c=comCfg();
+  if(c.url)return '<span class="strava-chip">Fahrten liegen nur auf diesem Gerät – Community-Anmeldung fehlt</span>';
+  return '<span class="strava-chip">Fahrten liegen nur auf diesem Gerät</span>';
+ }
+ return '';
+}
+function syncDecorateHomeRows(){
+ var el=$('#homeRides');if(!el)return;
+ var rows=el.querySelectorAll('.hr-row[data-hrid]');
+ for(var i=0;i<rows.length;i++){
+  var row=rows[i],id=row.getAttribute('data-hrid');if(!id)continue;
+  var r=syncStoredRide(id);if(!r)continue;
+  var end=row.querySelector('.hr-end');if(!end)continue;
+  var old=end.querySelector('.hist-sync');if(old)old.remove();
+  var chip=syncHistChipHtml(r);if(chip)end.insertAdjacentHTML('afterbegin',chip);
+ }
+}
+function syncRenderHomeBar(){
+ var el=$('#homeSync');
+ if(el){
+  if(typeof curScreen!=='undefined'&&curScreen!=='home')el.innerHTML='';
+  else el.innerHTML=syncHomeBarHtml();
+ }
+ if(typeof curScreen==='undefined'||curScreen==='home')syncDecorateHomeRows();
 }
 /* Verlauf: gleicher bestätigter Stand (_syncAt) wie die Zusammenfassung – nie Server vortäuschen */
 function syncHistChipHtml(r){
@@ -8174,8 +8213,17 @@ show=function(id){
  if(id==='summary')syncRenderRideBar();
  if(id==='history')syncRenderHistBar();
  if(id==='detail')syncRenderDetBar();
+ if(id==='home')syncRenderHomeBar();
  return res;
 };
+var _renderHomeSync28=typeof renderHome==='function'?renderHome:null;
+if(_renderHomeSync28){
+ renderHome=function(){
+  var res=_renderHomeSync28.apply(this,arguments);
+  syncRenderHomeBar();
+  return res;
+ };
+}
 var _renderHistorySync28=typeof renderHistory==='function'?renderHistory:null;
 if(_renderHistorySync28){
  renderHistory=function(){

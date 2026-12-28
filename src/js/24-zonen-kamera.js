@@ -158,9 +158,11 @@ renderHome=function(){
  try{
   var h=load('vt.rides',[]),el=document.getElementById('homeRides');
   if(el){
+   /* v0.16.92: Speicherstand pro Zeile wie Verlauf (_syncAt via syncHistChipHtml) */
    el.innerHTML=h.length?h.slice(0,4).map(function(r){
     var line=new Date(r.date).toLocaleDateString('de-CH')+' · '+escHtml(r.route)+' · '+(r.dist/1000).toFixed(1)+' km · '+fmtT(r.t)+' · Ø '+r.avgP+' W';
-    return '<div class="hr-row" role="button" tabindex="0" data-hrid="'+escHtml(r.id)+'" title="Fahrt-Details öffnen"><span class="hr-txt">'+line+'</span><span class="hr-chev" aria-hidden="true">›</span></div>';
+    var chip=(typeof syncHistChipHtml==='function')?syncHistChipHtml(r):'';
+    return '<div class="hr-row" role="button" tabindex="0" data-hrid="'+escHtml(r.id)+'" title="Fahrt-Details öffnen"><span class="hr-txt">'+line+'</span><span class="hr-end">'+chip+'<span class="hr-chev" aria-hidden="true">›</span></span></div>';
    }).join(''):'Noch keine Fahrten.';
   }
  }catch(e){console.error(e)}
