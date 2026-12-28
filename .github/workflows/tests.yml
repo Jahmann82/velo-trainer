@@ -50,7 +50,7 @@ jobs:
               run-test-v1694-com-cta.js run-test-v1695-week-left.js
               run-test-v1696-hist-week-left.js run-test-v1697-sum-week-left.js
               run-test-v1698-sum-route-cmp.js run-test-v1699-detail-route-cmp.js
-              run-test-v16100-route-best.js install
+              run-test-v16100-route-best.js run-test-v16101-hist-route-best.js install
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

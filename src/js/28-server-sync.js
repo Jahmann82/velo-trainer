@@ -447,6 +447,8 @@ function syncRenderHistBar(){
  if(curScreen!=='history'){el.innerHTML='';return}
  el.innerHTML=syncHistBarHtml();
  syncDecorateHistRows();
+ /* Streckenbest Ø nach Sync-Chips – speichert/ersetzt Sync- und Strava-Status nicht */
+ try{if(typeof decorateHistRouteBest16101==='function')decorateHistRouteBest16101()}catch(e){}
 }
 /* Verlauf nach Abgleich neu zeichnen, ohne zusätzlichen Strava-Abgleich auszulösen */
 function syncRefreshHistory(){
@@ -582,6 +584,7 @@ if(_renderHistorySync28){
  renderHistory=function(){
   var res=_renderHistorySync28.apply(this,arguments);
   syncRenderHistBar();
+  try{if(typeof decorateHistRouteBest16101==='function')decorateHistRouteBest16101()}catch(e){}
   return res;
  };
 }

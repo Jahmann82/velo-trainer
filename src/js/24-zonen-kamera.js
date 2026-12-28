@@ -485,3 +485,39 @@ renderSummary=function(r,pw){
  try{renderSumRouteBest16100(r)}catch(e){console.error(e)}
  return res;
 };
+/* v0.16.101: Verlauf – aktuelle Streckenbestwerte (Ø-Leistung) kompakt kennzeichnen */
+function finiteAvgP16101(r){
+ if(!r||r.avgP==null||r.avgP==='')return NaN;
+ var p=+r.avgP;return isFinite(p)?p:NaN;
+}
+function isHistRouteBestAvgP16101(r,rides){
+ if(!r||!(r.rid||r.route)||!Array.isArray(rides)||!rides.length)return false;
+ var p=finiteAvgP16101(r);if(!isFinite(p))return false;
+ var n=0,maxP=-Infinity,i,x,xp;
+ for(i=0;i<rides.length;i++){
+  x=rides[i];
+  if(!x||!(x.rid||x.route)||!sameRoute1698(r,x))continue;
+  xp=finiteAvgP16101(x);if(!isFinite(xp))continue;
+  n++;
+  if(xp>maxP)maxP=xp;
+ }
+ if(n<2)return false;
+ return p===maxP;
+}
+function histRouteBestChipHtml16101(){
+ return '<span class="hist-route-best" title="Beste Ø-Leistung auf dieser Strecke">Best Ø</span>';
+}
+function decorateHistRouteBest16101(){
+ var hl=document.getElementById('histList');if(!hl)return;
+ var rides=load('vt.rides',[]);
+ if(!Array.isArray(rides)||!rides.length)return;
+ var rows=hl.querySelectorAll('.hist-row[data-id]'),i,btn,id,mode,r,old,j;
+ for(i=0;i<rows.length;i++){
+  btn=rows[i];id=btn.getAttribute('data-id');if(!id)continue;
+  mode=btn.querySelector('.hist-mode');if(!mode)continue;
+  old=mode.querySelector('.hist-route-best');if(old)old.remove();
+  r=null;
+  for(j=0;j<rides.length;j++){if(rides[j]&&rides[j].id!=null&&String(rides[j].id)===String(id)){r=rides[j];break}}
+  if(r&&isHistRouteBestAvgP16101(r,rides))mode.insertAdjacentHTML('beforeend',histRouteBestChipHtml16101());
+ }
+}
