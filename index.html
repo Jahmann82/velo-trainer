@@ -167,6 +167,17 @@ body.tv #stats canvas{height:calc(50vh - 12rem)}
 #comJoinRow{flex-wrap:wrap}
 #comBody .comCopy{min-height:44px;min-width:5.6rem;padding:.48rem .95rem;font-size:1.02rem;font-weight:700;touch-action:manipulation;margin:.2rem 0 .2rem .35rem;vertical-align:middle}
 #comBody .qrurl #comInvLinkTxt,#comBody #comInvCodeTxt,#comBody #comPairWaitCode,#comBody #comPairAskCode{user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
+/* v0.16.117: Serverdaten-Zugang (Betreiber) – mobil / Touch */
+#serverdaten #sdBody{margin-top:.6rem}
+#serverdaten .sd-login{flex-wrap:wrap;align-items:center;gap:.45rem}
+#serverdaten .sd-user{margin:1rem 0;padding-bottom:.4rem;border-bottom:1px solid #2a3550}
+#serverdaten .sd-user h2{font-size:1.25rem;margin:.2rem 0 .5rem}
+#serverdaten .sd-ride{display:flex;gap:.55rem;align-items:flex-start;justify-content:space-between;padding:.55rem .15rem;border-bottom:1px solid rgba(42,53,80,.55)}
+#serverdaten .sd-ride-main{flex:1;min-width:0;font-size:1.02rem;line-height:1.35}
+#serverdaten .sd-del{min-height:44px;min-width:5.2rem;padding:.45rem .7rem;font-weight:700;touch-action:manipulation;flex:0 0 auto}
+#serverdaten .sd-gone{opacity:.72}
+#serverdaten .sd-badge{display:inline-block;margin-left:.25rem;padding:.1rem .4rem;border-radius:.35rem;font-size:.85rem;font-weight:700;background:#3a2430;color:#ffb3b3}
+#serverdaten #sdLogin,#serverdaten #sdLogout,#serverdaten #sdRefresh{min-height:44px;touch-action:manipulation}
 
 /* v0.14.2: Hochformat-Handy (z. B. Galaxy S25 Edge, 412×891) – Fahrer und Strasse in der Mitte frei halten */
 @media (orientation:portrait) and (max-width:500px){
@@ -1277,7 +1288,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.116</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.117</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -1394,6 +1405,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
 </section>
 
 <section id="community" class="screen"><div class="row" style="align-items:center;justify-content:space-between;margin:0"><h1 style="margin:0">👥 Community</h1><button data-act="back">Zurück</button></div><div id="comBody"></div></section>
+<section id="serverdaten" class="screen"><div class="row" style="align-items:center;justify-content:space-between;margin:0"><h1 style="margin:0">Serverdaten</h1><button data-act="back">Zurück</button></div><p class="mut" style="margin:.4rem 0 0">Fahrten auf dem Community-Server einsehen und falsche Einträge löschen.</p><div id="sdBody"></div></section>
 
 <section id="settings" class="screen">
  <h1>Einstellungen</h1>
@@ -2406,7 +2418,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.116';
+var VERSION='v0.16.117';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -5056,24 +5068,27 @@ document.addEventListener('click',function(e){var b=e.target.closest('button');i
  if(id==='comInvite'){comApi('/api/admin/invite',{method:'POST',body:{}}).then(function(j){COM.invite=j;comRender()},function(e){toast(e.message,4000)});return}
  if(b.dataset.comper){COM.period=b.dataset.comper;COM.board=null;comApi('/api/leaderboard?period='+COM.period).then(function(j){COM.board=j;comRender()},function(){});return}});
 var _show12=show;show=function(id){
- if((comNeedsGate()||(comMaybeGate()&&!COM.selfChecked))&&id!=='community'){id='community'}
+ /* v0.16.117: Serverdaten-Zugang bleibt trotz Einladungspflicht erreichbar (UI erst in 29-serverdaten.js) */
+ if((comNeedsGate()||(comMaybeGate()&&!COM.selfChecked))&&id!=='community'&&id!=='serverdaten'){id='community'}
  _show12(id);
  if(id==='community'){comRender();comEnsureSelfUrl().then(function(got){if(comNeedsGate()){if(curScreen!=='community')_show12('community');comRender()}else if(got||comCfg().url)comRender()})}
 };
-var _goBackCom=goBack;goBack=function(){if(comNeedsGate()&&curScreen==='community')return;_goBackCom()};
+var _goBackCom=goBack;goBack=function(){if(comNeedsGate()&&curScreen==='community')return;if(curScreen==='serverdaten'){if(comNeedsGate())show('community');else show('home');return}_goBackCom()};
 
 Object.assign(window.VT,M5API);if(typeof M6API!=='undefined')Object.assign(window.VT,M6API);Object.assign(window.VT,V7API);Object.assign(window.VT,V8API);Object.assign(window.VT,V9API);
-/* Boot: bei SERVE_APP / spekulativ zuerst Einstieg, sonst Startseite */
-show(comMaybeGate()?'community':'home');
+/* Boot: bei SERVE_APP / spekulativ zuerst Einstieg, sonst Startseite – Serverdaten-URL ausnehmen */
+var sdBoot=!!(typeof Q!=='undefined'&&Q.get&&(Q.get('serverdaten')==='1'||Q.get('serverdaten')==='true'));
+show(sdBoot?'serverdaten':(comMaybeGate()?'community':'home'));
 comHandleUrl();
 comEnsureSelfUrl().then(function(){
+ if(curScreen==='serverdaten')return;
  if(comNeedsGate())show('community');
  else if(curScreen==='community'&&!COM.joinCode&&!COM.recoverCode&&!COM.pairCode&&!comOn()){
   /* Statische App / kein SERVE_APP: nach Fehlprobe zur Startseite */
   if(!comCfg().url)show('home');else comRender();
  }else if(curScreen==='community')comRender();
 });
-if(Q.get('start')&&!comNeedsGate()&&!comMaybeGate()){var a=Q.get('start').split(':');startRide({mode:a[0],route:a[2]||'coast',wo:a[1]})}
+if(Q.get('start')&&!comNeedsGate()&&!comMaybeGate()&&!sdBoot){var a=Q.get('start').split(':');startRide({mode:a[0],route:a[2]||'coast',wo:a[1]})}
 
 /* ========== v0.16.1: Demo-Modus (fährt von selbst, ohne Sensoren, wird nicht gespeichert) ========== */
 /* v0.16.67: eigene Demo-Route wählen (alle Setup-Routen), ohne echte Fahrt zu starten */
@@ -9022,6 +9037,155 @@ function syncBoot(){
  return Promise.resolve(null);
 }
 syncBoot();
+/* ========== v0.16.117 Serverdaten-Zugang (Betreiber, getrennt von Community-Admin) ========== */
+/* Route: /?serverdaten=1 – Passwort nur serverseitig (ADMIN_PASSWORD), Sitzung als Bearer */
+var IWSD={tok:null,users:null,msg:'',busy:false,enabled:null};
+function sdEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function sdTokGet(){try{return sessionStorage.getItem('iw.ops')||IWSD.tok||null}catch(e){return IWSD.tok}}
+function sdTokSet(t){IWSD.tok=t||null;try{if(t)sessionStorage.setItem('iw.ops',t);else sessionStorage.removeItem('iw.ops')}catch(e){}}
+function sdBase(){try{return comNormUrl(location.origin)}catch(e){return ''}}
+function sdApi(p,opt){
+ opt=opt||{};
+ var h={'Content-Type':'application/json'},tok=sdTokGet();
+ if(tok&&!opt.noAuth)h.Authorization='Bearer '+tok;
+ var ctl=typeof AbortController!=='undefined'?new AbortController():null,to=ctl?setTimeout(function(){ctl.abort()},opt.timeout||12000):null;
+ return fetch(sdBase()+p,{method:opt.method||(opt.body?'POST':'GET'),headers:h,body:opt.body?JSON.stringify(opt.body):undefined,signal:ctl?ctl.signal:undefined,cache:'no-store'}).then(function(r){
+  if(to)clearTimeout(to);
+  return r.json().catch(function(){return {}}).then(function(j){
+   if(!r.ok){var e=new Error(j.error||('Fehler '+r.status));e.status=r.status;throw e}
+   return j;
+  });
+ },function(){if(to)clearTimeout(to);throw new Error('Server nicht erreichbar')});
+}
+function sdFmtDate(ms){try{return new Date(ms).toLocaleString('de-CH',{dateStyle:'short',timeStyle:'short'})}catch(e){return '–'}}
+function sdFmtKm(m){return ((+m||0)/1000).toFixed(1)+' km'}
+function sdFmtT(s){return typeof fmtT==='function'?fmtT(+s||0):((+s||0)+' s')}
+function sdProbe(){
+ return fetch(sdBase()+'/api/health',{cache:'no-store'}).then(function(r){return r.json().catch(function(){return null})}).then(function(j){
+  IWSD.enabled=!!(j&&j.ok&&j.serverdaten);
+  return IWSD.enabled;
+ },function(){IWSD.enabled=false;return false});
+}
+function sdLoad(){
+ if(!sdTokGet()){IWSD.users=null;sdRender();return}
+ IWSD.busy=true;sdRender();
+ sdApi('/api/serverdaten/rides').then(function(j){
+  IWSD.busy=false;IWSD.users=j.users||[];IWSD.msg='';sdRender();
+ },function(e){
+  IWSD.busy=false;
+  if(e.status===401||e.status===403){sdTokSet(null);IWSD.users=null;IWSD.msg='Sitzung abgelaufen – bitte erneut anmelden'}
+  else if(e.status===503){IWSD.enabled=false;IWSD.msg=e.message;sdTokSet(null)}
+  else IWSD.msg=e.message||'Laden fehlgeschlagen';
+  sdRender();
+ });
+}
+function sdLogin(){
+ var inp=$('#sdPw'),pw=inp?String(inp.value||''):'';
+ if(!pw){toast('Passwort eingeben');return}
+ if(IWSD.busy)return;IWSD.busy=true;IWSD.msg='';sdRender();
+ sdApi('/api/serverdaten/login',{method:'POST',noAuth:true,body:{password:pw}}).then(function(j){
+  IWSD.busy=false;
+  if(inp)inp.value='';
+  sdTokSet(j.token);toast('Angemeldet');sdLoad();
+ },function(e){
+  IWSD.busy=false;IWSD.msg=e.message||'Anmeldung fehlgeschlagen';
+  if(inp){inp.value='';inp.focus()}
+  sdRender();
+ });
+}
+function sdLogout(){
+ var t=sdTokGet();
+ if(t)sdApi('/api/serverdaten/logout',{method:'POST'}).catch(function(){});
+ sdTokSet(null);IWSD.users=null;IWSD.msg='';sdRender();
+}
+function sdDelete(uid,rid){
+ if(!confirm('Diese Fahrt auf dem Server löschen?\n\nSie erscheint danach als gelöscht und wird beim Sync nicht wiederhergestellt.'))return;
+ if(IWSD.busy)return;IWSD.busy=true;sdRender();
+ sdApi('/api/serverdaten/rides/delete',{method:'POST',body:{userId:uid,id:rid}}).then(function(j){
+  IWSD.busy=false;
+  toast(j.deleted?'Gelöscht':'Bereits gelöscht');
+  sdLoad();
+ },function(e){
+  IWSD.busy=false;toast(e.message||'Löschen fehlgeschlagen',4000);sdRender();
+ });
+}
+function sdRender(){
+ if(!IWSD)return;
+ var el=$('#sdBody');if(!el)return;
+ var h='';
+ if(IWSD.enabled===false){
+  h='<p class="note">Der Serverdaten-Zugang ist auf diesem Server nicht eingerichtet (Umgebungsvariable fehlt).</p>';
+  h+='<div class="row"><button type="button" data-act="back">Zurück</button></div>';
+  el.innerHTML=h;return;
+ }
+ if(!sdTokGet()){
+  h='<p class="mut">Nur für den Betreiber. Community-Login reicht hier nicht – separates Passwort nötig.</p>';
+  if(IWSD.msg)h+='<p class="note">'+sdEsc(IWSD.msg)+'</p>';
+  h+='<div class="row sd-login"><input id="sdPw" type="password" autocomplete="current-password" placeholder="Admin-Passwort" '+(IWSD.busy?'disabled ':'')+'style="font-size:1.15rem;padding:.55rem;width:min(18rem,70vw);min-height:44px"><button id="sdLogin" class="go"'+(IWSD.busy?' disabled':'')+'>Anmelden</button></div>';
+  h+='<div class="row" style="margin-top:1rem"><button type="button" data-act="back">Zurück</button></div>';
+  el.innerHTML=h;
+  var pw=$('#sdPw');if(pw){pw.focus();pw.onkeydown=function(ev){if(ev.key==='Enter'){ev.preventDefault();sdLogin()}}}
+  return;
+ }
+ h='<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:.5rem"><p class="mut" style="margin:0">Angemeldet · Fahrten nach Nutzer</p><button id="sdLogout" type="button">Abmelden</button></div>';
+ if(IWSD.msg)h+='<p class="note">'+sdEsc(IWSD.msg)+'</p>';
+ if(IWSD.busy&&!IWSD.users)h+='<p class="mut">Lade …</p>';
+ else if(!IWSD.users||!IWSD.users.length)h+='<p class="mut">Keine Nutzer auf dem Server.</p>';
+ else{
+  IWSD.users.forEach(function(u){
+   var active=(u.rides||[]).filter(function(r){return !r.deletedAt}).length;
+   var del=(u.rides||[]).length-active;
+   h+='<div class="sd-user"><h2>'+sdEsc(u.name)+(u.admin?' · Admin':'')+' <span class="mut">#'+u.id+' · '+active+' aktiv'+(del?' · '+del+' gelöscht':'')+'</span></h2>';
+   if(!(u.rides&&u.rides.length))h+='<p class="mut">Keine Fahrten.</p>';
+   else (u.rides||[]).forEach(function(r){
+    var gone=!!r.deletedAt;
+    h+='<div class="sd-ride'+(gone?' sd-gone':'')+'">';
+    h+='<div class="sd-ride-main"><b>'+sdEsc(r.route||'Ohne Strecke')+'</b> · '+sdFmtDate(r.date);
+    if(gone)h+=' <span class="sd-badge">gelöscht</span>';
+    h+='<br>'+sdFmtKm(r.dist)+' · '+sdFmtT(r.t)+' · '+(+r.elev||0)+' Hm';
+    if(r.avgP!=null)h+=' · Ø '+(+r.avgP||0)+' W';
+    if(r.np)h+=' · NP '+(+r.np)+' W';
+    if(r.tss)h+=' · TSS '+(+r.tss);
+    if(r.avgHr)h+=' · Puls '+(+r.avgHr);
+    h+='</div>';
+    if(!gone)h+='<button type="button" class="sd-del" data-sd-uid="'+u.id+'" data-sd-rid="'+sdEsc(r.id)+'"'+(IWSD.busy?' disabled':'')+'>Löschen</button>';
+    h+='</div>';
+   });
+   h+='</div>';
+  });
+ }
+ h+='<div class="row" style="margin-top:1.2rem"><button id="sdRefresh" type="button"'+(IWSD.busy?' disabled':'')+'>Aktualisieren</button><button type="button" data-act="back">Zurück</button></div>';
+ el.innerHTML=h;
+}
+function sdBootUi(){
+ if(sdTokGet())sdLoad();
+ else{
+  sdRender();
+  sdProbe().then(function(){if(IWSD.enabled===false)sdRender();else if(sdTokGet())sdLoad()});
+ }
+}
+function sdHandleUrl(){
+ var v=Q.get('serverdaten');
+ if(v==='1'||v==='true'){
+  try{history.replaceState(null,'',location.pathname+(Q.get('tv')?'?tv=1':''))}catch(e){}
+  show('serverdaten');
+  sdBootUi();
+ }
+}
+document.addEventListener('click',function(e){
+ var b=e.target.closest('button');if(!b)return;
+ if(b.id==='sdLogin'){sdLogin();return}
+ if(b.id==='sdLogout'){sdLogout();return}
+ if(b.id==='sdRefresh'){sdLoad();return}
+ if(b.classList.contains('sd-del')){sdDelete(+b.dataset.sdUid,b.dataset.sdRid);return}
+});
+var _showSd=show;show=function(id){
+ _showSd(id);
+ if(id==='serverdaten')sdBootUi();
+};
+/* Nach Community-Boot: URL öffnen bzw. UI, wenn schon auf dem Screen */
+if(curScreen==='serverdaten')sdBootUi();
+else sdHandleUrl();
 </script>
 </body>
 </html>

@@ -21,6 +21,17 @@ body.tv #stats canvas{height:calc(50vh - 12rem)}
 #comJoinRow{flex-wrap:wrap}
 #comBody .comCopy{min-height:44px;min-width:5.6rem;padding:.48rem .95rem;font-size:1.02rem;font-weight:700;touch-action:manipulation;margin:.2rem 0 .2rem .35rem;vertical-align:middle}
 #comBody .qrurl #comInvLinkTxt,#comBody #comInvCodeTxt,#comBody #comPairWaitCode,#comBody #comPairAskCode{user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
+/* v0.16.117: Serverdaten-Zugang (Betreiber) – mobil / Touch */
+#serverdaten #sdBody{margin-top:.6rem}
+#serverdaten .sd-login{flex-wrap:wrap;align-items:center;gap:.45rem}
+#serverdaten .sd-user{margin:1rem 0;padding-bottom:.4rem;border-bottom:1px solid #2a3550}
+#serverdaten .sd-user h2{font-size:1.25rem;margin:.2rem 0 .5rem}
+#serverdaten .sd-ride{display:flex;gap:.55rem;align-items:flex-start;justify-content:space-between;padding:.55rem .15rem;border-bottom:1px solid rgba(42,53,80,.55)}
+#serverdaten .sd-ride-main{flex:1;min-width:0;font-size:1.02rem;line-height:1.35}
+#serverdaten .sd-del{min-height:44px;min-width:5.2rem;padding:.45rem .7rem;font-weight:700;touch-action:manipulation;flex:0 0 auto}
+#serverdaten .sd-gone{opacity:.72}
+#serverdaten .sd-badge{display:inline-block;margin-left:.25rem;padding:.1rem .4rem;border-radius:.35rem;font-size:.85rem;font-weight:700;background:#3a2430;color:#ffb3b3}
+#serverdaten #sdLogin,#serverdaten #sdLogout,#serverdaten #sdRefresh{min-height:44px;touch-action:manipulation}
 
 /* v0.14.2: Hochformat-Handy (z. B. Galaxy S25 Edge, 412×891) – Fahrer und Strasse in der Mitte frei halten */
 @media (orientation:portrait) and (max-width:500px){

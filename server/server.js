@@ -19,6 +19,10 @@ const ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://jahmann82.github.io,htt
 const INVITE_TTL = +(process.env.INVITE_TTL_H || 72) * 3600e3;
 const PAIR_TTL = 5 * 60e3;
 const TRUST_PROXY = /^(1|true|yes)$/i.test(process.env.TRUST_PROXY || '');
+/* v0.16.117: Betreiber-Zugang zu Serverdaten – Passwort nur aus Env, nie im Repo */
+const ADMIN_PASSWORD = String(process.env.ADMIN_PASSWORD || '');
+const OPS_ENABLED = ADMIN_PASSWORD.length > 0;
+const OPS_TTL = 2 * 3600e3;
 
 // v0.16.48: Strava Multi-User OAuth & .fit-Upload (optional; ohne Keys gracefully deaktiviert)
 const STRAVA_CLIENT_ID = (process.env.STRAVA_CLIENT_ID || '').trim();
@@ -238,7 +242,15 @@ function main() {
 const fresh = adminToken();
 const RL = new Map();
 function limited(ip, key, max, win, peek) { const k = ip + '|' + key, t = now(); let a = (RL.get(k) || []).filter(x => t - x < win); if (a.length >= max) { RL.set(k, a); return true; } if (!peek) a.push(t); RL.set(k, a); return false; }
-setInterval(() => { const t = now(); for (const [k, a] of RL) if (!a.length || t - a[a.length - 1] > 3600e3) RL.delete(k); db.prepare('DELETE FROM pairings WHERE expires < ?').run(t - 3600e3); db.prepare('DELETE FROM recoveries WHERE (used_at IS NOT NULL AND used_at < ?) OR expires < ?').run(t - 7 * 864e5, t - 7 * 864e5); db.prepare('DELETE FROM strava_states WHERE expires < ?').run(t); for (const [k, v] of stravaPending) if (v.expires < t) stravaPending.delete(k); }, 600e3).unref();
+setInterval(() => {
+  const t = now();
+  for (const [k, a] of RL) if (!a.length || t - a[a.length - 1] > 3600e3) RL.delete(k);
+  for (const [h, s] of opsSessions) if (!s || s.exp < t) opsSessions.delete(h);
+  db.prepare('DELETE FROM pairings WHERE expires < ?').run(t - 3600e3);
+  db.prepare('DELETE FROM recoveries WHERE (used_at IS NOT NULL AND used_at < ?) OR expires < ?').run(t - 7 * 864e5, t - 7 * 864e5);
+  db.prepare('DELETE FROM strava_states WHERE expires < ?').run(t);
+  for (const [k, v] of stravaPending) if (v.expires < t) stravaPending.delete(k);
+}, 600e3).unref();
 
 // v0.16.47: Sicherheits-Header für alle Antworten (App, API, 404)
 const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https: wss: http:; font-src 'self' data:; media-src 'self' blob: data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
@@ -262,6 +274,41 @@ const clean = (s, n) => String(s == null ? '' : s).replace(/[<>&"'\\\u0000-\u001
 const cleanText = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f]/g, '').trim().slice(0, n);
 function newDevice(uid, label, tokenHash) { const tok = tokenHash ? null : rnd(32); db.prepare('INSERT INTO devices(user_id,token_hash,label,created,last_seen) VALUES(?,?,?,?,?)').run(uid, tokenHash || sha(tok), clean(label, 40), now(), now()); return tok; }
 const userCount = countUsers;
+/* Betreiber-Sitzungen nur im Speicher; Token-Hash, nie Klartext-Passwort */
+const opsSessions = new Map();
+function opsPasswordOk(pw) {
+  if (!OPS_ENABLED) return false;
+  const a = Buffer.from(sha(String(pw == null ? '' : pw)));
+  const b = Buffer.from(sha(ADMIN_PASSWORD));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+function opsSessionOk(req) {
+  const t = bearer(req);
+  if (!t || t.length < 16 || t.length > 200) return false;
+  const h = sha(t);
+  const s = opsSessions.get(h);
+  if (!s || s.exp < now()) { opsSessions.delete(h); return false; }
+  s.exp = now() + OPS_TTL;
+  return true;
+}
+function opsRideRow(r) {
+  return {
+    id: r.client_id, date: r.date, route: r.route || '', mode: r.mode || '',
+    t: r.t, dist: r.dist, elev: r.elev, avgP: r.avg_p, np: r.np, tss: r.tss, avgHr: r.avg_hr,
+    uploaded: r.uploaded, updatedAt: r.updated_at || r.uploaded, deletedAt: r.deleted_at || null
+  };
+}
+function opsUsersWithRides() {
+  const users = db.prepare('SELECT id,name,created,admin FROM users ORDER BY id').all();
+  const rides = db.prepare('SELECT user_id,client_id,date,route,mode,t,dist,elev,avg_p,np,tss,avg_hr,uploaded,updated_at,deleted_at FROM rides ORDER BY date DESC').all();
+  const by = new Map();
+  for (const u of users) by.set(u.id, { id: u.id, name: u.name, admin: !!u.admin, created: u.created, rides: [] });
+  for (const r of rides) {
+    const u = by.get(r.user_id);
+    if (u) u.rides.push(opsRideRow(r));
+  }
+  return Array.from(by.values());
+}
 // Strava-Freigaben, die das angemeldete Gerät noch bestätigen muss (nur im Speicher, 10 min)
 const stravaPending = new Map();
 function serverUrlFor(req) { if (PUBLIC_URL) return PUBLIC_URL; const proto = (TRUST_PROXY && req.headers['x-forwarded-proto']) || 'http'; return proto + '://' + req.headers.host; }
@@ -350,7 +397,53 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
     if (limited(ip, 'all', 600, 60e3)) return send(res, 429, { error: 'Zu viele Anfragen' });
 
-    if (p === '/api/health') return send(res, 200, { ok: true, app: 'indoorwatt-community', users: userCount(), max: MAX_USERS, serveApp: SERVE_APP });
+    if (p === '/api/health') return send(res, 200, { ok: true, app: 'indoorwatt-community', users: userCount(), max: MAX_USERS, serveApp: SERVE_APP, serverdaten: OPS_ENABLED });
+
+    /* v0.16.117: Betreiber-Zugang Serverdaten – getrennt von Community-Admin (/api/admin) */
+    if (p.startsWith('/api/serverdaten')) {
+      if (!OPS_ENABLED) return send(res, 503, { error: 'Serverdaten-Zugang nicht eingerichtet' });
+      if (limited(ip, 'ops', 60, 60e3)) return send(res, 429, { error: 'Zu viele Anfragen' });
+      if (p === '/api/serverdaten/login' && req.method === 'POST') {
+        if (limited(ip, 'opsfail', 8, 15 * 60e3, true)) return send(res, 429, { error: 'Zu viele Fehlversuche, bitte später nochmals' });
+        const b = await body(req);
+        if (!onlyKeys(b, ['password'])) { limited(ip, 'opsfail', 8, 15 * 60e3); audit('anon', 'ops-denied', 'unzulässige Felder', ip); return send(res, 403, { error: 'Unzulässige Felder' }); }
+        const pw = b.password;
+        if (typeof pw !== 'string' || pw.length < 1 || pw.length > 200 || !opsPasswordOk(pw)) {
+          limited(ip, 'opsfail', 8, 15 * 60e3);
+          audit('anon', 'ops-login-fail', 'falsches Passwort', ip);
+          return send(res, 403, { error: 'Passwort ungültig' });
+        }
+        const tok = rnd(32);
+        opsSessions.set(sha(tok), { exp: now() + OPS_TTL });
+        audit('ops', 'ops-login', 'ok', ip);
+        return send(res, 200, { ok: true, token: tok, expiresIn: OPS_TTL });
+      }
+      if (!opsSessionOk(req)) {
+        if (p !== '/api/serverdaten/login') audit('anon', 'ops-denied', req.method + ' ' + p, ip);
+        return send(res, 401, { error: 'Nicht angemeldet' });
+      }
+      if (p === '/api/serverdaten/logout' && req.method === 'POST') {
+        const t = bearer(req); if (t) opsSessions.delete(sha(t));
+        audit('ops', 'ops-logout', '', ip);
+        return send(res, 200, { ok: true });
+      }
+      if (p === '/api/serverdaten/rides' && req.method === 'GET') {
+        return send(res, 200, { users: opsUsersWithRides() });
+      }
+      if (p === '/api/serverdaten/rides/delete' && req.method === 'POST') {
+        if (limited(ip, 'ops-del', 60, 3600e3)) return send(res, 429, { error: 'Zu viele Anfragen' });
+        const b = await body(req);
+        if (!onlyKeys(b, ['userId', 'id'])) return send(res, 403, { error: 'Unzulässige Felder' });
+        const uid = Math.floor(+b.userId);
+        const cid = clean(b.id, 64);
+        if (!Number.isFinite(uid) || uid < 1 || !cid) return send(res, 400, { error: 'Ungültige Anfrage' });
+        const ts = now();
+        const r = db.prepare('UPDATE rides SET deleted_at=?, updated_at=? WHERE user_id=? AND client_id=? AND deleted_at IS NULL').run(ts, ts, uid, cid);
+        audit('ops', 'ops-ride-delete', 'user ' + uid + ' ride ' + cid, ip);
+        return send(res, 200, { ok: true, deleted: r.changes });
+      }
+      return send(res, 404, { error: 'Unbekannt' });
+    }
 
     // v0.16.48: Strava OAuth Callback (Browser-Redirect von Strava; kein Bearer-Token, strikte One-Time-State-Prüfung)
     if (p === '/api/strava/callback' && req.method === 'GET') {
