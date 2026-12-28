@@ -231,3 +231,33 @@ renderSummary=function(r,pw){
  }catch(e){console.error(e)}
  return res;
 };
+/* v0.16.97: Wochenziel-Rest in #summary – dieselbe Zahl wie Startseite/Verlauf (weekStats().leftMin) */
+function renderSumWeekGoal1697(){
+ var el=document.getElementById('sumWeekGoal');
+ if(!el){
+  var sync=document.getElementById('sumSync');
+  var extra=document.getElementById('sumExtra');
+  el=document.createElement('div');
+  el.id='sumWeekGoal';
+  el.className='sum-week';
+  el.setAttribute('aria-live','polite');
+  if(sync&&sync.parentNode)sync.parentNode.insertBefore(el,sync);
+  else if(extra&&extra.parentNode)extra.parentNode.insertBefore(el,extra.nextSibling);
+  else return;
+ }
+ var rides=load('vt.rides',[]);
+ var st=weekStats(rides);
+ var fmt=typeof fmtHMCompact1643==='function'?fmtHMCompact1643:fmtHM;
+ var timeHtml='<span class="sw-val">'+fmt(st.min)+'</span>';
+ var statusHtml=st.done
+  ?'<span class="sw-ok">✓ Wochenziel erreicht</span>'
+  :'<span class="sw-left">noch '+fmt(st.leftMin)+'</span>';
+ el.className='sum-week show'+(st.done?' done':'');
+ el.innerHTML='<span class="sw-lbl">Diese Woche:</span> '+timeHtml+' · '+statusHtml;
+}
+var _renderSummary1697=renderSummary;
+renderSummary=function(r,pw){
+ var res=_renderSummary1697.apply(this,arguments);
+ try{renderSumWeekGoal1697()}catch(e){console.error(e)}
+ return res;
+};

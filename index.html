@@ -571,6 +571,14 @@ html body #woEndCard .we-row.wu-row{grid-template-columns:minmax(0,1.4fr) auto a
 #sumNote.sum-note.easy{border-left-color:rgba(90,196,255,.65)}
 #sumNote.sum-note.base{border-left-color:rgba(61,220,132,.68)}
 #sumNote.sum-note.hard{border-left-color:rgba(255,159,67,.78)}
+/* v0.16.97: Kompakte Wochenziel-Zeile in #summary (vor Sync/Strava) */
+#sumWeekGoal.sum-week{display:none;align-items:center;gap:.35rem .65rem;flex-wrap:wrap;margin:.45rem 0 .35rem;padding:.48rem .78rem;border-radius:.75rem;background:rgba(16,25,44,.72);border:1px solid rgba(255,255,255,.09);font-size:.94rem;line-height:1.35;color:#dce6f7;font-variant-numeric:tabular-nums}
+#sumWeekGoal.sum-week.show{display:flex}
+#sumWeekGoal .sw-lbl{font-weight:700;color:#fff}
+#sumWeekGoal .sw-val{color:#cfe0ff}
+#sumWeekGoal .sw-left{color:#ffc83d;font-weight:800;white-space:nowrap}
+#sumWeekGoal .sw-ok{color:#7ef5b3;font-weight:800;white-space:nowrap}
+#sumWeekGoal.done{border-color:rgba(61,220,132,.28)}
 /* v0.16.45: Fokus-HUD (#hSeg ausblenden), Verlauf-Summe & Suche, +5 min Ausfahren */
 #hSeg{transition:opacity .35s}
 body.hud-focus #hSeg{opacity:0!important;pointer-events:none!important;visibility:hidden!important}
@@ -1208,7 +1216,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.96</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.97</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -1348,6 +1356,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="sum" id="sumGrid"></div>
  <canvas id="sumChart"></canvas>
  <div id="sumExtra"></div>
+ <div id="sumWeekGoal" class="sum-week" aria-live="polite"></div>
  <div id="sumSync" class="strava-bar" aria-live="polite"></div>
  <div id="sumStrava" class="strava-bar" aria-live="polite"></div>
  <div class="row"><button class="go" data-act="home">Fertig</button><button type="button" data-m2="sum-tcx" id="sumTcx">⬇ TCX exportieren</button></div>
@@ -2323,7 +2332,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.96';
+var VERSION='v0.16.97';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -7093,6 +7102,36 @@ renderSummary=function(r,pw){
    }
   }
  }catch(e){console.error(e)}
+ return res;
+};
+/* v0.16.97: Wochenziel-Rest in #summary – dieselbe Zahl wie Startseite/Verlauf (weekStats().leftMin) */
+function renderSumWeekGoal1697(){
+ var el=document.getElementById('sumWeekGoal');
+ if(!el){
+  var sync=document.getElementById('sumSync');
+  var extra=document.getElementById('sumExtra');
+  el=document.createElement('div');
+  el.id='sumWeekGoal';
+  el.className='sum-week';
+  el.setAttribute('aria-live','polite');
+  if(sync&&sync.parentNode)sync.parentNode.insertBefore(el,sync);
+  else if(extra&&extra.parentNode)extra.parentNode.insertBefore(el,extra.nextSibling);
+  else return;
+ }
+ var rides=load('vt.rides',[]);
+ var st=weekStats(rides);
+ var fmt=typeof fmtHMCompact1643==='function'?fmtHMCompact1643:fmtHM;
+ var timeHtml='<span class="sw-val">'+fmt(st.min)+'</span>';
+ var statusHtml=st.done
+  ?'<span class="sw-ok">✓ Wochenziel erreicht</span>'
+  :'<span class="sw-left">noch '+fmt(st.leftMin)+'</span>';
+ el.className='sum-week show'+(st.done?' done':'');
+ el.innerHTML='<span class="sw-lbl">Diese Woche:</span> '+timeHtml+' · '+statusHtml;
+}
+var _renderSummary1697=renderSummary;
+renderSummary=function(r,pw){
+ var res=_renderSummary1697.apply(this,arguments);
+ try{renderSumWeekGoal1697()}catch(e){console.error(e)}
  return res;
 };
 /* v0.16.45: Fokus-HUD-Feinschliff, Verlauf-Summenzeile + Suche, +5 min Ausfahren */
