@@ -268,27 +268,50 @@ function syncRideBarState(r){
  if(SYNC.sumErr&&SYNC.sumRideId===r.id)return {kind:'error', err:SYNC.sumErr};
  return {kind:'missing'};
 }
-function syncRideBarHtml(r){
- var st=syncRideBarState(r);
+function syncRideBarHtml(r,retryId){
+ var st=syncRideBarState(r),btn=retryId||'sumSyncRetry';
  if(st.kind==='none')return '';
  if(st.kind==='ok')return '<span class="strava-chip ok">✓ Auf dem Server gespeichert</span>';
  if(st.kind==='pending')return '<span class="strava-chip">☁ Wird auf den Server hochgeladen …</span>';
  if(st.kind==='error'){
   return '<span class="strava-chip err">Server-Upload fehlgeschlagen'+(st.err?': '+comEsc(st.err):'')+'</span>'+
-   '<button type="button" class="go" id="sumSyncRetry">Erneut versuchen</button>';
+   '<button type="button" class="go" id="'+btn+'">Erneut versuchen</button>';
  }
  if(st.kind==='missing'){
   return '<span class="strava-chip err">Noch nicht auf dem Server gespeichert – nur auf diesem Gerät</span>'+
-   '<button type="button" class="go" id="sumSyncRetry">Erneut versuchen</button>';
+   '<button type="button" class="go" id="'+btn+'">Erneut versuchen</button>';
  }
  if(st.needLogin)return '<span class="strava-chip">Nur auf diesem Gerät – Community-Anmeldung fehlt</span>';
  if(st.short)return '<span class="strava-chip">Nur auf diesem Gerät</span>';
  return '<span class="strava-chip">Nur auf diesem Gerät</span>';
 }
+function syncRideForDet(){
+ if(typeof DET==='undefined'||!DET||!DET.id)return null;
+ return syncStoredRide(DET.id)||null;
+}
+/* Detail: #detSync vor #detStrava, gleicher Stand wie Zusammenfassung (_syncAt) */
+function syncEnsureDetBar(){
+ var det=$('#detail');if(!det)return null;
+ var el=$('#detSync');
+ if(!el){
+  var strava=$('#detStrava'),row=det.querySelector('.row');
+  if(strava)strava.insertAdjacentHTML('beforebegin','<div id="detSync" class="strava-bar" aria-live="polite"></div>');
+  else if(row)row.insertAdjacentHTML('afterend','<div id="detSync" class="strava-bar" aria-live="polite"></div>');
+  else det.insertAdjacentHTML('beforeend','<div id="detSync" class="strava-bar" aria-live="polite"></div>');
+  el=$('#detSync');
+ }
+ return el;
+}
+function syncRenderDetBar(){
+ if(typeof curScreen!=='undefined'&&curScreen!=='detail')return;
+ var el=syncEnsureDetBar();if(!el)return;
+ el.innerHTML=syncRideBarHtml(syncRideForDet(),'detSyncRetry');
+}
 function syncRenderRideBar(){
- var el=$('#sumSync');if(!el)return;
- el.innerHTML=syncRideBarHtml(syncRideForSum());
+ var el=$('#sumSync');
+ if(el)el.innerHTML=syncRideBarHtml(syncRideForSum());
  syncRenderHistBar();
+ syncRenderDetBar();
 }
 /* Verlauf: gleicher bestätigter Stand (_syncAt) wie die Zusammenfassung – nie Server vortäuschen */
 function syncHistChipHtml(r){
@@ -354,8 +377,7 @@ function syncRetryHist(){
   if(!result)syncRenderHistBar();
  });
 }
-function syncRetrySum(){
- var r=syncRideForSum();
+function syncRetryRide(r){
  if(!r||!r.id){toast('Keine Fahrt zum Hochladen');return}
  if(!comOn()){toast('Bitte zuerst in Community anmelden',4000);return}
  if(!syncRideEligible(r)){toast('Fahrt zu kurz für Server-Sync',3000);return}
@@ -370,6 +392,8 @@ function syncRetrySum(){
   syncRenderRideBar();
  });
 }
+function syncRetrySum(){syncRetryRide(syncRideForSum())}
+function syncRetryDet(){syncRetryRide(syncRideForDet())}
 function syncAfterEndRide(){
  syncRenderRideBar();
  if(!comOn())return;
@@ -448,6 +472,7 @@ show=function(id){
  var res=_showSync28.apply(this,arguments);
  if(id==='summary')syncRenderRideBar();
  if(id==='history')syncRenderHistBar();
+ if(id==='detail')syncRenderDetBar();
  return res;
 };
 var _renderHistorySync28=typeof renderHistory==='function'?renderHistory:null;
@@ -458,9 +483,18 @@ if(_renderHistorySync28){
   return res;
  };
 }
+var _renderDetailSync28=typeof renderDetail==='function'?renderDetail:null;
+if(_renderDetailSync28){
+ renderDetail=function(){
+  var res=_renderDetailSync28.apply(this,arguments);
+  syncRenderDetBar();
+  return res;
+ };
+}
 document.addEventListener('click',function(e){
  var b=e.target.closest&&e.target.closest('button');
  if(b&&b.id==='sumSyncRetry'){e.preventDefault();syncRetrySum()}
+ if(b&&b.id==='detSyncRetry'){e.preventDefault();syncRetryDet()}
  if(b&&b.id==='histSyncGo'){e.preventDefault();e.stopPropagation();syncRetryHist()}
 });
 
