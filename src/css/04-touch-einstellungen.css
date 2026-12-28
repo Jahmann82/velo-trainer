@@ -151,6 +151,8 @@
 #homeWeekGoal .hwg-left{font-weight:800;color:#ffc83d;white-space:nowrap}
 /* v0.16.104: Vorwochen-Vergleich der Trainingszeit auf der Startseiten-Wochenkarte */
 #homeWeekGoal .hwg-cmp{font-size:.82rem;line-height:1.25;color:var(--mut,#9aa8c2);font-variant-numeric:tabular-nums}
+/* v0.16.113: Höhenmeter diese Woche + vs. Vorwoche */
+#homeWeekGoal .hwg-elev,#homeWeekGoal .hwg-cmp-elev{font-size:.82rem;line-height:1.25;color:var(--mut,#9aa8c2);font-variant-numeric:tabular-nums}
 #homeWeekGoal .hwg-bar{height:5px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
 #homeWeekGoal .hwg-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#ff8a1f,#ffc83d);transition:width .25s ease}
 #homeWeekGoal.done .hwg-fill{background:linear-gradient(90deg,#28c76f,#3ddc84)}
