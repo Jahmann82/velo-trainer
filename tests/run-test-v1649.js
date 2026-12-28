@@ -75,7 +75,14 @@ const RIDE = "VT.S.bots=2;startRide({mode:'free',route:'coast'});R.cd=0;true";
   const g = await b.ev(`(()=>{const mk=(d,n)=>{startRide({mode:'free',route:'coast'});R.dist=d;const sm=[];for(let i=0;i<n;i++)sm.push([200,0,0,30,d*i/(n-1),0,0]);const res={dist:d,t:n,avgP:200};_m3Finish(res,sm);R=null;return load('vt.ghost.'+ROUTES.coast.id,null)};localStorage.removeItem('vt.ghost.'+ROUTES.coast.id);const L=ROUTES.coast.len;mk(L,2400);const a=mk(L*.2,320).t,b=mk(L,2300).t;show('home');return [a,b]})()`);
   ok(g[0] === 2400 && g[1] === 2300, 'Ghost: Kurzfahrt ersetzt die Runde nicht, schnellere Runde schon', g);
   await b.ev("show('stats');true"); await sleep(400); for (let i = 0; i < 12; i++) { await b.ev("moveFocus('down');true"); await sleep(150); }
-  const sc = await b.ev("(e=>[e.scrollTop,e.scrollHeight-e.clientHeight])(document.getElementById('stats'))"); ok(sc[1] <= 0 || sc[0] > sc[1] - 5, 'Statistik per Pfeiltaste bis ans Ende erreichbar', sc);
+  /* Sanftes Scrollen kann auf langsamen Runnern länger dauern: auf das Ende der Animation warten */
+  let sc;
+  for (let i = 0; i < 20; i++) {
+    sc = await b.ev("(e=>[e.scrollTop,e.scrollHeight-e.clientHeight])(document.getElementById('stats'))");
+    if (sc[1] <= 0 || sc[0] > sc[1] - 5) break;
+    await sleep(150);
+  }
+  ok(sc[1] <= 0 || sc[0] > sc[1] - 5, 'Statistik per Pfeiltaste bis ans Ende erreichbar', sc);
   console.log('== Strava-Warteschlange, Kombi-Sensor ==');
   /* Vorherige Fahrten aus diesem File nicht mitzählen: Catch-up ab 21:50 Zürich würde sie sonst mit-POSTEN. */
   const q = await b.ev(`(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));

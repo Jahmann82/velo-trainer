@@ -7093,7 +7093,7 @@ function newestRideMs16107(rides){
  var best=NaN,i,r,t;
  for(i=0;i<(rides||[]).length;i++){
   r=rides[i];if(!r)continue;
-  t=r.date?Date.parse(r.date):NaN;
+  t=typeof r.date==='number'?r.date:(typeof r.date==='string'&&r.date?Date.parse(r.date):NaN);
   if(!isFinite(t)&&typeof r.start==='number')t=+r.start;
   if(!isFinite(t))continue;
   if(!isFinite(best)||t>best)best=t;
@@ -7115,7 +7115,8 @@ renderHome=function(){
   var h=load('vt.rides',[]),el=document.getElementById('homeRides');
   if(el){
    /* v0.16.107: kompakt, wie viele Kalendertage die neueste gespeicherte Fahrt her ist */
-   var agoTxt=fmtLastRideAgo16107(newestRideMs16107(h));
+   var agoTxt='';
+   try{agoTxt=fmtLastRideAgo16107(newestRideMs16107(h))}catch(e){}
    var agoHtml=agoTxt?('<div class="hr-ago" id="homeLastAgo">'+agoTxt+'</div>'):'';
    /* v0.16.92: Speicherstand pro Zeile wie Verlauf (_syncAt via syncHistChipHtml) */
    el.innerHTML=h.length?agoHtml+h.slice(0,4).map(function(r){

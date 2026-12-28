@@ -65,7 +65,8 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
           samples:[[140,120,70,25,0,90,45]]
         };
       }
-      save('vt.rides',[mk('r-today', new Date(now-3600000).toISOString(), 45)]);
+      var todayStart=new Date(now);todayStart.setHours(0,0,0,0);
+      save('vt.rides',[mk('r-today', todayStart.toISOString(), 45)]);
       return true;
     })()`);
     await b.nav(U, 1800);
