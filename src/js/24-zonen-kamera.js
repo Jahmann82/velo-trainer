@@ -11,16 +11,41 @@ function calcPowZoneBounds1643(ftp){
   {z:'Z6',c:PZC[5],t:'>'+(b5-1)+' W'}
  ];
 }
+/* v0.16.114: Pulszonen-Vorschau mit festen oder %-Grenzen (getHrBounds) */
 function calcHrZoneBounds1643(maxhr){
- var m=Math.max(100,Math.round(+maxhr||S.maxhr||185));
- var b1=Math.ceil(0.60*m-1e-9),b2=Math.ceil(0.70*m-1e-9),b3=Math.ceil(0.80*m-1e-9),b4=Math.ceil(0.90*m-1e-9);
+ var b=getHrBounds(maxhr),b1=b[0],b2=b[1],b3=b[2],b4=b[3];
  return [
-  {z:'Z1',c:HZC[0],t:'<'+b1},
+  {z:'Z1',c:HZC[0],t:'unter '+b1},
   {z:'Z2',c:HZC[1],t:b1+'–'+(b2-1)},
   {z:'Z3',c:HZC[2],t:b2+'–'+(b3-1)},
   {z:'Z4',c:HZC[3],t:b3+'–'+(b4-1)},
-  {z:'Z5',c:HZC[4],t:'>'+(b4-1)+' bpm'}
+  {z:'Z5',c:HZC[4],t:'ab '+b4+' bpm'}
  ];
+}
+function fmtHrZoneRanges16114(b){
+ b=b||getHrBounds(S.maxhr);
+ return 'Z1 unter '+b[0]+' · Z2 '+b[0]+'–'+(b[1]-1)+' · Z3 '+b[1]+'–'+(b[2]-1)+' · Z4 '+b[2]+'–'+(b[3]-1)+' · Z5 ab '+b[3];
+}
+function renderHrBoundsEditor16114(afterEl){
+ var ed=document.getElementById('setHrEdit');
+ if(!ed){
+  ed=document.createElement('div');
+  ed.id='setHrEdit';
+  ed.className='set-hr-edit';
+  ed.setAttribute('aria-label','Pulszonen bearbeiten');
+  afterEl.insertAdjacentElement('afterend',ed);
+ }
+ var b=getHrBounds(S.maxhr),custom=hasCustomHrBounds();
+ var rows=[{i:0,l:'Z2 ab'},{i:1,l:'Z3 ab'},{i:2,l:'Z4 ab'},{i:3,l:'Z5 ab'}];
+ ed.innerHTML='<div class="set-hr-ranges" id="setHrRanges">'+fmtHrZoneRanges16114(b)+'</div>'+
+  rows.map(function(r){
+   return '<div class="step set-hr-bound"><span>'+r.l+'</span>'+
+    '<button type="button" data-hrb="'+r.i+'" data-d="-1" id="hrb-'+r.i+'-m" aria-label="'+r.l+' verringern">−</button>'+
+    '<span class="val" id="hrb-'+r.i+'-v">'+b[r.i]+'</span>'+
+    '<button type="button" data-hrb="'+r.i+'" data-d="1" id="hrb-'+r.i+'-p" aria-label="'+r.l+' erhöhen">+</button></div>';
+  }).join('')+
+  '<div class="set-hr-actions"><button type="button" id="hrBoundsReset"'+(custom?'':' disabled')+'>Aus Max-Puls berechnen</button>'+
+  (custom?'<span class="set-hr-mode">eigene Grenzen</span>':'<span class="set-hr-mode">aus Max. Puls (60/70/80/90 %)</span>')+'</div>';
 }
 function renderSettingsZones1643(){
  var ftpBtn=document.getElementById('s-ftp-m');
@@ -55,9 +80,27 @@ function renderSettingsZones1643(){
    hzEl.innerHTML=calcHrZoneBounds1643(S.maxhr).map(function(b){
     return '<span class="sz-chip" style="--zc:'+b.c+'"><b class="sz-z">'+b.z+'</b> '+b.t+'</span>';
    }).join('');
+   renderHrBoundsEditor16114(hzEl);
   }
  }
 }
+/* v0.16.114: Stepper / Reset für eigene Pulsgrenzen */
+document.addEventListener('click',function(e){
+ var b=e.target.closest&&e.target.closest('button');if(!b)return;
+ if(b.id==='hrBoundsReset'){
+  if(!hasCustomHrBounds())return;
+  clearHrBoundsCustom();
+  try{renderSettings()}catch(err){}
+  toast('Pulszonen aus Max. Puls berechnet',2000);
+  return;
+ }
+ if(b.dataset.hrb!=null){
+  var ok=trySetHrBound(+b.dataset.hrb,+b.dataset.d);
+  if(!ok){toast('Grenze ungültig (40–240, streng steigend)',2200);return}
+  var bid=b.id;try{renderSettings()}catch(err){}
+  if(bid){var nb=document.getElementById(bid);if(nb)nb.focus()}
+ }
+});
 var _renderSettings1643=renderSettings;
 renderSettings=function(){
  var res=_renderSettings1643.apply(this,arguments);

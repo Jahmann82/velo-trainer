@@ -27,6 +27,15 @@ function normWeekGoalMin(v){v=Math.round(+v);if(!isFinite(v)||v<60||v>900)return
 function fmtHM(min){min=Math.max(0,Math.round(min));var h=Math.floor(min/60),m=min%60;if(h&&m)return h+' h '+m+' min';if(h)return h+' h';return m+' min'}
 var S=Object.assign({},DEF,load('vt.settings',{}));
 S.pwAvg=normPwAvg(S.pwAvg);S.drinkMin=normDrinkMin(S.drinkMin);S.autoPause=normAutoPause(S.autoPause);S.weekGoalMin=normWeekGoalMin(S.weekGoalMin);S.kit=normKit(S.kit);
+/* v0.16.114: optionale eigene Pulsgrenzen [Z2-Start,Z3-Start,Z4-Start,Z5-Start] in bpm; sonst 60/70/80/90 % von Max. Puls */
+function hrBoundsFromMax(maxhr){var m=Math.max(100,Math.round(+maxhr||(S&&S.maxhr)||185));return[Math.ceil(0.60*m-1e-9),Math.ceil(0.70*m-1e-9),Math.ceil(0.80*m-1e-9),Math.ceil(0.90*m-1e-9)]}
+function validHrBounds(b){if(!Array.isArray(b)||b.length!==4)return false;var prev=39;for(var i=0;i<4;i++){var n=Math.round(+b[i]);if(!isFinite(n)||n<40||n>240||n<=prev)return false;prev=n}return true}
+function normHrBounds(b){if(!validHrBounds(b))return null;return[Math.round(+b[0]),Math.round(+b[1]),Math.round(+b[2]),Math.round(+b[3])]}
+function hasCustomHrBounds(){return !!normHrBounds(S.hrBounds)}
+function getHrBounds(maxhr){var c=normHrBounds(S.hrBounds);return c||hrBoundsFromMax(maxhr!=null?maxhr:S.maxhr)}
+function clearHrBoundsCustom(){if(S.hrBounds==null)return;delete S.hrBounds;saveS()}
+function trySetHrBound(i,delta){i=+i;delta=+delta;if(!(i>=0&&i<=3)||!delta)return false;var cur=hasCustomHrBounds()?normHrBounds(S.hrBounds).slice():hrBoundsFromMax(S.maxhr),next=cur.slice();next[i]=Math.round(next[i]+delta);var n=normHrBounds(next);if(!n)return false;S.hrBounds=n;saveS();return true}
+S.hrBounds=normHrBounds(S.hrBounds);
 var LAST_CFG_KEY='vt_last_cfg_v1',VALID_MODES={free:1,erg:1,cad:1,ftp:1};
 function findWoExact(mode,id){if(!id)return null;var l=woList(mode);for(var i=0;i<l.length;i++)if(l[i].id===id)return l[i];return null}
 function normFreeTz(z){z=+z;return (z===2||z===3||z===4)?z:0}
@@ -53,7 +62,7 @@ function toast(m,ms){var t=$('#toast');t.textContent=m;t.classList.add('show');c
 var AC=null;
 function beep(f,d){if(!S.sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();var o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f||880;g.gain.value=.08;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.12))}catch(e){}}
 function pZone(p){var r=p/S.ftp;if(r<.55)return[1,'#8a96a8'];if(r<.76)return[2,'#3ea6ff'];if(r<.91)return[3,'#3ddc84'];if(r<1.06)return[4,'#ffc83d'];if(r<1.21)return[5,'#ff8a1f'];return[6,'#ff4d5e']}
-function hZone(h){var r=h/S.maxhr;if(r<.6)return[1,'#8a96a8'];if(r<.7)return[2,'#3ea6ff'];if(r<.8)return[3,'#3ddc84'];if(r<.9)return[4,'#ffc83d'];return[5,'#ff4d5e']}
+function hZone(h){var b=getHrBounds(S.maxhr);if(h<b[0])return[1,'#8a96a8'];if(h<b[1])return[2,'#3ea6ff'];if(h<b[2])return[3,'#3ddc84'];if(h<b[3])return[4,'#ffc83d'];return[5,'#ff4d5e']}
 
 /* ---------- Routen ---------- */
 var SEG=5;

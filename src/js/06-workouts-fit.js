@@ -1,5 +1,5 @@
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.113';
+var VERSION='v0.16.114';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -296,7 +296,7 @@ function updNext1611(){
 }
 /* --- Zonen, Bestwerte --- */
 var PZN=['Z1 Erholung','Z2 Grundlage','Z3 Tempo','Z4 Schwelle','Z5 VO2max','Z6 Anaerob'],PZC=['#8a96a8','#3ea6ff','#3ddc84','#ffc83d','#ff8a1f','#ff4d5e'],HZN=['Z1','Z2','Z3','Z4','Z5'],HZNL=['Z1 Erholung','Z2 Grundlage','Z3 Tempo','Z4 Schwelle','Z5 Maximum'],HZC=['#8a96a8','#3ea6ff','#3ddc84','#ffc83d','#ff4d5e'];
-function zones(sm,ftp,maxhr){var p=[0,0,0,0,0,0],h=[0,0,0,0,0],f=ftp>0?ftp:S.ftp,m=maxhr>0?maxhr:S.maxhr;(sm||[]).forEach(function(x){var pv=isFinite(x[0])&&x[0]>0?x[0]:0,r=pv/f,z=r<.55?0:r<.76?1:r<.91?2:r<1.06?3:r<1.21?4:5;p[z]++;if(isFinite(x[1])&&x[1]>0){var q=x[1]/m;h[q<.6?0:q<.7?1:q<.8?2:q<.9?3:4]++}});return{p:p,h:h}}
+function zones(sm,ftp,maxhr){var p=[0,0,0,0,0,0],h=[0,0,0,0,0],f=ftp>0?ftp:S.ftp,m=maxhr>0?maxhr:S.maxhr,hb=getHrBounds(m);(sm||[]).forEach(function(x){var pv=isFinite(x[0])&&x[0]>0?x[0]:0,r=pv/f,z=r<.55?0:r<.76?1:r<.91?2:r<1.06?3:r<1.21?4:5;p[z]++;if(isFinite(x[1])&&x[1]>0){var hr=x[1];h[hr<hb[0]?0:hr<hb[1]?1:hr<hb[2]?2:hr<hb[3]?3:4]++}});return{p:p,h:h}}
 function roundZones(arr,targetSum){
  var n=arr.length,raw=[],totRaw=0;
  for(var i=0;i<n;i++){var v=Number(arr[i]);v=isFinite(v)&&v>0?v:0;raw.push(v);totRaw+=v;}
