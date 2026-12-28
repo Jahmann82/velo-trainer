@@ -1,15 +1,17 @@
-# Texturen (CC0)
+# Texturen und Modelle (CC0)
 
-Die JPEG-Dateien in diesem Ordner stammen von [Poly Haven](https://polyhaven.org/) und stehen unter **CC0 1.0 Universal** (Public Domain Dedication).
-
-| Datei | Quelle (Poly Haven) |
+## Texturen (ambientCG / Poly Haven, CC0 1.0)
+| Datei | Quelle |
 |---|---|
-| `asphalt_diff_512.jpg`, `asphalt_nor_512.jpg`, `asphalt_rough_512.jpg` | asphalt_02 |
-| `grass_diff_512.jpg`, `grass_nor_512.jpg` | grass_path_2 |
-| `roof_diff_512.jpg` | roof_07 |
-| `plaster_diff_512.jpg` | plastered_wall |
-| `wood_diff_512.jpg` | wood_cabinet_worn_long |
-| `rock_diff_512.jpg`, `rock_nor_512.jpg` | rock_08 |
-| `sand_diff_512.jpg` | sand_01 |
+| `asphalt_*_512.jpg` | Poly Haven asphalt_02 (CC0) |
+| `grass_*_512.jpg` | ambientCG Grass001 |
+| `rock_*_512.jpg` | ambientCG Rock051 |
+| `sand_diff_512.jpg` | ambientCG Ground037 |
+| `roof_diff_512.jpg`, `plaster_diff_512.jpg`, `wood_diff_512.jpg` | Poly Haven (roof_07, plastered_wall, wood_cabinet_worn_long) |
+| `leaf_diff_256.jpg` | Poly Haven fern_02 (Ausschnitt) |
 
-Auf 512×512 skaliert für Mobilgeräte. Keine Assets von Skeku oder Street View.
+## 3D-Modelle (Poly Haven, CC0 1.0)
+Unter `assets/models/`: `fern_02`, `shrub_03`, `rock_09`, `rock_face_01` (jeweils glTF 1k inkl. Texturen).
+
+Keine Assets von Skeku oder Street View.
+
