@@ -244,7 +244,7 @@ function loginMissingSlice(src, startRe, endRe) {
       'Summary → Zur Community öffnet Community-Ansicht', fromSum);
 
     const code = createInvite(DATA, true);
-    await b2.ev("document.getElementById('comCode').value='" + code + "';document.getElementById('comName').value='Ronny';document.getElementById('comJoin').click();true");
+    await b2.ev("document.getElementById('comCode').value='" + code + "';document.getElementById('comName').value='Alex';document.getElementById('comJoin').click();true");
     await sleep(1500);
     ok(await b2.ev('comOn()') === true, 'Am bestehenden Konto angemeldet');
 

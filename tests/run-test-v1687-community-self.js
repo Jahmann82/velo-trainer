@@ -82,10 +82,10 @@ function rideCount(dbPath, userId) {
     const body1 = await b.ev("(document.getElementById('comBody')||{}).textContent||''");
     ok(!/Trag die Adresse/.test(body1) && /Einladung/.test(body1), 'Kein Adress-Feld nach Auto-URL', body1.slice(0, 160));
 
-    await b.ev("document.getElementById('comCode').value='" + code + "';document.getElementById('comName').value='Ronny';document.getElementById('comJoin').click();true");
+    await b.ev("document.getElementById('comCode').value='" + code + "';document.getElementById('comName').value='Alex';document.getElementById('comJoin').click();true");
     await sleep(1500);
     const logged = await b.ev("var c=comCfg();({on:comOn(),admin:!!(c.user&&c.user.admin),name:c.user&&c.user.name,url:c.url})");
-    ok(logged && logged.on && logged.admin && logged.name === 'Ronny', 'Admin angemeldet', logged);
+    ok(logged && logged.on && logged.admin && logged.name === 'Alex', 'Admin angemeldet', logged);
 
     console.log('== Einladung erzeugen ==');
     await b.ev("document.getElementById('comInvite').click();true");

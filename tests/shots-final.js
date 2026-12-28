@@ -22,7 +22,7 @@ async function api(p, o = {}) { const h = { 'Content-Type': 'application/json' }
 
     // Community: 3 Testnutzer mit Fahrten
     const u = [];
-    for (const n of ['Ronny', 'Anna', 'Beat']) { const c = (await api('/api/admin/invite', { token: admin, body: n === 'Ronny' ? { role: 'admin' } : {} })).j.code; u.push((await api('/api/join', { body: { code: c, name: n } })).j); }
+    for (const n of ['Alex', 'Anna', 'Beat']) { const c = (await api('/api/admin/invite', { token: admin, body: n === 'Alex' ? { role: 'admin' } : {} })).j.code; u.push((await api('/api/join', { body: { code: c, name: n } })).j); }
     const rides = [
       [0, 'Gotthard Andermatt–Airolo', 5400, 26100, 681, 172, 3], [1, 'Alpenpass Silberhorn', 3120, 18400, 420, 158, 1],
       [2, 'Meiringen–Spiez', 6300, 47200, 511, 181, 2], [0, 'Waldrunde Tannengrund', 2400, 15100, 140, 165, 0],

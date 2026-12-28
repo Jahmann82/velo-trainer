@@ -32,9 +32,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // 3) Erster Admin nur über ausdrückliche Admin-Einladung (CLI)
   const out = cli('create-invite', '--admin'); const ac = codeOf(out);
   ok('CLI create-invite --admin', /ADMIN-Einladung/.test(out) && !!ac && /join=/.test(out) && /srv=https%3A%2F%2Fexample\.test/.test(out), out);
-  ok('Rollen-Eskalation beim Beitritt (admin:1) → 403', (await api('/api/join', { headers: X(), body: { code: ac, name: 'Ronny', admin: 1 } })).status === 403);
-  ok('Rollen-Eskalation (role:admin) → 403', (await api('/api/join', { headers: X(), body: { code: ac, name: 'Ronny', role: 'admin' } })).status === 403);
-  const ad = await api('/api/join', { headers: X(), body: { code: ac, name: 'Ronny', label: 'Handy' } });
+  ok('Rollen-Eskalation beim Beitritt (admin:1) → 403', (await api('/api/join', { headers: X(), body: { code: ac, name: 'Alex', admin: 1 } })).status === 403);
+  ok('Rollen-Eskalation (role:admin) → 403', (await api('/api/join', { headers: X(), body: { code: ac, name: 'Alex', role: 'admin' } })).status === 403);
+  const ad = await api('/api/join', { headers: X(), body: { code: ac, name: 'Alex', label: 'Handy' } });
   ok('Beitritt mit gültiger Admin-Einladung → 200, Admin', ad.status === 200 && ad.j.user.admin === true && !!ad.j.token, ad.j);
   ok('benutzte Einladung → 403', (await api('/api/join', { headers: X(), body: { code: ac, name: 'Zwei' } })).status === 403);
   // 4) Admin-Gerät: Mitglieder-Einladung ja, Admin-Einladung nein
@@ -83,7 +83,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok('Admin: Mitglied entfernen', (await api('/api/admin/remove', { token: A, headers: X(), body: { id: cla.id } })).j.ok === true);
   const au = (await api('/api/admin/audit', { token: A })).j.audit.map(a => a.action);
   ok('Audit-Log', ['invite-create', 'invite-revoke', 'join-admin', 'pair-admin-device', 'device-remove', 'user-remove', 'admin-denied'].every(a => au.includes(a)), au);
-  ok('CLI audit/users/invites', /join-admin/.test(cli('audit')) && /Ronny \(Admin\)/.test(cli('users')) && /widerrufen/.test(cli('invites')));
+  ok('CLI audit/users/invites', /join-admin/.test(cli('audit')) && /Alex \(Admin\)/.test(cli('users')) && /widerrufen/.test(cli('invites')));
   // 8) Rate-Limit Beitritt (gleiche IP)
   let st = []; for (let i = 0; i < 7; i++) st.push((await api('/api/join', { headers: { 'X-Forwarded-For': '10.8.8.8' }, body: { code: 'ZZZZZZZZ', name: 'x' } })).status);
   ok('Beitritt: nach 5 Fehlversuchen 429', st.slice(0, 5).every(s => s === 403) && st[5] === 429, st);

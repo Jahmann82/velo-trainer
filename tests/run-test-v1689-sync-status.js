@@ -86,7 +86,7 @@ function createInvite(dataDir, admin) {
     await b.nav(mockBase + '/index.html?wiz=0&sim=1', 1600);
     await b.ev(`(function(){
       localStorage.clear();
-      localStorage.setItem('vt.com', JSON.stringify({url:'${mockBase}', token:'tok', user:{id:1,name:'Ronny'}, sent:{}}));
+      localStorage.setItem('vt.com', JSON.stringify({url:'${mockBase}', token:'tok', user:{id:1,name:'Alex'}, sent:{}}));
       return true;
     })()`);
     await b.nav(mockBase + '/index.html?wiz=0&sim=1', 1800);
@@ -264,7 +264,7 @@ function createInvite(dataDir, admin) {
       'Self-Host: Origin gesetzt, kein Adress-Feld, Anmeldung fehlt', selfUi);
 
     const code = createInvite(DATA, true);
-    await b2.ev("document.getElementById('comCode').value='" + code + "';document.getElementById('comName').value='Ronny';document.getElementById('comJoin').click();true");
+    await b2.ev("document.getElementById('comCode').value='" + code + "';document.getElementById('comName').value='Alex';document.getElementById('comJoin').click();true");
     await sleep(1500);
     const logged = await b2.ev('comOn()');
     ok(logged === true, 'Admin angemeldet');

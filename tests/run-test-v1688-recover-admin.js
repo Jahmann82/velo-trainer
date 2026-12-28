@@ -57,10 +57,10 @@ function cli(args) {
     await b.nav(SRV + '/?wiz=0', 1000);
     await b.ev('localStorage.clear();true');
     await b.nav(SRV + '/?join=' + joinCode + '&srv=' + encodeURIComponent(SRV) + '&wiz=0', 1600);
-    await b.ev("document.getElementById('comName').value='ronny';document.getElementById('comJoin').click();true");
+    await b.ev("document.getElementById('comName').value='alex';document.getElementById('comJoin').click();true");
     await sleep(1400);
     const before = await b.ev("var c=comCfg();({on:comOn(),id:c.user&&c.user.id,admin:!!(c.user&&c.user.admin),name:c.user&&c.user.name})");
-    ok(before && before.on && before.id === 1 && before.admin && /ronny/i.test(before.name || ''), 'Admin ronny id 1', before);
+    ok(before && before.on && before.id === 1 && before.admin && /alex/i.test(before.name || ''), 'Admin alex id 1', before);
 
     const rideId = 'r-stash-' + Date.now().toString(36);
     /* Start vor Catch-up-Grenze = manuell zu Strava, nicht erneut einreihen */

@@ -17,7 +17,7 @@ Stand 15.12.2026 (nach v0.14). Grundsatz: zuerst Stabilität mit echter Hardware
 6. **Kleine Zwift-Spielereien** (je klein, einzeln): Richtungswechsel/U-Turn, Sprint- und KOM-Segmente mit Trikots, Power-ups, Ride-ons in der Community. Nur, was die Stabilität nicht gefährdet.
 
 ## Priorität 3 – später
-7. **Apple-TV/iOS-App.** Safari auf iOS/tvOS kann kein Web Bluetooth, deshalb braucht es eine native App (Swift, CoreBluetooth) oder einen Wrapper. Grösster Aufwand, kommt zuletzt (Ronny: «Apple app kann warten»).
+7. **Apple-TV/iOS-App.** Safari auf iOS/tvOS kann kein Web Bluetooth, deshalb braucht es eine native App (Swift, CoreBluetooth) oder einen Wrapper. Grösster Aufwand, kommt zuletzt (Entscheid: «Apple app kann warten»).
 8. **Mapillary-Bilder als Streckenvorschau** (statt Street View). Bilder stehen unter CC BY-SA, nutzbar mit Namensnennung; die Abdeckung in der Schweiz ist lückenhaft und muss pro Strecke geprüft werden. Eher für Vorschaubilder als für flüssige Fahrten geeignet.
    - Quelle: https://www.mapillary.com/terms (Nutzerinhalte unter CC BY-SA)
 

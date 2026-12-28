@@ -112,7 +112,7 @@ function makeRide(clientId, extra) {
     await sleep(900);
 
     const inv = createInviteCli(dataDir, 3, false);
-    uA = (await reqJson(PORT, 'POST', '/api/join', { code: inv, name: 'Ronny', label: 'PhoneA' })).json;
+    uA = (await reqJson(PORT, 'POST', '/api/join', { code: inv, name: 'Alex', label: 'PhoneA' })).json;
     uB = (await reqJson(PORT, 'POST', '/api/join', { code: inv, name: 'Lisa', label: 'PhoneB' })).json;
     ok(!!uA.token && !!uB.token && uA.user.id !== uB.user.id, 'Zwei getrennte Nutzer (A & B)');
 

@@ -21,7 +21,7 @@ function execPy(f) { return require('child_process').execFileSync('python3', ['-
   const code = (await api('/api/admin/invite', { token: admin, body: { role: 'admin' } })).j.code;
   await phone.nav(SRV + '/'); await phone.ev('localStorage.clear();true');
   await phone.nav(SRV + '/?join=' + code + '&srv=' + encodeURIComponent(SRV)); await sleep(800);
-  await phone.ev("document.getElementById('comName').value='Ronny';document.getElementById('comJoin').click();true"); await sleep(1200);
+  await phone.ev("document.getElementById('comName').value='Alex';document.getElementById('comJoin').click();true"); await sleep(1200);
   ok('Handy per Einladung angemeldet (App vom Server geladen)', await phone.ev("!!JSON.parse(localStorage.getItem('vt.com')||'{}').token"));
 
   // TV zeigt QR
@@ -47,11 +47,11 @@ function execPy(f) { return require('child_process').execFileSync('python3', ['-
   ok('Handy bestätigt', /Bestätigt/.test(await phone.ev("document.getElementById('comBody').textContent")));
   await sleep(3000);
   const tvCfg = await tv.ev("JSON.parse(localStorage.getItem('vt.com')||'{}')");
-  ok('TV ist danach als Ronny angemeldet', tvCfg.user && tvCfg.user.name === 'Ronny' && !!tvCfg.token, tvCfg.user);
+  ok('TV ist danach als Alex angemeldet', tvCfg.user && tvCfg.user.name === 'Alex' && !!tvCfg.token, tvCfg.user);
   ok('TV hat eigenes Geräte-Token (nicht das vom Handy)', tvCfg.token !== (await phone.ev("JSON.parse(localStorage.getItem('vt.com')).token")));
   await tv.shot(__dirname + '/../tests/shots/v13-tv-paired.png');
   const me = await api('/api/me', { token: tvCfg.token });
-  ok('Server: 2 Geräte für Ronny', me.j.devices === 2, me.j);
+  ok('Server: 2 Geräte für Alex', me.j.devices === 2, me.j);
 
   // Nutzer 2 und 3 per Einladung, dann Code-Eingabe statt Scan
   const p2 = await launch(9384); await p2.size(412, 891, 2.6, true);
