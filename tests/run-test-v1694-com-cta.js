@@ -1,5 +1,5 @@
 // v0.16.94: «Zur Community» aus Speicherhinweisen (kein Einladungs-/Recovery-CTA)
-const { launch, sleep } = require('./lib-cdp');
+const { launch, sleep, verGte } = require('./lib-cdp');
 const { spawn, execSync } = require('child_process');
 const fs = require('fs'), path = require('path'), http = require('http');
 const { DatabaseSync } = require('node:sqlite');
@@ -37,7 +37,7 @@ function loginMissingSlice(src, startRe, endRe) {
     const sync = rd('src/js/28-server-sync.js');
     const com = rd('src/js/15-community.js'), strava = rd('src/js/26-strava.js');
     const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
-    ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && mIdx[1] >= '0.16.94'), 'Version ≥0.16.94 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
+    ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.94')), 'Version ≥0.16.94 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
     ok(/function syncGoComBtn/.test(sync) && /function syncGoCommunity/.test(sync) && /syncGoCom/.test(sync),
       'syncGoComBtn + syncGoCommunity API');
     ok(/Zur Community/.test(sync) && /class="go syncGoCom"/.test(sync), 'CTA-Text «Zur Community»');

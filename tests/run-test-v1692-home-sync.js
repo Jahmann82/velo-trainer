@@ -1,5 +1,5 @@
 // v0.16.92: Startseite «Letzte Fahrten» zeigt Speicherort (_syncAt) wie Verlauf/Detail
-const { launch, sleep } = require('./lib-cdp');
+const { launch, sleep, verGte } = require('./lib-cdp');
 const { spawn, execSync } = require('child_process');
 const fs = require('fs'), path = require('path'), http = require('http');
 const { DatabaseSync } = require('node:sqlite');
@@ -32,7 +32,7 @@ function createInvite(dataDir, admin) {
     const sync = rd('src/js/28-server-sync.js'), home = rd('src/js/24-zonen-kamera.js');
     const com = rd('src/js/15-community.js'), strava = rd('src/js/26-strava.js');
     const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
-    ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && mIdx[1] >= '0.16.92'), 'Version ≥0.16.92 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
+    ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.92')), 'Version ≥0.16.92 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
     ok(/id="homeSync"/.test(idx) && /syncHomeBarHtml/.test(sync) && /syncDecorateHomeRows/.test(sync), 'homeSync + Home-Sync-API');
     ok(/syncHistChipHtml/.test(home) && /hr-end/.test(home), 'Home-Zeilen nutzen syncHistChipHtml');
     ok(/Community-Anmeldung fehlt/.test(sync.match(/syncHomeBarHtml[\s\S]*?function syncDecorateHomeRows/)[0]) &&

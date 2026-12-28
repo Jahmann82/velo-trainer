@@ -1,5 +1,5 @@
 // v0.16.77: Trainingsdauer bei Freier Fahrt – Setup-Auswahl, Restzeit, Zeit erreicht
-const { launch, sleep } = require('./lib-cdp');
+const { launch, sleep, verGte } = require('./lib-cdp');
 const fs = require('fs'), path = require('path'), http = require('http');
 const REPO = path.resolve(__dirname, '..');
 const PORT = 8798;
@@ -11,7 +11,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
   console.log('== Statisch ==');
   const idx = rd('index.html'), sw = rd('sw.js');
   const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
-  ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && mIdx[1] >= '0.16.77'), 'Version ≥0.16.77 synced in index.html & sw.js', [mIdx && mIdx[1], mSw && mSw[1]]);
+  ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.77')), 'Version ≥0.16.77 synced in index.html & sw.js', [mIdx && mIdx[1], mSw && mSw[1]]);
   ok(/id="durWrap"/.test(idx) && /id="durRow"/.test(idx), 'Setup hat #durWrap / #durRow');
   ok(/id="hDur"/.test(idx), 'Ride-HUD hat #hDur');
   ok(/function normFreeDur/.test(idx) && /FREE_DUR_OPTS\s*=\s*\[0,20,30,45,60,90\]/.test(idx), 'normFreeDur + Optionen 20–90');

@@ -1,5 +1,5 @@
 // v0.16.81: Crawl, Anstrengung (ERG+frei), Menü ohne Pause, keine Runden, Zeit-Toggle, Strava-Queue
-const { launch, sleep } = require('./lib-cdp');
+const { launch, sleep, verGte } = require('./lib-cdp');
 const fs = require('fs'), path = require('path'), http = require('http');
 const REPO = path.resolve(__dirname, '..');
 const PORT = 8797;
@@ -11,7 +11,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
   console.log('== Statisch ==');
   const idx = rd('index.html'), sw = rd('sw.js'), src = rd('src/js/03-fahrt.js'), strava = rd('src/js/26-strava.js');
   const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
-  ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && mIdx[1] >= '0.16.81'), 'Version ≥0.16.81 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
+  ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.81')), 'Version ≥0.16.81 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
   ok(/crawl|P>=25/.test(src) && /gEff|R\.int/.test(src), 'physStep Crawl + Anstrengung-Steigung');
   ok(/function adjEffort/.test(idx) && /Anstrengung/.test(idx), 'adjEffort + Anstrengung im Bundle');
   ok(!/id="pauseLap"/.test(idx) && !/data-tc="lap"/.test(idx), 'Runden-Knopf / pauseLap entfernt');
