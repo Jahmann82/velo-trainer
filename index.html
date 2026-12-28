@@ -1257,7 +1257,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.109</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.110</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -2377,7 +2377,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.109';
+var VERSION='v0.16.110';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -7026,6 +7026,14 @@ function fmtWeekVsPrev16104(curMin,prevMin){
  if(d>0)return 'Gegenüber Vorwoche: '+d+' min mehr';
  return 'Gegenüber Vorwoche: '+(-d)+' min weniger';
 }
+/* v0.16.110: Distanz diese Woche vs. Vorwoche (nur wenn Vorwoche ≥1 Fahrt; 1 Nachkommastelle) */
+function fmtWeekDistVsPrev16110(curKm,prevKm){
+ var a=(+curKm||0).toFixed(1),b=(+prevKm||0).toFixed(1);
+ if(a===b)return 'Distanz gegenüber Vorwoche: gleich';
+ var d=(+a)-(+b);
+ if(d>0)return 'Distanz gegenüber Vorwoche: '+d.toFixed(1)+' km mehr';
+ return 'Distanz gegenüber Vorwoche: '+(-d).toFixed(1)+' km weniger';
+}
 var _renderWeekCard1643=renderWeekCard;
 renderWeekCard=function(rides){
  var el=document.getElementById('weekCard');
@@ -7042,9 +7050,11 @@ renderWeekCard=function(rides){
   ?'<span class="hwg-ok">✓ Wochenziel erreicht</span>'
   :'<span class="hwg-left">noch '+fmtHMCompact1643(leftMin)+'</span>';
  /* v0.16.104: kompakter Vorwochen-Vergleich der Trainingszeit (Mo–So) */
+ /* v0.16.110: zusätzlich Distanz-Vergleich (weekStats.distKm) */
  var prev=weekStats(all,Date.now()-7*86400000);
  var cmpHtml=prev.cnt>0
-  ?('<div class="hwg-cmp">'+fmtWeekVsPrev16104(st.min,prev.min)+'</div>')
+  ?('<div class="hwg-cmp">'+fmtWeekVsPrev16104(st.min,prev.min)+'</div>'
+    +'<div class="hwg-cmp hwg-cmp-dist">'+fmtWeekDistVsPrev16110(st.distKm,prev.distKm)+'</div>')
   :'';
  el.innerHTML='<div id="homeWeekGoal"'+(st.done?' class="done"':'')+'>'
   +'<div class="hwg-row"><span class="hwg-txt">'+txt+'</span>'+statusHtml+'</div>'

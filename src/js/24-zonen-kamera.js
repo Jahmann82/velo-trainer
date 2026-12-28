@@ -79,6 +79,14 @@ function fmtWeekVsPrev16104(curMin,prevMin){
  if(d>0)return 'Gegenüber Vorwoche: '+d+' min mehr';
  return 'Gegenüber Vorwoche: '+(-d)+' min weniger';
 }
+/* v0.16.110: Distanz diese Woche vs. Vorwoche (nur wenn Vorwoche ≥1 Fahrt; 1 Nachkommastelle) */
+function fmtWeekDistVsPrev16110(curKm,prevKm){
+ var a=(+curKm||0).toFixed(1),b=(+prevKm||0).toFixed(1);
+ if(a===b)return 'Distanz gegenüber Vorwoche: gleich';
+ var d=(+a)-(+b);
+ if(d>0)return 'Distanz gegenüber Vorwoche: '+d.toFixed(1)+' km mehr';
+ return 'Distanz gegenüber Vorwoche: '+(-d).toFixed(1)+' km weniger';
+}
 var _renderWeekCard1643=renderWeekCard;
 renderWeekCard=function(rides){
  var el=document.getElementById('weekCard');
@@ -95,9 +103,11 @@ renderWeekCard=function(rides){
   ?'<span class="hwg-ok">✓ Wochenziel erreicht</span>'
   :'<span class="hwg-left">noch '+fmtHMCompact1643(leftMin)+'</span>';
  /* v0.16.104: kompakter Vorwochen-Vergleich der Trainingszeit (Mo–So) */
+ /* v0.16.110: zusätzlich Distanz-Vergleich (weekStats.distKm) */
  var prev=weekStats(all,Date.now()-7*86400000);
  var cmpHtml=prev.cnt>0
-  ?('<div class="hwg-cmp">'+fmtWeekVsPrev16104(st.min,prev.min)+'</div>')
+  ?('<div class="hwg-cmp">'+fmtWeekVsPrev16104(st.min,prev.min)+'</div>'
+    +'<div class="hwg-cmp hwg-cmp-dist">'+fmtWeekDistVsPrev16110(st.distKm,prev.distKm)+'</div>')
   :'';
  el.innerHTML='<div id="homeWeekGoal"'+(st.done?' class="done"':'')+'>'
   +'<div class="hwg-row"><span class="hwg-txt">'+txt+'</span>'+statusHtml+'</div>'
