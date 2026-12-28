@@ -313,6 +313,45 @@ function syncRenderRideBar(){
  syncRenderHistBar();
  syncRenderDetBar();
  syncRenderHomeBar();
+ syncRenderDataBar();
+}
+/* Datensicherung: bestätigter Stand (_syncAt) – Server vs. nur Gerät, kein vorgetäuschter Erfolg */
+function syncDataCounts(){
+ var rides=load('vt.rides',[]),server=0,local=0,i,r,stored;
+ if(!Array.isArray(rides))rides=[];
+ if(!comOn())return {total:rides.length,server:0,local:rides.length,needLogin:!!(comCfg().url),miss:rides.length};
+ for(i=0;i<rides.length;i++){
+  r=rides[i];if(!r||!r.id){local++;continue}
+  stored=syncStoredRide(r.id);
+  if(stored&&stored._syncAt)server++;else local++;
+ }
+ return {total:rides.length,server:server,local:local,needLogin:false,miss:syncHistMissingN()};
+}
+function syncDataBarHtml(){
+ var rides=load('vt.rides',[]);
+ if(!rides||!rides.length)return '';
+ if(!comOn()){
+  var c=comCfg();
+  if(c.url)return '<span class="strava-chip">Fahrten liegen nur auf diesem Gerät – Community-Anmeldung fehlt</span>';
+  return '<span class="strava-chip">Fahrten liegen nur auf diesem Gerät</span>';
+ }
+ if(SYNC.flushing)return '<span class="strava-chip">☁ Abgleich läuft …</span>';
+ var cnt=syncDataCounts(),html='<span class="strava-chip'+(cnt.local?'':' ok')+'">'+cnt.server+' auf dem Server · '+cnt.local+' nur auf diesem Gerät</span>';
+ if(cnt.miss)html+='<button type="button" class="go" id="dataSyncGo">Abgleichen</button>';
+ return html;
+}
+function syncRenderDataBar(){
+ var el=$('#dataSync');if(!el)return;
+ var html=syncDataBarHtml();
+ if(el.innerHTML!==html)el.innerHTML=html;
+}
+/* Abgleich aus Datensicherung: bestehendes syncFull, kein zusätzlicher Strava-Catch-up */
+function syncRetryData(){
+ if(!comOn()){toast('Bitte zuerst in Community anmelden',4000);return}
+ syncFull(true).then(function(){
+  if(typeof renderData==='function')try{renderData()}catch(e){syncRenderDataBar()}
+  else syncRenderDataBar();
+ });
 }
 /* Startseite: Hinweis wenn Fahrten nur lokal (Anmeldung fehlt) – kein Einladungs-CTA */
 function syncHomeBarHtml(){
@@ -477,6 +516,7 @@ save=function(k,v){
  if(r&&comOn()&&syncIsStoreKey(k))syncTouchStore(k);
  if(r&&(k==='vt.com'||k==='vt.rides')){
   try{syncRenderHomeBar()}catch(e){console.error(e)}
+  try{syncRenderDataBar()}catch(e){console.error(e)}
  }
  return r;
 };
@@ -550,7 +590,16 @@ document.addEventListener('click',function(e){
  if(b&&b.id==='sumSyncRetry'){e.preventDefault();syncRetrySum()}
  if(b&&b.id==='detSyncRetry'){e.preventDefault();syncRetryDet()}
  if(b&&b.id==='histSyncGo'){e.preventDefault();e.stopPropagation();syncRetryHist()}
+ if(b&&b.id==='dataSyncGo'){e.preventDefault();e.stopPropagation();syncRetryData()}
 });
+var _renderDataSync28=typeof renderData==='function'?renderData:null;
+if(_renderDataSync28){
+ renderData=function(){
+  var res=_renderDataSync28.apply(this,arguments);
+  syncRenderDataBar();
+  return res;
+ };
+}
 
 addEventListener('online',function(){
  if(!comOn())return;
