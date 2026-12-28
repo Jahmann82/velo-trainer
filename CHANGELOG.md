@@ -1,3 +1,8 @@
+## v0.16.105 – 28.12.2026 (Verlauf-Wochenzeile: Trainingszeit vs. Vorwoche)
+- **Befund:** Seit v0.16.104 vergleicht die Startseiten-Wochenkarte die Trainingszeit dieser Woche mit der Vorwoche. Die Wochenzeile im Verlauf (`#histWeekBar`) zeigte diesen Vergleich noch nicht.
+- **Fix:** `#histWeekBar` zeigt denselben kompakten Vergleich «Gegenüber Vorwoche: … min mehr/weniger» bzw. «gleich» (`fmtWeekVsPrev16104`, `weekStats` mit Vorwochen-Zeitpunkt). Nur wenn die Vorwoche mindestens eine gespeicherte Fahrt hat; sonst entfällt die Zeile (kein Fehler). Wochenziel, Restminuten und bestehende Verlaufsinhalte bleiben. Die Startseiten-Zeile aus v0.16.104 bleibt. Sensoren, Anstrengung, Mitte-Menü, Zeit-Toggle und Catch-up-Grenze bleiben; kein Einladungs-CTA, kein Wiederherstellungscode. Test-Mindestversionsprüfungen numerisch (verGte).
+- **sw.js:** VERSION = App-Version.
+
 ## v0.16.104 – 28.12.2026 (Wochenkarte: Trainingszeit vs. Vorwoche)
 - **Befund:** Die Startseiten-Wochenkarte zeigt Fahrten, Zeit, Distanz und Wochenziel, aber nicht, ob diese Woche mehr oder weniger trainiert wurde als letzte Woche.
 - **Fix:** Kompakte Zeile unter dem Wochenziel-Balken in `#weekCard` / `#homeWeekGoal`: «Gegenüber Vorwoche: … min mehr/weniger» bzw. «gleich» (Mo–So, gleiche Minutenrechnung wie `weekStats`). Ohne gespeicherte Fahrt in der Vorwoche entfällt die Zeile (kein Fehler). Wochenziel, Restminuten, Fahrtenzahl, Distanz und TSS bleiben. Speicher-/Sync-Hinweise auf der Startseite bleiben sichtbar. Sensoren, Anstrengung, Mitte-Menü, Zeit-Toggle und Catch-up-Grenze bleiben; kein Einladungs-CTA, kein Wiederherstellungscode. Test-Mindestversionsprüfungen numerisch (verGte).
