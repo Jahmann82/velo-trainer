@@ -1,3 +1,8 @@
+## v0.16.98 – 28.12.2026 (Zusammenfassung: Vergleich zur letzten Fahrt auf derselben Strecke)
+- **Befund:** Nach einer Fahrt sieht man die Werte dieser Fahrt und den Wochenziel-Rest, aber nicht, ob man auf derselben Strecke schneller oder stärker war als beim letzten Mal.
+- **Fix:** Nach einer gespeicherten Fahrt zeigt `#sumRouteCmp` eine kompakte Vergleichszeile gegenüber der letzten früheren gespeicherten Fahrt auf derselben Strecke (Zeit länger/kürzer, Distanz weiter/kürzer, Ø Leistung stärker/schwächer, jeweils mit Differenz). Ohne frühere Fahrt auf derselben Strecke keine Zeile und kein Fehler. Demo-Fahrten werden nicht gespeichert und erzeugen keinen Vergleich. Wochenziel, Speicherung, Strava-Status und «Zur Community» bleiben sichtbar und unverändert. Sensoren, Anstrengung, Mitte-Menü, Zeit-Toggle und Catch-up-Grenze bleiben; kein Einladungs-CTA, kein Wiederherstellungscode.
+- **sw.js:** VERSION = App-Version.
+
 ## v0.16.97 – 28.12.2026 (Zusammenfassung: Wochenziel-Rest wie Startseite)
 - **Befund:** Startseite, Statistik-Wochenkarte und Verlauf-Wochenzeile zeigen seit v0.16.95/v0.16.96, wie viel noch bis zum Wochenziel fehlt. Die Zusammenfassung nach einer Fahrt (`renderSummary`) zeigte das noch nicht.
 - **Fix:** Nach einer gespeicherten Fahrt zeigt `#sumWeekGoal` kompakt die gefahrene Zeit dieser Woche und solange das Ziel nicht erreicht ist «noch …» aus `weekStats().leftMin` (dieselbe Zahl wie Startseite/Verlauf). Ist es erreicht: «✓ Wochenziel erreicht» ohne Rest. Speicherung, Strava-Status und «Zur Community» bleiben sichtbar und unverändert. Keine neue grosse Ansicht. Sensoren, Anstrengung, Mitte-Menü, Zeit-Toggle und Catch-up-Grenze bleiben; kein Einladungs-CTA, kein Wiederherstellungscode.
