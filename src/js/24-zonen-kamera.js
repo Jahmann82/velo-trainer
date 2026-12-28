@@ -301,7 +301,7 @@ function fmtRouteCmp1698(cur,prev){
  if(!dp)pPart=srcPart1698('src-eq','Ø Leistung gleich');
  else if(dp>0)pPart=srcPart1698('src-up','Ø '+dp+' W stärker');
  else pPart=srcPart1698('src-dn','Ø '+(-dp)+' W schwächer');
- return '<span class="src-lbl">Vs. letzte Fahrt:</span> '+tPart+' · '+dPart+' · '+pPart;
+ return '<span class="src-lbl">Gegenüber letzter Fahrt:</span> '+tPart+' · '+dPart+' · '+pPart;
 }
 function ensureSumRouteCmpEl1698(){
  var el=document.getElementById('sumRouteCmp');
@@ -341,5 +341,48 @@ var _renderSummary1698=renderSummary;
 renderSummary=function(r,pw){
  var res=_renderSummary1698.apply(this,arguments);
  try{renderSumRouteCmp1698(r)}catch(e){console.error(e)}
+ return res;
+};
+/* v0.16.99: Dieselbe Strecken-Vergleichszeile in der Detailansicht einer gespeicherten Fahrt */
+function ensureDetRouteCmpEl1699(){
+ var det=document.getElementById('detail');
+ if(!det)return null;
+ var el=document.getElementById('detRouteCmp');
+ if(el)return el;
+ el=document.createElement('div');
+ el.id='detRouteCmp';
+ el.className='sum-route-cmp';
+ el.setAttribute('aria-live','polite');
+ var row=det.querySelector('.row');
+ var best=document.getElementById('detWoBest');
+ var mut=det.querySelector('.mut');
+ if(row&&row.parentNode)row.parentNode.insertBefore(el,row);
+ else if(best&&best.parentNode)best.parentNode.insertBefore(el,best.nextSibling);
+ else if(mut&&mut.parentNode)mut.parentNode.insertBefore(el,mut.nextSibling);
+ else{det.insertAdjacentElement('afterbegin',el)}
+ return el;
+}
+function renderDetRouteCmp1699(){
+ var el=ensureDetRouteCmpEl1699();
+ if(!el)return;
+ el.classList.remove('show');
+ el.innerHTML='';
+ if(typeof DET==='undefined'||!DET||!DET.id)return;
+ var rides=load('vt.rides',[]);
+ if(!Array.isArray(rides)||!rides.length)return;
+ var r=null,i;
+ for(i=0;i<rides.length;i++){if(rides[i]&&rides[i].id===DET.id){r=rides[i];break}}
+ if(!r||!(r.rid||r.route))return;
+ var prev=findPrevSameRoute1698(r,rides);
+ if(!prev)return;
+ var html=fmtRouteCmp1698(r,prev);
+ if(!html)return;
+ el.innerHTML=html;
+ el.classList.add('show');
+}
+var _renderDetail1699=renderDetail;
+renderDetail=function(){
+ var res=_renderDetail1699.apply(this,arguments);
+ try{renderDetRouteCmp1699()}catch(e){console.error(e)}
  return res;
 };

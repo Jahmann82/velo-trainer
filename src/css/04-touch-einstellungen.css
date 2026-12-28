@@ -181,14 +181,14 @@
 #sumWeekGoal .sw-left{color:#ffc83d;font-weight:800;white-space:nowrap}
 #sumWeekGoal .sw-ok{color:#7ef5b3;font-weight:800;white-space:nowrap}
 #sumWeekGoal.done{border-color:rgba(61,220,132,.28)}
-/* v0.16.98: Kompakte Strecken-Vergleichszeile in #summary (vor Wochenziel/Sync/Strava) */
-#sumRouteCmp.sum-route-cmp{display:none;align-items:center;gap:.35rem .55rem;flex-wrap:wrap;margin:.35rem 0 .25rem;padding:.42rem .78rem;border-radius:.75rem;background:rgba(16,25,44,.55);border:1px solid rgba(255,255,255,.07);font-size:.92rem;line-height:1.35;color:#dce6f7;font-variant-numeric:tabular-nums}
-#sumRouteCmp.sum-route-cmp.show{display:flex}
-#sumRouteCmp .src-lbl{font-weight:700;color:#fff}
-#sumRouteCmp .src-part{color:#cfe0ff;white-space:nowrap}
-#sumRouteCmp .src-up{color:#7ef5b3;font-weight:700}
-#sumRouteCmp .src-dn{color:#ffc83d;font-weight:700}
-#sumRouteCmp .src-eq{color:#aebcd4}
+/* v0.16.98/v0.16.99: Kompakte Strecken-Vergleichszeile in #summary und #detail */
+#sumRouteCmp.sum-route-cmp,#detRouteCmp.sum-route-cmp{display:none;align-items:center;gap:.35rem .55rem;flex-wrap:wrap;margin:.35rem 0 .25rem;padding:.42rem .78rem;border-radius:.75rem;background:rgba(16,25,44,.55);border:1px solid rgba(255,255,255,.07);font-size:.92rem;line-height:1.35;color:#dce6f7;font-variant-numeric:tabular-nums}
+#sumRouteCmp.sum-route-cmp.show,#detRouteCmp.sum-route-cmp.show{display:flex}
+#sumRouteCmp .src-lbl,#detRouteCmp .src-lbl{font-weight:700;color:#fff}
+#sumRouteCmp .src-part,#detRouteCmp .src-part{color:#cfe0ff;white-space:nowrap}
+#sumRouteCmp .src-up,#detRouteCmp .src-up{color:#7ef5b3;font-weight:700}
+#sumRouteCmp .src-dn,#detRouteCmp .src-dn{color:#ffc83d;font-weight:700}
+#sumRouteCmp .src-eq,#detRouteCmp .src-eq{color:#aebcd4}
 /* v0.16.45: Fokus-HUD (#hSeg ausblenden), Verlauf-Summe & Suche, +5 min Ausfahren */
 #hSeg{transition:opacity .35s}
 body.hud-focus #hSeg{opacity:0!important;pointer-events:none!important;visibility:hidden!important}
