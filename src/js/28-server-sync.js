@@ -328,21 +328,28 @@ function syncHomeBarHtml(){
 function syncDecorateHomeRows(){
  var el=$('#homeRides');if(!el)return;
  var rows=el.querySelectorAll('.hr-row[data-hrid]');
+ if(!rows.length)return;
+ var h=load('vt.rides',[]);if(!Array.isArray(h))h=[];
  for(var i=0;i<rows.length;i++){
   var row=rows[i],id=row.getAttribute('data-hrid');if(!id)continue;
-  var r=syncStoredRide(id);if(!r)continue;
   var end=row.querySelector('.hr-end');if(!end)continue;
-  var old=end.querySelector('.hist-sync');if(old)old.remove();
-  var chip=syncHistChipHtml(r);if(chip)end.insertAdjacentHTML('afterbegin',chip);
+  var r=null;
+  for(var j=0;j<h.length;j++){if(h[j]&&h[j].id!=null&&String(h[j].id)===id){r=h[j];break}}
+  var chip=r?syncHistChipHtml(r):'';
+  var old=end.querySelector('.hist-sync');
+  if(old&&old.outerHTML===chip)continue;
+  if(old)old.remove();
+  if(chip)end.insertAdjacentHTML('afterbegin',chip);
  }
 }
+/* Startseite auch aktualisieren, wenn sie gerade ausgeblendet ist */
 function syncRenderHomeBar(){
  var el=$('#homeSync');
  if(el){
-  if(typeof curScreen!=='undefined'&&curScreen!=='home')el.innerHTML='';
-  else el.innerHTML=syncHomeBarHtml();
+  var html=syncHomeBarHtml();
+  if(el.innerHTML!==html)el.innerHTML=html;
  }
- if(typeof curScreen==='undefined'||curScreen==='home')syncDecorateHomeRows();
+ syncDecorateHomeRows();
 }
 /* Verlauf: gleicher bestätigter Stand (_syncAt) wie die Zusammenfassung – nie Server vortäuschen */
 function syncHistChipHtml(r){
@@ -465,7 +472,14 @@ function syncDownloadMyData(){
 function comSync(manual){return syncFull(manual)}
 
 var _saveSync28=save;
-save=function(k,v){var r=_saveSync28(k,v);if(r&&comOn()&&syncIsStoreKey(k))syncTouchStore(k);return r};
+save=function(k,v){
+ var r=_saveSync28(k,v);
+ if(r&&comOn()&&syncIsStoreKey(k))syncTouchStore(k);
+ if(r&&(k==='vt.com'||k==='vt.rides')){
+  try{syncRenderHomeBar()}catch(e){console.error(e)}
+ }
+ return r;
+};
 var _renderSummarySync28=typeof renderSummary==='function'?renderSummary:null;
 if(_renderSummarySync28){
  renderSummary=function(r,pw){
@@ -504,7 +518,7 @@ show=function(id){
  if(id==='summary')syncRenderRideBar();
  if(id==='history')syncRenderHistBar();
  if(id==='detail')syncRenderDetBar();
- if(id==='home')syncRenderHomeBar();
+ syncRenderHomeBar();
  return res;
 };
 var _renderHomeSync28=typeof renderHome==='function'?renderHome:null;

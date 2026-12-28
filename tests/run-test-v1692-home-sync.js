@@ -173,6 +173,50 @@ function createInvite(dataDir, admin) {
     ok(opened && opened.scr === 'detail' && opened.detId === ended.id && opened.from === 'home',
       'Klick auf Home-Zeile öffnet Detail', opened);
 
+    console.log('== Anmeldung fehlt, während Startseite ausgeblendet ist ==');
+    const hiddenMissing = await b.ev(`(function(){
+      show('home');
+      var read=function(){return [].map.call(document.querySelectorAll('#homeRides .hr-row .hist-sync'),function(el){return el.textContent})};
+      var before=read();
+      show('history');
+      var c=comCfg(),token=c.token;
+      delete c.token;comSave(c);
+      var immediately=read();
+      var hiddenBar=document.getElementById('homeSync').textContent;
+      show('history');
+      var history=[].map.call(document.querySelectorAll('#histList .hist-row .hist-sync'),function(el){return el.textContent});
+      show('home');
+      var reopened=read();
+      var bar=document.getElementById('homeSync').textContent;
+
+      /* Erneut anmelden und bestätigten Stand prüfen */
+      c=comCfg();c.token=token;comSave(c);
+      var restored=read();
+
+      /* Bestätigung entfällt, während eine andere Ansicht offen ist */
+      show('detail');
+      var h=load('vt.rides',[]),syncAt=h[0]._syncAt;
+      delete h[0]._syncAt;save('vt.rides',h);
+      var unconfirmed=read();
+      h[0]._syncAt=syncAt;save('vt.rides',h);
+
+      /* Direkt geänderter Speicher: beim Öffnen der Startseite neu lesen */
+      c=comCfg();delete c.token;localStorage.setItem('vt.com',JSON.stringify(c));
+      show('home');
+      var direct=read();
+      c.token=token;comSave(c);
+      show('home');
+      return {before:before,immediately:immediately,hiddenBar:hiddenBar,history:history,reopened:reopened,bar:bar,restored:restored,unconfirmed:unconfirmed,direct:direct,final:read()};
+    })()`);
+    const onlyLocal = a => Array.isArray(a) && a.length > 0 && a.every(t => /nur Gerät/.test(t));
+    const onlyServer = a => Array.isArray(a) && a.length > 0 && a.every(t => /✓ Server/.test(t));
+    ok(hiddenMissing && onlyServer(hiddenMissing.before) && onlyLocal(hiddenMissing.immediately) &&
+      /Anmeldung fehlt/.test(hiddenMissing.hiddenBar) && onlyLocal(hiddenMissing.history) &&
+      onlyLocal(hiddenMissing.reopened) && /Anmeldung fehlt/.test(hiddenMissing.bar) && onlyLocal(hiddenMissing.direct),
+      'Home ohne Anmeldung: auch ausgeblendet und beim erneuten Öffnen nur Gerät', hiddenMissing);
+    ok(hiddenMissing && onlyServer(hiddenMissing.restored) && onlyLocal(hiddenMissing.unconfirmed) && onlyServer(hiddenMissing.final),
+      'Ausgeblendete Startseite zeigt jeweils den bestätigten Stand', hiddenMissing);
+
     console.log('== Ohne Login: Hinweis, kein Einladungs-CTA ==');
     await b.ev(`(function(){
       var c=comCfg(); delete c.token; delete c.user; comSave(c);
@@ -274,6 +318,24 @@ function createInvite(dataDir, admin) {
     ok(onSrv, 'Fahrt wirklich auf Server', ended2);
     ok(liveHome && liveHome.syncAt && /✓ Server/.test(liveHome.chip) && !liveHome.bar,
       'Home zeigt Server erst nach bestätigtem Upload', liveHome);
+
+    const loggedOut = await b2.ev(`(function(){
+      var read=function(){return [].map.call(document.querySelectorAll('#homeRides .hist-sync'),function(el){return el.textContent})};
+      show('history');
+      var c=comCfg(),token=c.token;
+      delete c.token;comSave(c);
+      var missing=read();
+      c.token=token;comSave(c);
+      show('community');
+      document.getElementById('comLogout').click();
+      var after=read();
+      var screen=curScreen;
+      show('home');
+      return {missing:missing,after:after,screen:screen,reopened:read(),com:comOn(),rows:document.querySelectorAll('#homeRides .hr-row').length};
+    })()`);
+    ok(loggedOut && onlyLocal(loggedOut.missing) && !loggedOut.com &&
+      !loggedOut.after.some(t => /✓ Server/.test(t)) && !loggedOut.reopened.some(t => /✓ Server/.test(t)),
+      'Abmelden aus anderer Ansicht hinterlässt keinen Server-Chip auf der Startseite', loggedOut);
 
     b2.close();
   } catch (e) {
