@@ -60,6 +60,7 @@ jobs:
               run-test-v16112-sum-dist-vs-prev.js
               run-test-v16113-home-elev-vs-prev.js
               run-test-v16114-hr-zones-custom.js
+              run-test-v16115-com-copy.js
               install
     steps:
       - uses: actions/checkout@v4
