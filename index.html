@@ -546,6 +546,8 @@ html body #woEndCard .we-row.wu-row{grid-template-columns:minmax(0,1.4fr) auto a
 #homeWeekGoal .hwg-ok{font-weight:800;color:#7ef5b3;white-space:nowrap}
 /* v0.16.95: Restminuten bis Wochenziel */
 #homeWeekGoal .hwg-left{font-weight:800;color:#ffc83d;white-space:nowrap}
+/* v0.16.104: Vorwochen-Vergleich der Trainingszeit auf der Startseiten-Wochenkarte */
+#homeWeekGoal .hwg-cmp{font-size:.82rem;line-height:1.25;color:var(--mut,#9aa8c2);font-variant-numeric:tabular-nums}
 #homeWeekGoal .hwg-bar{height:5px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
 #homeWeekGoal .hwg-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#ff8a1f,#ffc83d);transition:width .25s ease}
 #homeWeekGoal.done .hwg-fill{background:linear-gradient(90deg,#28c76f,#3ddc84)}
@@ -1245,7 +1247,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.103</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.104</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -2364,7 +2366,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.103';
+var VERSION='v0.16.104';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -6977,11 +6979,19 @@ function fmtHMCompact1643(min){
  if(h)return h+'h';
  return m+'m';
 }
+/* v0.16.104: Trainingszeit diese Woche vs. Vorwoche (nur wenn Vorwoche ≥1 Fahrt) */
+function fmtWeekVsPrev16104(curMin,prevMin){
+ var d=(+curMin||0)-(+prevMin||0);
+ if(d===0)return 'Gegenüber Vorwoche: gleich';
+ if(d>0)return 'Gegenüber Vorwoche: '+d+' min mehr';
+ return 'Gegenüber Vorwoche: '+(-d)+' min weniger';
+}
 var _renderWeekCard1643=renderWeekCard;
 renderWeekCard=function(rides){
  var el=document.getElementById('weekCard');
  if(!el)return;
- var st=weekStats(rides||load('vt.rides',[]));
+ var all=rides||load('vt.rides',[]);
+ var st=weekStats(all);
  el.classList.toggle('done',st.done);
  var doneStr=fmtHMCompact1643(st.min),goalStr=fmtHMCompact1643(st.goalMin);
  var ridesPart=st.cnt>0?(' · '+(st.cnt===1?'1 Fahrt':st.cnt+' Fahrten')):'';
@@ -6991,9 +7001,15 @@ renderWeekCard=function(rides){
  var statusHtml=st.done
   ?'<span class="hwg-ok">✓ Wochenziel erreicht</span>'
   :'<span class="hwg-left">noch '+fmtHMCompact1643(leftMin)+'</span>';
+ /* v0.16.104: kompakter Vorwochen-Vergleich der Trainingszeit (Mo–So) */
+ var prev=weekStats(all,Date.now()-7*86400000);
+ var cmpHtml=prev.cnt>0
+  ?('<div class="hwg-cmp">'+fmtWeekVsPrev16104(st.min,prev.min)+'</div>')
+  :'';
  el.innerHTML='<div id="homeWeekGoal"'+(st.done?' class="done"':'')+'>'
   +'<div class="hwg-row"><span class="hwg-txt">'+txt+'</span>'+statusHtml+'</div>'
   +'<div class="hwg-bar"><div class="hwg-fill" style="width:'+Math.min(100,st.pct)+'%"></div></div>'
+  +cmpHtml
   +'</div>';
 };
 try{renderWeekCard()}catch(e){}
