@@ -64,6 +64,7 @@ jobs:
               run-test-v16116-invite-gate.js
               run-test-v16117-serverdaten.js
               run-test-v16118-pow-zones-custom.js
+              run-test-v16119-hi-gfx.js
               install
     steps:
       - uses: actions/checkout@v4
