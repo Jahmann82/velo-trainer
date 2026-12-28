@@ -563,6 +563,8 @@ html body #woEndCard .we-row.wu-row{grid-template-columns:minmax(0,1.4fr) auto a
 #homeRides .hr-row:hover,#homeRides .hr-row:focus-visible{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14);color:#eef3ff;outline:none}
 #homeRides .hr-row:hover .hr-chev,#homeRides .hr-row:focus-visible .hr-chev{color:#ff9f43;transform:translateX(2px)}
 #homeRides .hr-txt{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* v0.16.107: Kalendertage seit neuester gespeicherter Fahrt */
+#homeRides .hr-ago{font-size:.82rem;line-height:1.25;color:var(--mut,#9aa8c2);margin:.08rem 0 .22rem;padding:0 .52rem;font-variant-numeric:tabular-nums}
 /* v0.16.92: Speicherstand-Chip unter Letzte Fahrten */
 #homeRides .hr-end{display:inline-flex;align-items:center;gap:.35rem;flex:0 0 auto}
 #homeRides .hr-end .hist-sync{font-size:.74rem;padding:.06rem .36rem}
@@ -1251,7 +1253,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.106</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.107</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -2370,7 +2372,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.106';
+var VERSION='v0.16.107';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -7086,14 +7088,37 @@ document.addEventListener('keydown',function(e){
  var wg=t.closest&&t.closest('#homeWeekGoal');
  if(wg){e.preventDefault();show('stats');return}
 });
+/* v0.16.107: Neueste gespeicherte Fahrt (spätestes gültiges Datum) → Kalendertage her */
+function newestRideMs16107(rides){
+ var best=NaN,i,r,t;
+ for(i=0;i<(rides||[]).length;i++){
+  r=rides[i];if(!r)continue;
+  t=r.date?Date.parse(r.date):NaN;
+  if(!isFinite(t)&&typeof r.start==='number')t=+r.start;
+  if(!isFinite(t))continue;
+  if(!isFinite(best)||t>best)best=t;
+ }
+ return best;
+}
+function fmtLastRideAgo16107(ms,nowMs){
+ if(!isFinite(ms))return '';
+ var days=dayDiff(isoDay(ms),isoDay(nowMs!=null?nowMs:Date.now()));
+ if(days<0)days=0;
+ if(days===0)return 'Letzte Fahrt: heute';
+ if(days===1)return 'Letzte Fahrt: gestern';
+ return 'Letzte Fahrt: vor '+days+' Tagen';
+}
 var _renderHome1644=renderHome;
 renderHome=function(){
  var res=_renderHome1644.apply(this,arguments);
  try{
   var h=load('vt.rides',[]),el=document.getElementById('homeRides');
   if(el){
+   /* v0.16.107: kompakt, wie viele Kalendertage die neueste gespeicherte Fahrt her ist */
+   var agoTxt=fmtLastRideAgo16107(newestRideMs16107(h));
+   var agoHtml=agoTxt?('<div class="hr-ago" id="homeLastAgo">'+agoTxt+'</div>'):'';
    /* v0.16.92: Speicherstand pro Zeile wie Verlauf (_syncAt via syncHistChipHtml) */
-   el.innerHTML=h.length?h.slice(0,4).map(function(r){
+   el.innerHTML=h.length?agoHtml+h.slice(0,4).map(function(r){
     var line=new Date(r.date).toLocaleDateString('de-CH')+' · '+escHtml(r.route)+' · '+(r.dist/1000).toFixed(1)+' km · '+fmtT(r.t)+' · Ø '+r.avgP+' W';
     var chip=(typeof syncHistChipHtml==='function')?syncHistChipHtml(r):'';
     return '<div class="hr-row" role="button" tabindex="0" data-hrid="'+escHtml(r.id)+'" title="Fahrt-Details öffnen"><span class="hr-txt">'+line+'</span><span class="hr-end">'+chip+'<span class="hr-chev" aria-hidden="true">›</span></span></div>';

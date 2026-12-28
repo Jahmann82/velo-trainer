@@ -165,6 +165,8 @@
 #homeRides .hr-row:hover,#homeRides .hr-row:focus-visible{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14);color:#eef3ff;outline:none}
 #homeRides .hr-row:hover .hr-chev,#homeRides .hr-row:focus-visible .hr-chev{color:#ff9f43;transform:translateX(2px)}
 #homeRides .hr-txt{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* v0.16.107: Kalendertage seit neuester gespeicherter Fahrt */
+#homeRides .hr-ago{font-size:.82rem;line-height:1.25;color:var(--mut,#9aa8c2);margin:.08rem 0 .22rem;padding:0 .52rem;font-variant-numeric:tabular-nums}
 /* v0.16.92: Speicherstand-Chip unter Letzte Fahrten */
 #homeRides .hr-end{display:inline-flex;align-items:center;gap:.35rem;flex:0 0 auto}
 #homeRides .hr-end .hist-sync{font-size:.74rem;padding:.06rem .36rem}

@@ -53,7 +53,7 @@ jobs:
               run-test-v16100-route-best.js run-test-v16101-hist-route-best.js
               run-test-v16102-stats-route-best.js run-test-v16103-stats-route-meta.js
               run-test-v16104-week-vs-prev.js run-test-v16105-hist-week-vs-prev.js
-              run-test-v16106-sum-week-vs-prev.js install
+              run-test-v16106-sum-week-vs-prev.js run-test-v16107-home-last-ago.js install
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

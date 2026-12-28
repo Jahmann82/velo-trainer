@@ -170,14 +170,37 @@ document.addEventListener('keydown',function(e){
  var wg=t.closest&&t.closest('#homeWeekGoal');
  if(wg){e.preventDefault();show('stats');return}
 });
+/* v0.16.107: Neueste gespeicherte Fahrt (spätestes gültiges Datum) → Kalendertage her */
+function newestRideMs16107(rides){
+ var best=NaN,i,r,t;
+ for(i=0;i<(rides||[]).length;i++){
+  r=rides[i];if(!r)continue;
+  t=r.date?Date.parse(r.date):NaN;
+  if(!isFinite(t)&&typeof r.start==='number')t=+r.start;
+  if(!isFinite(t))continue;
+  if(!isFinite(best)||t>best)best=t;
+ }
+ return best;
+}
+function fmtLastRideAgo16107(ms,nowMs){
+ if(!isFinite(ms))return '';
+ var days=dayDiff(isoDay(ms),isoDay(nowMs!=null?nowMs:Date.now()));
+ if(days<0)days=0;
+ if(days===0)return 'Letzte Fahrt: heute';
+ if(days===1)return 'Letzte Fahrt: gestern';
+ return 'Letzte Fahrt: vor '+days+' Tagen';
+}
 var _renderHome1644=renderHome;
 renderHome=function(){
  var res=_renderHome1644.apply(this,arguments);
  try{
   var h=load('vt.rides',[]),el=document.getElementById('homeRides');
   if(el){
+   /* v0.16.107: kompakt, wie viele Kalendertage die neueste gespeicherte Fahrt her ist */
+   var agoTxt=fmtLastRideAgo16107(newestRideMs16107(h));
+   var agoHtml=agoTxt?('<div class="hr-ago" id="homeLastAgo">'+agoTxt+'</div>'):'';
    /* v0.16.92: Speicherstand pro Zeile wie Verlauf (_syncAt via syncHistChipHtml) */
-   el.innerHTML=h.length?h.slice(0,4).map(function(r){
+   el.innerHTML=h.length?agoHtml+h.slice(0,4).map(function(r){
     var line=new Date(r.date).toLocaleDateString('de-CH')+' · '+escHtml(r.route)+' · '+(r.dist/1000).toFixed(1)+' km · '+fmtT(r.t)+' · Ø '+r.avgP+' W';
     var chip=(typeof syncHistChipHtml==='function')?syncHistChipHtml(r):'';
     return '<div class="hr-row" role="button" tabindex="0" data-hrid="'+escHtml(r.id)+'" title="Fahrt-Details öffnen"><span class="hr-txt">'+line+'</span><span class="hr-end">'+chip+'<span class="hr-chev" aria-hidden="true">›</span></span></div>';
