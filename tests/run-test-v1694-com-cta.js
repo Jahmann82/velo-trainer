@@ -223,24 +223,43 @@ function loginMissingSlice(src, startRe, endRe) {
     })()`);
     await sleep(800);
 
-    const fromSum = await b2.ev(`(function(){
+    const gated = await b2.ev(`(function(){
       show('summary');
+      return {screen:curScreen, on:comOn(), entry:!!document.getElementById('comGate'), hasUrlField:!!document.getElementById('comUrl')};
+    })()`);
+    ok(gated && gated.screen === 'community' && !gated.on && gated.entry && !gated.hasUrlField,
+      'Ohne Einladung: Zusammenfassung gesperrt, Einladungs-Einstieg sichtbar', gated);
+
+    /* Angemeldet auf der Zusammenfassung, dann geht die Anmeldung verloren */
+    const tmpInv = createInvite(DATA, false);
+    const tmpJoin = await (await fetch(SRV + '/api/join', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: tmpInv, name: 'Temp', label: 'Test' })
+    })).json();
+    const fromSum = await b2.ev(`(function(){
+      var original=comCfg();
+      comSave(Object.assign({},original,{token:${JSON.stringify(tmpJoin.token || '')},user:${JSON.stringify(tmpJoin.user || null)}}));
+      show('summary');
+      comSave(original);
       syncRenderRideBar();
       var btn=document.querySelector('#sumSync .syncGoCom');
       var before=curScreen;
       if(btn)btn.click();
+      var gate=document.getElementById('comGate');
       return {
         before:before,
         after:curScreen,
         hasCta:!!btn,
-        note:(document.getElementById('comLoginNote')&&document.getElementById('comLoginNote').textContent)||'',
+        note:gate?gate.textContent:'',
         hasJoin:!!document.getElementById('comJoin'),
         hasPair:!!document.getElementById('comPairBtn'),
+        hasUrlField:!!document.getElementById('comUrl'),
+        on:comOn(),
         bar:(document.getElementById('sumSync')&&document.getElementById('sumSync').textContent)||''
       };
     })()`);
     ok(fromSum && fromSum.hasCta && fromSum.before === 'summary' && fromSum.after === 'community' &&
-      fromSum.hasJoin && /Anmeldung fehlt/.test(fromSum.note),
+      fromSum.hasJoin && fromSum.hasPair && !fromSum.hasUrlField && !fromSum.on && /Nur mit Einladungscode/.test(fromSum.note),
       'Summary → Zur Community öffnet Community-Ansicht', fromSum);
 
     const code = createInvite(DATA, true);

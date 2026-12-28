@@ -88,6 +88,8 @@ function rideCount(dbPath, userId) {
     ok(logged && logged.on && logged.admin && logged.name === 'Alex', 'Admin angemeldet', logged);
 
     console.log('== Einladung erzeugen ==');
+    await b.ev("show('community');true");
+    await sleep(400);
     await b.ev("document.getElementById('comInvite').click();true");
     await sleep(900);
     const inv = await b.ev("COM.invite||null");
@@ -141,15 +143,25 @@ function rideCount(dbPath, userId) {
     const stravaQ = await b.ev('stravaQueue()');
     ok(!stravaQ || stravaQ.indexOf(catchId) < 0, 'Keine Strava-Queue für manuell/ready Fahrt', stravaQ);
 
-    console.log('== Andere Server-Adresse: noSelf ==');
-    await b.ev("comSetUrl('');show('community');true");
-    await sleep(400);
-    const cleared = await b.ev("var c=comCfg();({url:c.url||null,noSelf:!!c.noSelf,hasField:!!document.getElementById('comUrl'),hasSelf:!!document.getElementById('comUrlSelf')})");
-    ok(cleared && !cleared.url && cleared.noSelf && cleared.hasField && cleared.hasSelf, 'noSelf zeigt Adress-Feld + Diesen Server', cleared);
-    await b.ev("document.getElementById('comUrlSelf').click();true");
-    await sleep(800);
-    const restored = await b.ev("var c=comCfg();({url:c.url,noSelf:!!c.noSelf})");
-    ok(restored && restored.url === SRV && !restored.noSelf, 'Diesen Server stellt Origin wieder her', restored);
+    console.log('== SERVE_APP: kein Adress-Bypass nach Abmelden ==');
+    await b.ev("comSetUrl('');true");
+    await sleep(200);
+    const cleared = await b.ev(`(async function(){
+      await comEnsureSelfUrl();
+      show('community');
+      await new Promise(r=>setTimeout(r,300));
+      var c=comCfg();
+      return {
+        url:c.url||null,
+        serveApp:typeof comServeApp==='function'&&comServeApp(),
+        gate:typeof comNeedsGate==='function'&&comNeedsGate(),
+        hasField:!!document.getElementById('comUrl'),
+        hasGate:!!document.getElementById('comGate'),
+        on:comOn()
+      };
+    })()`);
+    ok(cleared && cleared.serveApp && cleared.gate && cleared.url === SRV && !cleared.hasField && cleared.hasGate && !cleared.on,
+      'SERVE_APP: Origin + Gate, kein Adressfeld', cleared);
 
     b.close();
   } catch (e) {

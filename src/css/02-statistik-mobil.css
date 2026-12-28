@@ -16,6 +16,9 @@ body.tv #stats canvas{height:calc(50vh - 12rem)}
 @media (orientation:portrait){html body #qrC{width:min(80vw,46vh)}html body #phone .qrwrap{gap:1rem}}
 .comfeed{padding:.5rem .2rem;border-bottom:1px solid #2a3550}.comtab{width:100%;border-collapse:collapse}.comtab td,.comtab th{padding:.3rem .5rem;text-align:right}.comtab td:nth-child(2),.comtab th:nth-child(2){text-align:left}
 /* v0.16.115: Community – Codes/Links auf dem Handy kopieren */
+/* v0.16.116: Einladungspflicht auf SERVE_APP – Einstieg ohne Server-Adressfeld */
+#comGate h2{margin-top:1rem}
+#comJoinRow{flex-wrap:wrap}
 #comBody .comCopy{min-height:44px;min-width:5.6rem;padding:.48rem .95rem;font-size:1.02rem;font-weight:700;touch-action:manipulation;margin:.2rem 0 .2rem .35rem;vertical-align:middle}
 #comBody .qrurl #comInvLinkTxt,#comBody #comInvCodeTxt,#comBody #comPairWaitCode,#comBody #comPairAskCode{user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
 

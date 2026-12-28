@@ -9,7 +9,8 @@ const { DatabaseSync } = require('node:sqlite');
 
 const PORT = +(process.env.PORT || 8787);
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
-const MAX_USERS = Math.min(5, +(process.env.MAX_USERS || 5));
+/* v0.16.116: kleine Community (Standard 20), Env kann bis 20 setzen – schützt den Server, reicht für Einladungen */
+const MAX_USERS = Math.min(20, Math.max(1, +(process.env.MAX_USERS || 20)));
 const SERVE_APP = /^(1|true|yes)$/i.test(process.env.SERVE_APP || '');
 const APP_DIR = process.env.APP_DIR || path.join(__dirname, '..');
 const APP_URL = process.env.APP_URL || 'https://jahmann82.github.io/velo-trainer/';
