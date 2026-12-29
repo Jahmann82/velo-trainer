@@ -85,8 +85,9 @@ function get(p) {
     for (let t = 0; t < 70; t++) {
       await sleep(400);
       ride = await b.ev(`(function(){
-        var cam=window.T3&&T3.U&&T3.U.uCam, VP=T3&&T3.U&&T3.U.uVP, inView=0, under=0;
+        var cam=window.T3&&T3.U&&T3.U.uCam, VP=T3&&T3.U&&T3.U.uVP, inView=0, under=0, kinds={};
         function kindOf(m){
+          if(m.userData&&m.userData.kind)return String(m.userData.kind).toLowerCase();
           var n='';
           try{m.traverse(function(o){if(o.isMesh&&!n)n=(o.name||'')+' '+((o.material&&o.material.name)||'')})}catch(e){}
           return n.toLowerCase();
@@ -100,18 +101,23 @@ function get(p) {
               var nx=clip[0]/clip[3], ny=clip[1]/clip[3];
               if(Math.abs(nx)<1.25&&Math.abs(ny)<1.25){
                 inView++;
-                var kn=kindOf(m);
+                var kn=kindOf(m);kinds[kn]=(kinds[kn]||0)+1;
                 if(/bush|shrub|rock|grass|fern|plant/.test(kn)) under++;
               }
             }
           }
         }
-        return {ok:!!(G&&G.ok), route:R&&R.route&&R.route.id, gltf:FAN3&&FAN3.st, placed:FAN3&&FAN3.placed?FAN3.placed.length:0, inView:inView, under:under, err:FAN3&&FAN3._err||0, fog:T3&&T3.U&&T3.U.uFogMax};
+        return {ok:!!(G&&G.ok), route:R&&R.route&&R.route.id, gltf:FAN3&&FAN3.st, placed:FAN3&&FAN3.placed?FAN3.placed.length:0, inView:inView, under:under, kinds:kinds, rockFlat:!!(FAN3.tpl.rock&&FAN3.tpl.rock.root.rotation.x===0), err:FAN3&&FAN3._err||0, fog:T3&&T3.U&&T3.U.uFogMax};
       })()`);
-      if (ride.ok && ride.gltf >= 2 && ride.placed > 0 && ride.inView > 2 && ride.under > 0) break;
+      var k0=ride.kinds||{};
+      if (ride.ok && ride.gltf >= 2 && ride.placed > 0 && ride.inView > 2 && ride.under > 0 && ride.rockFlat && (rt==='wald'?(k0.grassq&&k0.fern&&k0.pine):k0.rockq)) break;
     }
     ok(ride && ride.ok && ride.route === rt, 'Server-Fahrt ' + rt, ride);
     ok(ride && ride.gltf >= 2 && ride.placed > 0 && ride.inView > 2 && ride.under > 0 && ride.err === 0, 'Server-Fahrt ' + rt + ' FAN3-Unterholz sichtbar', ride);
+    const kk=ride.kinds||{};
+    ok(ride.rockFlat,'Poly-Haven-Fels liegt flach', kk);
+    if(rt==='wald')ok(kk.grassq>0&&kk.fern>0&&kk.pine>0,'wald: Bäume, Farne und Gras gleichzeitig im Bild',kk);
+    else ok(kk.rockq>0&&(kk.bushqd||kk.bushsd),'canyon: Geröll und Wüstensträucher im Bild',kk);
     await b.ev('VT.endRide(false);true');
     await sleep(300);
   }
