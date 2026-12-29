@@ -1296,7 +1296,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.144</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.146</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -2444,7 +2444,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.144';
+var VERSION='v0.16.146';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -12920,10 +12920,10 @@ var GEO_DITH='float dith(){return fract(dot(floor(gl_FragCoord.xy),vec2(0.754877
 /* Licht je Ecke: Diffuslicht + Umgebungslicht und Dunst; Form gleitet stufenlos in die gröbere Auflösung */
 var GEO_VS='attribute vec3 aP;attribute vec3 aN;attribute vec3 aS;uniform mat4 uM;uniform mat4 uVP;uniform vec3 uCam;uniform vec3 uOrtBox;uniform vec4 uMo;'
 +GEO_COMMON+GEO_PROJ
-+'varying vec3 vW;varying vec2 vO;varying vec3 vL;varying vec3 vH;'
++'varying vec3 vW;varying vec2 vO;varying vec3 vL;varying vec3 vH;varying vec3 vN;'
 +'void main(){vec3 w=(uM*vec4(aP,1.0)).xyz;float d=length(w);'
 +' float m1=smoothstep(uMo.x,uMo.y,d),m2=smoothstep(uMo.z,uMo.w,d);w.y+=mix(aS.y*m1,aS.z,m2);'
-+' vW=w+uCam;vO=(vW.xz-uOrtBox.xy)/uOrtBox.z;'
++' vW=w+uCam;vO=(vW.xz-uOrtBox.xy)/uOrtBox.z;vN=aN;'
 +' float ndl=max(dot(aN,uSun),0.0);vL=uAmb*(0.6+0.4*aN.y)+uSunC*ndl*aS.x;'
 +' vH=vec3(hazeF(d,vW.y),d,1.0-aN.y);gl_Position=proj(w);}';
 var GEO_SHADOW='uniform sampler2D uShad;uniform vec3 uShBox;'
@@ -12935,23 +12935,42 @@ var GEO_ORT='uniform sampler2D uOrt;uniform float uLow;'
 +'vec3 ortC(vec3 o,float l){float dk=(1.0-smoothstep(0.04,0.14,l))*(1.0-uLow);'
 +' float f=mix(1.0,0.11/max(l,0.02),0.6*dk);vec3 c=mix(vec3(l*f),o*f,mix(0.2,1.1,smoothstep(0.03,0.14,l)));'
 +' return max(c*mix(vec3(1.0),vec3(1.08,1.03,0.88),dk)*0.95+0.008*dk,vec3(0.015));}';
-var GEO_LHEAD=GEO_PREC+'varying vec3 vW;varying vec2 vO;varying vec3 vL;varying vec3 vH;'+GEO_COMMON+GEO_ORT;
+var GEO_LHEAD=GEO_PREC+'varying vec3 vW;varying vec2 vO;varying vec3 vL;varying vec3 vH;varying vec3 vN;'+GEO_COMMON+GEO_ORT;
 var GEO_LTAIL=' c=mix(c,uHz,vH.x);gl_FragColor=vec4(srgb(aces(c)),1.0);}';
-var GEO_FAR_BODY=' vec3 c=texture2D(uOrt,vO).rgb;c=ortC(c,lu(c))*vL;'+GEO_LTAIL;
-var GEO_NEAR_HEAD=GEO_SHADOW+'uniform sampler2D uGrass;uniform sampler2D uGrassN;uniform sampler2D uRock;';
-var GEO_NEAR_BODY=' vec3 o=texture2D(uOrt,vO).rgb;o=ortC(o,lu(o));float l=lu(o);vec3 L=vL;float d=vH.y;vec2 q=vW.xz;'
+var GEO_FAR_BODY=' vec3 o=texture2D(uOrt,vO).rgb;o=ortC(o,lu(o));float steep=smoothstep(0.13,0.4,vH.z);'
++' vec3 hue=clamp(o/(lu(o)+0.01),0.7,1.35);vec3 rockF=vec3(0.22,0.21,0.195)*hue;'
++' vec3 c=mix(o,rockF,steep*0.55)*vL;'+GEO_LTAIL;
+/* Triplanar: Gras/Fels + Detail-Normalmaps nah; Neigungs-Blend ab ~35° (vH.z≈0.18) */
+var GEO_NEAR_HEAD=GEO_SHADOW+'uniform sampler2D uGrass;uniform sampler2D uGrassN;uniform sampler2D uRock;uniform sampler2D uRockN;'
++'vec3 triW(vec3 n){vec3 b=pow(abs(n),vec3(4.0));return b/max(b.x+b.y+b.z,1e-4);}'
++'vec3 triCol(sampler2D t,vec3 p,vec3 w,float s){return texture2D(t,p.yz*s).rgb*w.x+texture2D(t,p.xz*s).rgb*w.y+texture2D(t,p.xy*s).rgb*w.z;}'
++'vec3 triNor(sampler2D t,vec3 p,vec3 n,vec3 w,float s){'
++' vec3 nx=texture2D(t,p.yz*s).xyz*2.0-1.0;nx=vec3(nx.z,nx.y,nx.x)*sign(n.x);'
++' vec3 ny=texture2D(t,p.xz*s).xyz*2.0-1.0;ny=vec3(ny.x,ny.z,ny.y)*sign(n.y);'
++' vec3 nz=texture2D(t,p.xy*s).xyz*2.0-1.0;nz=vec3(nz.x,nz.y,nz.z)*sign(n.z);'
++' return normalize(nx*w.x+ny*w.y+nz*w.z);}';
+var GEO_NEAR_BODY=' vec3 o=texture2D(uOrt,vO).rgb;o=ortC(o,lu(o));float l=lu(o);vec3 L=vL;float d=vH.y;'
++' vec3 N=normalize(vN);vec3 tw=triW(N);vec3 p=vW;'
 +' float green=clamp((o.g-o.r)/(o.g+0.01)*4.0+0.35+(o.g-o.b)/(o.g+0.01)*1.5,0.0,1.0);'
-+' float rk=texture2D(uRock,(q+vW.y*0.8)*0.11).g/0.338;'
-+' vec2 q2=vec2(q.x*0.8+q.y*0.6,q.y*0.8-q.x*0.6);float gr=texture2D(uGrass,q*0.16).g/0.169;'
-+' float big=texture2D(uGrass,q2*0.017+0.31).g/0.169;'
-+' float rock=clamp(0.95-green*1.2+smoothstep(0.25,0.6,vH.z)*0.5+(big-1.0)*0.8,0.0,1.0);rock=smoothstep(0.3,0.75,mix(rock,rock*0.5,uLow));'
++' vec3 rk=triCol(uRock,p,tw,0.11);float rkg=rk.g/0.338;'
++' vec3 gr3=triCol(uGrass,p,tw,0.16);float gr=gr3.g/0.169;'
++' vec3 big3=triCol(uGrass,p*0.17+vec3(0.31),tw,0.1);float big=big3.g/0.169;'
++' float steep=smoothstep(0.13,0.4,vH.z);'
++' float rock=clamp(0.7-green*0.85+steep*1.15+(big-1.0)*0.45,0.0,1.0);rock=smoothstep(0.18,0.65,mix(rock,rock*0.55,uLow));'
 +' float snow=smoothstep(0.45,0.7,l)*smoothstep(1900.0,2400.0,vW.y);'
 +' vec3 mead=mix(vec3(0.075,0.105,0.03),vec3(0.14,0.14,0.06),clamp(big-0.4,0.0,1.0))*clamp(1.0+(gr-1.0)*0.9,0.7,1.35);'
-+' vec3 det=mix(mead,vec3(0.19,0.18,0.165)*clamp(1.0+(rk-1.0)*1.5,0.45,1.7),rock);det=mix(det,vec3(0.7,0.72,0.76)*(0.9+0.1*gr),snow);'
-+' vec3 hue=clamp(o/(l+0.01),0.75,1.3);det*=mix(vec3(1.0),hue,0.45)*mix(0.75,1.3,smoothstep(0.05,0.35,l));'
-+' float k=1.0-smoothstep(40.0,280.0,d);'
-+' vec3 alb=mix(o,det,k*mix(0.85,0.7,uLow));'
-+' float f=1.0-smoothstep(40.0,140.0,d);vec2 tn=texture2D(uGrassN,q*0.35).xy*2.0-1.0;L*=1.0+(tn.x*uSun.x-tn.y*uSun.z)*0.8*f;'
++' vec3 rockA=rk*vec3(1.08,1.02,0.94)*clamp(0.5+rkg*1.0,0.4,1.65);'
++' vec3 hue=clamp(o/(l+0.01),0.65,1.4);rockA*=mix(vec3(1.0),hue,0.65);'
++' vec3 det=mix(mead,rockA,rock);det=mix(det,vec3(0.7,0.72,0.76)*(0.9+0.1*gr),snow);'
++' det*=mix(vec3(1.0),hue,0.3)*mix(0.75,1.3,smoothstep(0.05,0.35,l));'
++' float near=1.0-smoothstep(40.0,280.0,d);'
++' float detAmt=clamp(near*mix(0.85,0.7,uLow)+steep*near*0.55,0.0,0.95);'
++' vec3 alb=mix(o,det,detAmt);'
++' float f=1.0-smoothstep(35.0,150.0,d);'
++' vec3 tnG=triNor(uGrassN,p,N,tw,0.35);vec3 tnR=triNor(uRockN,p,N,tw,0.18);'
++' vec3 tn=normalize(mix(tnG,tnR,max(rock,steep*0.6)));'
++' float bump=max(dot(normalize(N+tn*0.7),uSun),0.0);'
++' L=mix(L,uAmb*(0.5+0.5*tn.y)+uSunC*bump,f*0.9);'
 +' L*=mix(1.0,shadAt(vW),0.85);'
 +' vec3 c=alb*L;'+GEO_LTAIL;
 function geoLandFS(near,fade){var h=GEO_LHEAD+(near?GEO_NEAR_HEAD:'')+(fade?'uniform float uFade;'+GEO_DITH:'');
@@ -12990,8 +13009,8 @@ function geoMats(){
  if(GEO.mats)return GEO.mats;if(!GFXGPX.ready||!GFXGPX.tex.grass||!GFXGPX.mats||!G.ok)return null;
  var TH=window.THREE,tx=GFXGPX.tex;
  var none=new TH.DataTexture(new Uint8Array([0,0,0,255]),1,1);none.needsUpdate=true;GEO.none=none;
- var grass=geoDetail(tx.grass),rock=geoDetail(tx.rock)||grass,gn=geoDetail(tx.grassN,1)||grass,leaf=grass;GEO.dt={grass:grass,rock:rock,gn:gn,leaf:leaf};
- function lu(){return t3Uni(geoUni().concat([['uM',m4()],['uVP',m4()],['uCam',[0,0,0]],['uOrt',grass],['uOrtBox',[0,0,1]],['uGrass',grass],['uGrassN',gn],['uRock',rock],['uLow',0],['uShad',none],['uShBox',[0,0,1]],['uFade',1],['uMo',[1e7,2e7,3e7,4e7]]]))}
+ var grass=geoDetail(tx.grass),rock=geoDetail(tx.rock)||grass,gn=geoDetail(tx.grassN,1)||grass,rn=geoDetail(tx.rockN,1)||gn,leaf=grass;GEO.dt={grass:grass,rock:rock,gn:gn,rn:rn,leaf:leaf};
+ function lu(){return t3Uni(geoUni().concat([['uM',m4()],['uVP',m4()],['uCam',[0,0,0]],['uOrt',grass],['uOrtBox',[0,0,1]],['uGrass',grass],['uGrassN',gn],['uRock',rock],['uRockN',rn],['uLow',0],['uShad',none],['uShBox',[0,0,1]],['uFade',1],['uMo',[1e7,2e7,3e7,4e7]]]))}
  function iu(imp){return t3Uni(geoUni().concat([['uVP',m4()],['uCam',[0,0,0]],['uLod',[GEO_LOD0,GEO_LOD1]],['uNow',0],['uImp',imp],['uLeafA',leaf],['uImpT',none],['uHzD',[0,0,0]]]))}
  geoTemplates();
  var iu0=iu(1);iu0.uImpT.value=GEO.impT;
@@ -13269,12 +13288,14 @@ function geoPlantJob(W,b){
   var yaw=hash(seed*1.3+.7)*6.283,sx=sc*(.9+hash(seed*2.9)*.2),sy=sc*(.9+hash(seed*3.7)*.25);
   /* Fuss = tiefster Punkt des Modells, 10 cm im Gelände */
   O.push(x,y-BODEN_SINK,z,yaw,sx,sy,.85+hash(seed*4.1)*.3,kind);return 1}
+ /* Waldmaske aus Orthofoto-Farbe (dunkel + grün); am See zusätzlich swissTLM-Wald (bzForest) */
  function forestAt(x,z,F,d,off){
-  var c=geoColor(T,x,z);if(!c)return 0;var l=(c[0]+c[1]+c[2])/3,gr=c[1]-c[0];
   if(see&&d<400&&bzForest(F[1],off))return .9;
-  var dark=clamp((92-l)/40,0,1),veg=clamp((gr+8)/16,0,1);
-  return see?dark*veg*.75:dark*veg}
- /* Jitter-Raster 8 m, mit kleinerer Dichte abseits der Strasse */
+  function sample(px,pz){var c=geoColor(T,px,pz);if(!c)return 0;var l=(c[0]+c[1]+c[2])/3,gr=c[1]-c[0],gb=c[1]-c[2];
+   if(l>125||gr<-1)return 0;return clamp((100-l)/42,0,1)*clamp((gr+5)/14,0,1)*clamp((gb+3)/13,0,1)}
+  var fo=(sample(x,z)+sample(x+12,z)+sample(x-12,z)+sample(x,z+12)+sample(x,z-12))/5;
+  return see?fo*.85:fo}
+ /* Jitter-Raster 8 m; Baum-Budget lim unverändert */
  var G8=8,cnt=0,lim=see?150:110;
  var gz=G8/2;return function(){var stop=Math.min(B,gz+64);
  for(;gz<stop;gz+=G8)for(var gx=G8/2;gx<B;gx+=G8){
@@ -13283,9 +13304,9 @@ function geoPlantJob(W,b){
   var i=F[1],dx=x-r.mx[i],dz=z+r.my[i],d=Math.hypot(dx,dz);if(d>(see?380:300))continue;
   var R0=rright(r,i),off=dx*R0[0]+dz*R0[2],hgt=geoDem(D,x,z)||0;seed=x*.731+z*1.337;
   var dens=d<70?1:d<160?.7:.4,fo=forestAt(x,z,F,d,off);
-  if(!see){fo*=clamp((1900-hgt)/180,0,1);if(d<60&&hgt<1750&&fbm2(x*.012,z*.012)>.5)fo=Math.max(fo,.45)}
+  if(!see)fo*=clamp((1900-hgt)/180,0,1);
   var q=hs0;
-  if(q<fo*.55*dens&&cnt<lim){var leaf=see&&hgt<1000&&hash(seed+3)<.45,kind=leaf?2:hash(seed+5)<.55?0:1;
+  if(q<fo*.85*dens&&cnt<lim){var leaf=see&&hgt<1000&&hash(seed+3)<.45,kind=leaf?2:hash(seed+5)<.55?0:1;
    var sc=(leaf?.9:1.05)+hash(seed+9)*.8;cnt+=put(kind,x,z,sc,seed,kind===2?5+2.6*sc:5.5+1.6*sc)}
   else if(d<45&&q>.93&&(see||hgt<1850)){var c=geoColor(T,x,z);if(c&&c[1]>=c[0]-4)put(3,x,z,.9+hash(seed+2)*.9,seed,7)}
   else if(!see&&q>.5&&q<.5+(hgt>1700?.06:.008)*dens&&d<150)put(4,x,z,.45+hash(seed+1)*1.1,seed,8)}
