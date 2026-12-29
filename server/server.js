@@ -382,12 +382,13 @@ const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.mjs': 'application/javascript; charset=utf-8',
   '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
   '.ktx2': 'application/octet-stream', '.gltf': 'model/gltf+json', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream',
+  '.hdr': 'application/octet-stream',
   '.md': 'text/markdown; charset=utf-8', '.sh': 'text/plain; charset=utf-8'
 };
 const STATIC = new Set(['index.html', 'sw.js', 'manifest.json', 'INSTALL.md', 'README.md', 'CHANGELOG.md', 'icons/icon-192.png', 'icons/icon-512.png', 'vendor/three.module.min.js']);
 /* Gfx-Assets / Three.js-Addons: Prefix + sichere Endung, kein freies Dateisystem */
-const STATIC_PREFIX = ['assets/', 'vendor/jsm/'];
-const STATIC_EXT = new Set(['.js', '.mjs', '.json', '.png', '.jpg', '.jpeg', '.webp', '.ktx2', '.gltf', '.glb', '.bin']);
+const STATIC_PREFIX = ['assets/', 'vendor/jsm/', 'vendor/n8ao/', 'vendor/postprocessing/'];
+const STATIC_EXT = new Set(['.js', '.mjs', '.json', '.png', '.jpg', '.jpeg', '.webp', '.ktx2', '.gltf', '.glb', '.bin', '.hdr', '.css', '.map']);
 function serveStatic(req, res, p) {
   let f; try { f = decodeURIComponent(p); } catch (e) { return send(res, 400, { error: 'Ungültige Anfrage' }); }
   if (f === '/' || f === '') f = '/index.html';

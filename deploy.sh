@@ -28,6 +28,10 @@ cp index.html manifest.json README.md CHANGELOG.md SPEC.md INSTALL.md install-tv
 cp icons/icon-192.png icons/icon-512.png "$OUT/icons/"
 mkdir -p "$OUT/vendor"
 cp vendor/three.module.min.js vendor/three.LICENSE "$OUT/vendor/"
+# Fantasie Ultra: RGBELoader/jsm + lokal vendored postprocessing/n8ao (kein CDN)
+cp -a vendor/jsm "$OUT/vendor/"
+cp -a vendor/n8ao "$OUT/vendor/"
+cp -a vendor/postprocessing "$OUT/vendor/"
 mkdir -p "$OUT/assets/tex"
 cp -a assets/tex/. "$OUT/assets/tex/"
 mkdir -p "$OUT/assets/models"
@@ -36,6 +40,7 @@ mkdir -p "$OUT/server"
 cp server/server.js server/Caddyfile server/backup.sh "$OUT/server/"
 [ -f server/README.md ] && cp server/README.md "$OUT/server/"
 [ -f ROADMAP.md ] && cp ROADMAP.md "$OUT/"
+[ -f CREDITS.md ] && cp CREDITS.md "$OUT/"
 cp Dockerfile docker-compose.yml .env.example .dockerignore "$OUT/"
 sed "s/^const BUILD = '.*';/const BUILD = '$BUILD';/" sw.js > "$OUT/sw.js"
 touch "$OUT/.nojekyll"
@@ -47,7 +52,12 @@ ZIP="$SRC/velo-trainer-pages.zip"
 rm -f "$ZIP"
 (cd "$OUT" && python3 -c "import zipfile,os
 z=zipfile.ZipFile('$ZIP','w',zipfile.ZIP_DEFLATED)
-for f in ['index.html','manifest.json','sw.js','README.md','CHANGELOG.md','SPEC.md','INSTALL.md','install-tv-pc.sh','.nojekyll','icons/icon-192.png','icons/icon-512.png','vendor/three.module.min.js','vendor/three.LICENSE']: z.write(f)
+root='.'
+for dirpath,_,files in os.walk(root):
+  for name in files:
+    p=os.path.join(dirpath,name)
+    if p.startswith('./.git'): continue
+    z.write(p, os.path.relpath(p, root))
 z.close()")
 echo "Gebaut: v$VERSION (Build $BUILD) → $OUT  und  $ZIP"
 

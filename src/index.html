@@ -36,7 +36,7 @@
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.142</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.145</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -362,8 +362,14 @@
 <div id="toast"></div>
 <div id="updBar"><span>Neue Version verfügbar</span><button id="updBtn" class="go">Neu laden</button></div>
 
+<!-- Ultra: nur ESM index.js + N8AO.js (keine .d.ts / Duplikat-Builds). Lazy per import(); SW precacht offline. -->
 <script type="importmap">
-{"imports":{"three":"./vendor/three.module.min.js"}}
+{"imports":{
+ "three":"./vendor/three.module.min.js",
+ "postprocessing":"./vendor/postprocessing/build/index.js",
+ "n8ao":"./vendor/n8ao/dist/N8AO.js",
+ "three/examples/jsm/postprocessing/Pass.js":"./vendor/jsm/postprocessing/Pass.js"
+}}
 </script>
 <script>
 @@include js/01-basis.js
@@ -400,6 +406,7 @@
 @@include js/31-hi-gfx-real.js
 @@include js/32b-fan-pine-lod.js
 @@include js/32-gfx-fantasie.js
+@@include js/32c-fan-ultra-pp.js
 @@include js/32c-gfx-boden.js
 @@include js/32-gfx-gpx.js
 @@include js/33-gfx-gpx-brienzersee-daten.js

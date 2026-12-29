@@ -1,3 +1,10 @@
+## v0.16.145 – 29.12.2026 (Fantasie-Gfx Nacharbeit: Ultra-PP, Prefetch 500 m, WebP)
+- **Ultra:** EffectComposer mit N8AO + ACES + SMAA (nur q3d=3); Vendor nur eine ESM (`postprocessing/build/index.js` + `n8ao/dist/N8AO.js`), keine .d.ts/Duplikate.
+- **Prefetch:** Startpuffer ~500 m (<5 s), Rest Idle; LOD-Upgrade vor der 300-m-Schutzzone; kein Pop neuer Objekte <300 m.
+- **Wald km 2.1:** dichtere Stationen + Upgrade lod2→lod0/1 vor Sichtweite (Dichte ≥ v0.16.136 Stichprobe).
+- **Texturen:** Fantasie/Hi-1024 als WebP (max 1024); Precache inkl. Asphalt/Rock-Face + Vendor-Module; `assets/tex` ~8.8 MB.
+- **Version:** 0.16.145 (143 = #65 see/coast/alp; 144 = swisstopo reserviert).
+
 ## v0.16.142 – 29.12.2026 (3D-Grafik: Gotthard Quaternius-GLTF-Nadelbäume)
 
 - **Fix:** Gotthard (`32-gfx-gpx.js`): Quaternius-CC0-Nadelbäume als echte GLTF-Meshes im MeshStandard-Overlay; RawShader-Pines nur Fallback.
@@ -6,6 +13,18 @@
 - **Keine schwebende Strasse:** Bei km 10.4 hing ein ferner Strassenabschnitt im Himmel, weil die Strasse deutlich weiter gezeichnet wurde als das Gelände darunter. Ein gröberes Ferngelände reicht jetzt bis in den Dunst, und Strassenabschnitte werden nur gezeichnet, wenn darunter Gelände steht. In sehr engen Kehren faltet sich die Fahrbahn-Innenseite nicht mehr über den Gegenschenkel.
 - **Test:** `run-test-v16142-strasse.js` prüft jedes Strassen-Vertex der ganzen Strecke gegen GPX- und Terrainhöhe (Abweichung über 1 m = FAIL).
 - **sw.js:** VERSION = App-Version.
+
+## v0.16.141 – 29.12.2026 (Fantasie-Gfx: Bodenkontakt, Ultra, Prefetch 2–3 km)
+- **Bodenkontakt:** FAN3-Modelle mit Fusspunkt = BoundingBox-Min, 5–15 cm Sink; LOD-Nadelbäume fussnormalisiert. Abstand > 0.2 m = FAIL.
+- **Qualität Ultra:** Einstellung `q3d` Auto/Niedrig/Hoch/Ultra (Default Hoch); Ultra nur auf starken Geräten, Auto-Fallback auf Hoch bei niedriger FPS. Höheres DPR/Range-Budget.
+- **Prefetch:** Gelände + Vegetation ≥2 km (Hoch) / 3 km (Ultra) voraus; Erstpuffer + Idle/`requestIdleCallback`, pro Frame zeitlich gedeckelt. LOD-Kette nah/mittel/fern (Impostors), weiches Einblenden statt Pop. Kein Neu-Spawn innerhalb 300 m nach Erstfüllung.
+- **PBR/HDRI:** CC0 1024px (ambientCG/Poly Haven) inkl. Asphalt mit Rissen, Canyon-Fels mit Normal/Displacement; HDRI + ACES; Wind im Vertex-Shader.
+- **Postprocessing:** `vendor/postprocessing` + `vendor/n8ao` lokal (kein CDN); leichter Bloom-Pfad für Ultra.
+- **Credits:** `CREDITS.md` + `assets/tex/LICENSE.md`; Lazy-Load nur Wald/Canyon.
+- **Test:** `run-test-v16137-fan3-ground.js` – Bodenkontakt, Prefetch ≥2 km, kein Pop <300 m, Ultra-Option.
+- **Fix:** Nah-Vegetation (Farne/Gras) erst nach GLTF-Load festschreiben; `sw.js` `BUILD = 'dev'` für Update-Tests.
+- **Version:** 0.16.141 (nach Brienzersee 0.16.140 auf main; Inhalt der geplanten 0.16.137).
+- **Unverändert:** see/coast/alp, GPX, HUD, Sensoren, Physik; keine Skeku-Assets. Agent mergt/deployt nicht.
 
 ## v0.16.140 – 29.12.2026 (3D-Grafik: Brienzersee und Thunersee)
 
@@ -930,3 +949,4 @@
 
 **Behoben (Review)**
 - Speichern schlug bei vollem Speicher still fehl → Fahrt konnte verloren gehen. Jetzt: alte Sekundendaten opfern, sonst deutliche Warnung.
+

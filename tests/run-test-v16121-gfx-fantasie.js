@@ -1,4 +1,4 @@
-// v0.16.133: Fantasie-Gfx wald/canyon – GLTF-Unterholz + Gras/Licht; see/coast/alp/GPX unberührt
+// v0.16.137: Fantasie-Gfx wald/canyon – GLTF-Unterholz + Gras/Licht; see/coast/alp/GPX unberührt
 const { launch, sleep, verGte } = require('./lib-cdp');
 const fs = require('fs'), path = require('path'), http = require('http');
 
@@ -17,11 +17,12 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     const lod = rd('src/js/32b-fan-pine-lod.js');
     const hi = rd('src/js/30-hi-gfx.js');
     const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
-    ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.133')), 'Version ≥0.16.133 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
+    ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.137')), 'Version ≥0.16.137 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
     const mHome = srcIdx.match(/v(0\.16\.\d+)/);
-    ok(!!(mHome && verGte(mHome[1], '0.16.133')), 'Startseiten-Version ≥0.16.133', mHome && mHome[1]);
+    ok(!!(mHome && verGte(mHome[1], '0.16.137')), 'Startseiten-Version ≥0.16.137', mHome && mHome[1]);
     ok(/@@include js\/32b-fan-pine-lod\.js/.test(srcIdx), 'src/index.html bindet 32b-fan-pine-lod.js ein');
     ok(/@@include js\/32-gfx-fantasie\.js/.test(srcIdx), 'src/index.html bindet 32-gfx-fantasie.js ein');
+    ok(/@@include js\/32c-fan-ultra-pp\.js/.test(srcIdx), 'src/index.html bindet 32c-fan-ultra-pp.js ein');
     ok(/type="importmap"|imports.:.\{."three"/.test(srcIdx) || /importmap/.test(srcIdx), 'Import-Map für three');
     ok(/isFanGfx|FANGFX_IDS|fanDecorate|fanLoadTex|fanPineSimple|FAN3_ENABLE/.test(idx), 'index.html enthält Fantasie-Gfx + FAN3');
     ok(/FANGFX_IDS=\{wald:1,canyon:1\}/.test(fan), 'Fantasie-Gfx nur für wald/canyon');
@@ -29,7 +30,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     ok(/FAN_PINE_LOD=\{[\s\S]*pine1:[\s\S]*pine3:/.test(lod), 'Pine-LOD enthält pine1 und pine3');
     ok(/fanPineSimple|FAN3_ENABLE\s*=\s*1/.test(fan) && /PineTree_1\.glb/.test(fan), 'fanPine gestaffelt + Quaternius-GLTF Overlay aktiv');
     ok(/\/leav\|leaf\|/.test(fan) && /FAN_PINE_LOD/.test(fan), 'FAN3 matcht *_Leaves, Fallback nutzt Pine-LOD');
-    ok(/rotation\.order='YXZ'/.test(fan) && /d=-8;d<=rad/.test(fan), 'FAN3 setzt GLTF aufrecht und platziert zuerst die sichtbare Strecke');
+    ok(/rotation\.order='YXZ'/.test(fan) && (/for\(d=0;d<=ahead;d\+\+\)/.test(fan) || /for\(d=0;d<=lim;d\+\+\)/.test(fan)) && /Nah→fern/.test(fan), 'FAN3 setzt GLTF aufrecht und platziert zuerst die sichtbare Strecke');
     ok(/t==='bush'\|\|t==='fern'/.test(fan) && /t==='rock'\|\|t==='rockred'/.test(fan) && /FAN3\.st===2&&FAN3\._ok&&Math\.abs\(so\.x\|\|0\)<13/.test(fan), 'nahe Sträucher/Felsen aus FAN3 statt RawShader-Füllung');
     ok(/fan3ShadowRecv|ShadowMaterial|wantSh/.test(fan) && /zMid|zFront|zBack/.test(fan), 'FAN3-Schatten + Canyon-Tiefe');
     ok(/uFogMax\|\|0,\.78/.test(fan) && /Grass_Large\.glb/.test(fan), 'stärkerer Dunst + GLTF-Grasbüschel');
