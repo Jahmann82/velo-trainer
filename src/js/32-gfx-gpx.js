@@ -285,36 +285,32 @@ function pineGpx123(A,p,sc,h){
   }
  }
  if(leafMax<=0)leafMax=3.4;
- var woodCap=Math.min(leafMin>0&&leafMin<leafMax?leafMin*.92:leafMax*.45,1.15);
+ /* Stamm nur im unteren Viertel; alles darüber = Laub (keine braune Spitze) */
+ var woodCap=Math.min(leafMin>0&&leafMin<leafMax?leafMin*.55:leafMax*.28,.85);
  function XF(x,y,z){return [p[0]+(cs*x+sn*z)*sx,p[1]+y*sy,p[2]+(-sn*x+cs*z)*sx]}
  if(POS&&IDX){
   for(var i=0;i<IDX.length;i+=3){
    var ia=IDX[i]*3,ib=IDX[i+1]*3,ic=IDX[i+2]*3;
    var ya=POS[ia+1],yb=POS[ib+1],yc=POS[ic+1],ymax=Math.max(ya,yb,yc);
    var isW=i<woodN*3&&ymax<=woodCap;
-   /* alles oberhalb woodCap = Laub (auch ehemalige Holz-Spitze) */
-   var a=XF(POS[ia],isW?ya:ya,POS[ia+2]);
-   var b=XF(POS[ib],isW?yb:yb,POS[ib+2]);
-   var c=XF(POS[ic],isW?yc:yc,POS[ic+2]);
+   /* Holz-Tris oberhalb woodCap → Laub, Y unter leafMax gestaucht */
    if(!isW&&i<woodN*3){
-    /* Holz-Spitze als Laub, Y leicht gestaucht unter leafMax */
-    var shrink=leafMax*.96/Math.max(ymax,.01);
-    a=XF(POS[ia],ya*shrink,POS[ia+2]);
-    b=XF(POS[ib],yb*shrink,POS[ib+2]);
-    c=XF(POS[ic],yc*shrink,POS[ic+2]);
+    var shrink=Math.min(1,leafMax*.88/Math.max(ymax,.01));
+    tri(A,XF(POS[ia],ya*shrink,POS[ia+2]),XF(POS[ib],yb*shrink,POS[ib+2]),XF(POS[ic],yc*shrink,POS[ic+2]),sh(leaf,.95),0.99);
+    continue;
    }
-   tri(A,a,b,c,isW?wood:leaf,isW?MAT_WOOD:0.99);
+   tri(A,XF(POS[ia],ya,POS[ia+2]),XF(POS[ib],yb,POS[ib+2]),XF(POS[ic],yc,POS[ic+2]),isW?wood:leaf,isW?MAT_WOOD:0.99);
   }
-  /* gestapelte Kronenkegel – keine kahle Spitze sichtbar */
-  var tiers=[[1.0,.0],[.92,.18],[.82,.32],[.70,.48],[.55,.62]];
+  /* dichte Kronenkegel über leafMax – Spitze immer grün */
+  var tiers=[[1.12,.02],[1.02,.14],[.94,.26],[.84,.40],[.72,.55],[.58,.70],[.44,.82]];
   for(var ti=0;ti<tiers.length;ti++){
-   var ty=leafMax*tiers[ti][0],tr=.12+tiers[ti][1],ty2=leafMax*Math.max(tiers[ti][0]-.1,.42);
-   var tip=XF(0,ty+.04,0);
-   for(var k=0;k<7;k++){
-    var a0=k*Math.PI*2/7,a1=(k+1)*Math.PI*2/7;
+   var ty=leafMax*tiers[ti][0],tr=.08+tiers[ti][1]*sc*.55,ty2=leafMax*Math.max(tiers[ti][0]-.12,.35);
+   var tip=XF(0,ty+.06,0);
+   for(var k=0;k<8;k++){
+    var a0=k*Math.PI*2/8,a1=(k+1)*Math.PI*2/8;
     var p0=XF(Math.cos(a0)*tr,ty2,Math.sin(a0)*tr);
     var p1=XF(Math.cos(a1)*tr,ty2,Math.sin(a1)*tr);
-    tri(A,tip,p0,p1,sh(leaf,.9+ti*.04+k*.01),0.99);
+    tri(A,tip,p0,p1,sh(leaf,.88+ti*.03+k*.008),0.99);
    }
   }
  }
