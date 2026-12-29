@@ -6,6 +6,7 @@
 - **Postprocessing:** `vendor/postprocessing` + `vendor/n8ao` lokal (kein CDN); leichter Bloom-Pfad für Ultra.
 - **Credits:** `CREDITS.md` + `assets/tex/LICENSE.md`; Lazy-Load nur Wald/Canyon.
 - **Test:** `run-test-v16137-fan3-ground.js` – Bodenkontakt, Prefetch ≥2 km, kein Pop <300 m, Ultra-Option.
+- **Fix:** Nah-Vegetation (Farne/Gras) erst nach GLTF-Load festschreiben; `sw.js` `BUILD = 'dev'` für Update-Tests.
 - **Unverändert:** see/coast/alp, GPX, HUD, Sensoren, Physik; keine Skeku-Assets. Agent mergt/deployt nicht.
 
 ## v0.16.136 – 29.12.2026 (Hi-Gfx Realismus see/coast/alp)

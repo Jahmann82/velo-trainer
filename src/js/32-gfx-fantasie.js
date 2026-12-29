@@ -695,8 +695,8 @@ function fan3Load(){
        /* Chunks neu bauen: nahe RawShader-Nadelbäume weglassen (FAN3 übernimmt) */
        try{if(G&&G.chunks&&typeof R!=='undefined'&&R&&R.route&&isFanGfx(R.route)){Object.keys(G.chunks).forEach(function(k){try{t3Free(G.chunks[k].buf)}catch(e){}});G.chunks={};G.key=''}}catch(e){}
       }
-      if(left<=0){FAN3.st=ok?2:3;dlog('Fantasie-GLTF '+ok+'/'+jobs.length);fan3EnsureScene()}
-     },undefined,function(){left--;if(left<=0){FAN3.st=ok?2:3;dlog('Fantasie-GLTF teilweise '+ok)}});
+      if(left<=0){FAN3._jobsDone=1;FAN3.st=ok?2:3;dlog('Fantasie-GLTF '+ok+'/'+jobs.length);fan3EnsureScene()}
+     },undefined,function(){left--;if(left<=0){FAN3._jobsDone=1;FAN3.st=ok?2:3;dlog('Fantasie-GLTF teilweise '+ok)}});
     });
    });
   }).catch(function(e){FAN3.st=3;dlog('GLTFLoader: '+(e&&e.message))});
@@ -799,8 +799,18 @@ function fan3AddOne(r,kind,i,x,scMul,sy,along,lod){
 }
 /* Station erzeugen: LOD0 nah voll, LOD1 mittel vereinfacht, LOD2 fern Impostor */
 function fan3DoneSlot(arr){arr._fanDone=1;return arr}
+/* Nah-Stationen erst festschreiben, wenn Farne/Gras geladen sind – sonst bleibt die Station ohne Unterholz */
+function fan3StationReady(r,lod){
+ if(FAN3._jobsDone)return 1;
+ if(lod>=2)return !!(FAN3.tpl.pine||FAN3.tpl.pineImp||FAN3.tpl.rockQ||FAN3.tpl.pine2);
+ var desert=r&&r.theme&&r.theme.bg==='desert';
+ if(desert)return !!(FAN3.tpl.rockQ&&(lod>=1||(FAN3.tpl.bushQD&&FAN3.tpl.grassQD)));
+ if(lod>=1)return !!(FAN3.tpl.pine&&FAN3.tpl.bushQ);
+ return !!(FAN3.tpl.pine&&FAN3.tpl.fern&&FAN3.tpl.grassQ&&FAN3.tpl.bushQ);
+}
 function fan3GenStation(r,i,lod){
  if(!FAN3.byI)FAN3.byI={};if(FAN3.byI[i]&&FAN3.byI[i]._fanDone)return;
+ if(!fan3StationReady(r,lod))return;
  FAN3.byI[i]=fan3DoneSlot([]);
  var desert=r.theme.bg==='desert',low=S.q3d===1||(S.q3d===0&&G.lvl>=3);
  var n0=FAN3.placed?FAN3.placed.length:0,cap=low?4:(lod>=2?2:(lod===1?5:(fanIsUltra()?12:9)));
@@ -866,6 +876,7 @@ function fan3Drain(r,msBudget){
  while(FAN3.q.length&&(performance.now()-t0)<(msBudget||3.5)){
   var job=FAN3.q.shift();
   if(FAN3.byI[job.i]&&FAN3.byI[job.i]._fanDone)continue;
+  if(!fan3StationReady(r,job.lod)){FAN3.q.unshift(job);break}
   /* Nach Erstpuffer: innerhalb 300 m keine neuen Objekte (auch keine Nachverdichtung) */
   if(FAN3._hot&&job.fwd<(FAN3.protectM||300)){FAN3.byI[job.i]=fan3DoneSlot([]);continue}
   fan3GenStation(r,job.i,job.lod);n++;
