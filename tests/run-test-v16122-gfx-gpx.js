@@ -75,6 +75,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
       return true;
     })()`);
     await b.nav(U, 2000);
+    await b.ev('GEO.on=0;true'); /* prüft die Ersatzgrafik; Geodaten prüft run-test-v16144-geo.js */
 
     const flags = await b.ev(`(function(){
       function countT(r,t){var n=0;if(!r||!r.sp)return 0;for(var i=0;i<r.sp.length;i++){var a=r.sp[i]||[];for(var q=0;q<a.length;q++)if(a[q].t===t)n++}return n}

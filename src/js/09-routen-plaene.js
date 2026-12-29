@@ -23,7 +23,13 @@ function trackRoute(def){var p=def.pts,lat0=p[0][0]*Math.PI/180,kx=Math.cos(lat0
  var loop=L>1500&&Math.hypot(P[0][0]-P[P.length-1][0],P[0][1]-P[P.length-1][1])<150;
  var NR=Math.max(20,Math.floor(L/SEG)),x=new Float32Array(NR),y=new Float32Array(NR),e=new Float32Array(NR);k=0;
  for(i=0;i<NR;i++){var d=loop?i*L/NR:Math.min(L,i*SEG);while(k<P.length-2&&cum[k+1]<d)k++;var t=(d-cum[k])/((cum[k+1]-cum[k])||1);x[i]=P[k][0]+(P[k+1][0]-P[k][0])*t;y[i]=P[k][1]+(P[k+1][1]-P[k][1])*t;e[i]=P[k][2]+(P[k+1][2]-P[k][2])*t}
- e=smoothArr(smoothArr(median5(e,loop),12,loop),12,loop);x=smoothArr(smoothArr(x,3,loop),3,loop);y=smoothArr(smoothArr(y,3,loop),3,loop);
+ e=smoothArr(smoothArr(median5(e,loop),12,loop),12,loop);
+ if(def.builtin&&!loop){
+  /* v0.16.144: Strasse liegt genau auf der GPX-Linie (höchstens 1 m Ausrundung in Knicken), passend zum Geländemodell */
+  var xs=smoothArr(x,1,false),ys=smoothArr(y,1,false);
+  for(i=1;i<NR-1;i++){var ox=xs[i]-x[i],oy=ys[i]-y[i],od=Math.hypot(ox,oy),of=od>1?1/od:1;xs[i]=x[i]+ox*of;ys[i]=y[i]+oy*of}
+  xs[0]=x[0];ys[0]=y[0];xs[NR-1]=x[NR-1];ys[NR-1]=y[NR-1];x=xs;y=ys}
+ else{x=smoothArr(smoothArr(x,3,loop),3,loop);y=smoothArr(smoothArr(y,3,loop),3,loop);}
  if(loop){var M=Math.min(60,NR>>2),gx=x[0]-x[NR-1]-(x[NR-1]-x[NR-2]),gy=y[0]-y[NR-1]-(y[NR-1]-y[NR-2]),ge=e[0]-e[NR-1];for(i=NR-M;i<NR;i++){var f=(i-(NR-M))/M;x[i]+=gx*f;y[i]+=gy*f;e[i]+=ge*f}}
  var RUN=loop?0:400,N=NR+RUN,el=new Float32Array(N),mx=new Float32Array(N),my=new Float32Array(N),b0=Math.max(0,NR-11),dx=(x[NR-1]-x[b0])/(NR-1-b0||1),dy=(y[NR-1]-y[b0])/(NR-1-b0||1),dn=Math.hypot(dx,dy)||1;
  for(i=0;i<N;i++){if(i<NR){el[i]=e[i];mx[i]=x[i];my[i]=y[i]}else{el[i]=e[NR-1];mx[i]=x[NR-1]+dx/dn*SEG*(i-NR+1);my[i]=y[NR-1]+dy/dn*SEG*(i-NR+1)}}

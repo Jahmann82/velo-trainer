@@ -36,7 +36,7 @@
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.142</b></p>
+v0.16.144
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -159,6 +159,12 @@
  <h1>Einstellungen</h1>
  <div id="setRows"></div>
  <div class="row" style="margin-top:1.2rem"><button data-act="back">Zurück</button><button data-act="clearhist">Verlauf löschen</button></div>
+ <div id="credits" style="margin-top:1.4rem;font-size:.85rem;opacity:.8;line-height:1.45">
+  <b>Quellen und Credits</b><br>
+  Geländehöhen swissALTI3D und Luftbilder SWISSIMAGE: © swisstopo (Bundesamt für Landestopografie swisstopo, Open Government Data)<br>
+  Seen: © BAFU · Gebäude: GWR © BFS<br>
+  Himmel und Texturen: Poly Haven (CC0) · 3D-Modelle: Quaternius (CC0) · Three.js (MIT)
+ </div>
 </section>
 
 <section id="history" class="screen">
@@ -404,6 +410,7 @@
 @@include js/32-gfx-gpx.js
 @@include js/33-gfx-gpx-brienzersee-daten.js
 @@include js/33-gfx-gpx-see.js
+@@include js/34-gfx-geo.js
 </script>
 </body>
 </html>

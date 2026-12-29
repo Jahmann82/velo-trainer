@@ -1,3 +1,14 @@
+## v0.16.144 – 29.12.2026 (3D-Grafik: echtes Gelände und Luftbilder von swisstopo)
+
+- **Geodaten:** Gotthard und Brienzersee liegen auf dem Höhenmodell swissALTI3D mit Luftbildern SWISSIMAGE (© swisstopo). Die vorverarbeiteten Kacheln in `assets/geo/` decken einen Korridor von ±2.5 km ab und werden mit der Entfernung gröber. `tools/gen-geo.py` erzeugt sie; Anleitung in `docs/GEODATEN.md`.
+- **Darstellung:** Luftbild als Grundfarbe in der Ferne, PBR-Detailtexturen für Gras, Fels und Schnee in der Nähe. ACES-Tonkurve, CC0-HDRI-Himmel, weiche Schatten von Gelände und Modellen, Höhendunst.
+- **Strasse:** Die eingebauten Strecken folgen jetzt genau der GPX-Linie (höchstens 1 m Ausrundung). Das Gelände schliesst nahtlos an die Fahrbahn an.
+- **Bodenhaftung:** Bäume, Häuser, Leitplanken und Steine stehen 10 cm im neuen Gelände. GLTF-Bäume werden vom Gelände verdeckt.
+- **Voraus:** Gelände, Strasse und Vegetation stehen 3 km voraus bereit. Nach dem Vorspulen erscheint nichts Neues innerhalb von 300 m. Test: `tests/run-test-v16144-geo.js`.
+- **Credits:** Quellenangaben mit © swisstopo in den Einstellungen.
+- **Rückfall:** Solange die Kacheln laden oder fehlen, bleibt die bisherige Grafik aktiv.
+- **sw.js:** VERSION = App-Version.
+
 ## v0.16.142 – 29.12.2026 (3D-Grafik: Gotthard Quaternius-GLTF-Nadelbäume)
 
 - **Fix:** Gotthard (`32-gfx-gpx.js`): Quaternius-CC0-Nadelbäume als echte GLTF-Meshes im MeshStandard-Overlay; RawShader-Pines nur Fallback.

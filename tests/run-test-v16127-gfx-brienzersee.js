@@ -38,6 +38,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     await b.nav(U, 1600);
     await b.ev("localStorage.clear();localStorage.setItem('vt.wiz','1');localStorage.setItem('vt.guide',JSON.stringify({done:true}));true");
     await b.nav(U, 2000);
+    await b.ev('GEO.on=0;true'); /* prüft die Ersatzgrafik; Geodaten prüft run-test-v16144-geo.js */
     for (let i = 0; i < 40 && !(await b.ev("document.readyState==='complete'&&typeof ROUTES!=='undefined'")); i++) await sleep(500);
 
     console.log('== Strecke ==');
