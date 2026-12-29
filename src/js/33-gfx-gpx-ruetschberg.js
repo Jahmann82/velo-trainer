@@ -15,7 +15,8 @@ function rbTheme(r){
  th.grass=['#5a8a3c','#4f7e34'];th.side=['#7a7a5e','#6e6e54'];
  th.road=['#5c6066','#54585e'];th.rumble=['#9a9688','#8e8a7c'];
  th.lane='#f7f7f4';th.far='#6a7a5a';th.gfxGpxSoft=1;
- th.sprites=['tree','pine','bush','house','grass','tree','bush','pine'];
+ /* Vegetation nur als Geo-Fotobillboards – keine Sprite-Pines/Büsche */
+ th.sprites=['house','grass','rock','house','grass','rock','house','grass'];
 }
 /* Gebäude und Strassenbreiten an GPX-Index nach dem Resampling mappen */
 function rbDecorate(r){
@@ -49,6 +50,6 @@ var _rbTextured=gfxGpxTextured;
 gfxGpxTextured=function(r){return _rbTextured(r)||isGfxGpxRuetschberg(r)};
 var _rbBuildInst=buildInst11;
 buildInst11=function(r){_rbBuildInst(r);if(!isGfxGpxRuetschberg(r)||!G.i11||!G.i11.bk)return;
- G.i11.bk.forEach(function(b){if(!b)return;['pine','tree','fence'].forEach(function(k){if(b[k])b[k].length=0})});
- G.i11.visKey=null;if(G.i11.mesh)['pine','tree','fence'].forEach(function(k){if(G.i11.mesh[k])G.i11.mesh[k].cnt=0})};
+ G.i11.bk.forEach(function(b){if(!b)return;['pine','tree','bush','fence'].forEach(function(k){if(b[k])b[k].length=0})});
+ G.i11.visKey=null;if(G.i11.mesh)['pine','tree','bush','fence'].forEach(function(k){if(G.i11.mesh[k])G.i11.mesh[k].cnt=0})};
 var _rbStart=startRide;startRide=function(cfg){var o=_rbStart.apply(this,arguments);if(R&&isGfxGpxRuetschberg(R.route))gfxGpxLoadTex();return o};

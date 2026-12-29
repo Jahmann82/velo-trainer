@@ -55,6 +55,8 @@ function bzDecorate(r){
  th.sky=['#4f8fd4','#cfe4f4'];th.fog='#bfd2e2';th.grass=['#5b8a37','#548233'];th.side=['#8d8a7c','#857f72'];
  /* etwas dunklerer Asphalt, damit die CC0-Textur und Markierungen klarer wirken */
  th.road=['#5a5d62','#55585d'];th.rumble=['#8f8a7e','#857f72'];th.lane='#f7f7f4';th.far='#54707a';
+ /* Geo: Vegetation nur als CC0-Fotobillboards – keine Sprite-Pines/Büsche */
+ th.sprites=['house','grass','rock','house','grass','rock','house','grass'];
 }
 
 /* 3D-Objekte erst bei der ersten 3D-Fahrt berechnen (nicht beim App-Start); r.sp bleibt für die 2D-Ansicht unverändert */
@@ -209,7 +211,7 @@ function bzTree(A,x,y,z,sc,seed,broad,near){
   bzCrown(A,x,y+3.3*sc,z,2.0*sc,1.9*sc,col,seed,seg,BZ_FLAT);
   if(near){bzCrown(A,x+1.1*sc,y+2.8*sc,z+.5*sc,1.2*sc,1.2*sc,sh(col,1.1),seed+31,7,BZ_FLAT);bzCrown(A,x-.9*sc,y+3.9*sc,z-.6*sc,1.15*sc,1.15*sc,sh(col,.9),seed+57,7,BZ_FLAT)}
  }else if(near&&typeof pineGpx123==='function'&&typeof GFXGPX_PINE_POS!=='undefined'){
-  /* nahe Nadelbäume: Quaternius wie Gotthard (kein Kegelstumpf) */
+  /* nahe Nadelbäume: Quaternius wie Gotthard – nur Fallback ohne Geo (Geo stubbt Chunks) */
   var n0=A.length;pineGpx123(A,[x,y,z],sc*(.85+.25*h),h);
   /* der Shader färbt Code 0.99 grau ein; Nadelgrün bleibt als reine Vertexfarbe erhalten */
   for(var v=n0;v<A.length;v+=7)if(A[v+6]>.95){A[v+3]=col[0]*(.7+A[v+4]*1.4);A[v+4]=col[1]*(.7+A[v+4]*1.4);A[v+5]=col[2]*1.2;A[v+6]=BZ_FLAT}

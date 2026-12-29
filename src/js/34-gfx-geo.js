@@ -4,8 +4,8 @@
    Gelände, Strasse und Vegetation stehen vor dem Losfahren 3 km voraus bereit und werden danach
    in Leerlaufzeiten mit festem Budget je Bild nachgeführt. Berge reichen in einer LOD-Kette bis zum Horizont. */
 var GEO_IDS={ch_gotthard:'gotthard',ch_brienzersee:'brienzersee',ch_ruetschberg:'ruetschberg'};
-/* Max. sichtbare CC0-Fotobäume je Bild – hält renderMs unter 8 ms */
-var GEO_PHOTO_MAX=160;
+/* Max. sichtbare CC0-Fotobäume je Bild – hält phone3d renderMs ≤ 9 ms */
+var GEO_PHOTO_MAX=72;
 var GEO_AHEAD=3000,GEO_BACK=600,GEO_SIDE=380,GEO_RING=900;
 var GEO_LOD0=170,GEO_LOD1=250,GEO_NEAR=280;
 var GEO={D:{},cur:null,W:null,sky:null,skySt:0,mats:null,sh:null,on:1,cell:8,n:32,cap:3,sec:32,idle:0,maxWork:0,work:0};
@@ -205,6 +205,7 @@ function geoSkyLoad(){
 /* ---------- Shader ---------- */
 var GEO_PREC='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
 var GEO_COMMON='uniform vec3 uSun;uniform vec3 uSunC;uniform vec3 uAmb;uniform vec3 uHz;uniform float uHaze;uniform float uExp;'
++'vec3 lin(vec3 c){return c*c;}'
 +'vec3 aces(vec3 x){x*=uExp;return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);}'
 +'vec3 srgb(vec3 x){return sqrt(x)*(1.03-0.03*x);}'
 +'float hazeF(float d,float y){float f=1.0-exp(-max(d-30.0,0.0)/uHaze);return f*(1.0-0.4*smoothstep(1200.0,2800.0,y));}';
@@ -447,10 +448,16 @@ function geoPhotoMat(){
   +' gl_Position=s<=0.0?vec4(2.0,2.0,2.0,1.0):proj(w);}';
  var FS=GEO_PREC+'varying vec2 vU;varying float vD;varying float vAt;varying float vBr;uniform sampler2D uA,uB;uniform vec3 uHzD;'
   +GEO_COMMON
+  /* Wie hi-gfx-Impostor: Albedo linearisieren, dann beleuchten, srgb nur am Ausgang – sonst wirken Bäume milchig/weissgrün.
+     Alpha-Schnitt + Premult-Rand: helle Atlas-Fransen (Kartenkanten) verwerfen. */
   +'void main(){vec4 t;if(vAt<0.5)t=texture2D(uA,vU);else t=texture2D(uB,vU);'
-  +' if(t.a<0.36-0.12*smoothstep(40.0,250.0,vD))discard;'
-  +' vec3 a=t.rgb*vec3(0.92,1.04,0.86)*vBr;vec3 c=a*(uAmb*1.05+uSunC*0.75);'
-  +' gl_FragColor=vec4(mix(srgb(aces(c)),uHzD,hazeF(vD,0.0)),1.0);}';
+  +' float cut=0.38-0.12*smoothstep(40.0,250.0,vD);'
+  +' if(t.a<cut)discard;'
+  +' vec3 a=t.rgb*vec3(0.82,1.14,0.72)*vBr;'
+  +' a*=smoothstep(cut,min(1.0,cut+0.35),t.a);'
+  +' vec3 c=lin(a)*(uAmb*0.88+uSunC*0.58);'
+  +' float luma=dot(c,vec3(0.30,0.59,0.11));c=mix(vec3(luma),c,1.45);'
+  +' gl_FragColor=vec4(mix(srgb(aces(c)),uHzD,hazeF(vD,0.0)*0.75),1.0);}';
  var g=new TH.InstancedBufferGeometry(),base=new Float32Array([-.5,0,.5,0,.5,1,-.5,0,.5,1,-.5,1]);
  g.setAttribute('aP',new TH.BufferAttribute(base,2));g.setAttribute('position',new TH.BufferAttribute(base,2));
  GEO.photoG={geo:g,cap:0,cnt:0,ib:null};
@@ -638,16 +645,14 @@ function geoPlantJob(W,b){
    /* Ufer: etwas niedriger, damit der Seeblick frei bleibt */
    if(lakeGap&&d<55)sc*=.72;
    cnt+=put(kind,x,z,sc,seed,kind===2?5+2.6*sc:5.5+1.6*sc)}
-  else if(d<45&&q>.93&&(see||hgt<1850)&&!tg){var c=geoColor(T,x,z);if(c&&c[1]>=c[0]-4)put(3,x,z,.9+hash(seed+2)*.9,seed,7)}
+  /* Keine Mesh-Büsche/Kegel (kind 3) – nur Foto-Bäume und Steine (kind 4) */
   else if(!see&&!tg&&q>.5&&q<.5+(hgt>1700?.06:.008)*dens&&d<150)put(4,x,z,.45+hash(seed+1)*1.1,seed,8)}
  if(gz<B)return false;
- /* Obstbäume und Gebüsch bei Häusern und am Ufer */
+ /* Obstbäume bei Häusern und am Ufer – nur Foto-Laub (kind 2), keine Mesh-Kegel */
  if(wet)H.forEach(function(h,k){var q=hash(h.seed*1.7);if(q<.45){var a=q*40;put(2,h.x+Math.cos(a)*(h.w*.8+5),h.z+Math.sin(a)*(h.w*.8+5),.7+q,h.seed+k,9)}});
  if(wet)for(var s=0;s<120;s++){var px=ox+hash(ox+s*3.3)*B,pz=oz+hash(oz+s*7.1+1)*B,yy=geoNearY(D,px,pz),lv0=(D.lakes&&D.lakes[0]&&D.lakes[0].lv)||560;
   if(yy<lv0+20&&(geoLake(D,px+10,pz,lv0-10)||geoLake(D,px-10,pz,lv0-10)||geoLake(D,px,pz+10,lv0-10)||geoLake(D,px,pz-10,lv0-10))){
-   /* Rüetschberg: kleine Laub-Fotobäume am Ufer (keine Mesh-Kugeln), Seeblick bleibt frei */
-   if(tg){if(hash(s*1.9)>.62)put(2,px,pz,.5+hash(s)*.4,ox+s,10)}
-   else put(s%5===0?2:3,px,pz,s%5===0?1.1:1.4+hash(s)*.6,ox+s,8)}}
+   if(hash(s*1.9)>(tg?.62:.45))put(2,px,pz,.5+hash(s)*.45,ox+s,10)}}
  b.o=new Float32Array(O);b.n=O.length/8;
  /* Versatz der Modelle beim Gleiten des Geländes */
  b.mo=new Float32Array(b.n*2);var S=GEO.cell,N=GEO.n,P=b.m.P;
@@ -865,13 +870,13 @@ function geoDrawInst(W,cam,VP,fx,fz,now,fog){
   var far=3100,MAX=GEO_PHOTO_MAX,ph=GEO.photoTmp||(GEO.photoTmp=new Float32Array(12*MAX)),pc=0;
   var push=function(k,o,j,sx,sy,born,kind,dy){var m=all[k],b=m.tmp;if((cnt[k]+1)*12>b.length){var nb=new Float32Array(b.length*2);nb.set(b);m.tmp=b=nb}
    var q=cnt[k]++*12,t=o[j+6];b[q]=o[j];b[q+1]=o[j+1]+dy;b[q+2]=o[j+2];b[q+3]=o[j+3];b[q+4]=sx;b[q+5]=sy;b[q+6]=far;b[q+7]=born;b[q+8]=t;b[q+9]=t;b[q+10]=t;b[q+11]=kind};
-  var pushPh=function(o,j,dy,kind,d){if(pc>=MAX||d>1100)return;
-   if(d>280&&(o[j]*.37+o[j+2]*.61-Math.floor(o[j]*.37+o[j+2]*.61))>(d>550?.3:.5))return;
+  var pushPh=function(o,j,dy,kind,d){if(pc>=MAX||d>700)return;
+   if(d>180&&(o[j]*.37+o[j+2]*.61-Math.floor(o[j]*.37+o[j+2]*.61))>(d>380?.22:.38))return;
    var e=geoPhotoCell(kind,hash(o[j]*1.7+o[j+2]*3.1+kind));if(!e)return;
-   var lod=d<60?1:d<150?.88:d<320?.75:.58,sc=o[j+5]*lod,ch=e[7]*sc*(kind===2?.95:1.05),hw=e[6]*ch/e[7],q=pc++*12;
-   var br=(.88+hash(o[j]*91.7+o[j+2])*.24)*(kind===2?1.15:1.22);
+   var lod=d<40?1:d<100?.78:d<220?.6:.42,sc=o[j+5]*lod,ch=e[7]*sc*(kind===2?.95:1.05),hw=e[6]*ch/e[7],q=pc++*12;
+   var br=(.78+hash(o[j]*91.7+o[j+2])*.16)*(kind===2?1.02:1.05);
    ph[q]=o[j];ph[q+1]=o[j+1]+dy;ph[q+2]=o[j+2];ph[q+3]=hash(o[j]+kind)>.5?hw:-hw;
-   ph[q+4]=e[2];ph[q+5]=e[3];ph[q+6]=e[4];ph[q+7]=e[5];ph[q+8]=ch;ph[q+9]=br;ph[q+10]=kind===2?1000:1400;ph[q+11]=e[1]};
+   ph[q+4]=e[2];ph[q+5]=e[3];ph[q+6]=e[4];ph[q+7]=e[5];ph[q+8]=ch;ph[q+9]=br;ph[q+10]=kind===2?900:1200;ph[q+11]=e[1]};
   var B=geoBSize(),fw=Math.max(1.3,1.15*G.cv.width/Math.max(1,G.cv.height)*.72);
   /* Blöcke nah→fern, damit das Foto-Budget die nächsten Bäume füllt */
   var bls=[];W.blocks.forEach(function(bl){if(!bl.n)return;var bd=geoRectD(cam[0],cam[2],bl.ox,bl.oz,B);if(bd>1800||(fog&&bd>120)||!geoInView(bl.ox+B/2,bl.oz+B/2,B*.8+30,cam,fx,fz))return;bls.push([bd,bl])});
@@ -882,9 +887,11 @@ function geoDrawInst(W,cam,VP,fx,fz,now,fog){
     var k=o[j+7],dy=0,M0=GEO_MO[0];
     if(d>M0[0]){var m1=geoSm(M0[0],M0[1],d),m2=geoSm(M0[2],M0[3],d),d1=bl.mo[(j>>3)*2]*m1;dy=d1+(bl.mo[(j>>3)*2+1]-d1)*m2}
     far=k===3||k===4?1100:k<5&&(o[j]*.37+o[j+2]*.61-Math.floor(o[j]*.37+o[j+2]*.61))<.45?1500:3100;if(d>far+20)continue;
+    /* Foto an: nur CC0-Billboards für Bäume; keine Mesh-/Impostor-Kegel (kind 0–3) */
     if(usePhoto&&k<3){if(!fog)pushPh(o,j,dy,k,d);continue}
+    if(usePhoto&&k===3)continue;
     if(k<5&&d<LD[1]+20)push(k,o,j,o[j+4],o[j+5],bl.born,k,dy);
-    if(d>LD[0]-20&&!fog){if(k===5)push(5,o,j,o[j+4],o[j+5],bl.born,5,dy);else{var t=tpl[k];push(5,o,j,t.iw*o[j+4],t.h*o[j+5],bl.born,k,dy)}}}}
+    if(d>LD[0]-20&&!fog){if(k===5)push(5,o,j,o[j+4],o[j+5],bl.born,5,dy);else if(!usePhoto||k>3){var t=tpl[k];push(5,o,j,t.iw*o[j+4],t.h*o[j+5],bl.born,k,dy)}}}}
   all.forEach(function(m,k){geoInstSet(m,m.tmp,cnt[k])});
   if(usePhoto)geoPhotoSet(ph,pc);else if(GEO.photoG)GEO.photoG.cnt=0}
  function U(){var u=geoApplyEnv(t3U());u.uCam=cam;u.uVP=VP;u.uNow=now;u.uLod=LD;return u}
@@ -973,7 +980,8 @@ sky10Draw=function(W,H,hy,s0,s1,fog,now){var r=geoRoute();
   GEO.skyU=u;return true}
  return _geoSky10(W,H,hy,s0,s1,fog,now)};
 var _geoRing=drawRing1626;drawRing1626=function(o,M){var r=geoRoute();if(r&&(r._geo||geoPending(r)))return;return _geoRing(o,M)};
-var _geoInst=drawInst11;drawInst11=function(VP,cam,fog,FR,dark,now,riders){var r=geoRoute();if(r&&geoPending(r))return;return _geoInst.apply(this,arguments)};
+/* Geo aktiv: keine i11-Mesh-Kegel/Büsche – Vegetation nur als CC0-Fotobillboards */
+var _geoInst=drawInst11;drawInst11=function(VP,cam,fog,FR,dark,now,riders){var r=geoRoute();if(r&&(r._geo||geoPending(r)))return;return _geoInst.apply(this,arguments)};
 var _geoGates=drawGates3d;
 drawGates3d=function(r,cam,VP,dark,FR){if(geoOn(r)){geoFrame(r);return _drawGates3d_gpx.apply(this,arguments)}
  if(r&&(r._geo||geoPending(r)))return _drawGates3d_gpx.apply(this,arguments);return _geoGates.apply(this,arguments)};

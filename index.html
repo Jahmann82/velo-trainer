@@ -11780,7 +11780,8 @@ function gfxGpxThemeGotthard(r){
  r.theme.lane='#f6f6f3';
  r.theme.far='#6a7e6a';
  r.theme.gfxGpxSoft=1;
- r.theme.sprites=['pine','pine','pine','chalet','pine','bush','grass','pine'];
+ /* Geo aktiv: Vegetation kommt als CC0-Fotobillboards – keine Sprite-Pines/Büsche als Mesh-Kegel */
+ r.theme.sprites=['chalet','rock','grass','chalet','rock','grass','chalet','rock'];
 }
 
 function gfxGpxValley(r,i){
@@ -11862,12 +11863,14 @@ function gfxGpxDecorateGotthard(r){
  for(var s=0;s<N;s++){if(r.el[s]>bestE){bestE=r.el[s];summitI=s}}
  for(var i=0;i<N;i++){
   /* Zaun/Rail/Holzholme/Steinwände/Felsen-Quader weg – nur Stahl-Leitplanke oder Vegetation */
+  /* Keine Mesh-Pines: Geo liefert CC0-Fotobillboards (34 läuft nach 32 – geoHas hier nicht aufrufen) */
   r.sp[i]=(r.sp[i]||[]).filter(function(s){
    if(s.t==='fence'||s.t==='wall'||s.t==='rail'||s.t==='pole'||s.t==='snowpole'||s.t==='guard')return false;
    if(s.t==='lamp'||s.t==='sign'||s.t==='car'||s.t==='cow')return false;
    if(s.t==='house'||s.t==='chalet')return false;
    if(s.t==='rock'||s.t==='rockred')return false;
-   if((s.t==='pine'||s.t==='tree'||s.t==='bush'||s.t==='grass')&&(r.el[i]||0)>=1880)return false;
+   if(s.t==='pine'||s.t==='tree'||s.t==='bush')return false;
+   if(s.t==='grass'&&(r.el[i]||0)>=1880)return false;
    return true});
   var arr=r.sp[i],val=gfxGpxValley(r,i),hi=gfxGpxHigh(r,i),e=r.el[i]||0;
   var cv=Math.abs(r.cv[i]||0),grAbs=Math.abs(r.gr[i]||0);
@@ -11876,18 +11879,13 @@ function gfxGpxDecorateGotthard(r){
   if(!val&&(cv>.005||grAbs>.025||e>1650))arr.push({t:'guard',x:3.9});
   if(val&&i%18===0&&hash(i*7.3)<.45)arr.push({t:'chalet',x:(hash(i*2.1)<.55?-1:1)*(15+hash(i*4)*5)});
   if(val&&i%29===4&&hash(i*8.8)<.32)arr.push({t:'chalet',x:(hash(i*3.2)<.5?-1:1)*(17+hash(i*5)*5)});
-  /* Mehr Gras/Wiese; Büsche nur als weiche Laub-Cluster (keine Kasten) */
-  if(!hi&&i%3===1&&hash(i*10.2)<.55)arr.push({t:'bush',x:(hash(i)<.5?-1:1)*(7+hash(i*2)*8),sc:.4+hash(i)*.45});
+  /* Gras/Wiese; Bäume kommen als Geo-Fotobillboards */
   if(scrub&&i%2===1&&hash(i*10.8)<.95)arr.push({t:'grass',x:(hash(i)<.5?-1:1)*(5.5+hash(i*2)*8),sc:.5+hash(i)*.65});
-  if(!hi&&i%2===0&&hash(i*12.1)<.98)arr.push({t:'pine',x:(hash(i*1.7)<.5?-1:1)*(7.5+hash(i*3)*18),sc:1.05+hash(i*2)*.95});
   if(!hi&&i%2===0&&hash(i*14.4)<.98)arr.push({t:'grass',x:(hash(i)<.5?-1:1)*(4.8+hash(i*2)*6),sc:.75+hash(i)*.95});
   if(alpine&&i%2===1&&hash(i*13.3)<.95)arr.push({t:'grass',x:(hash(i*4)<.5?-1:1)*(5.5+hash(i*3)*8),sc:.6+hash(i)*.75});
-  if(alpine&&!scrub&&i%7===2&&hash(i*11.1)<.4)arr.push({t:'bush',x:(hash(i*2)<.5?-1:1)*(9+hash(i*3)*7),sc:.3+hash(i)*.25});
   if(val&&i%2===1&&hash(i*15.1)<.98)arr.push({t:'grass',x:(hash(i*3)<.5?-1:1)*(6+hash(i*5)*9),sc:.85+hash(i)*1.15});
   if(val&&i%2===0&&hash(i*17.7)<.9)arr.push({t:'grass',x:(hash(i*6)<.5?-1:1)*(4.5+hash(i*2)*5),sc:.6+hash(i)*.8});
   if(val&&i%5===1&&hash(i*19.3)<.7)arr.push({t:'grass',x:(hash(i*8)<.5?-1:1)*(9+hash(i*3)*10),sc:.9+hash(i)*1.1});
-  if(!hi&&i%3===0&&hash(i*16.2)<.85)arr.push({t:'pine',x:(hash(i*2.2)<.5?-1:1)*(16+hash(i*4)*24),sc:1.1+hash(i)*1.05});
-  if(!hi&&i%5===2&&hash(i*18.4)<.55)arr.push({t:'pine',x:(hash(i*5.1)<.5?-1:1)*(11+hash(i*2)*14),sc:.7+hash(i)*.55});
  }
  if(summitI>=0){
   var S=r.sp[summitI];
@@ -12046,9 +12044,8 @@ spr3=function(A,r,i,so,O,water,hgt){
    if(t==='rock'){rockGpx123(A,p,a,h,so.sc||1);if(B)bodenSetz(A,n0,B,'rock');return}
    if(t==='bush'){bushGpx123(A,p,so.sc||1,h);if(B)bodenFolgen(A,n0,B,'bush',p[1]);return}
    if(t==='pine'||t==='tree'){
-    /* GLTF-Overlay aktiv → Baum kommt aus GPX3 und wird dort aufs Gelände gesetzt */
-    if(GPX3_ENABLE&&GPX3.st===2)return;
-    pineGpx123(A,p,so.sc||1,h);if(B)bodenSetz(A,n0,B,'tree');return}
+    /* Gotthard/Geo: nur CC0-Fotobillboards – keine Low-Poly-Kegel (pineGpx123) */
+    return}
    if(t==='grass'){grassTuftGpx123(A,p,so.sc||1);if(B)bodenFolgen(A,n0,B,'grass',p[1]);return}
   }
  }
@@ -12762,6 +12759,8 @@ function bzDecorate(r){
  th.sky=['#4f8fd4','#cfe4f4'];th.fog='#bfd2e2';th.grass=['#5b8a37','#548233'];th.side=['#8d8a7c','#857f72'];
  /* etwas dunklerer Asphalt, damit die CC0-Textur und Markierungen klarer wirken */
  th.road=['#5a5d62','#55585d'];th.rumble=['#8f8a7e','#857f72'];th.lane='#f7f7f4';th.far='#54707a';
+ /* Geo: Vegetation nur als CC0-Fotobillboards – keine Sprite-Pines/Büsche */
+ th.sprites=['house','grass','rock','house','grass','rock','house','grass'];
 }
 
 /* 3D-Objekte erst bei der ersten 3D-Fahrt berechnen (nicht beim App-Start); r.sp bleibt für die 2D-Ansicht unverändert */
@@ -12916,7 +12915,7 @@ function bzTree(A,x,y,z,sc,seed,broad,near){
   bzCrown(A,x,y+3.3*sc,z,2.0*sc,1.9*sc,col,seed,seg,BZ_FLAT);
   if(near){bzCrown(A,x+1.1*sc,y+2.8*sc,z+.5*sc,1.2*sc,1.2*sc,sh(col,1.1),seed+31,7,BZ_FLAT);bzCrown(A,x-.9*sc,y+3.9*sc,z-.6*sc,1.15*sc,1.15*sc,sh(col,.9),seed+57,7,BZ_FLAT)}
  }else if(near&&typeof pineGpx123==='function'&&typeof GFXGPX_PINE_POS!=='undefined'){
-  /* nahe Nadelbäume: Quaternius wie Gotthard (kein Kegelstumpf) */
+  /* nahe Nadelbäume: Quaternius wie Gotthard – nur Fallback ohne Geo (Geo stubbt Chunks) */
   var n0=A.length;pineGpx123(A,[x,y,z],sc*(.85+.25*h),h);
   /* der Shader färbt Code 0.99 grau ein; Nadelgrün bleibt als reine Vertexfarbe erhalten */
   for(var v=n0;v<A.length;v+=7)if(A[v+6]>.95){A[v+3]=col[0]*(.7+A[v+4]*1.4);A[v+4]=col[1]*(.7+A[v+4]*1.4);A[v+5]=col[2]*1.2;A[v+6]=BZ_FLAT}
@@ -13167,7 +13166,8 @@ function rbTheme(r){
  th.grass=['#5a8a3c','#4f7e34'];th.side=['#7a7a5e','#6e6e54'];
  th.road=['#5c6066','#54585e'];th.rumble=['#9a9688','#8e8a7c'];
  th.lane='#f7f7f4';th.far='#6a7a5a';th.gfxGpxSoft=1;
- th.sprites=['tree','pine','bush','house','grass','tree','bush','pine'];
+ /* Vegetation nur als Geo-Fotobillboards – keine Sprite-Pines/Büsche */
+ th.sprites=['house','grass','rock','house','grass','rock','house','grass'];
 }
 /* Gebäude und Strassenbreiten an GPX-Index nach dem Resampling mappen */
 function rbDecorate(r){
@@ -13201,8 +13201,8 @@ var _rbTextured=gfxGpxTextured;
 gfxGpxTextured=function(r){return _rbTextured(r)||isGfxGpxRuetschberg(r)};
 var _rbBuildInst=buildInst11;
 buildInst11=function(r){_rbBuildInst(r);if(!isGfxGpxRuetschberg(r)||!G.i11||!G.i11.bk)return;
- G.i11.bk.forEach(function(b){if(!b)return;['pine','tree','fence'].forEach(function(k){if(b[k])b[k].length=0})});
- G.i11.visKey=null;if(G.i11.mesh)['pine','tree','fence'].forEach(function(k){if(G.i11.mesh[k])G.i11.mesh[k].cnt=0})};
+ G.i11.bk.forEach(function(b){if(!b)return;['pine','tree','bush','fence'].forEach(function(k){if(b[k])b[k].length=0})});
+ G.i11.visKey=null;if(G.i11.mesh)['pine','tree','bush','fence'].forEach(function(k){if(G.i11.mesh[k])G.i11.mesh[k].cnt=0})};
 var _rbStart=startRide;startRide=function(cfg){var o=_rbStart.apply(this,arguments);if(R&&isGfxGpxRuetschberg(R.route))gfxGpxLoadTex();return o};
 /* ========== v0.16.144: Echte Geodaten für Gotthard und Brienzersee ==========
    Gelände aus swissALTI3D, Orthofoto aus SWISSIMAGE (© swisstopo). Kacheln in assets/geo/ erzeugt tools/gen-geo.py.
@@ -13210,8 +13210,8 @@ var _rbStart=startRide;startRide=function(cfg){var o=_rbStart.apply(this,argumen
    Gelände, Strasse und Vegetation stehen vor dem Losfahren 3 km voraus bereit und werden danach
    in Leerlaufzeiten mit festem Budget je Bild nachgeführt. Berge reichen in einer LOD-Kette bis zum Horizont. */
 var GEO_IDS={ch_gotthard:'gotthard',ch_brienzersee:'brienzersee',ch_ruetschberg:'ruetschberg'};
-/* Max. sichtbare CC0-Fotobäume je Bild – hält renderMs unter 8 ms */
-var GEO_PHOTO_MAX=160;
+/* Max. sichtbare CC0-Fotobäume je Bild – hält phone3d renderMs ≤ 9 ms */
+var GEO_PHOTO_MAX=72;
 var GEO_AHEAD=3000,GEO_BACK=600,GEO_SIDE=380,GEO_RING=900;
 var GEO_LOD0=170,GEO_LOD1=250,GEO_NEAR=280;
 var GEO={D:{},cur:null,W:null,sky:null,skySt:0,mats:null,sh:null,on:1,cell:8,n:32,cap:3,sec:32,idle:0,maxWork:0,work:0};
@@ -13411,6 +13411,7 @@ function geoSkyLoad(){
 /* ---------- Shader ---------- */
 var GEO_PREC='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
 var GEO_COMMON='uniform vec3 uSun;uniform vec3 uSunC;uniform vec3 uAmb;uniform vec3 uHz;uniform float uHaze;uniform float uExp;'
++'vec3 lin(vec3 c){return c*c;}'
 +'vec3 aces(vec3 x){x*=uExp;return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);}'
 +'vec3 srgb(vec3 x){return sqrt(x)*(1.03-0.03*x);}'
 +'float hazeF(float d,float y){float f=1.0-exp(-max(d-30.0,0.0)/uHaze);return f*(1.0-0.4*smoothstep(1200.0,2800.0,y));}';
@@ -13653,10 +13654,16 @@ function geoPhotoMat(){
   +' gl_Position=s<=0.0?vec4(2.0,2.0,2.0,1.0):proj(w);}';
  var FS=GEO_PREC+'varying vec2 vU;varying float vD;varying float vAt;varying float vBr;uniform sampler2D uA,uB;uniform vec3 uHzD;'
   +GEO_COMMON
+  /* Wie hi-gfx-Impostor: Albedo linearisieren, dann beleuchten, srgb nur am Ausgang – sonst wirken Bäume milchig/weissgrün.
+     Alpha-Schnitt + Premult-Rand: helle Atlas-Fransen (Kartenkanten) verwerfen. */
   +'void main(){vec4 t;if(vAt<0.5)t=texture2D(uA,vU);else t=texture2D(uB,vU);'
-  +' if(t.a<0.36-0.12*smoothstep(40.0,250.0,vD))discard;'
-  +' vec3 a=t.rgb*vec3(0.92,1.04,0.86)*vBr;vec3 c=a*(uAmb*1.05+uSunC*0.75);'
-  +' gl_FragColor=vec4(mix(srgb(aces(c)),uHzD,hazeF(vD,0.0)),1.0);}';
+  +' float cut=0.38-0.12*smoothstep(40.0,250.0,vD);'
+  +' if(t.a<cut)discard;'
+  +' vec3 a=t.rgb*vec3(0.82,1.14,0.72)*vBr;'
+  +' a*=smoothstep(cut,min(1.0,cut+0.35),t.a);'
+  +' vec3 c=lin(a)*(uAmb*0.88+uSunC*0.58);'
+  +' float luma=dot(c,vec3(0.30,0.59,0.11));c=mix(vec3(luma),c,1.45);'
+  +' gl_FragColor=vec4(mix(srgb(aces(c)),uHzD,hazeF(vD,0.0)*0.75),1.0);}';
  var g=new TH.InstancedBufferGeometry(),base=new Float32Array([-.5,0,.5,0,.5,1,-.5,0,.5,1,-.5,1]);
  g.setAttribute('aP',new TH.BufferAttribute(base,2));g.setAttribute('position',new TH.BufferAttribute(base,2));
  GEO.photoG={geo:g,cap:0,cnt:0,ib:null};
@@ -13844,16 +13851,14 @@ function geoPlantJob(W,b){
    /* Ufer: etwas niedriger, damit der Seeblick frei bleibt */
    if(lakeGap&&d<55)sc*=.72;
    cnt+=put(kind,x,z,sc,seed,kind===2?5+2.6*sc:5.5+1.6*sc)}
-  else if(d<45&&q>.93&&(see||hgt<1850)&&!tg){var c=geoColor(T,x,z);if(c&&c[1]>=c[0]-4)put(3,x,z,.9+hash(seed+2)*.9,seed,7)}
+  /* Keine Mesh-Büsche/Kegel (kind 3) – nur Foto-Bäume und Steine (kind 4) */
   else if(!see&&!tg&&q>.5&&q<.5+(hgt>1700?.06:.008)*dens&&d<150)put(4,x,z,.45+hash(seed+1)*1.1,seed,8)}
  if(gz<B)return false;
- /* Obstbäume und Gebüsch bei Häusern und am Ufer */
+ /* Obstbäume bei Häusern und am Ufer – nur Foto-Laub (kind 2), keine Mesh-Kegel */
  if(wet)H.forEach(function(h,k){var q=hash(h.seed*1.7);if(q<.45){var a=q*40;put(2,h.x+Math.cos(a)*(h.w*.8+5),h.z+Math.sin(a)*(h.w*.8+5),.7+q,h.seed+k,9)}});
  if(wet)for(var s=0;s<120;s++){var px=ox+hash(ox+s*3.3)*B,pz=oz+hash(oz+s*7.1+1)*B,yy=geoNearY(D,px,pz),lv0=(D.lakes&&D.lakes[0]&&D.lakes[0].lv)||560;
   if(yy<lv0+20&&(geoLake(D,px+10,pz,lv0-10)||geoLake(D,px-10,pz,lv0-10)||geoLake(D,px,pz+10,lv0-10)||geoLake(D,px,pz-10,lv0-10))){
-   /* Rüetschberg: kleine Laub-Fotobäume am Ufer (keine Mesh-Kugeln), Seeblick bleibt frei */
-   if(tg){if(hash(s*1.9)>.62)put(2,px,pz,.5+hash(s)*.4,ox+s,10)}
-   else put(s%5===0?2:3,px,pz,s%5===0?1.1:1.4+hash(s)*.6,ox+s,8)}}
+   if(hash(s*1.9)>(tg?.62:.45))put(2,px,pz,.5+hash(s)*.45,ox+s,10)}}
  b.o=new Float32Array(O);b.n=O.length/8;
  /* Versatz der Modelle beim Gleiten des Geländes */
  b.mo=new Float32Array(b.n*2);var S=GEO.cell,N=GEO.n,P=b.m.P;
@@ -14071,13 +14076,13 @@ function geoDrawInst(W,cam,VP,fx,fz,now,fog){
   var far=3100,MAX=GEO_PHOTO_MAX,ph=GEO.photoTmp||(GEO.photoTmp=new Float32Array(12*MAX)),pc=0;
   var push=function(k,o,j,sx,sy,born,kind,dy){var m=all[k],b=m.tmp;if((cnt[k]+1)*12>b.length){var nb=new Float32Array(b.length*2);nb.set(b);m.tmp=b=nb}
    var q=cnt[k]++*12,t=o[j+6];b[q]=o[j];b[q+1]=o[j+1]+dy;b[q+2]=o[j+2];b[q+3]=o[j+3];b[q+4]=sx;b[q+5]=sy;b[q+6]=far;b[q+7]=born;b[q+8]=t;b[q+9]=t;b[q+10]=t;b[q+11]=kind};
-  var pushPh=function(o,j,dy,kind,d){if(pc>=MAX||d>1100)return;
-   if(d>280&&(o[j]*.37+o[j+2]*.61-Math.floor(o[j]*.37+o[j+2]*.61))>(d>550?.3:.5))return;
+  var pushPh=function(o,j,dy,kind,d){if(pc>=MAX||d>700)return;
+   if(d>180&&(o[j]*.37+o[j+2]*.61-Math.floor(o[j]*.37+o[j+2]*.61))>(d>380?.22:.38))return;
    var e=geoPhotoCell(kind,hash(o[j]*1.7+o[j+2]*3.1+kind));if(!e)return;
-   var lod=d<60?1:d<150?.88:d<320?.75:.58,sc=o[j+5]*lod,ch=e[7]*sc*(kind===2?.95:1.05),hw=e[6]*ch/e[7],q=pc++*12;
-   var br=(.88+hash(o[j]*91.7+o[j+2])*.24)*(kind===2?1.15:1.22);
+   var lod=d<40?1:d<100?.78:d<220?.6:.42,sc=o[j+5]*lod,ch=e[7]*sc*(kind===2?.95:1.05),hw=e[6]*ch/e[7],q=pc++*12;
+   var br=(.78+hash(o[j]*91.7+o[j+2])*.16)*(kind===2?1.02:1.05);
    ph[q]=o[j];ph[q+1]=o[j+1]+dy;ph[q+2]=o[j+2];ph[q+3]=hash(o[j]+kind)>.5?hw:-hw;
-   ph[q+4]=e[2];ph[q+5]=e[3];ph[q+6]=e[4];ph[q+7]=e[5];ph[q+8]=ch;ph[q+9]=br;ph[q+10]=kind===2?1000:1400;ph[q+11]=e[1]};
+   ph[q+4]=e[2];ph[q+5]=e[3];ph[q+6]=e[4];ph[q+7]=e[5];ph[q+8]=ch;ph[q+9]=br;ph[q+10]=kind===2?900:1200;ph[q+11]=e[1]};
   var B=geoBSize(),fw=Math.max(1.3,1.15*G.cv.width/Math.max(1,G.cv.height)*.72);
   /* Blöcke nah→fern, damit das Foto-Budget die nächsten Bäume füllt */
   var bls=[];W.blocks.forEach(function(bl){if(!bl.n)return;var bd=geoRectD(cam[0],cam[2],bl.ox,bl.oz,B);if(bd>1800||(fog&&bd>120)||!geoInView(bl.ox+B/2,bl.oz+B/2,B*.8+30,cam,fx,fz))return;bls.push([bd,bl])});
@@ -14088,9 +14093,11 @@ function geoDrawInst(W,cam,VP,fx,fz,now,fog){
     var k=o[j+7],dy=0,M0=GEO_MO[0];
     if(d>M0[0]){var m1=geoSm(M0[0],M0[1],d),m2=geoSm(M0[2],M0[3],d),d1=bl.mo[(j>>3)*2]*m1;dy=d1+(bl.mo[(j>>3)*2+1]-d1)*m2}
     far=k===3||k===4?1100:k<5&&(o[j]*.37+o[j+2]*.61-Math.floor(o[j]*.37+o[j+2]*.61))<.45?1500:3100;if(d>far+20)continue;
+    /* Foto an: nur CC0-Billboards für Bäume; keine Mesh-/Impostor-Kegel (kind 0–3) */
     if(usePhoto&&k<3){if(!fog)pushPh(o,j,dy,k,d);continue}
+    if(usePhoto&&k===3)continue;
     if(k<5&&d<LD[1]+20)push(k,o,j,o[j+4],o[j+5],bl.born,k,dy);
-    if(d>LD[0]-20&&!fog){if(k===5)push(5,o,j,o[j+4],o[j+5],bl.born,5,dy);else{var t=tpl[k];push(5,o,j,t.iw*o[j+4],t.h*o[j+5],bl.born,k,dy)}}}}
+    if(d>LD[0]-20&&!fog){if(k===5)push(5,o,j,o[j+4],o[j+5],bl.born,5,dy);else if(!usePhoto||k>3){var t=tpl[k];push(5,o,j,t.iw*o[j+4],t.h*o[j+5],bl.born,k,dy)}}}}
   all.forEach(function(m,k){geoInstSet(m,m.tmp,cnt[k])});
   if(usePhoto)geoPhotoSet(ph,pc);else if(GEO.photoG)GEO.photoG.cnt=0}
  function U(){var u=geoApplyEnv(t3U());u.uCam=cam;u.uVP=VP;u.uNow=now;u.uLod=LD;return u}
@@ -14179,7 +14186,8 @@ sky10Draw=function(W,H,hy,s0,s1,fog,now){var r=geoRoute();
   GEO.skyU=u;return true}
  return _geoSky10(W,H,hy,s0,s1,fog,now)};
 var _geoRing=drawRing1626;drawRing1626=function(o,M){var r=geoRoute();if(r&&(r._geo||geoPending(r)))return;return _geoRing(o,M)};
-var _geoInst=drawInst11;drawInst11=function(VP,cam,fog,FR,dark,now,riders){var r=geoRoute();if(r&&geoPending(r))return;return _geoInst.apply(this,arguments)};
+/* Geo aktiv: keine i11-Mesh-Kegel/Büsche – Vegetation nur als CC0-Fotobillboards */
+var _geoInst=drawInst11;drawInst11=function(VP,cam,fog,FR,dark,now,riders){var r=geoRoute();if(r&&(r._geo||geoPending(r)))return;return _geoInst.apply(this,arguments)};
 var _geoGates=drawGates3d;
 drawGates3d=function(r,cam,VP,dark,FR){if(geoOn(r)){geoFrame(r);return _drawGates3d_gpx.apply(this,arguments)}
  if(r&&(r._geo||geoPending(r)))return _drawGates3d_gpx.apply(this,arguments);return _geoGates.apply(this,arguments)};
