@@ -4,9 +4,12 @@
    Texturen: Poly Haven CC0 in assets/tex/ (siehe LICENSE.md).
    Nadelbaum: Quaternius Ultimate Nature Pack CC0 (PineTree_1/2) → assets/models/pine_quaternius_*.glb + eingebettetes Mesh.
    Keine Skeku-/Street-View-Assets. */
-var GFXGPX_IDS={ch_gotthard:1};
+var GFXGPX_IDS={ch_gotthard:1,ch_brienzersee:1};
 function isGfxGpx(r){return !!(r&&r.gpx&&(r.gfxGpx||GFXGPX_IDS[r.id]))}
 function isGfxGpxGotthard(r){return !!(r&&r.id==='ch_gotthard')}
+/* Brienzersee: Gelände und Dekoration in 33-gfx-gpx-see.js, Texturen und Shader von hier */
+function isGfxGpxSee(r){return !!(r&&r.id==='ch_brienzersee'&&typeof BZ_GEO!=='undefined')}
+function gfxGpxTextured(r){return isGfxGpxGotthard(r)||isGfxGpxSee(r)}
 
 var GFXGPX={ready:0,load:0,tex:{},mats:null,leaf:null};
 var MAT_AUTO=0,MAT_ROAD=.12,MAT_GRASS=.22,MAT_WALK=.32,MAT_ROOF=.42,MAT_WALL=.52,MAT_WOOD=.62,MAT_METAL=.72,MAT_LEAF=.82,MAT_ROCK=.87,MAT_SNOW=.92;
@@ -91,11 +94,11 @@ function gfxGpxBuildMats(){
  +' vec2 uv=mix(vW.xz,vec2(vW.x*0.65+vW.z*0.65,vW.y),vert)*0.32;'
  +' vec3 L=normalize(uSun);'
  +' vec3 N=mix(vec3(0.0,1.0,0.0),normalize(vec3(L.x,0.42,L.z)),vert);'
- /* Asphalt – heller, klarer Korn */
- +' if(mat>0.08&&mat<0.18){vec3 td=texture2D(uAsp,uv*2.0).rgb;vec3 tn=texture2D(uAspN,uv*2.0).rgb*2.0-1.0;'
- +'  rough=texture2D(uAspR,uv*2.0).r;N=normalize(N+vec3(tn.x,tn.y,tn.z)*0.55);'
- +'  float crack=step(0.97,n15(uv*16.0))*0.08;c=mix(vec3(0.58,0.59,0.60),td*vec3(1.75,1.75,1.7),0.7)*mix(1.2,1.48,lum)*(1.0-crack);'
- +'  c*=1.22+0.08*n15(uv*32.0);}'
+ /* Asphalt – feinere UV + stärkeres Korn */
+ +' if(mat>0.08&&mat<0.18){vec3 td=texture2D(uAsp,uv*3.4).rgb;vec3 tn=texture2D(uAspN,uv*3.4).rgb*2.0-1.0;'
+ +'  rough=texture2D(uAspR,uv*3.4).r;N=normalize(N+vec3(tn.x,tn.y,tn.z)*0.72);'
+ +'  float crack=step(0.965,n15(uv*22.0))*0.10;c=mix(vec3(0.52,0.53,0.54),td*vec3(1.55,1.55,1.5),0.78)*mix(1.05,1.32,lum)*(1.0-crack);'
+ +'  c*=1.12+0.12*n15(uv*40.0);}'
  /* Gras / Alpweide */
  +' else if(mat>0.18&&mat<0.28){vec3 td=texture2D(uGrass,uv*1.15).rgb;vec3 tn=texture2D(uGrassN,uv*1.15).rgb*2.0-1.0;'
  +'  N=normalize(N+tn*0.7);c=mix(c,td*vec3(0.78,1.08,0.62),0.92)*mix(0.88,1.15,lum);rough=0.94;}'
@@ -526,12 +529,14 @@ drawBuf=function(o,M,tint){
   if(o.gpxOverY>cy+18)return;
   if(M[13]>14&&hd>40*40)return;
  }
- if(world&&GFXGPX.ready&&GFXGPX.mats&&typeof R!=='undefined'&&R&&R.route&&isGfxGpxGotthard(R.route)){
+ if(world&&GFXGPX.ready&&GFXGPX.mats&&typeof R!=='undefined'&&R&&R.route&&gfxGpxTextured(R.route)){
   var u=t3U();u.uM=M;u.uTint=tint||[1,1,1];u.uSun=SUN10||[0.4,0.85,0.25];u.uTex=1;
-  /* Fog hier setzen – t3Flush kommt zu spät (Uniforms schon kopiert) */
-  u.uFogMax=Math.max(u.uFogMax||0,.98);
-  if(u.uFogR)u.uFogR=[28,Math.min(u.uFogR[1]||2200,640)];
-  if(R.route.theme&&R.route.theme.fog){var fog=c3(R.route.theme.fog);u.uFog=[fog[0]*.95+.05,fog[1]*.95+.06,fog[2]*.95+.08]}
+  /* Fog hier setzen – t3Flush kommt zu spät; Nahnebel nur Gotthard (Brienzersee braucht Fernsicht) */
+  if(isGfxGpxGotthard(R.route)){
+   u.uFogMax=Math.max(u.uFogMax||0,.98);
+   if(u.uFogR)u.uFogR=[28,Math.min(u.uFogR[1]||2200,640)];
+   if(R.route.theme&&R.route.theme.fog){var fog=c3(R.route.theme.fog);u.uFog=[fog[0]*.95+.05,fog[1]*.95+.06,fog[2]*.95+.08]}
+  }
   if(GFXGPX.tex.asp)u.uAsp=GFXGPX.tex.asp;
   if(GFXGPX.tex.aspN)u.uAspN=GFXGPX.tex.aspN;
   if(GFXGPX.tex.aspR)u.uAspR=GFXGPX.tex.aspR;
@@ -556,7 +561,7 @@ q3Apply=function(){
 };
 var _render3d_gpx=render3d;
 render3d=function(){
- var want=typeof R!=='undefined'&&R&&R.route&&isGfxGpxGotthard(R.route);
+ var want=typeof R!=='undefined'&&R&&R.route&&gfxGpxTextured(R.route);
  if(want){gfxGpxLoadTex();gfxGpxApplyRenderer(1)}else gfxGpxApplyRenderer(0);
  return _render3d_gpx.apply(this,arguments);
 };

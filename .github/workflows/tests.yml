@@ -68,6 +68,8 @@ jobs:
               run-test-v16119-hi-gfx.js
               run-test-v16121-gfx-fantasie.js
               run-test-v16122-gfx-gpx.js
+              run-test-v16127-gfx-brienzersee.js
+              run-test-v16134-boden.js
               run-test-v16128-fan3-server.js
               run-test-v16131-fan3-polish.js
               run-test-v16133-fan3-skeku.js
