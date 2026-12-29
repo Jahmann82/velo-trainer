@@ -22,6 +22,7 @@ const ok = (c, m, i) => { n++; if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL
   await b.nav(U, 1500);
   await b.ev("localStorage.clear();localStorage.setItem('vt.wiz','1');localStorage.setItem('vt.guide',JSON.stringify({done:true}));true");
   await b.nav(U, 1800);
+    await b.ev('GEO.on=0;true'); /* prüft die Ersatzgrafik; Geodaten prüft run-test-v16144-geo.js */
   for (let i = 0; i < 40 && !(await b.ev("document.readyState==='complete'&&typeof ROUTES!=='undefined'&&typeof bodenSetz==='function'")); i++) await sleep(300);
 
   const sink = await b.ev('BODEN_SINK');

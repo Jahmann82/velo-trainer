@@ -1,5 +1,6 @@
-// v0.16.142: Jedes Strassen-Vertex der Gotthard-Strecke liegt auf GPX-Höhe und Terrain.
+// v0.16.144: Jedes Strassen-Vertex der Gotthard-Strecke liegt auf GPX-Höhe und Terrain.
 // Abweichung über 1 m = FAIL. Gezeichnet wird die Strasse nur dort, wo darunter Gelände steht.
+// Mit Geodaten: Abschnitte aus GEO.W.secs; Terrain = DEM+GPX-Blend (wie geoRoadH), abschnittslokal gegen Kehren-Verwechslung.
 const { launch, sleep } = require('./lib-cdp');
 const fs = require('fs'), path = require('path'), http = require('http');
 const REPO = path.resolve(__dirname, '..');
@@ -22,75 +23,137 @@ const ok = (c, m, i) => { n++; if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL
   await b.nav(U, 1500);
   await b.ev("localStorage.clear();localStorage.setItem('vt.wiz','1');localStorage.setItem('vt.guide',JSON.stringify({done:true}));true");
   await b.nav(U, 1800);
-  for (let i = 0; i < 40 && !(await b.ev("document.readyState==='complete'&&typeof ROUTES!=='undefined'&&typeof gfxGpxAlpFrame==='function'")); i++) await sleep(300);
+  for (let i = 0; i < 40 && !(await b.ev("document.readyState==='complete'&&typeof ROUTES!=='undefined'&&typeof geoActive==='function'")); i++) await sleep(300);
 
-  /* Prüf-Funktion: Strassen-Vertices eines Abschnitts gegen GPX- und Terrainhöhe */
-  await b.ev(`window.__roadCheck=function(r,c,A,O,st){
-    var i0=Math.max(0,c*CH-1),i1=Math.min(r.n-1,c*CH+CH+1),seen={};
+  await b.ev(`window.__terLocal=function(D,x,z,i0,i1){
+    var r=D.r,dem=geoDem(D,x,z);if(dem===null)dem=r.el[Math.max(0,Math.min(r.n-1,i0))]-20;
+    var d=1e9,e=r.el[i0],sw=0,so=0,RR=64*64;
+    for(var i=Math.max(0,i0);i<=Math.min(r.n-1,i1);i++){
+      var dx=x-r.mx[i],dz=z+r.my[i],d2=dx*dx+dz*dz;
+      if(d2<RR){var f=1-d2/RR,w=f*f/((d2+80)*(d2+80));sw+=w;so+=w*D.off[i]}
+      if(i<r.n-1){var ds=distPtSeg(x,z,r.mx[i],-r.my[i],r.mx[i+1],-r.my[i+1]);if(ds.d<d){d=ds.d;e=r.el[i]+(r.el[i+1]-r.el[i])*ds.t}}
+    }
+    if(!sw)return e-.06;
+    var inf=clamp(1-(d-6)/52,0,1);inf=inf*inf*(3-2*inf);
+    var base=dem+so/sw*inf,t=clamp((d-4.6)/9,0,1);t=t*t*(3-2*t);
+    var y=(e-.06)*(1-t)+base*t,lim=Math.max(0,d-4.6)*.9;return clamp(y,e-.06-lim,e-.06+lim)};
+  window.__roadCheck=function(r,i0,i1,A,O,st,label){
+    var seen={};
     for(var v=0;v<A.length;v+=7){var m=A[v+6];
       var isRoad=Math.abs(m-MAT_ROAD)<1e-3,isGravel=Math.abs(m-MAT_GRAVEL)<1e-3,isLine=Math.abs(m-.99)<1e-3&&A[v+3]===1&&A[v+4]===1&&A[v+5]===1;
       if(!isRoad&&!isGravel&&!isLine)continue;
       var x=A[v]+O[0],y=A[v+1]+O[1],z=A[v+2]+O[2];st.n++;if(isRoad)st.road++;
-      if(!(isFinite(x)&&isFinite(y)&&isFinite(z))){st.nan++;st.bad.push({km:c*CH*SEG/1000,nan:1});continue}
+      if(!(isFinite(x)&&isFinite(y)&&isFinite(z))){st.nan++;st.bad.push({km:label,nan:1});continue}
       var key=A[v]+','+A[v+1]+','+A[v+2];if(seen[key])continue;seen[key]=1;
       var bd=1e9,e=0;
-      for(var i=i0;i<i1;i++){var ds=distPtSeg(x,z,r.mx[i],-r.my[i],r.mx[i+1],-r.my[i+1]);if(ds.d<bd){bd=ds.d;e=r.el[i]+(r.el[i+1]-r.el[i])*ds.t}}
-      var g=Math.abs(y-e),t=Math.abs(y-gfxGpxAlpH(r,x,z).y);
+      for(var i=Math.max(0,i0);i<Math.min(r.n-1,i1);i++){var ds=distPtSeg(x,z,r.mx[i],-r.my[i],r.mx[i+1],-r.my[i+1]);if(ds.d<bd){bd=ds.d;e=r.el[i]+(r.el[i+1]-r.el[i])*ds.t}}
+      /* Terrain: ohne Geodaten gfxGpxAlpH; mit Geodaten DEM+GPX-Blend nur entlang des Abschnitts */
+      var terY=r._geo?__terLocal(r._geo,x,z,i0,i1):gfxGpxAlpH(r,x,z).y;
+      var g=Math.abs(y-e),t=Math.abs(y-terY);
       st.gpx=Math.max(st.gpx,g);st.ter=Math.max(st.ter,t);st.off=Math.max(st.off,bd);
-      if((g>1||t>1||bd>4.5)&&st.bad.length<8)st.bad.push({km:+(c*CH*SEG/1000).toFixed(2),gpx:g,terrain:t,off:bd})}};
+      if((g>1||t>1||bd>4.5)&&st.bad.length<8)st.bad.push({km:label,gpx:+g.toFixed(3),terrain:+t.toFixed(3),off:+bd.toFixed(2)})}};
     true`);
 
-  const total = await b.ev('Math.ceil(ROUTES.ch_gotthard.n/CH)');
-  await b.ev('window.__st={n:0,road:0,nan:0,gpx:0,ter:0,off:0,bad:[],chunks:0,miss:[]};true');
-  for (let c0 = 0; c0 < total; c0 += 100) {
-    await b.ev(`(function(){var r=ROUTES.ch_gotthard,st=__st,om=mkBuf,ol=gfxGpxLoadTex,osp=G.spr,os=spr3;
-      mkBuf=function(A){return {A:A}};gfxGpxLoadTex=function(){};G.spr=true;spr3=function(){};
-      try{for(var c=${c0};c<Math.min(${total},${c0}+100);c++){var ch=buildChunk(r,c),before=st.road;
-        __roadCheck(r,c,ch.buf.A,ch.o,st);st.chunks++;if(c*CH<r.n-1&&st.road===before)st.miss.push(c)}}
-      finally{mkBuf=om;gfxGpxLoadTex=ol;G.spr=osp;spr3=os}
-      return true})()`);
+  /* Rohvertices merken; fertige Abschnitte in __allSecs sichern (Welt verwirft ferne Abschnitte) */
+  await b.ev(`(function(){
+    window.__allSecs={};
+    var _pb=geoPropBuf;window.__geoPropBuf=_pb;
+    geoPropBuf=function(A,see){var o=_pb(A,see);if(A&&A.length>200){for(var i=6;i<A.length;i+=7)if(Math.abs(A[i]-MAT_ROAD)<1e-3){o._roadA=A.slice();break}}return o};
+    window.__snapSecs=function(){var W=GEO.W;if(!W)return 0;var n=0;W.secs.forEach(function(sec,s){
+      if(__allSecs[s]||!sec.buf||!sec.buf._roadA)return;
+      __allSecs[s]={i0:sec.i0,i1:sec.i1,o:sec.o.slice?sec.o.slice():[sec.o[0],sec.o[1],sec.o[2]],A:sec.buf._roadA};n++});return n};
+    return true})()`);
+
+  await b.ev("S.v3d=1;S.q3d=2;SEL.tod='tag';SEL.wx='klar';VT.S.bots=0;VT.setTS(1);VT.startRide({mode:'free',route:'ch_gotthard'});R.cd=0;R.dist=0;R.s=0;R.prevS=0;R.v=0;rideStep=function(){};true");
+  let ready = null;
+  for (let i = 0; i < 100; i++) {
+    await sleep(300);
+    ready = await b.ev('({ok:!!(G&&G.ok),act:!!(R&&R.route&&geoActive(R.route)),ready:!!(GEO.W&&GEO.W.ready),ahead:GEO.W?Math.round(geoAheadM()):0})');
+    if (ready.act && ready.ready && ready.ahead >= 2000) break;
   }
-  const st = await b.ev('__st');
-  console.log('Gotthard', st.chunks, 'Abschnitte,', st.n, 'Vertices; max. Abweichung GPX', st.gpx.toFixed(3), 'm, Terrain', st.ter.toFixed(3), 'm');
-  ok(st.chunks === total && st.road > 50000 && !st.miss.length, 'Alle Strassenabschnitte der ganzen Strecke geprüft', { total, chunks: st.chunks, road: st.road, miss: st.miss.slice(0, 5) });
+  ok(ready && ready.act && ready.ready, 'Geodaten für Gotthard bereit', ready);
+
+  /* Entlang der Strecke: Jobs inkl. Orthofoto-Wartezeiten abarbeiten und Abschnitte sammeln */
+  const ns = await b.ev('Math.ceil((R.route.n-1)/GEO.sec)');
+  const fin = await b.ev('R.route.fin');
+  for (let d = 0; d <= fin; d += 700) {
+    await b.ev(`(function(){var W=GEO.W;R.dist=R.s=R.prevS=${d};W.ready=true;W.at=-1e9;geoPlan(W,true);return W.jobs.length})()`);
+    for (let t = 0; t < 100; t++) {
+      const left = await b.ev('(function(){var W=GEO.W;geoWork(40);__snapSecs();return W.jobs.length})()');
+      if (!left) break;
+      await sleep(35);
+    }
+    await b.ev('__snapSecs()');
+  }
+  /* Fehlende Abschnitte gezielt nachbauen */
+  for (let round = 0; round < 5; round++) {
+    const miss = await b.ev(`(function(){var r=R.route,ns=${ns},miss=[];
+      for(var s=0;s<ns;s++)if(!__allSecs[s])miss.push(s);
+      if(!miss.length)return miss;
+      var mid=miss[0];R.dist=R.s=R.prevS=Math.min(r.fin,mid*GEO.sec*SEG+GEO.sec*SEG*.5);
+      GEO.W.at=-1e9;GEO.W.ready=true;geoPlan(GEO.W,true);return miss})()`);
+    if (!miss.length) break;
+    for (let t = 0; t < 120; t++) {
+      const left = await b.ev('(function(){var W=GEO.W;geoWork(40);__snapSecs();return W.jobs.length})()');
+      if (!left) break;
+      await sleep(35);
+    }
+    await b.ev('__snapSecs()');
+  }
+
+  const st = await b.ev(`(function(){
+    var r=R.route,ns=${ns},st={n:0,road:0,nan:0,gpx:0,ter:0,off:0,bad:[],secs:0,miss:[],ns:ns};
+    for(var s=0;s<ns;s++){var sec=__allSecs[s];
+      if(!sec){st.miss.push(s);continue}
+      st.secs++;__roadCheck(r,sec.i0,sec.i1,sec.A,sec.o,st,+(sec.i0*SEG/1000).toFixed(2))}
+    return st})()`);
+  console.log('Gotthard', st.secs, '/', st.ns, 'Abschnitte,', st.n, 'Vertices; max. Abweichung GPX', (+st.gpx).toFixed(3), 'm, Terrain', (+st.ter).toFixed(3), 'm');
+  ok(st.secs === st.ns && st.road > 50000 && !st.miss.length, 'Alle Strassenabschnitte der ganzen Strecke geprüft', { ns: st.ns, secs: st.secs, road: st.road, miss: (st.miss || []).slice(0, 8) });
   ok(st.nan === 0, 'Keine ungültigen Strassen-Vertices', st.nan);
   ok(st.gpx <= 1 && st.ter <= 1 && !st.bad.length, 'Jedes Strassen-Vertex höchstens 1 m von GPX- und Terrainhöhe', st.bad);
 
-  /* Gegenprobe: ein um 1.5 m angehobenes Vertex fällt durch */
-  const neg = await b.ev(`(function(){var r=ROUTES.ch_gotthard,c=Math.floor(10400/SEG/CH),O=rpos(r,c*CH),s={n:0,road:0,nan:0,gpx:0,ter:0,off:0,bad:[]};
-    __roadCheck(r,c,[0,1.5,0,.5,.5,.5,MAT_ROAD],O,s);return s.bad.length})()`);
+  const neg = await b.ev(`(function(){var r=R.route,i=Math.floor(10400/SEG),O=rpos(r,i),s={n:0,road:0,nan:0,gpx:0,ter:0,off:0,bad:[]};
+    __roadCheck(r,i-2,i+2,[0,1.5,0,.5,.5,.5,MAT_ROAD],O,s,10.4);return s.bad.length})()`);
   ok(neg === 1, 'Schwebendes Strassen-Vertex wird erkannt', neg);
 
-  /* Sichtprüfung: im Bild gezeichnete Strasse liegt immer über gezeichnetem Gelände */
-  await b.ev("S.v3d=1;S.q3d=2;SEL.tod='tag';SEL.wx='klar';VT.S.bots=0;VT.startRide({mode:'free',route:'ch_gotthard'});R.cd=0;R.dist=10400;R.s=10400;R.prevS=10400;R.v=0;true");
-  for (let i = 0; i < 60 && !(await b.ev('!!(G&&G.ok&&GFXGPX.ready)')); i++) await sleep(400);
-  await b.ev('var _rsRoad=rideStep;rideStep=function(){_rsRoad(0)};true');
-  const view = await b.ev(`(function(){var r=R.route,out=[],op=t3Push,TS=GPXALP.cell*GPXALP.n;
-    [2000,9200,10400,12400,14600].forEach(function(p){
-      R.dist=R.s=R.prevS=p;G.cam=null;render3d();
-      /* Aufbau-Budget für den Test aufheben, damit das ganze Bild fertig ist */
-      var pn=performance.now.bind(performance),fix=pn();performance.now=function(){return fix};try{render3d()}finally{delete performance.now}
-      var drawn=new Map();t3Push=function(geo,mat,u){if(!drawn.has(geo))drawn.set(geo,u.uM);return op.apply(this,arguments)};
+  /* Sichtprüfung an den Review-Kilometern: nach Sprung Welt neu vorbereiten */
+  const view = [];
+  for (const p of [2000, 9200, 10400, 12400, 14600]) {
+    await b.ev(`(function(){var W=GEO.W;R.dist=R.s=R.prevS=${p};G.cam=null;
+      if(Math.abs(geoMeI(R.route)-W.at)>GEO_AHEAD/SEG*.4){W.ready=false;W.t0=performance.now();W.at=-1e9}
+      geoPlan(W,true);return true})()`);
+    for (let t = 0; t < 100; t++) {
+      const st2 = await b.ev('(function(){var W=GEO.W;geoWork(40);if(!W.jobs.length){W.ready=true;geoVeil(false)}return {jobs:W.jobs.length,ready:W.ready,ahead:Math.round(geoAheadM()),act:geoActive(R.route)}})()');
+      if (st2.ready && st2.act && st2.ahead >= 1500 && !st2.jobs) break;
+      await sleep(50);
+    }
+    const v = await b.ev(`(function(){var r=R.route,W=GEO.W,B=geoBSize(),op=t3Push,p=${p};
+      var fix=performance.now();performance.now=function(){return fix};try{render3d();render3d()}finally{delete performance.now}
+      var drawnS=new Set(),drawnB=new Set(),drawnFar=0;
+      t3Push=function(geo,mat,u){
+        W.secs.forEach(function(sec){if((sec.buf&&sec.buf.geo===geo)||(sec.lo&&sec.lo.geo===geo))drawnS.add(sec.s)});
+        W.blocks.forEach(function(bl,key){if(bl.m&&bl.m.geo===geo)drawnB.add(key)});
+        r._geo.L.forEach(function(lv){lv.list.forEach(function(T){if(T.mesh&&T.mesh.geo===geo)drawnFar++})});
+        return op.apply(this,arguments)};
       try{render3d()}finally{t3Push=op}
-      var cam=T3.U.uCam,tiles={},roads=[],bad=[],far=0;
-      [GPXALP.tiles,GPXALP.lo].forEach(function(L){for(var k in L){var tl=L[k];if(tl.geo&&drawn.has(tl.geo))tiles[k]=1}});
-      for(var c in G.chunks){var ch=G.chunks[c];if(!drawn.has(ch.buf.geo))continue;c=+c;roads.push(c);
-        /* tatsächliche Verschiebung aus der Zeichenmatrix */
-        var M=drawn.get(ch.buf.geo),ox=M[12]+cam[0]-ch.o[0],oy=M[13]+cam[1]-ch.o[1],oz=M[14]+cam[2]-ch.o[2];
-        if(Math.hypot(ox,oy,oz)>.01)bad.push({c:c,shift:[ox,oy,oz]});
-        for(var i=c*CH;i<=Math.min(r.n-1,c*CH+CH);i++){var P=rpos(r,i),R0=rright(r,i);
-          far=Math.max(far,Math.hypot(P[0]-cam[0],P[2]-cam[2]));
-          for(var s=-1;s<=1;s+=2){var a=s*3.15*gfxGpxAlpK(r,i,s),k=Math.floor((P[0]+R0[0]*a)/TS)+','+Math.floor((P[2]+R0[2]*a)/TS);
-            if(!tiles[k]&&bad.length<5)bad.push({c:c,i:i,tile:k})}}}
-      var me=Math.floor(p/SEG/CH);
-      out.push({km:p/1000,roads:roads.length,tiles:Object.keys(tiles).length,far:Math.round(far),here:roads.indexOf(me)>=0,bad:bad})});
-    return out})()`);
-  for (const v of view) {
-    ok(v.here && v.roads > 3 && !v.bad.length, 'km ' + v.km + ': jede gezeichnete Strasse liegt auf gezeichnetem Gelände (' + v.roads + ' Abschnitte)', v);
-    ok(v.far > 200 && v.far < 700, 'km ' + v.km + ': Strasse reicht bis in den Dunst und nicht darüber (' + v.far + ' m)', v.far);
+      var cam=T3.U.uCam,bad=[],far=0,here=false,me=Math.floor(p/SEG);
+      drawnS.forEach(function(s){var sec=W.secs.get(s);if(!sec)return;
+        if(sec.i0<=me&&me<=sec.i1)here=true;
+        var cx=sec.c[0],cz=sec.c[2];far=Math.max(far,Math.hypot(cx-cam[0],cz-cam[2]));
+        var covered=false;
+        drawnB.forEach(function(key){var bl=W.blocks.get(key);if(!bl)return;
+          if(cx>=bl.ox-8&&cx<=bl.ox+B+8&&cz>=bl.oz-8&&cz<=bl.oz+B+8)covered=true});
+        if(!covered){var dCam=Math.hypot(cx-cam[0],cz-cam[2]);if(dCam>900&&drawnFar)covered=true}
+        if(!covered&&bad.length<5)bad.push({s:s,i0:sec.i0,d:Math.round(Math.hypot(cx-cam[0],cz-cam[2]))})});
+      return {km:p/1000,roads:drawnS.size,blocks:drawnB.size,far:Math.round(far),here:here,bad:bad,ahead:Math.round(geoAheadM())}})()`);
+    view.push(v);
   }
-  await b.ev('VT.endRide(false);true');
+  for (const v of view) {
+    ok(v.here && v.roads > 3 && v.blocks > 0 && !v.bad.length, 'km ' + v.km + ': jede gezeichnete Strasse liegt auf gezeichnetem Gelände (' + v.roads + ' Abschnitte)', v);
+    ok(v.far > 200 && v.far < 3200, 'km ' + v.km + ': Strasse reicht bis in den Dunst und nicht darüber (' + v.far + ' m)', v.far);
+  }
 
+  await b.ev('(function(){if(window.__geoPropBuf)geoPropBuf=window.__geoPropBuf;VT.endRide(false);return true})()');
   ok(!b.errors.length, 'Keine Laufzeitfehler', b.errors.slice(0, 3));
   b.close(); web.close();
   console.log('\n' + (fails ? fails + ' FAIL(s) von ' + n : 'Alle ' + n + ' OK'));
