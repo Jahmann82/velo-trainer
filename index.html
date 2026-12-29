@@ -10016,10 +10016,7 @@ buildChunk=function(r,c){
   for(var k=0;k<XS.length-1;k++){var m1=(XS[k]+XS[k+1])/2;if(m1>=4.1){if(!emitQ(k))break;cutR=Math.max(cutR,XS[k+1])}}
   if(alt){
    qdm(XP(i,-.1,.015),XP(i,.1,.015),XP(j,.1,.015),XP(j,-.1,.015),ln,FAN_MAT_ROAD);
-   /* Canyon: dunkle Kante; Wald: keine erhöhten hellen Bordsteine (wirkten wie weisse Bretter) */
-   if(desert){
-    qdm(XP(i,-3.55,.01),XP(i,-3.4,.01),XP(j,-3.4,.01),XP(j,-3.55,.01),edge,FAN_MAT_ROCK);
-    qdm(XP(i,3.4,.01),XP(i,3.55,.01),XP(j,3.55,.01),XP(j,3.4,.01),edge,FAN_MAT_ROCK)}}
+   /* Keine gestrichelten Randkanten – wirkten wie dunkle Balken auf dem Asphalt */}
   /* Sprites immer (auch Low-Quality); bei spr=false Unterholz ausdünnen */
   {var sp=r.sp[i];for(var q=0;q<sp.length;q++){var sx=sp[q].x,ty=sp[q].t;if(sx==null){spr3(A,r,i,sp[q],O,false,hgt);continue}
    if(ty==='fence'||ty==='rail'||ty==='pole'||ty==='snowpole'||ty==='wall'||ty==='lamp')continue;
