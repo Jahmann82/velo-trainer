@@ -109,7 +109,7 @@ function get(p) {
             }
           }
         }
-        return {ok:!!(G&&G.ok), route:R&&R.route&&R.route.id, gltf:FAN3&&FAN3.st, placed:FAN3&&FAN3.placed?FAN3.placed.length:0, inView:inView, under:under, kinds:kinds, rockFlat:!!(FAN3.tpl.rock&&FAN3.tpl.rock.root.rotation.x===0), err:FAN3&&FAN3._err||0, fog:T3&&T3.U&&T3.U.uFogMax};
+        return {ok:!!(G&&G.ok), route:R&&R.route&&R.route.id, gltf:FAN3&&FAN3.st, placed:FAN3&&FAN3.placed?FAN3.placed.length:0, inView:inView, under:under, kinds:kinds, cars:R.route.sp.some(function(a){return a.some(function(o){return o.t==='car'})}), rockFlat:!!(FAN3.tpl.rock&&FAN3.tpl.rock.root.rotation.x===0), err:FAN3&&FAN3._err||0, fog:T3&&T3.U&&T3.U.uFogMax};
       })()`);
       var k0=ride.kinds||{};
       if (ride.ok && ride.gltf >= 2 && ride.placed > 0 && ride.inView > 2 && ride.under > 0 && ride.rockFlat && (rt==='wald'?(k0.grassq&&k0.fern&&k0.pine):(k0.rockq&&k0.bushqd))) break;
@@ -117,6 +117,7 @@ function get(p) {
     ok(ride && ride.ok && ride.route === rt, 'Server-Fahrt ' + rt, ride);
     ok(ride && ride.gltf >= 2 && ride.placed > 0 && ride.inView > 2 && ride.under > 0 && ride.err === 0, 'Server-Fahrt ' + rt + ' FAN3-Unterholz sichtbar', ride);
     const kk=ride.kinds||{};
+    ok(!ride.cars,rt+': keine Autos am Waldrand/in der Schlucht');
     ok(ride.rockFlat,'Poly-Haven-Fels liegt flach', kk);
     if(rt==='wald')ok(kk.grassq>0&&kk.fern>0&&kk.pine>0,'wald: Bäume, Farne und Gras gleichzeitig im Bild',kk);
     else ok(kk.rockq>0&&(kk.bushqd||kk.bushsd),'canyon: Geröll und Wüstensträucher im Bild',kk);
