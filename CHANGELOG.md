@@ -1,3 +1,12 @@
+## v0.16.140 – 29.12.2026 (3D-Grafik: Brienzersee und Thunersee)
+
+- **Befund:** Die eingebaute Strecke Meiringen–Spiez (`ch_brienzersee`) zeigte Kegelberge, zufällige Häuser und Wasser auf der rechten Seite über die ganze Länge, auch im Haslital ohne See.
+- **Fix:** Neue dünne Schicht `33-gfx-gpx-see.js` über `32-gfx-gpx.js` (gleiche CC0-Texturen, gleicher Shader, gleiche Stahl-Leitplanke). Gelände quer zur Strecke und ferne Berge aus dem Höhenmodell, Brienzersee, Thunersee und Aare an ihrer echten Lage und Höhe, Wald aus der Landeskarte, rund 3300 Häuser an ihren Standorten (mindestens 12 m ab Strassenmitte), Leitplanken nur an Hang und Ufer, keine Zäune. Dunkle Terrain-Schürze und Balkon-Querbalken entfernt; Dächer ohne Terrakotta-Rot. Asphalt mit sichtbarer Körnung, hellere Rand-/Mittellinien, Kiesstrand am Ufer. Gotthard, see/coast/alp und Fantasie unverändert.
+- **Bodenhaftung:** Bäume, Büsche, Gras, Häuser und Leitplanken werden auf die exakte Höhe des Gelände-Meshes gesetzt (tiefster Punkt 10 cm eingesenkt). Ohne Gelände darunter entfällt das Objekt. Nadelbäume sind nicht mehr grau eingefärbt, Laubkronen ohne Kachelmuster. Ferne Bäume haben Stämme, Haussockel reichen an jeder Ecke ins Gelände. Test `run-test-v16134-boden.js`: Abstand Fuss–Terrain über 0.2 m = FAIL.
+- **Daten:** `33-gfx-gpx-brienzersee-daten.js` (rund 100 KB, offline). Höhen, Wald und Gewässer © swisstopo, Seen © BAFU, Gebäude GWR © BFS.
+- **Version:** 0.16.140 (nach Hi-Gfx 0.16.136 auf main).
+- **sw.js:** VERSION = App-Version.
+
 ## v0.16.136 – 29.12.2026 (Hi-Gfx Realismus see/coast/alp)
 
 - **Bodenkontakt:** Bäume, Häuser, Leitplanken, Boote und Steine stehen auf dem gezeichneten Geländedreieck. Fuss = Unterkante der Bounding-Box, 10 cm eingesenkt.
