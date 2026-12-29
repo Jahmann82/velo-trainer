@@ -15,7 +15,9 @@ const GFX = [
   './assets/tex/rock_boulder_dry_diff_512.jpg', './assets/tex/rock_boulder_dry_nor_512.jpg',
   './assets/tex/snow_diff_512.jpg', './assets/tex/pine_twig_diff_512.jpg',
   './assets/tex/water_nor_512.jpg', './assets/tex/hi_grass_diff_512.jpg', './assets/tex/hi_grass_nor_512.jpg',
-  './assets/tex/hi_rock_diff_512.jpg'
+  './assets/tex/hi_rock_diff_512.jpg',
+  './assets/tex/hi_sand_diff_512.jpg', './assets/tex/hi_hill_diff_1024.jpg', './assets/tex/hi_cliff_diff_1024.jpg',
+  './assets/tex/hi_sky_1024.jpg', './assets/tex/hi_imp_a_1024.webp', './assets/tex/hi_imp_b_1024.webp'
 ];
 const ASSETS = CORE.concat(GFX);
 self.addEventListener('install', e => {

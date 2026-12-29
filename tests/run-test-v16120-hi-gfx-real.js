@@ -15,21 +15,25 @@ function ok(c, m, d) { n++; if (c) console.log('PASS ' + m); else { fails++; con
     console.log('== Statisch ==');
     ok(verGte(ver, '0.16.132') && sw.includes("VERSION = '" + ver + "'"), 'Version ≥0.16.132 synced', { ver });
     ok(src.includes('v' + ver) && /31-hi-gfx-real\.js/.test(src), 'Startseite + 31-hi-gfx-real eingebunden');
-    ok(/hiRealLoadTex|house16120|guard16120|MAT_ROAD|MAT_WATER|asphalt_diff/.test(real), 'Realismus-Helfer vorhanden');
+    ok(/hiRealLoadTex/.test(real) && /MAT_ROAD|asphalt_diff/.test(real), 'Realismus-Helfer vorhanden');
     ok(/fence.*return|t==='fence'\|t==='rail'/.test(real) || /t==='fence'\|\|t==='rail'/.test(real), 'Zaun/Rail werden unterdrückt');
     ok(/MAT_WATER/.test(real) && /water_nor/.test(real), 'Wasser-Material + Normalmap');
     ok(!/for\(var ti=0;ti<6;ti\+\+\)/.test(real), 'Keine langen Dachziegel-Balken');
-    ok(/MeshStandardMaterial|DirectionalLight|castShadow/.test(real), 'MeshStandard + Schatten');
-    ok(/hiRealLoadGltf|hiRealParseGlb|house_a\.glb|Kenney/.test(real), 'GLTF-Props geladen');
+    ok(/vec3 aces/.test(real) || /aces\(/.test(real), 'ACES-Tonemapping im Shader');
+    ok(/M\.shadow/.test(real) && /InstancedBufferGeometry/.test(real), 'Instancing + weiche Schatten');
+    ok(/hiRealLoadGltf/.test(real) && /hiRealParseGlb/.test(real) && /HI_IMP/.test(real), 'GLB-Häuser und Impostoren geladen');
     ok(/G\.rider|bike152|_drawBuf_real/.test(real), 'Fahrer bleiben auf Original-T3-Shader');
     ok(fs.existsSync(path.join(REPO, 'assets/tex/asphalt_diff_512.jpg')), 'Asphalt-Textur vorhanden');
     ok(fs.existsSync(path.join(REPO, 'assets/tex/water_nor_512.jpg')), 'Wasser-Normalmap vorhanden');
     ok(fs.existsSync(path.join(REPO, 'assets/tex/LICENSE.md')), 'Textur-Lizenzhinweis');
-    ok(fs.existsSync(path.join(REPO, 'assets/models/house_a.glb')) && fs.existsSync(path.join(REPO, 'assets/models/tree_a.glb')) && fs.existsSync(path.join(REPO, 'assets/models/car_a.glb')), 'Kenney-GLB-Modelle vorhanden');
+    ok(fs.existsSync(path.join(REPO, 'assets/models/house_a.glb')) && fs.existsSync(path.join(REPO, 'assets/models/chalet_a.glb')), 'GLB-Häuser vorhanden');
+    const files = [...(real.match(/HIR_FILES=\{([^}]+)\}/)[1].matchAll(/'([^']+)'/g))].map(m => m[1]);
+    ok(files.length > 10 && files.every(f => fs.existsSync(path.join(REPO, 'assets/tex', f))), 'alle Hi-Gfx-Texturen vorhanden', files.filter(f => !fs.existsSync(path.join(REPO, 'assets/tex', f))));
+    ok(files.filter(f => /^(hi_|water_)/.test(f)).every(f => sw.includes('./assets/tex/' + f)), 'Hi-Gfx-Texturen in der SW-Gfx-Liste');
     ok(fs.existsSync(path.join(REPO, 'assets/models/LICENSE.md')), 'Modell-Lizenzhinweis');
     ok(/0\.16\.\d+/.test('0.16.120'), 'Regex 0.16.\\d+ erkennt 0.16.120');
     ok(!real.includes('ß'), 'Schweizer Rechtschreibung (ss)');
-    ok(idx.includes('hiRealLoadTex') || idx.includes('house16120'), 'index.html enthält Realismus-Code');
+    ok(idx.includes('hiRealLoadTex'), 'index.html enthält Realismus-Code');
 
     const web = http.createServer((q, s) => {
       let f = decodeURIComponent(q.url.split('?')[0]); if (f === '/') f = '/index.html';
@@ -58,7 +62,7 @@ function ok(c, m, d) { n++; if (c) console.log('PASS ' + m); else { fails++; con
     ok(flags.see.fence === 0 && flags.see.rail === 0, 'see: keine fence/rail', flags.see);
     ok(flags.coast.fence === 0 && flags.coast.rail === 0, 'coast: keine fence/rail', flags.coast);
     ok(flags.alp.fence === 0 && flags.alp.rail === 0, 'alp: keine fence/rail', flags.alp);
-    ok(flags.alp.guard >= 0, 'alp: Leitplanken nur ausserhalb Dorf (guard ok)', flags.alp);
+    ok(flags.alp.guard > 20 && flags.see.guard === 0 && flags.coast.guard === 0, 'alp: Leitplanken nur ausserhalb Dorf', flags);
     ok(flags.see.house > 10 && flags.coast.house > 10, 'Häuser bleiben', flags);
 
     console.log('== 3D Smoke ==');
@@ -68,7 +72,7 @@ function ok(c, m, d) { n++; if (c) console.log('PASS ' + m); else { fails++; con
       await sleep(700);
       ride = await b.ev(`(function(){
         if(G&&G.ok&&typeof hiRealLoadTex==='function')hiRealLoadTex();
-        return {ok:!!(G&&G.ok),hi:!!(R&&R.route&&R.route.hiGfx),tex:!!(HIREAL&&HIREAL.ready),mats:!!(HIREAL&&HIREAL.mats),gltf:!!(HIREAL&&HIREAL.gltfOk),house:!!(HIREAL&&HIREAL.houseIM),inst:!!(G&&G.i11&&G.i11.bk)};
+        return {ok:!!(G&&G.ok),hi:!!(R&&R.route&&R.route.hiGfx),tex:!!(HIREAL&&HIREAL.ready),mats:!!(HIREAL&&HIREAL.mats),gltf:!!(HIREAL&&HIREAL.gltfOk),house:!!(HIREAL&&HIREAL.houseIM),inst:!!(G&&G.i11&&G.i11.bk),maxTex:Math.max.apply(0,Object.keys(HIREAL.tex).map(function(k){var im=HIREAL.tex[k].image;return im?Math.max(im.width,im.height):0})),okTex:Object.keys(HIREAL.tex).every(function(k){return HIREAL.tex[k].image&&HIREAL.tex[k].image.width>1})};
       })()`);
       if (ride.ok && ride.tex && ride.mats && ride.gltf) break;
     }
@@ -76,7 +80,9 @@ function ok(c, m, d) { n++; if (c) console.log('PASS ' + m); else { fails++; con
     ok(ride.tex && ride.mats, 'Texturen/Material geladen', ride);
     ok(ride.gltf && ride.house, 'GLTF Häuser geladen', ride);
     ok(ride.inst, 'Instancing geladen', ride);
+    ok(ride.okTex && ride.maxTex <= 1024, 'Texturen geladen und höchstens 1024 px', ride);
     await b.ev('VT.endRide(false);true');
+    ok(!b.errors.length, 'keine JS-Fehler', b.errors.slice(0, 3));
 
     b.close(); web.close();
     console.log('\n' + (fails ? fails + ' FAIL(s) von ' + n : 'Alle ' + n + ' OK'));

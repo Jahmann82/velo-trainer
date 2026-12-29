@@ -292,24 +292,6 @@ buildChunk=function(r,c){
  }
  return {o:O,buf:mkBuf(A),used:performance.now()}};
 
-/* Dichtere, vielfaeltigere Vegetation */
-var _buildInst11_hi=buildInst11;
-buildInst11=function(r){
- _buildInst11_hi(r);
- if(!isHiGfx(r)||!G.i11||!G.i11.bk)return;
- var o=G.i11,bg=r.theme.bg,water=(bg==='sea'||bg==='lake'),hgt=terr11(r),N=r.n,nC=o.nC;
- function put(kind,i,off,sc,tint){if(Math.abs(terrClamp1651(r,i,off)-off)>.01||houseOnOtherRoad1651(r,i,off,9))return;var C=rpos(r,i),R0=rright(r,i),y=C[1]+hgt(off,i),b=o.bk[Math.min(nC-1,Math.floor(i/CH))];b[kind].push(C[0]+R0[0]*off,y,C[2]+R0[2]*off,hash(i*7+off)*6.28,sc,tint[0],tint[1],tint[2]);
-  if(kind!=='grass')b.sh.push(C[0]+R0[0]*off,y,C[2]+R0[2]*off,0,1,sc*1.5,sc*1.5,0)}
- /* Keine Instanz-Kegelbäume auf Hi-Gfx (Chunk-Bäume in 31 sind detaillierter); nur Busch/Gras */
- for(var i=0;i<N;i++){[-1,1].forEach(function(sd){if(water&&sd>0)return;
-  if(i%3===1&&hash(i*16.1+sd)<.8)put('bush',i,sd*(6.4+hash(i*2.4)*5),.45+hash(i)*.8,[1,.92+hash(i*3)*.15,.88]);
-  if(i%2===1&&hash(i*18.3+sd)<.9&&bg!=='desert')put('grass',i,sd*(5.5+hash(i*1.5)*6),.6+hash(i)*.8,[.92,1,.86]);
- })}
- o.visKey=null;
- if(o.bk){for(var c2=0;c2<nC;c2++){var bb=o.bk[c2];if(!bb)continue;if(bb.pine)bb.pine.length=0;if(bb.tree)bb.tree.length=0;if(bb.fence)bb.fence.length=0;if(bb.bush)bb.bush.length=0;if(bb.grass)bb.grass.length=0}}
- if(o.mesh){['pine','tree','fence','bush','grass'].forEach(function(k){if(o.mesh[k])o.mesh[k].cnt=0})}
-};
-
 /* Hi-Gfx-Fahrer-Mesh (Yaw/Pitch/Pedale unveraendert) */
 var _t3Reset_hi=typeof t3Reset==='function'?t3Reset:null;
 if(_t3Reset_hi)t3Reset=function(){_t3Reset_hi();G.riderHi=null};
