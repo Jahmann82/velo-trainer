@@ -10,8 +10,7 @@
 | `roof_diff_512.jpg`, `plaster_diff_512.jpg`, `wood_diff_512.jpg` | Poly Haven (roof_07, plastered_wall, wood_cabinet_worn_long) |
 | `leaf_diff_256.jpg` | Poly Haven fern_02 (Ausschnitt) |
 
-## 3D-Modelle (Poly Haven, CC0 1.0)
-Unter `assets/models/`: `fern_02`, `shrub_03`, `rock_09`, `rock_face_01` (jeweils glTF 1k inkl. Texturen).
+## 3D-Modelle
+Siehe `assets/models/LICENSE.md` (Poly Haven CC0 + Quaternius CC0).
 
 Keine Assets von Skeku oder Street View.
-

@@ -1,4 +1,4 @@
-// Screenshots Fantasie-Gfx v0.16.122: Desktop + Handy für wald/canyon
+// Screenshots Fantasie-Gfx v0.16.123: Desktop + Handy für wald/canyon (JPEG, kein PNG-Hang)
 const { launch, sleep, START } = require('./lib-cdp');
 const fs = require('fs'), path = require('path'), http = require('http');
 const REPO = path.resolve(__dirname, '..');
@@ -14,7 +14,7 @@ fs.mkdirSync(ART, { recursive: true });
     fs.readFile(path.join(REPO, f), (e, d) => {
       if (e) { s.writeHead(404); return s.end(); }
       const ext = path.extname(f);
-      s.writeHead(200, { 'Content-Type': { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.gltf': 'model/gltf+json', '.bin': 'application/octet-stream' }[ext] || 'text/plain', 'Cache-Control': 'no-cache' });
+      s.writeHead(200, { 'Content-Type': { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.gltf': 'model/gltf+json', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream' }[ext] || 'text/plain', 'Cache-Control': 'no-cache' });
       s.end(d);
     });
   });
@@ -39,26 +39,28 @@ fs.mkdirSync(ART, { recursive: true });
   const meta = [];
   for (const [rt, pos, tag] of scenes) {
     for (const [w, h, mobile, lab] of sizes) {
+      console.log('shot', tag, lab);
       await b.size(w, h, mobile ? 2 : 1, mobile);
       await b.ev(START(rt, 'tag', 'klar', pos));
-      await sleep(2800);
+      await sleep(2000);
       await b.ev("R.cd=0;R.cdDone=true;typeof syncRiderFan==='function'&&syncRiderFan();typeof fanLoadTex==='function'&&fanLoadTex();true");
-      /* auf Texturen warten, max ~4s */
-      for (let t = 0; t < 10; t++) {
+      for (let t = 0; t < 12; t++) {
         const ready = await b.ev("!!(FAN&&FAN.ready&&FAN.mats)");
         if (ready) break;
-        await sleep(400);
+        await sleep(250);
       }
-      await sleep(800);
-      const name = 'v16122-' + tag + '-' + lab + '.png';
+      await sleep(700);
+      const name = 'v16123-' + tag + '-' + lab + '.jpg';
       const p1 = path.join(OUT, name);
       const p2 = path.join(ART, name);
-      await b.shot(p1);
+      const r = await b.send('Page.captureScreenshot', { format: 'jpeg', quality: 86 });
+      fs.writeFileSync(p1, Buffer.from(r.result.data, 'base64'));
       fs.copyFileSync(p1, p2);
-      const info = await b.ev("({ok:!!G.ok,route:R.route.id,fan:!!R.route.fanGfx,fps:G.fps||0,tex:!!(FAN&&FAN.ready),gltf:typeof FAN3!=='undefined'?FAN3.st:0,placed:(FAN3&&FAN3.placed&&FAN3.placed.length)||0})");
+      const info = await b.ev("({ok:!!G.ok,route:R.route.id,fan:!!R.route.fanGfx,fps:G.fps||0,tex:!!(FAN&&FAN.ready),gltf:typeof FAN3!=='undefined'?FAN3.st:0})");
       meta.push({ file: name, w, h, ...info });
+      console.log(' ok', name, info);
       await b.ev('VT.endRide(false);true');
-      await sleep(350);
+      await sleep(250);
     }
   }
   console.log(JSON.stringify({ meta, errors: b.errors }, null, 2));

@@ -1,4 +1,4 @@
-// v0.16.122: Fantasie-Gfx für wald + canyon – Flags, Props, Version, GLTF; see/coast/alp/GPX unberührt
+// v0.16.123: Fantasie-Gfx für wald + canyon – Flags, Props, Version, GLTF; see/coast/alp/GPX unberührt
 const { launch, sleep, verGte } = require('./lib-cdp');
 const fs = require('fs'), path = require('path'), http = require('http');
 
@@ -16,9 +16,9 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     const fan = rd('src/js/32-gfx-fantasie.js');
     const hi = rd('src/js/30-hi-gfx.js');
     const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
-    ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.122')), 'Version ≥0.16.122 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
+    ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.123')), 'Version ≥0.16.123 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
     const mHome = srcIdx.match(/v(0\.16\.\d+)/);
-    ok(!!(mHome && verGte(mHome[1], '0.16.122')), 'Startseiten-Version ≥0.16.122', mHome && mHome[1]);
+    ok(!!(mHome && verGte(mHome[1], '0.16.123')), 'Startseiten-Version ≥0.16.123', mHome && mHome[1]);
     ok(/@@include js\/32-gfx-fantasie\.js/.test(srcIdx), 'src/index.html bindet 32-gfx-fantasie.js ein');
     ok(/type="importmap"|imports.:.\{."three"/.test(srcIdx) || /importmap/.test(srcIdx), 'Import-Map für three');
     ok(/isFanGfx|FANGFX_IDS|fanDecorate|fanLoadTex/.test(idx), 'index.html enthält Fantasie-Gfx-Code');
@@ -30,6 +30,9 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     ok(fs.existsSync(path.join(REPO, 'assets/tex/LICENSE.md')), 'Textur-Lizenz vorhanden');
     ok(fs.existsSync(path.join(REPO, 'assets/models/fern_02/fern_02_1k.gltf')), 'GLTF Farn vorhanden');
     ok(fs.existsSync(path.join(REPO, 'assets/models/rock_face_01/rock_face_01_1k.gltf')), 'GLTF Felswand vorhanden');
+    ok(fs.existsSync(path.join(REPO, 'assets/models/quaternius/PineTree_1.glb')), 'Quaternius-Kiefer vorhanden');
+    ok(fs.existsSync(path.join(REPO, 'assets/models/quaternius/textures/pine_leaves.png')), 'Quaternius-Texturen vorhanden');
+    ok(fs.existsSync(path.join(REPO, 'assets/models/LICENSE.md')), 'Modell-Lizenz vorhanden');
     ok(fs.existsSync(path.join(REPO, 'vendor/jsm/loaders/GLTFLoader.js')), 'GLTFLoader vorhanden');
     ok(fs.existsSync(path.join(REPO, 'vendor/jsm/utils/BufferGeometryUtils.js')), 'BufferGeometryUtils vorhanden');
     ok(fs.existsSync(path.join(REPO, 'vendor/jsm/utils/SkeletonUtils.js')), 'SkeletonUtils vorhanden');
@@ -45,7 +48,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
       fs.readFile(path.join(REPO, f), (e, d) => {
         if (e) { s.writeHead(404); return s.end(); }
         const ext = path.extname(f);
-        s.writeHead(200, { 'Content-Type': { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.gltf': 'model/gltf+json', '.bin': 'application/octet-stream' }[ext] || 'text/plain', 'Cache-Control': 'no-cache' });
+        s.writeHead(200, { 'Content-Type': { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.gltf': 'model/gltf+json', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream' }[ext] || 'text/plain', 'Cache-Control': 'no-cache' });
         s.end(d);
       });
     });

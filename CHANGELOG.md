@@ -1,3 +1,9 @@
+## v0.16.123 – 29.12.2026 (Fantasie-Gfx: dichterer Wald/Canyon, CC0-Assets, hellere Fahrer)
+
+- **Wald/Canyon:** hellgrauer PBR-Asphalt, dichtere fanTree/fanPine, geschichtete Canyon-Felsen, i11-Kegel/schwebebende Felsen entfernt; helleres Fahrer-Shading + Bodenschatten-Näherung.
+- **Assets (CC0):** Quaternius-Kiefern/Büsche/Gras/Felsen + Texturen; Poly Haven fern/shrub/rock_face inkl. LICENSE. MeshStandard-GLTF-Overlay vorbereitet, vorerst deaktiviert (`FAN3_ENABLE=0`, Second-Pass/SwiftShader).
+- **Noch nicht Skeku / nicht merge-fertig.**
+
 ## v0.16.122 – 28.12.2026 (Fantasie-Gfx Nacharbeit: heller Asphalt, dichter Wald, Canyon-Fels, GLTF)
 - **Fix:** Waldrunde und Canyon deutlich aufgehellt (kein schwarzer Asphalt, keine matschigen Fahrer). Grauer AmbientCG-Asphalt, helleres Licht ohne Doppel-Tonemap auf RawShader. Waldrunde: dichte Laub-/Nadelbäume, Büsche, Farne, Unterholz, Chalets in Lichtungen. Canyon: geschichtete rote Felswände, Geröll, Sträucher, keine schwebenden Kegel. CC0-GLTF-Props (Poly Haven fern/shrub/rock/rock_face) als MeshStandard-Overlay mit Schatten und ACES; Import-Map für Three.js. HUD, Sensoren, Physik, Einladung, see/coast/alp und GPX unverändert.
 
