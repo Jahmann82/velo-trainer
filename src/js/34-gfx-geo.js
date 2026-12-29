@@ -594,7 +594,7 @@ function geoSecJob(W,s){
  var T=geoOwner(D,C0[0],C0[2],0);
  sec.B.extra=function(x,z){return geoNearY(D,x+O[0],z+O[2])-O[1]};
  var rd=c3(r.theme.road[0]),L=function(w){return [w[0]-O[0],w[1]-O[1],w[2]-O[2]]};
- function P(i,o,dy){var C=rpos(r,i),R0=rright(r,i);return [C[0]+R0[0]*o-O[0],C[1]+(dy||0)-O[1],C[2]+R0[2]*o-O[2]]}
+ function P(i,o,dy){var C=rpos(r,i),R0=rright(r,i);o*=gfxGpxAlpK(r,i,o);return [C[0]+R0[0]*o-O[0],C[1]+(dy||0)-O[1],C[2]+R0[2]*o-O[2]]}
  function hgt(o,i){var C=rpos(r,i),R0=rright(r,i),y=bodenY(sec.B,C[0]+R0[0]*o-O[0],C[2]+R0[2]*o-O[2]);return y===null?0:y+O[1]-C[1]}
  function sv(i,sd,q){var key=(i*2+(sd>0?1:0))*16+q;if(sec.si[key]!==undefined)return sec.si[key];
   var row=gfxGpxAlpRow(r,i,sd),w=row[q],a=row[q-1],b=row[Math.min(q+1,8)],c=gfxGpxAlpRow(r,Math.max(0,i-1),sd)[q],d=gfxGpxAlpRow(r,Math.min(r.n-1,i+1),sd)[q];
