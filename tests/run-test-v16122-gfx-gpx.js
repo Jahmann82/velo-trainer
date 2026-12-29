@@ -33,7 +33,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     ok(fs.existsSync(path.join(REPO, 'assets/models/pine_quaternius_1.glb')), 'CC0-Nadelbaum-GLB Quaternius');
     ok(/GFXGPX_PINE_POS|pine_quaternius/.test(gpx), 'Nadelbaum-Mesh referenziert');
     ok(/Quaternius|PineTree|GFXGPX_PINE_WOOD|GFXGPX_PINE2/.test(gpx), 'Quaternius-CC0-Nadelbaum');
-    ok(/woodCap/.test(gpx) && /gestapelte Kronenkegel/.test(gpx), 'Krone deckt Stammspitze');
+    ok(/woodCap/.test(gpx) && /Kronenkegel/.test(gpx) && /leafMax\*/.test(gpx), 'Krone deckt Stammspitze');
     ok(/over&&\(ty==='chalet'[\s\S]*ty==='guard'\)/.test(gpx) && /Felsböschung nach unten/.test(gpx), 'Over: keine schwebenden Guards / Böschung nach unten');
     ok(/gfxGpxSoft|_ringMesh_gpx/.test(gpx), 'Weiche Bergkulisse');
     ok(/x=\(x<0\?-1:1\)\*4\.35/.test(gpx) && /hgt\(x,i\)/.test(gpx), 'Leitplanke auf Bankett-Höhe');
