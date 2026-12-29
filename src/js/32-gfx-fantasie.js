@@ -1,4 +1,4 @@
-/* ========== v0.16.131: Fantasie-Gfx wald/canyon – GLTF-Sträucher/Felsen, Grasdetail, weicheres Licht ==========
+/* ========== v0.16.133: Fantasie-Gfx wald/canyon – Schatten, dichteres Unterholz, Canyon-Tiefe, Dunst ==========
    Eigene Datei (kein Konflikt mit see/coast/alp). CC0: Quaternius + Poly Haven + ambientCG.
    Nadelbäume + Unterholz: Quaternius/Poly-Haven GLTF-Overlay; RawShader nur als Ferne/Fallback. */
 var FANGFX_IDS={wald:1,canyon:1};
@@ -126,9 +126,9 @@ function fanBuildMats(){
  +' c*=mix(0.92,mix(1.06,0.97,uDesert),smoothstep(0.0,1.35,vW.y));'
  +' float f=clamp((vD-uFogR.x)/(max(60.0,uFogR.y-uFogR.x)),0.0,1.0);'
  +' f=f*f*(3.0-2.0*f)*max(uFogMax,0.48);'
- +' float air=(1.0-exp(-max(0.0,vD-20.0)/420.0))*0.6;'
+ +' float air=(1.0-exp(-max(0.0,vD-8.0)/240.0))*0.88;'
  +' vec3 haze=mix(uFog,mix(vec3(0.74,0.82,0.88),vec3(0.93,0.80,0.66),uDesert),0.45)*mix(0.4,1.0,clamp(uDark,0.0,1.0));'
- +' c=mix(c,haze,max(f*0.92,air));'
+ +' c=mix(c,haze,max(f*1.15,air));'
  /* mildes Filmic – Renderer ohne ACES (kein Doppel-Tonemap) */
  +' c=c*(1.14)/(c*0.34+1.0);'
  +' gl_FragColor=vec4(clamp(c,0.0,1.0),1.0);'
@@ -304,42 +304,53 @@ function fanCactus(A,p,sc){
  fanColm(A,[p[0]-.38*sc,p[1]+.65*sc,p[2]],.085*sc,.4*sc,g);
 }
 function fanCliff(A,p,a,sc,seed){
- /* Rote Canyon-Wand: Schichten, weichere Oberkante, Geröll+Sträucher am Fuss */
- var cs=Math.cos(a),sn=Math.sin(a),W=(8+seed*4.5)*sc,H=(6.5+seed*5)*sc,lean=1.8+seed;
+ /* Rote Canyon-Wand mit echter Tiefe: Hinterwand, Vorsprünge, Nischen und Seitenflächen */
+ var cs=Math.cos(a),sn=Math.sin(a),W=(8.5+seed*4.8)*sc,H=(7.2+seed*5.4)*sc,lean=1.55+seed*.9;
  function P(x,y,z){return [p[0]+cs*x+sn*z,p[1]+y,p[2]-sn*x+cs*z]}
- var col0=[.92,.38,.18],col1=[.72,.26,.10],col2=[.98,.52,.28],col3=[.55,.18,.08];
- var segs=6,i,front=[],back=[];
+ var col0=[.92,.38,.18],col1=[.72,.26,.10],col2=[.98,.52,.28],col3=[.55,.18,.08],col4=[.84,.32,.14];
+ function face(x0,y0,z0,x1,y1,z1,x2,y2,z2,x3,y3,z3,col){qd(A,P(x0,y0,z0),P(x1,y1,z1),P(x2,y2,z2),P(x3,y3,z3),col,FAN_MAT_ROCK)}
+ var segs=8,i,prof=[];
  for(i=0;i<=segs;i++){
-  var t=i/segs,x=W*(-.5+t),jag=(hash(seed*9+i)-.5)*W*.045,hj=H*(0.94+hash(seed*4+i)*.08);
-  front.push({x:x+jag*.15,y:0,z:0.12+hash(seed+i)*.28});
-  front.push({x:x+jag*.35,y:hj,z:lean+.12*hash(seed*2+i)});
-  back.push({x:x+jag*.1,y:0,z:2.5+hash(seed*3+i)*.4});
-  back.push({x:x+jag*.28,y:hj*1.005,z:lean+1.5+hash(seed*6+i)*.18});
+  var t=i/segs,x=W*(-.5+t),jag=(hash(seed*9+i)-.5)*W*.07;
+  var niche=hash(seed*5+i)>.42?1.6+hash(seed*6+i)*1.3:.15+hash(seed*7+i)*.3;
+  var butt=hash(seed*11+i)>.48?-(1.1+hash(seed*12+i)*1.4):-(.15+hash(seed*13+i)*.35);
+  var hj=H*(0.88+hash(seed*4+i)*.16);
+  prof.push({x:x+jag,h:hj,zBack:3.6+hash(seed*3+i)*.7+lean*.4,zMid:1.55+niche*.45+lean*.25,zFront:.05+butt+hash(seed+i)*.3});
  }
  for(i=0;i<segs;i++){
-  var a0=front[i*2],a1=front[i*2+1],a2=front[i*2+2],a3=front[i*2+3];
-  qd(A,P(a0.x,a0.y,a0.z),P(a2.x,a2.y,a2.z),P(a3.x,a3.y,a3.z),P(a1.x,a1.y,a1.z),[col0,col2,col1][i%3],FAN_MAT_ROCK);
-  var b0=back[i*2],b1=back[i*2+1],b2=back[i*2+2],b3=back[i*2+3];
-  qd(A,P(b2.x,b2.y,b2.z),P(b0.x,b0.y,b0.z),P(b1.x,b1.y,b1.z),P(b3.x,b3.y,b3.z),col3,FAN_MAT_ROCK);
+  var a0=prof[i],a1=prof[i+1],cB=i%2?col3:sh(col3,.9);
+  face(a0.x,0,a0.zBack,a1.x,0,a1.zBack,a1.x,a1.h,a1.zBack+.2,a0.x,a0.h,a0.zBack+.2,cB);
  }
- for(i=1;i<=6;i++){
-  var y=H*(i/7.5),inset=.07*i,band=i%2?col1:col0;
-  if(i%3===0)band=col2;
-  qd(A,P(-W*.48,y,0.22+inset),P(W*.48,y,0.22+inset),P(W*.42,y+.16*sc,0.36+inset),P(-W*.42,y+.16*sc,0.36+inset),band,FAN_MAT_ROCK);
+ for(i=0;i<segs;i++){
+  var a0=prof[i],a1=prof[i+1],cM=[col1,col0,col4][i%3],cF=[col0,col2,col1][i%3];
+  face(a0.x,0,a0.zMid,a1.x,0,a1.zMid,a1.x,a1.h*.92,a1.zMid+.1*lean,a0.x,a0.h*.92,a0.zMid+.1*lean,cM);
+  face(a0.x,0,a0.zFront,a1.x,0,a1.zFront,a1.x,a1.h*.78,a1.zFront+lean*.15,a0.x,a0.h*.78,a0.zFront+lean*.15,cF);
+  face(a0.x,0,a0.zFront,a0.x,0,a0.zMid,a0.x,a0.h*.85,a0.zMid,a0.x,a0.h*.78,a0.zFront,sh(cF,.82));
+  face(a1.x,0,a1.zMid,a1.x,0,a1.zFront,a1.x,a1.h*.78,a1.zFront,a1.x,a1.h*.85,a1.zMid,sh(cM,.78));
+  face(a0.x,0,a0.zMid,a0.x,0,a0.zBack,a0.x,a0.h,a0.zBack,a0.x,a0.h*.92,a0.zMid,sh(col3,.95));
  }
- /* Geröllhang am Fuss – mit FAN3 übernehmen GLTF-Felsen und -Sträucher */
+ for(i=1;i<=7;i++){
+  var y=H*(i/8.4),band=i%2?col1:col0;if(i%3===0)band=col2;
+  for(var k=0;k<segs;k++){
+   var p0=prof[k],p1=prof[k+1],z0=p0.zFront+.08+i*.04,z1=p1.zFront+.08+i*.04;
+   face(p0.x*.96,y,z0,p1.x*.96,y,z1,p1.x*.9,y+.14*sc,z1+.12,p0.x*.9,y+.14*sc,z0+.12,band);
+  }
+ }
+ for(i=0;i<segs;i++){
+  var a0=prof[i],a1=prof[i+1],oh=.35+hash(seed*14+i)*.45;
+  face(a0.x,a0.h*.78,a0.zFront,a1.x,a1.h*.78,a1.zFront,a1.x,a1.h+oh*.2,a1.zFront-oh,a0.x,a0.h+oh*.2,a0.zFront-oh,col2);
+  face(a0.x,a0.h+oh*.2,a0.zFront-oh,a1.x,a1.h+oh*.2,a1.zFront-oh,a1.x,a1.h*.05,a1.zBack,a0.x,a0.h*.05,a0.zBack,col3);
+ }
  if(FAN3.st===2&&FAN3._ok)return;
  for(i=0;i<11;i++){
   var rx=(hash(seed*7+i)-.5)*W*.9,rz=.35+hash(seed*8+i)*1.8,rs=.18+hash(seed*5+i)*.4;
   fanBlob(A,P(rx,rs*.3,rz),rs*1.3,rs*.9,rs*1.1,cmix(col0,col1,hash(seed*3+i)),FAN_MAT_ROCK,seed+i);
  }
- /* Sträucher am Felsfuss */
  for(i=0;i<4;i++){
   var bx=(hash(seed*11+i)-.5)*W*.7,bz=.4+hash(seed*12+i)*1.2;
   fanBush(A,P(bx,0,bz),.35+hash(seed*13+i)*.35,hash(seed*14+i));
  }
 }
-
 var _spr3_fan=spr3;
 spr3=function(A,r,i,so,O,water,hgt){
  if(!isFanGfx(r))return _spr3_fan(A,r,i,so,O,water,hgt);
@@ -673,7 +684,7 @@ function fan3Sync(r,cam){
  if(FAN3.rid===r.id&&Math.abs(meI-FAN3.lastI)<2&&FAN3.placed.length)return;
  FAN3.rid=r.id;FAN3.lastI=meI;FAN3.gen=(FAN3.gen||0)+1;fan3Clear();
  var desert=r.theme.bg==='desert',low=S.q3d===1||(S.q3d===0&&G.lvl>=3),hi=S.q3d===2;
- var rad=low?40:(hi?95:65),nMax=low?40:(hi?190:100),n=0;
+ var rad=low?48:(hi?110:78),nMax=low?55:(hi?260:140),n=0;
  function add(kind,i,x,scMul,sy,along){
   var tpl=FAN3.tpl[kind];if(!tpl||n>=nMax)return;
   try{
@@ -704,25 +715,29 @@ function fan3Sync(r,cam){
   if(desert){
    /* GLTF-Felswände nicht setzen: sie standen als dunkle Platten vor den RawShader-Canyonwänden */
    if(pass===0){
-    if(h(1)<.75)add(fan3Pick(['rockQ','rockQ2'],h(2)),i,sd*(5.4+h(3)*2.1),.75+h(4)*1.0,.6+h(5)*.35,h(6));
-    if(h(7)<.6)add('bushQD',i,sd*(5.2+h(9)*2.0),.85+h(10)*.5,1.15,h(11));
-    if(h(23)<.7)add('grassQD',i,sd*(4.75+h(24)*2.2),1.2+h(25)*.7,.5,h(26));
+    if(h(1)<.95)add(fan3Pick(['rockQ','rockQ2'],h(2)),i,sd*(5.3+h(3)*2.0),.8+h(4)*1.05,.62+h(5)*.35,h(6));
+    if(h(7)<.78)add('bushQD',i,sd*(5.1+h(9)*2.0),.9+h(10)*.55,1.2,h(11));
+    if(h(23)<.85)add('grassQD',i,sd*(4.6+h(24)*2.0),1.25+h(25)*.75,.55,h(26));
+    if(h(40)<.55)add('grassQD',i,sd*(5.6+h(41)*2.4),1.0+h(42)*.5,.45,h(43));
    }else{
-    if(h(12)<.55)add(fan3Pick(['rockQ2','rockQ'],h(13)),i,sd*(5.1+h(14)*2.6),.3+h(15)*.35,.5,h(16));
-    if(h(17)<.5&&!low)add(fan3Pick(['rockQ','rockQ2'],h(21)),i,sd*(6.4+h(18)*1.4),1.0+h(19)*.6,.55,h(20));
+    if(h(12)<.7)add(fan3Pick(['rockQ2','rockQ'],h(13)),i,sd*(5.0+h(14)*2.5),.35+h(15)*.4,.5,h(16));
+    if(h(17)<.65&&!low)add(fan3Pick(['rockQ','rockQ2'],h(21)),i,sd*(6.2+h(18)*1.5),1.05+h(19)*.65,.55,h(20));
+    if(h(44)<.5)add('bushQD',i,sd*(6.0+h(45)*2.2),.7+h(46)*.4,1.05,h(47));
    }
   }else if(pass===0){
-   /* Wald: Bäume auf beiden Seiten, dazwischen einzelne Laubbäume */
-   if(h(1)<.22&&FAN3.tpl.maple&&!low)add('maple',i,sd*(9.5+h(2)*3),.9+h(3)*.3,1,h(4));
-   else if(h(5)<.85)var pk=fan3Pick(['pine','pine','pine2'],h(6));if(pk)add(pk,i,sd*(7.4+h(7)*3.5),pk==='pine2'?1.7+h(8)*.7:.95+h(8)*.45,1,h(9));
-   if(h(10)<.5)add(fan3Pick(['pine'],0),i,sd*(11.5+h(11)*5),1.05+h(12)*.4,1,h(13));
-   var bk=fan3Pick(['bushQ','plant','bushQ'],h(14));if(bk)add(bk,i,sd*(6.2+h(15)*2.8),.9+h(16)*.6,1,h(17));
+   /* Wald: dichtere Bäume + Unterholz auf beiden Seiten */
+   if(h(1)<.28&&FAN3.tpl.maple&&!low)add('maple',i,sd*(9.2+h(2)*3),.9+h(3)*.3,1,h(4));
+   else if(h(5)<.92){var pk=fan3Pick(['pine','pine','pine2'],h(6));if(pk)add(pk,i,sd*(7.2+h(7)*3.4),pk==='pine2'?1.7+h(8)*.7:.95+h(8)*.45,1,h(9))}
+   if(h(10)<.62)add(fan3Pick(['pine'],0),i,sd*(11.2+h(11)*5),1.05+h(12)*.4,1,h(13));
+   var bk=fan3Pick(['bushQ','plant','bushQ'],h(14));if(bk)add(bk,i,sd*(5.9+h(15)*2.6),.95+h(16)*.55,1,h(17));
+   if(h(48)<.55)add(fan3Pick(['bushQ','plant'],h(49)),i,sd*(7.8+h(50)*2.8),.75+h(51)*.45,1,h(52));
   }else{
-   if(h(18)<.75)add('fern',i,sd*(5.0+h(19)*1.6),1.3+h(20)*.8,1.2,h(21));
-   add('grassQ',i,sd*(4.7+h(22)*2.2),1.0+h(23)*.6,.5,h(24));
-   if(!low)add('grassQ',i,sd*(5.2+h(25)*3.5),.9+h(26)*.7,.5,h(27));
-   var bk2=fan3Pick(['plant','bushQ'],h(29));if(bk2&&h(28)<.45)add(bk2,i,sd*(5.5+h(30)*1.8),.7+h(31)*.5,1,h(32));
-   if(h(33)<.3)add(fan3Pick(['rockQW','rockQ2W'],h(34)),i,sd*(5.8+h(35)*2.5),.6+h(36)*.6,.6,h(37));
+   if(h(18)<.88)add('fern',i,sd*(4.85+h(19)*1.5),1.35+h(20)*.8,1.2,h(21));
+   add('grassQ',i,sd*(4.55+h(22)*2.0),1.1+h(23)*.65,.55,h(24));
+   if(!low)add('grassQ',i,sd*(5.1+h(25)*3.2),1.0+h(26)*.7,.5,h(27));
+   if(h(53)<.7)add('grassQ',i,sd*(6.4+h(54)*2.8),.85+h(55)*.5,.45,h(56));
+   var bk2=fan3Pick(['plant','bushQ'],h(29));if(bk2&&h(28)<.62)add(bk2,i,sd*(5.3+h(30)*1.7),.75+h(31)*.5,1,h(32));
+   if(h(33)<.42)add(fan3Pick(['rockQW','rockQ2W'],h(34)),i,sd*(5.6+h(35)*2.4),.65+h(36)*.55,.6,h(37));
   }
  }
  function station(d,pass){
@@ -732,7 +747,7 @@ function fan3Sync(r,cam){
  /* Unterholz und Bäume je Station zusammen, damit beides im Vordergrund steht */
  for(var oi=0;oi<order.length&&n<nMax;oi++){
   station(order[oi],0);
-  if(order[oi]<=rad*(desert?.75:.55))station(order[oi],1);
+  if(order[oi]<=rad*(desert?.85:.7))station(order[oi],1);
  }
 }
 function fan3Inst(kind){
@@ -745,7 +760,8 @@ function fan3Inst(kind){
   if(!o.isMesh)return;
   var im=new TH.InstancedMesh(o.geometry,o.material,256);
   (Array.isArray(o.material)?o.material:[o.material]).forEach(fan3Haze);
-  im.frustumCulled=false;im.castShadow=false;im.receiveShadow=false;im.name=kind;
+  var cast=/pine|maple|bush|rock|plant|cliff/.test(kind);
+  im.frustumCulled=false;im.castShadow=!!cast;im.receiveShadow=true;im.name=kind;
   im.userData.local=new TH.Matrix4().multiplyMatrices(base,o.matrixWorld);
   im.count=0;list.push(im);
  });
@@ -758,9 +774,40 @@ function fan3Haze(m){
  m.onBeforeCompile=function(sh){
   sh.uniforms.uFanHaze=FAN3.hazeC;
   sh.fragmentShader='uniform vec3 uFanHaze;\n'+sh.fragmentShader.replace('#include <colorspace_fragment>',
-   '{float fd=length(vViewPosition);gl_FragColor.rgb=mix(gl_FragColor.rgb,uFanHaze,(1.0-exp(-max(0.0,fd-20.0)/420.0))*0.6);}\n#include <colorspace_fragment>');
+   '{float fd=length(vViewPosition);gl_FragColor.rgb=mix(gl_FragColor.rgb,uFanHaze,(1.0-exp(-max(0.0,fd-8.0)/240.0))*0.88);}\n#include <colorspace_fragment>');
  };
  m.customProgramCacheKey=function(){return 'fan3haze'};m.needsUpdate=true;
+}
+/* ShadowMaterial-Streifen auf Strasse/Bankett in Fahrernähe (Augenraum) */
+function fan3ShadowRecv(cam){
+ var TH=window.THREE,r=R.route;if(!r)return;
+ if(!FAN3.recvRoot){
+  FAN3.recvRoot=new TH.Group();
+  FAN3.recvMat=new TH.ShadowMaterial({opacity:.58,transparent:true,depthWrite:false});
+  FAN3.recvMat.userData.haze=1;
+  FAN3.recvPool=[];
+ }
+ var root=FAN3.recvRoot;while(root.children.length)root.remove(root.children[0]);
+ var meI=Math.floor(mod(R.s||0,r.len||r.n*SEG)/SEG)%r.n,pool=FAN3.recvPool,pi=0;
+ function quad(i,x0,x1){
+  var C=rpos(r,i),R0=rright(r,i),j=(i+1)%r.n,C1=rpos(r,j),R1=rright(r,j);
+  var y0=C[1]+terrHgt1651(r,(x0+x1)*.5,i)+.02,y1=C1[1]+terrHgt1651(r,(x0+x1)*.5,j)+.02;
+  var p0=[C[0]+R0[0]*x0-cam[0],y0-cam[1],C[2]+R0[2]*x0-cam[2]];
+  var p1=[C[0]+R0[0]*x1-cam[0],y0-cam[1],C[2]+R0[2]*x1-cam[2]];
+  var p2=[C1[0]+R1[0]*x1-cam[0],y1-cam[1],C1[2]+R1[2]*x1-cam[2]];
+  var p3=[C1[0]+R1[0]*x0-cam[0],y1-cam[1],C1[2]+R1[2]*x0-cam[2]];
+  var geo=pool[pi];
+  if(!geo){geo=pool[pi]=new TH.BufferGeometry();geo.setAttribute('position',new TH.BufferAttribute(new Float32Array(12),3));geo.setIndex([0,1,2,0,2,3])}
+  var a=geo.attributes.position.array;
+  a[0]=p0[0];a[1]=p0[1];a[2]=p0[2];a[3]=p1[0];a[4]=p1[1];a[5]=p1[2];
+  a[6]=p2[0];a[7]=p2[1];a[8]=p2[2];a[9]=p3[0];a[10]=p3[1];a[11]=p3[2];
+  geo.attributes.position.needsUpdate=true;geo.computeVertexNormals();
+  var m=new TH.Mesh(geo,FAN3.recvMat);m.frustumCulled=false;m.receiveShadow=true;m.castShadow=false;root.add(m);pi++;
+ }
+ for(var d=-4;d<=42;d+=SEG){
+  var i=((meI+Math.round(d/SEG))%r.n+r.n)%r.n;
+  quad(i,-3.4,3.4);quad(i,-7.2,-3.3);quad(i,3.3,7.2);
+ }
 }
 function fan3Draw(VP,cam,fog){
  if(FAN3.st!==2||!G||!G.R||!window.THREE)return;
@@ -791,16 +838,30 @@ function fan3Draw(VP,cam,fog){
  if(!FAN3.drawAmb)FAN3.drawAmb=new TH.HemisphereLight(0xf2f6ff,0x6a5a40,1.25);
  if(!FAN3.drawSun){
   FAN3.drawSun=new TH.DirectionalLight(0xfff1d8,1.42);
-  FAN3.drawSun.castShadow=false;
+  FAN3.drawSun.castShadow=true;
+  FAN3.drawSun.shadow.mapSize.set(1024,1024);
+  FAN3.drawSun.shadow.bias=-0.0012;
+  FAN3.drawSun.shadow.normalBias=0.04;
  }
- FAN3.drawSun.position.set(38,72,22);
+ /* Licht und Shadow-Map nur um die Fahrer (Augenraum-Ursprung) */
+ FAN3.drawSun.position.set(22,48,14);
+ FAN3.drawSun.target.position.set(0,-2,8);FAN3.drawSun.target.updateMatrixWorld();
+ var wantSh=!!(FAN3.shadow&&G.R.shadowMap&&S.q3d!==1&&!(S.q3d===0&&G.lvl>=2));
+ FAN3.drawSun.castShadow=wantSh;
+ if(wantSh){
+  var sca=FAN3.drawSun.shadow.camera;
+  sca.near=2;sca.far=70;sca.left=-26;sca.right=26;sca.top=26;sca.bottom=-18;sca.updateProjectionMatrix();
+ }
  var dk=(typeof ENV!=='undefined'&&ENV)?(({morgen:.92,tag:1,abend:.8,nacht:.36}[ENV.tod]||1)*({wolkig:.9,regen:.8,nebel:.92}[ENV.wx]||1)):1;
  if(!FAN3.hazeC)FAN3.hazeC={value:new TH.Color(1,1,1)};
  if(fog){var des=R.route.theme&&R.route.theme.bg==='desert',hb=des?[.93,.80,.66]:[.74,.82,.88],ud=clamp(T3.U.uDark==null?1:T3.U.uDark,0,1),hm=.4+.6*ud;
   var lin=function(k){return Math.pow((fog[k]*.55+hb[k]*.45)*hm,2.2)};FAN3.hazeC.value.setRGB(lin(0),lin(1),lin(2))}
- FAN3.drawAmb.intensity=1.25*dk;FAN3.drawSun.intensity=1.42*Math.min(1,dk*dk);
+ FAN3.drawAmb.intensity=1.18*dk;FAN3.drawSun.intensity=1.48*Math.min(1,dk*dk);
+ /* ShadowMaterial-Empfänger auf Fahrbahn/Bankett – RawShader empfängt keine Three-Schatten */
+ if(wantSh)fan3ShadowRecv(cam);
  if(!FAN3.drawSc)FAN3.drawSc=new TH.Scene();
- var sc2=FAN3.drawSc;sc2.children.length=0;sc2.add(FAN3.drawAmb);sc2.add(FAN3.drawSun);sc2.add(root);
+ var sc2=FAN3.drawSc;sc2.children.length=0;sc2.add(FAN3.drawAmb);sc2.add(FAN3.drawSun);sc2.add(FAN3.drawSun.target);sc2.add(root);
+ if(wantSh&&FAN3.recvRoot)sc2.add(FAN3.recvRoot);
  if(!FAN3.drawCam)FAN3.drawCam=new TH.Camera();
  var camC=FAN3.drawCam;
  /* uVP ist bereits View*Projection auf Augenraum – als projectionMatrix nutzen */
@@ -811,12 +872,12 @@ function fan3Draw(VP,cam,fog){
  G.R.autoClear=false;
  var prevTM=G.R.toneMapping,prevExp=G.R.toneMappingExposure,prevSh=G.R.shadowMap&&G.R.shadowMap.enabled;
  var prevCS=G.R.outputColorSpace,prevCM=TH.ColorManagement.enabled;
- var prevAC=G.R.autoClear,prevDT=G.R.getContext?null:null;
+ var prevAC=G.R.autoClear;
  TH.ColorManagement.enabled=true;
  G.R.outputColorSpace=TH.SRGBColorSpace;
  /* Ohne ACES – sonst weichen die Quaternius-Nadelbäume gegen den RawShader-Pass ab */
  G.R.toneMapping=TH.NoToneMapping;G.R.toneMappingExposure=1.0;
- if(G.R.shadowMap)G.R.shadowMap.enabled=false;
+ if(G.R.shadowMap){G.R.shadowMap.enabled=wantSh;G.R.shadowMap.type=TH.PCFSoftShadowMap}
  /* Depth behalten: Overlay sitzt in denselben Weltkoordinaten wie der RawShader-Pass */
  try{
   if(G.R.state&&G.R.state.reset)G.R.state.reset();
@@ -852,8 +913,8 @@ if(_render3d_fan)render3d=function(){
 var _t3Flush_fan=t3Flush;
 t3Flush=function(clear){
  if(typeof R!=='undefined'&&R&&R.route&&isFanGfx(R.route)&&T3.U){
-  T3.U.uFogMax=Math.max(T3.U.uFogMax||0,.52);
-  if(T3.U.uFogR)T3.U.uFogR=[170,Math.min(T3.U.uFogR[1]||2300,2050)];
+  T3.U.uFogMax=Math.max(T3.U.uFogMax||0,.78);
+  if(T3.U.uFogR)T3.U.uFogR=[55,Math.min(T3.U.uFogR[1]||2300,1250)];
  }
  return _t3Flush_fan.apply(this,arguments);
 };
