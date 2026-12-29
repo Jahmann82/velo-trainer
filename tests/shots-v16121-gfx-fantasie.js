@@ -43,7 +43,7 @@ fs.mkdirSync(ART, { recursive: true });
       await b.size(w, h, mobile ? 2 : 1, mobile);
       await b.ev(START(rt, 'tag', 'klar', pos));
       await sleep(2000);
-      await b.ev("R.cd=0;R.cdDone=true;typeof syncRiderFan==='function'&&syncRiderFan();typeof fanLoadTex==='function'&&fanLoadTex();true");
+      await b.ev("R.cd=0;R.cdDone=true;var el=document.getElementById('hCount');if(el)el.style.display='none';typeof syncRiderFan==='function'&&syncRiderFan();typeof fanLoadTex==='function'&&fanLoadTex();true");
       for (let t = 0; t < 12; t++) {
         const ready = await b.ev("!!(FAN&&FAN.ready&&FAN.mats)");
         if (ready) break;
