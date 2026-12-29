@@ -76,7 +76,18 @@ jobs:
         with:
           node-version: 24
       # v09/v13 decode QR codes with OpenCV (not preinstalled on ubuntu-latest)
-      - run: pip3 install --user -r tests/requirements.txt
+      # Retries: PyPI ConnectionReset beim grossen opencv-Wheel ist in CI gelegentlich
+      - name: Install OpenCV (QR tests)
+        run: |
+          set -e
+          for i in 1 2 3 4 5; do
+            if pip3 install --user --retries 5 -r tests/requirements.txt; then
+              exit 0
+            fi
+            echo "pip install failed (attempt $i), retry..."
+            sleep $((i * 8))
+          done
+          exit 1
       - name: Run shard ${{ matrix.shard.id }}
         run: ./tests/run-all.sh ${{ matrix.shard.tests }}
       - if: always()
