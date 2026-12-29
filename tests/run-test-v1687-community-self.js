@@ -115,7 +115,8 @@ function rideCount(dbPath, userId) {
     const catchId = 'r-local-only-' + Date.now().toString(36);
     await b.ev(`(function(){
       var id=${JSON.stringify(catchId)};
-      var ride={id:id,start:Date.now()-864e5,date:new Date(Date.now()-864e5).toISOString(),route:'Küstenrunde',mode:'free',wo:'',t:400,dist:8000,avgP:190,tss:35,elev:40};
+      var t0=STRAVA_CATCHUP_MIN_START-3*864e5; /* klar vor Catch-up-Grenze */
+      var ride={id:id,start:t0,date:new Date(t0).toISOString(),route:'Küstenrunde',mode:'free',wo:'',t:400,dist:8000,avgP:190,tss:35,elev:40};
       save('vt.rides',[ride].concat(load('vt.rides',[])));
       save('vt.ride.'+id,{s:[[190,130,82,28,0,100,50],[195,131,84,28.2,14,102,51]]});
       STRAVA.uploads[id]={status:'ready',activityId:'manual-123'};
