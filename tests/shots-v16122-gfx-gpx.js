@@ -1,4 +1,4 @@
-// Screenshots GPX-Gfx v0.16.141: Gotthard Desktop + Handy (Tal, Serpentine, Pass)
+// Screenshots GPX-Gfx v0.16.142: Gotthard Desktop + Handy (Tal, Serpentine, Pass)
 // Über echten Community-Server (server/server.js) inkl. Einladungs-Gate.
 const { launch, sleep, START } = require('./lib-cdp');
 const { spawn, execSync } = require('child_process');
@@ -49,9 +49,9 @@ function createInvite(dataDir) {
   await b.send('Network.enable');
   await b.send('Network.setBypassServiceWorker', { bypass: true });
   await b.send('Network.setCacheDisabled', { cacheDisabled: true });
-  await b.nav(BASE + '?sim=1&auto=1&wiz=0&v=16141', 1200);
+  await b.nav(BASE + '?sim=1&auto=1&wiz=0&v=16142', 1200);
   await b.ev("localStorage.clear();sessionStorage.clear();localStorage.setItem('vt.wiz','1');localStorage.setItem('vt.guide',JSON.stringify({done:true}));localStorage.setItem('vt.com'," + JSON.stringify(comLs) + ");true");
-  await b.nav(BASE + '?sim=1&auto=1&wiz=0&v=16141', 1800);
+  await b.nav(BASE + '?sim=1&auto=1&wiz=0&v=16142', 1800);
   await b.ev("S.v3d=1;S.q3d=2;var w=document.getElementById('wizard');if(w)w.classList.remove('show');if(typeof show==='function')show('home');true");
   await sleep(600);
   const gate = await b.ev("({scr:typeof curScreen!=='undefined'?curScreen:null,on:typeof comOn==='function'&&comOn(),gate:typeof comNeedsGate==='function'&&comNeedsGate()})");
@@ -103,7 +103,7 @@ function createInvite(dataDir) {
       await sleep(3500);
       await b.ev("(function(){var fix=performance.now();performance.now=function(){return fix};try{render3d()}finally{delete performance.now}return true})()");
       await sleep(1500);
-      const name = 'v16141-' + tag + '-' + lab + '.png';
+      const name = 'v16142-' + tag + '-' + lab + '.png';
       const p1 = path.join(OUT, name);
       const p2 = path.join(ART, name);
       await b.shot(p1);

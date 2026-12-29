@@ -1,4 +1,4 @@
-/* ========== v0.16.141: GPX-Gfx – Gotthard Quaternius-GLTF-Nadelbäume ==========
+/* ========== v0.16.142: GPX-Gfx – Gotthard Quaternius-GLTF-Nadelbäume ==========
    Nur echte GPX-Routen (Builtin Gotthard zuerst). see/coast/alp und Fantasie-Strecken bleiben unberührt.
    Route-Daten: Veloland/SchweizMobil (ASTRA, opendata.swiss), Höhen © swisstopo.
    Texturen: Poly Haven CC0 in assets/tex/ (siehe LICENSE.md).

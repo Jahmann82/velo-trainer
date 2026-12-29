@@ -1296,7 +1296,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.141</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.142</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -2438,7 +2438,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.141';
+var VERSION='v0.16.142';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -11128,7 +11128,7 @@ function bodenFolgen(A,n0,B,kind,pivotY){
   if(g===null){A.length=n0;return false}
   A[v+1]+=g-pivotY}
  return bodenSetz(A,n0,B,kind)}
-/* ========== v0.16.141: GPX-Gfx – Gotthard Quaternius-GLTF-Nadelbäume ==========
+/* ========== v0.16.142: GPX-Gfx – Gotthard Quaternius-GLTF-Nadelbäume ==========
    Nur echte GPX-Routen (Builtin Gotthard zuerst). see/coast/alp und Fantasie-Strecken bleiben unberührt.
    Route-Daten: Veloland/SchweizMobil (ASTRA, opendata.swiss), Höhen © swisstopo.
    Texturen: Poly Haven CC0 in assets/tex/ (siehe LICENSE.md).

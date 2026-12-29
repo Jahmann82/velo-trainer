@@ -1,4 +1,4 @@
-// v0.16.141: Jedes Strassen-Vertex der Gotthard-Strecke liegt auf GPX-Höhe und Terrain.
+// v0.16.142: Jedes Strassen-Vertex der Gotthard-Strecke liegt auf GPX-Höhe und Terrain.
 // Abweichung über 1 m = FAIL. Gezeichnet wird die Strasse nur dort, wo darunter Gelände steht.
 const { launch, sleep } = require('./lib-cdp');
 const fs = require('fs'), path = require('path'), http = require('http');
