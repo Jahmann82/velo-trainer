@@ -1,3 +1,11 @@
+## v0.16.149 – 29.12.2026 (3D-Grafik: Rüetschberg-Runde im Thurgau)
+
+- **Route:** Neue GPX-Runde «Rüetschberg-Runde (Eschlikon – Bichelsee – Aadorf)» über OSM/BRouter (Profil fastbike, ODbL), Höhen aus swissALTI3D.
+- **Geodaten:** swissALTI3D-Gelände und SWISSIMAGE-Orthofoto im Korridor (`assets/geo/ruetschberg/`), Bichelsee mit Wasserreflexion, Gebäude und Wald an realen Stellen (OSM ODbL / Orthofoto), © swisstopo.
+- **Technik:** Streaming 3 km voraus, Sprung-Überblendung, Strassenbreite nach highway-Typ; Bodenkontakt- und Strassentests erweitert.
+- **Stabilität:** Statistik-Pfeiltasten scrollen mit `behavior:'auto'` zuverlässig ans Ende; `run-test-v1649.js` wartet auf Render/`scrollTop` statt fester Sleeps. See-Mesh für Nicht-Brienzersee ohne Fluss-Schleife (kein Geo-Timeout).
+- **sw.js:** VERSION = App-Version.
+
 ## v0.16.148 – 29.12.2026 (Hi-Gfx: Überblendung bei Positions-Sprüngen)
 
 - **Sprung:** Klick ins Höhenprofil, Demo-Seek oder Weiterfahren einer gesicherten Fahrt: bei einem Positionswechsel um mehr als die Pufferlänge (oder wenn der Puffer am Ziel fehlt) kurz auf Dunst/Schwarz überblenden (ca. 300–600 ms), den Landschaftspuffer am Ziel synchron vorbauen und erst dann einblenden.

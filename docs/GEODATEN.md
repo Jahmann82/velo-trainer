@@ -1,6 +1,6 @@
-# Geodaten für Gotthard und Brienzersee
+# Geodaten für Gotthard, Brienzersee und Rüetschberg
 
-Seit v0.16.144 nutzt die 3D-Ansicht der eingebauten Strecken `ch_gotthard` und `ch_brienzersee` echtes Gelände und echte Luftbilder aus Open Government Data von swisstopo.
+Seit v0.16.144 nutzt die 3D-Ansicht der eingebauten Strecken `ch_gotthard` und `ch_brienzersee` echtes Gelände und echte Luftbilder aus Open Government Data von swisstopo. Seit v0.16.149 gilt dasselbe für `ch_ruetschberg` (Rüetschberg-Runde im Thurgau).
 
 ## Quellen
 
@@ -10,6 +10,7 @@ Seit v0.16.144 nutzt die 3D-Ansicht der eingebauten Strecken `ch_gotthard` und `
 | Luftbild | SWISSIMAGE (STAC `ch.swisstopo.swissimage-dop10`, 2-m-Auflösung) | © swisstopo, OGD |
 | Fernstufe | Höhendienst `profile.json` und WMS `ch.swisstopo.swissimage` von geo.admin.ch | © swisstopo, OGD |
 | Himmel | Poly Haven HDRI `kloofendal_48d_partly_cloudy_puresky` | CC0 |
+| Rüetschberg-Routing / Gebäude / Bichelsee | OpenStreetMap + BRouter | ODbL |
 
 Die Quellenangabe steht in den Einstellungen der App unter «Quellen und Credits».
 
@@ -18,10 +19,11 @@ Die Quellenangabe steht in den Einstellungen der App unter «Quellen und Credits
 Voraussetzungen: Python 3 mit `numpy` und `Pillow` (`pip install numpy pillow`) sowie Internetzugang zu `data.geo.admin.ch`, `api3.geo.admin.ch`, `wms.geo.admin.ch` und `dl.polyhaven.org`.
 
 ```sh
-python3 tools/gen-geo.py              # beide Strecken und der Himmel
+python3 tools/gen-geo.py              # alle Strecken und der Himmel
 python3 tools/gen-geo.py gotthard     # nur Gotthard
 python3 tools/gen-geo.py brienzersee  # nur Brienzersee
-python3 tools/gen-geo.py sky          # nur der Himmel
+python3 tools/gen-geo.py ruetschberg  # nur Rüetschberg-Runde
+python3 tools/gen-geo.py sky          # nur den Himmel
 ```
 
 Rohdaten landen in `~/.cache/velo-geo` (mit `GEO_CACHE=/pfad` änderbar). Der Zwischenspeicher braucht etwa 1 GB und ist nur für einen erneuten Lauf nötig.

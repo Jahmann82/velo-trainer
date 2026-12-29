@@ -4,7 +4,7 @@
    Texturen: Poly Haven CC0 in assets/tex/ (siehe LICENSE.md).
    Nadelbaum: Quaternius Ultimate Nature Pack CC0 – live GLTF (PineTree_1/3) + RawShader-Fallback.
    Keine Skeku-/Street-View-Assets. */
-var GFXGPX_IDS={ch_gotthard:1,ch_brienzersee:1};
+var GFXGPX_IDS={ch_gotthard:1,ch_brienzersee:1,ch_ruetschberg:1};
 function isGfxGpx(r){return !!(r&&r.gpx&&(r.gfxGpx||GFXGPX_IDS[r.id]))}
 function isGfxGpxGotthard(r){return !!(r&&r.id==='ch_gotthard')}
 /* Brienzersee: Gelände und Dekoration in 33-gfx-gpx-see.js, Texturen und Shader von hier */

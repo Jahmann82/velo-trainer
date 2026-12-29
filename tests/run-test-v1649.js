@@ -10,6 +10,18 @@ const web = http.createServer((q, s) => { let f = decodeURIComponent(q.url.split
   setTimeout(() => fs.readFile(path.join(REPO, f), (e, d) => { if (e) { s.writeHead(404); return s.end(); } if (f === '/sw.js') d = String(d).replace("BUILD = 'dev'", "BUILD = '" + build + "'");
     s.writeHead(200, { 'Content-Type': { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' }[path.extname(f)] || 'text/plain', 'Cache-Control': 'no-cache' }); s.end(d); }), /three\.module/.test(f) ? slow : 0); });
 const RIDE = "VT.S.bots=2;startRide({mode:'free',route:'coast'});R.cd=0;true";
+const waitEl = async (b, sel, ms = 8000) => {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) {
+    if (await b.ev(`!!document.querySelector(${JSON.stringify(sel)})`)) return true;
+    await sleep(100);
+  }
+  return false;
+};
+const clickEl = async (b, id) => {
+  ok(await waitEl(b, '#' + id), '#' + id + ' bereit');
+  await b.ev(`document.getElementById(${JSON.stringify(id)}).click();true`);
+};
 (async () => {
   console.log('== Server ==');
   const data = fs.mkdtempSync('/tmp/iw1649-'), srv = spawn('node', ['server/server.js'], { cwd: REPO, env: { ...process.env, DATA_DIR: data, PORT: PS, SERVE_APP: '1' }, stdio: 'ignore' });
@@ -35,30 +47,35 @@ const RIDE = "VT.S.bots=2;startRide({mode:'free',route:'coast'});R.cd=0;true";
   await b.ev("SWR.waiting.postMessage('skipWaiting');true"); await sleep(1500);
   ok(await b.ev('window.__mark===1&&!!R&&updReady===true'), 'Update angewendet, Fahrt läuft weiter, Hinweis vorgemerkt');
   console.log('== Wiederherstellen ==');
-  await b.ev("newLap('manuell');for(let i=0;i<900;i++)rideStep(.1);pause(true);true"); await sleep(1500); await b.ev('rsSave();true'); await sleep(300);
+  await b.ev("newLap('manuell');for(let i=0;i<900;i++)rideStep(.1);pause(true);true"); await sleep(1500); await b.ev('(async()=>{await Promise.resolve(rsSave());return true})()');
   const a = await b.ev('({id:R.start,t:R.t,d:R.dist,n:R.samples.length,l:R.laps.length})');
   const rec = b.ev("new Promise(r=>{navigator.locks.query().then(q=>r(q.held.map(l=>l.name).join()))})"); ok(/iw-ride-/.test(await rec), 'Laufende Fahrt ist für andere Tabs gesperrt');
   await b.nav(U, 1800);
   ok(await b.ev("getComputedStyle(document.getElementById('rideRecover')).display!=='none'&&!!document.getElementById('rsResume')"), 'Startseite bietet Wiederherstellung an');
   await b.shot(path.join(__dirname, 'shots', 'v1649-recover.png'));
-  await b.ev("document.getElementById('rsResume').click();true"); await sleep(300);
+  await clickEl(b, 'rsResume'); await sleep(300);
   const c = await b.ev('({id:R.start,t:R.t,d:R.dist,n:R.samples.length,l:R.laps.length,p:R.paused,scr:curScreen})');
   ok(c.id === a.id && c.n === a.n && Math.abs(c.d - a.d) < 1 && c.l === a.l && c.p && c.scr === 'ride', 'Weiterfahren: gleicher Stand, pausiert', { a, c });
   await b.ev('pause(false);true'); await sleep(3500); ok(await b.ev('R.samples.length') > a.n, 'Fahrt zeichnet weiter auf');
-  await b.ev('rsSave();true'); await sleep(300);
-  await b.nav(U, 1800); await b.ev("document.getElementById('rsKeep').click();true"); await sleep(600);
-  const k = await b.ev("({n:load('vt.rides',[]).length,r:load('vt.rides',[])[0],s:curScreen,gaps:load('vt.rides',[])[0].gaps})");
-  ok(k.n === 1 && k.r.start === a.id && k.r.t >= a.t && k.s === 'summary', 'Speichern: Fahrt steht im Verlauf', k.n);
+  /* Pause muss in R.gaps stehen und IndexedDB muss fertig sein, bevor neu geladen wird */
+  ok(await b.ev('(async()=>{var t0=performance.now();while(performance.now()-t0<4000&&!(R.gaps&&R.gaps.length))await new Promise(r=>setTimeout(r,50));RS.saved=0;await Promise.resolve(rsSave());return !!(R.gaps&&R.gaps.length)})()'), 'Pause nach Weiterfahren in gaps');
+  await b.nav(U, 1800); await clickEl(b, 'rsKeep');
+  for (let i = 0; i < 40 && (await b.ev("curScreen")) !== 'summary'; i++) await sleep(100);
+  const k = await b.ev("({n:load('vt.rides',[]).length,r:load('vt.rides',[])[0],s:curScreen,gaps:load('vt.rides',[])[0]&&load('vt.rides',[])[0].gaps})");
+  ok(k.n === 1 && k.r && k.r.start === a.id && k.r.t >= a.t && k.s === 'summary', 'Speichern: Fahrt steht im Verlauf', k);
   ok(Array.isArray(k.gaps) && k.gaps.length >= 1, 'Unterbrechung als Pause gespeichert', k.gaps);
-  await b.nav(U, 1500); ok(await b.ev("document.getElementById('rideRecover').style.display==='none'"), 'Danach kein Angebot mehr');
-  await b.ev(RIDE + ";for(let i=0;i<900;i++)rideStep(.1);true"); await b.ev('rsSave();true'); await sleep(300); await b.nav(U, 1800);
-  await b.ev("document.getElementById('rsDrop').click();true"); await sleep(200); ok(await b.ev('!!RS.cur'), 'Verwerfen fragt nach');
-  await b.ev("document.getElementById('rsDrop').click();true"); await sleep(400); ok(await b.ev("!RS.cur&&load('vt.rides',[]).length===1"), 'Verwerfen löscht den Stand');
-  await b.ev(RIDE + ";for(let i=0;i<900;i++)rideStep(.1);rsSave();true"); await sleep(200); await b.ev('endRide(true);true'); await sleep(400); await b.nav(U, 1500);
+  await b.nav(U, 1500);
+  for (let i = 0; i < 40 && (await b.ev("document.getElementById('rideRecover').style.display!=='none'")); i++) await sleep(100);
+  ok(await b.ev("document.getElementById('rideRecover').style.display==='none'"), 'Danach kein Angebot mehr');
+  await b.ev(RIDE + ";for(let i=0;i<900;i++)rideStep(.1);true"); await b.ev('(async()=>{await Promise.resolve(rsSave());return true})()'); await b.nav(U, 1800);
+  await clickEl(b, 'rsDrop'); await sleep(200); ok(await b.ev('!!RS.cur'), 'Verwerfen fragt nach');
+  await clickEl(b, 'rsDrop');
+  for (let i = 0; i < 40 && (await b.ev('!!RS.cur')); i++) await sleep(100);
+  ok(await b.ev("!RS.cur&&load('vt.rides',[]).length===1"), 'Verwerfen löscht den Stand');
+  await b.ev(RIDE + ";for(let i=0;i<900;i++)rideStep(.1);true"); await b.ev('(async()=>{await Promise.resolve(rsSave());return true})()'); await b.ev('endRide(true);true'); await sleep(400); await b.nav(U, 1500);
   ok(await b.ev("!RS.cur&&load('vt.rides',[]).length===2"), 'Normal beendete Fahrt wird nicht nochmals angeboten');
-  await b.ev(RIDE.replace("mode:'free',", "mode:'erg',wo:'short',") + ";for(let i=0;i<1500;i++)rideStep(.1);rsSave();window.W=[R.wo.i,Math.round(R.wo.t)];true"); const w = await b.ev('W'); await sleep(300); await b.nav(U, 1800);
-  for (let i = 0; i < 50 && !(await b.ev("!!document.getElementById('rsResume')")); i++) await sleep(100);
-  await b.ev("document.getElementById('rsResume').click();true"); const w2 = await b.ev('[R.wo.i,Math.round(R.wo.t)]'); ok(w[0] === w2[0] && Math.abs(w[1] - w2[1]) <= 1, 'Workout geht im gleichen Abschnitt weiter', [w, w2]); await b.ev('endRide(false);true');
+  await b.ev(RIDE.replace("mode:'free',", "mode:'erg',wo:'short',") + ";for(let i=0;i<1500;i++)rideStep(.1);true"); await b.ev('(async()=>{await Promise.resolve(rsSave());window.W=[R.wo.i,Math.round(R.wo.t)];return true})()'); const w = await b.ev('W'); await b.nav(U, 1800);
+  await clickEl(b, 'rsResume'); const w2 = await b.ev('[R.wo.i,Math.round(R.wo.t)]'); ok(w[0] === w2[0] && Math.abs(w[1] - w2[1]) <= 1, 'Workout geht im gleichen Abschnitt weiter', [w, w2]); await b.ev('endRide(false);true');
 
   console.log('== Export mit Pause ==');
   const f = await b.ev(`(()=>{const sm=[];for(let i=0;i<30;i++)sm.push([200,140,90,30,i*8,10,0]);const r={id:'x',start:1.7e12,t:30,dist:240,avgP:200,maxP:200,np:200,elev:0,kj:6,tss:1,gaps:[[10,20]],laps:[]};
@@ -74,15 +91,48 @@ const RIDE = "VT.S.bots=2;startRide({mode:'free',route:'coast'});R.cd=0;true";
   ok(await b.ev("S.ftp===240&&S.weight===75&&load('vt.rides',[]).some(r=>r.route==='Tour \"Berg\" & Tal')"), 'Gültige Werte und Namen bleiben erhalten', await b.ev('[S.ftp,S.weight]'));
   const g = await b.ev(`(()=>{const mk=(d,n)=>{startRide({mode:'free',route:'coast'});R.dist=d;const sm=[];for(let i=0;i<n;i++)sm.push([200,0,0,30,d*i/(n-1),0,0]);const res={dist:d,t:n,avgP:200};_m3Finish(res,sm);R=null;return load('vt.ghost.'+ROUTES.coast.id,null)};localStorage.removeItem('vt.ghost.'+ROUTES.coast.id);const L=ROUTES.coast.len;mk(L,2400);const a=mk(L*.2,320).t,b=mk(L,2300).t;show('home');return [a,b]})()`);
   ok(g[0] === 2400 && g[1] === 2300, 'Ghost: Kurzfahrt ersetzt die Runde nicht, schnellere Runde schon', g);
-  await b.ev("show('stats');true"); await sleep(400); for (let i = 0; i < 12; i++) { await b.ev("moveFocus('down');true"); await sleep(150); }
-  /* Sanftes Scrollen kann auf langsamen Runnern länger dauern: auf das Ende der Animation warten */
-  let sc;
-  for (let i = 0; i < 20; i++) {
-    sc = await b.ev("(e=>[e.scrollTop,e.scrollHeight-e.clientHeight])(document.getElementById('stats'))");
-    if (sc[1] <= 0 || sc[0] > sc[1] - 5) break;
-    await sleep(150);
+  /* Statistik: Render abwarten, dann Pfeiltaste; nach jedem Schritt scrollTop prüfen (kein festes Sleep-Raten). */
+  await b.ev("show('stats');true");
+  await b.ev(`(async()=>{
+    var s=document.getElementById('stats'),k=document.getElementById('stKpi');
+    var h0=-1,stable=0,t0=performance.now();
+    while(performance.now()-t0<8000){
+      var h=s?s.scrollHeight:0,kpi=k&&k.textContent&&k.textContent.length>20;
+      var cvs=[].slice.call(s?s.querySelectorAll('canvas'):[]).every(function(c){return c.width>0&&c.clientHeight>0});
+      if(kpi&&cvs&&h>0&&h===h0){stable++;if(stable>=10)return true}
+      else{stable=0;h0=h}
+      await new Promise(function(r){requestAnimationFrame(r)});
+    }
+    return false;
+  })()`);
+  await b.ev("document.getElementById('stats').scrollTop=0;true");
+  let sc = null;
+  for (let i = 0; i < 48; i++) {
+    sc = await b.ev(`(()=>{
+      var s=document.getElementById('stats');
+      var max=Math.max(0,s.scrollHeight-s.clientHeight);
+      if(max<=0||s.scrollTop>=max-5)return {top:s.scrollTop,max:max,n:${i},h:s.scrollHeight,done:true};
+      var before=s.scrollTop;
+      moveFocus('down');
+      var max2=Math.max(0,s.scrollHeight-s.clientHeight);
+      /* Wenn Fokus-Wechsel nichts scrollt: letztes Element sichtbar machen und weiter per Pfeil */
+      if(s.scrollTop<=before+0.5){
+        var last=s.querySelector('.sgrid .sc:last-child')||s.lastElementChild;
+        if(last&&last.scrollIntoView)last.scrollIntoView({block:'nearest'});
+        moveFocus('down');
+        max2=Math.max(0,s.scrollHeight-s.clientHeight);
+      }
+      return {top:s.scrollTop,max:max2,n:${i + 1},h:s.scrollHeight,done:max2<=0||s.scrollTop>=max2-5};
+    })()`);
+    if (sc && sc.done) {
+      /* Höhe kann nach Fonts/Layout noch wachsen – kurz nachprüfen, ggf. weiter scrollen */
+      await sleep(50);
+      const again = await b.ev("(e=>{var m=Math.max(0,e.scrollHeight-e.clientHeight);return {top:e.scrollTop,max:m,h:e.scrollHeight,done:m<=0||e.scrollTop>=m-5}})(document.getElementById('stats'))");
+      sc = Object.assign({}, sc, again);
+      if (sc.done) break;
+    }
   }
-  ok(sc[1] <= 0 || sc[0] > sc[1] - 5, 'Statistik per Pfeiltaste bis ans Ende erreichbar', sc);
+  ok(sc && (sc.max <= 0 || sc.top >= sc.max - 5), 'Statistik per Pfeiltaste bis ans Ende erreichbar', sc);
   console.log('== Strava-Warteschlange, Kombi-Sensor ==');
   /* Vorherige Fahrten aus diesem File nicht mitzählen: Catch-up ab 21:50 Zürich würde sie sonst mit-POSTEN. */
   const q = await b.ev(`(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));

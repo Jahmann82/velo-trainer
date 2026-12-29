@@ -21,7 +21,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     ok(!!(mHome && verGte(mHome[1], '0.16.142')), 'Startseiten-Version ≥0.16.142', mHome && mHome[1]);
     ok(/@@include js\/32-gfx-gpx\.js/.test(srcIdx), 'src/index.html bindet 32-gfx-gpx.js ein');
     ok(/isGfxGpx|gfxGpxDecorateGotthard|guardGpx123|gfxGpxLoadTex|MAT_ROAD/.test(idx), 'index.html enthält GPX-Realismus-Code');
-    ok(/GFXGPX_IDS=\{ch_gotthard:1,ch_brienzersee:1\}/.test(gpx), 'GPX-Gfx Gotthard und Brienzersee');
+    ok(/GFXGPX_IDS=\{ch_gotthard:1,ch_brienzersee:1,ch_ruetschberg:1\}/.test(gpx), 'GPX-Gfx Gotthard, Brienzersee und Rüetschberg');
     ok(/HIGFX_IDS=\{see:1,coast:1,alp:1\}/.test(hi), 'Hi-Gfx bleibt see/coast/alp');
     ok(/fence.*return|t==='fence'\|\|t==='rail'/.test(gpx), 'Zaun/Rail werden unterdrückt');
     ok(/guardGpx123|MAT_METAL|Stahl-Leitplanke/.test(gpx), 'Stahl-Leitplanke vorhanden');

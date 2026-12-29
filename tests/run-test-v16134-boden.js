@@ -38,7 +38,8 @@ const ok = (c, m, i) => { n++; if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL
       if(B.extra){var e=B.extra(x,z);if(e!==null&&(best===null||e>best))best=e}return best};
     var om=mkBuf,ol=gfxGpxLoadTex,osp=G.spr;mkBuf=function(A){return {n:A.length/7}};gfxGpxLoadTex=function(){};G.spr=true;
     var out={};
-    var routes=Object.keys(GFXGPX_IDS).filter(function(id){return id==='ch_brienzersee'||typeof gfxGpxAlpH==='function'});
+    /* Rüetschberg: Vegetation/Gebäude nur über Geodaten-Blöcke (v16144), nicht über buildChunk */
+    var routes=Object.keys(GFXGPX_IDS).filter(function(id){return id==='ch_brienzersee'||id==='ch_gotthard'});
     routes.forEach(function(id){var r=ROUTES[id],nC=Math.floor(r.n/CH),st={n:0,kinds:{},worst:0,bad:[]};
       for(var q=0;q<16;q++){var c=q===0?0:Math.floor((q+.5)/16*(nC-1));BODEN_LOG=[];buildChunk(r,c);
         var L=BODEN_LOG;BODEN_LOG=null;

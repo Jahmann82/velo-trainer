@@ -11,8 +11,8 @@ function rsDel(id){return rsTx('readwrite',function(o){return o.delete(id)}).cat
 function rsLive(){return !!(R&&!R.ended&&R.start&&!(R.cfg&&R.cfg.demo))}
 function rsPick(src,keys){var o={};keys.forEach(function(k){if(src[k]!==undefined)o[k]=src[k]});return o}
 function rsSnapshot(){return {id:R.start,at:Date.now(),cfg:R.cfg,route:R.route.name,env:ENV,r:rsPick(R,RS_KEYS),wo:R.wo?Object.assign({name:R.wo.def.name},rsPick(R.wo,RS_WO)):null}}
-function rsSave(){if(!rsLive()||R.samples.length===RS.saved)return;RS.saved=R.samples.length;var snap;try{snap=JSON.parse(JSON.stringify(rsSnapshot()))}catch(e){dlog('Zwischenstand: '+e.message);return}
- rsTx('readwrite',function(o){return o.put(snap)}).catch(function(e){if(!RS.err){RS.err=true;dlog('Zwischenstand nicht gespeichert: '+(e&&e.message))}})}
+function rsSave(){if(!rsLive()||R.samples.length===RS.saved)return Promise.resolve();RS.saved=R.samples.length;var snap;try{snap=JSON.parse(JSON.stringify(rsSnapshot()))}catch(e){dlog('Zwischenstand: '+e.message);return Promise.resolve()}
+ return rsTx('readwrite',function(o){return o.put(snap)}).catch(function(e){if(!RS.err){RS.err=true;dlog('Zwischenstand nicht gespeichert: '+(e&&e.message))}})}
 /* Web Lock zeigt anderen Tabs, dass diese Fahrt gerade läuft (Absturz gibt ihn von selbst frei) */
 function rsLock(id){rsUnlock();RS.id=id;if(!navigator.locks||id==null)return;navigator.locks.request('iw-ride-'+id,{ifAvailable:true},function(l){if(l&&RS.id===id)return new Promise(function(r){RS.rel=r})}).catch(function(){})}
 function rsUnlock(){RS.id=null;if(RS.rel){RS.rel();RS.rel=null}}
