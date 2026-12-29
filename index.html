@@ -9803,13 +9803,14 @@ function fanGuard(A,p,a){
  boxY(A,P(0,.48,0),.04,.04,1.72,a,sh(metal,.88),FAN_MAT_METAL);
 }
 function fanHouse(A,p,a,t,h,h2){
- if(typeof house16119==='function'){house16119(A,p,a,t,h,h2);return}
- var cs=Math.cos(a),sn=Math.sin(a),hx=2.2+h*.4,hz=1.9+h*.3,y1=2.4,rh=1.5;
- var wc=[.95,.92,.86],rc=[.78,.32,.2];
+ /* Eigene Holzhütte – kein helles house16119 (weisse Latten/Frames wirkten wie Bretter) */
+ var cs=Math.cos(a),sn=Math.sin(a),hx=2.0+h*.35,hz=1.7+h*.28,y1=2.2,rh=1.35;
+ var wc=[.58,.4,.26],rc=[.62,.28,.16];
  function P(x,y,z){return [p[0]+cs*x+sn*z,p[1]+y,p[2]-sn*x+cs*z]}
- boxY(A,P(0,y1*.5,0),hx,y1*.5,hz,a,wc,FAN_MAT_WALL);
- qd(A,P(-hx-.4,y1-.2,-hz-.3),P(hx+.4,y1-.2,-hz-.3),P(hx+.4,y1+rh,0),P(-hx-.4,y1+rh,0),rc,FAN_MAT_ROOF);
- qd(A,P(hx+.4,y1-.2,hz+.3),P(-hx-.4,y1-.2,hz+.3),P(-hx-.4,y1+rh,0),P(hx+.4,y1+rh,0),sh(rc,1.08),FAN_MAT_ROOF);
+ boxY(A,P(0,y1*.5,0),hx,y1*.5,hz,a,wc,FAN_MAT_WOOD);
+ qd(A,P(-hx-.35,y1-.15,-hz-.25),P(hx+.35,y1-.15,-hz-.25),P(hx+.35,y1+rh,0),P(-hx-.35,y1+rh,0),rc,FAN_MAT_ROOF);
+ qd(A,P(hx+.35,y1-.15,hz+.25),P(-hx-.35,y1-.15,hz+.25),P(-hx-.35,y1+rh,0),P(hx+.35,y1+rh,0),sh(rc,1.08),FAN_MAT_ROOF);
+ boxY(A,P(0,1.0,hz+.03),.35,.7,.04,a,[.32,.2,.12],FAN_MAT_WOOD);
 }
 /* Octaeder/Pyramide Laub: nur Oberseite – Unterseiten (dunkel) Z-fighten sonst als grün-schwarze Streifen */
 function octaFan(A,c,r,h,col,mat){
@@ -9825,11 +9826,10 @@ function fanTree(A,p,sc,seed){
   octaFan(A,[p[0]+b[0]*sc,p[1]+b[1]*sc,p[2]+b[2]*sc],b[3]*sc,b[4]*sc,cols[(i+Math.floor(seed*11))%6],FAN_MAT_LEAF);
  });
 }
-/* Nadelbaum: Stamm + eine durchgehende Krone (keine gestapelten Röcke → keine Ring-Streifen) */
+/* Nadelbaum: Stamm + eine Pyramide (AUTO-Mat = deckendes Vertexgrün, keine Leaf-Streifen) */
 function fanPine(A,p,sc){
  boxY(A,[p[0],p[1]+.75*sc,p[2]],.12*sc,.75*sc,.12*sc,0,[.36,.24,.14],FAN_MAT_WOOD);
- octaFan(A,[p[0],p[1]+1.05*sc,p[2]],1.15*sc,3.6*sc,[.22,.5,.22],FAN_MAT_LEAF);
- octaFan(A,[p[0],p[1]+2.55*sc,p[2]],.55*sc,1.7*sc,[.24,.52,.24],FAN_MAT_LEAF);
+ pyr(A,[p[0],p[1]+.95*sc,p[2]],1.2*sc,3.8*sc,0,[.22,.5,.22]);
 }
 function fanBush(A,p,sc,seed){
  /* flache, breite Büsche – keine hohen Kegel/Pyramiden */
@@ -9894,7 +9894,7 @@ var _spr3_fan=spr3;
 spr3=function(A,r,i,so,O,water,hgt){
  if(!isFanGfx(r))return _spr3_fan(A,r,i,so,O,water,hgt);
  var t=so.t;
- if(t==='fence'||t==='rail'||t==='pole'||t==='snowpole'||t==='wall'||t==='lamp'||t==='guard'||t==='sign')return;
+ if(t==='fence'||t==='rail'||t==='pole'||t==='snowpole'||t==='wall'||t==='lamp'||t==='guard'||t==='sign'||t==='km')return;
  var x=so.x,C=rpos(r,i),R0=rright(r,i),y=hgt(x,i),p=[C[0]+R0[0]*x-O[0],C[1]+y-O[1],C[2]+R0[2]*x-O[2]],a=Math.atan2(R0[2],-R0[0])+Math.PI/2,h=hash(i*17+3);
  if(t==='house'||t==='chalet'){boxY(A,[p[0],p[1]+.02,p[2]],2.4,.02,2.0,a,[.18,.16,.12],FAN_MAT_AUTO);fanHouse(A,p,a,t,h,hash(i*31+7));return}
  if(t==='guard'){fanGuard(A,p,a);return}
