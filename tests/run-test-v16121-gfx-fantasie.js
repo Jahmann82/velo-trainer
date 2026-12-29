@@ -30,7 +30,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     ok(/FAN_PINE_LOD=\{[\s\S]*pine1:[\s\S]*pine3:/.test(lod), 'Pine-LOD enthält pine1 und pine3');
     ok(/fanPineSimple|FAN3_ENABLE\s*=\s*1/.test(fan) && /PineTree_1\.glb/.test(fan), 'fanPine gestaffelt + Quaternius-GLTF Overlay aktiv');
     ok(/\/leav\|leaf\|/.test(fan) && /FAN_PINE_LOD/.test(fan), 'FAN3 matcht *_Leaves, Fallback nutzt Pine-LOD');
-    ok(/rotation\.order='YXZ'/.test(fan) && /for\(d=0;d<=ahead;d\+\+\)/.test(fan) && /Nah→fern/.test(fan), 'FAN3 setzt GLTF aufrecht und platziert zuerst die sichtbare Strecke');
+    ok(/rotation\.order='YXZ'/.test(fan) && (/for\(d=0;d<=ahead;d\+\+\)/.test(fan) || /for\(d=0;d<=lim;d\+\+\)/.test(fan)) && /Nah→fern/.test(fan), 'FAN3 setzt GLTF aufrecht und platziert zuerst die sichtbare Strecke');
     ok(/t==='bush'\|\|t==='fern'/.test(fan) && /t==='rock'\|\|t==='rockred'/.test(fan) && /FAN3\.st===2&&FAN3\._ok&&Math\.abs\(so\.x\|\|0\)<13/.test(fan), 'nahe Sträucher/Felsen aus FAN3 statt RawShader-Füllung');
     ok(/fan3ShadowRecv|ShadowMaterial|wantSh/.test(fan) && /zMid|zFront|zBack/.test(fan), 'FAN3-Schatten + Canyon-Tiefe');
     ok(/uFogMax\|\|0,\.78/.test(fan) && /Grass_Large\.glb/.test(fan), 'stärkerer Dunst + GLTF-Grasbüschel');

@@ -11040,7 +11040,7 @@ function fan3Upgrade(r,meI){
 function fan3Enqueue(r,meI){
  if(!FAN3.byI)FAN3.byI={};if(!FAN3.q)FAN3.q=[];
  var n=r.n,burst=Math.ceil(fan3BurstM()/SEG),ahead=Math.ceil(fan3AheadM()/SEG),d;
- /* Zuerst Startpuffer (~500 m), danach Rest – Nah/mittel alle Stationen (Dichte v0.16.136) */
+ /* Nah→fern; zuerst Startpuffer (~500 m), danach Rest – Nah/mittel alle Stationen */
  var lim=FAN3.readyM<fan3BurstM()*.9?burst:ahead;
  for(d=0;d<=lim;d++){
   var i=((meI+d)%n+n)%n;if(FAN3.byI[i]&&FAN3.byI[i]._fanDone)continue;
