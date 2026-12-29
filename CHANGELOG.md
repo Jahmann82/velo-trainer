@@ -1,3 +1,8 @@
+## v0.16.126 – 29.12.2026 (3D-Grafik: Gotthard Quaternius-Pines/Felsböschung)
+
+- **Fix:** Gotthard (`32-gfx-gpx.js`): Quaternius-CC0-Nadelbäume mit voller Krone (keine kahlen Stammspitzen), helles Alpingeröll (`rock_boulder_dry_*`), verzinkte Leitplanke nur auf Boden-Ebenen (nicht Over), abwärts Felsböschung auch unter höheren Serpentinen. see/coast/alp und Fantasie-Assets unverändert.
+- **sw.js:** VERSION = App-Version; Gotthard-Texturen optional im Offline-Cache.
+
 ## v0.16.124 – 29.12.2026 (Fantasie-Gfx Review: Kamera-Anstieg, Laub, keine Bretter)
 
 - **Community-Server/SW:** `assets/` und `vendor/jsm/` ausliefern (sichere Endungen, kein Traversal); Dockerfile kopiert `assets/`; SW precacht Kern per `addAll`, Gfx-Texturen einzeln mit catch (CI: kein Hang an `serviceWorker.ready`).

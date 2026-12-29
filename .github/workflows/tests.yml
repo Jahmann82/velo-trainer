@@ -66,6 +66,7 @@ jobs:
               run-test-v16118-pow-zones-custom.js
               run-test-v16119-hi-gfx.js
               run-test-v16121-gfx-fantasie.js
+              run-test-v16122-gfx-gpx.js
               install
     steps:
       - uses: actions/checkout@v4
