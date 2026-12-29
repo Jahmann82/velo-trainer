@@ -1,4 +1,4 @@
-// v0.16.124: Fantasie-Gfx wald/canyon – Review-Fixes; see/coast/alp/GPX unberührt
+// v0.16.128: Fantasie-Gfx wald/canyon – Quaternius-LOD-Nadelbäume; see/coast/alp/GPX unberührt
 const { launch, sleep, verGte } = require('./lib-cdp');
 const fs = require('fs'), path = require('path'), http = require('http');
 
@@ -14,16 +14,20 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     const idx = rd('index.html'), sw = rd('sw.js');
     const srcIdx = rd('src/index.html');
     const fan = rd('src/js/32-gfx-fantasie.js');
+    const lod = rd('src/js/32b-fan-pine-lod.js');
     const hi = rd('src/js/30-hi-gfx.js');
     const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
-    ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.124')), 'Version ≥0.16.124 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
+    ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.128')), 'Version ≥0.16.128 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
     const mHome = srcIdx.match(/v(0\.16\.\d+)/);
-    ok(!!(mHome && verGte(mHome[1], '0.16.124')), 'Startseiten-Version ≥0.16.124', mHome && mHome[1]);
+    ok(!!(mHome && verGte(mHome[1], '0.16.128')), 'Startseiten-Version ≥0.16.128', mHome && mHome[1]);
+    ok(/@@include js\/32b-fan-pine-lod\.js/.test(srcIdx), 'src/index.html bindet 32b-fan-pine-lod.js ein');
     ok(/@@include js\/32-gfx-fantasie\.js/.test(srcIdx), 'src/index.html bindet 32-gfx-fantasie.js ein');
     ok(/type="importmap"|imports.:.\{."three"/.test(srcIdx) || /importmap/.test(srcIdx), 'Import-Map für three');
-    ok(/isFanGfx|FANGFX_IDS|fanDecorate|fanLoadTex/.test(idx), 'index.html enthält Fantasie-Gfx-Code');
+    ok(/isFanGfx|FANGFX_IDS|fanDecorate|fanLoadTex|fanPineSimple|FAN3_ENABLE/.test(idx), 'index.html enthält Fantasie-Gfx + FAN3');
     ok(/FANGFX_IDS=\{wald:1,canyon:1\}/.test(fan), 'Fantasie-Gfx nur für wald/canyon');
     ok(/HIGFX_IDS=\{see:1,coast:1,alp:1\}/.test(hi), 'Hi-Gfx bleibt see/coast/alp');
+    ok(/FAN_PINE_LOD=\{[\s\S]*pine1:[\s\S]*pine3:/.test(lod), 'Pine-LOD enthält pine1 und pine3');
+    ok(/fanPineSimple|FAN3_ENABLE\s*=\s*1/.test(fan) && /PineTree_1\.glb/.test(fan), 'fanPine gestaffelt + Quaternius-GLTF Overlay aktiv');
     ok(/asphalt_diff_512|rock_diff_512|pine_leaves_384|rocks_red_512/.test(sw), 'sw.js cached Texturen inkl. Quaternius');
     ok(fs.existsSync(path.join(REPO, 'assets/tex/asphalt_diff_512.jpg')), 'Asphalt-Textur vorhanden');
     ok(fs.existsSync(path.join(REPO, 'assets/tex/rock_diff_512.jpg')), 'Fels-Textur vorhanden');
@@ -35,6 +39,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     ok(fs.existsSync(path.join(REPO, 'assets/models/quaternius/PineTree_1.glb')), 'Quaternius-Kiefer vorhanden');
     ok(fs.existsSync(path.join(REPO, 'assets/models/quaternius/textures/pine_leaves.png')), 'Quaternius-Texturen vorhanden');
     ok(fs.existsSync(path.join(REPO, 'assets/models/LICENSE.md')), 'Modell-Lizenz vorhanden');
+    ok(fs.existsSync(path.join(REPO, 'tools/gen-fan-pine-lod.js')), 'Pine-LOD-Generator vorhanden');
     ok(fs.existsSync(path.join(REPO, 'vendor/jsm/loaders/GLTFLoader.js')), 'GLTFLoader vorhanden');
     ok(fs.existsSync(path.join(REPO, 'vendor/jsm/utils/BufferGeometryUtils.js')), 'BufferGeometryUtils vorhanden');
     ok(fs.existsSync(path.join(REPO, 'vendor/jsm/utils/SkeletonUtils.js')), 'SkeletonUtils vorhanden');
@@ -91,7 +96,8 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     ok(!!flags.coast && !flags.coast.fan, 'coast bleibt ohne Fan-Gfx', flags.coast);
     ok(!!flags.alp && !flags.alp.fan, 'alp bleibt ohne Fan-Gfx', flags.alp);
     ok(!!flags.ch_gotthard && !flags.ch_gotthard.fan, 'Gotthard ohne Fan-Gfx', flags.ch_gotthard);
-    ok(flags.wald.pine + flags.wald.tree > 80, 'wald: dichter Baumbestand', flags.wald);
+    ok(flags.wald.pine + flags.wald.tree > 120, 'wald: dichter Baumbestand (LOD-Nadel)', flags.wald);
+    ok(flags.wald.pine > 60, 'wald: viele Nadelbäume', flags.wald);
     ok(flags.wald.fern + flags.wald.bush > 40, 'wald: Unterholz/Farne', flags.wald);
     ok(flags.wald.house > 5 && flags.wald.minH >= 10, 'wald: Chalets abseits ≥10 m', flags.wald);
     ok(flags.wald.lamp === 0, 'wald: keine Laternen', flags.wald);

@@ -1,3 +1,7 @@
+## v0.16.128 – 29.12.2026 (Fantasie-Gfx: echte Quaternius-Nadelbäume)
+- **Wald-Nadelbäume:** Quaternius PineTree_1/3 (CC0) als MeshStandard-Overlay (FAN3) statt Einzel-Pyramiden; RawShader-Füllkronen gestaffelt; Fantasie-Chunks auch bei Low-Quality mit Sprites.
+- **Assets:** `tools/gen-fan-pine-lod.js` / `32b-fan-pine-lod.js` vorbereitet; Overlay mit Fehler-Fallback für SwiftShader.
+- **Unverändert:** see/coast/alp, GPX, HUD, Sensoren, Physik; Canyon ohne neue Leitplanken/Bretter.
 ## v0.16.126 – 29.12.2026 (3D-Grafik: Gotthard Quaternius-Pines/Felsböschung)
 
 - **Fix:** Gotthard (`32-gfx-gpx.js`): Quaternius-CC0-Nadelbäume mit voller Krone (keine kahlen Stammspitzen), helles Alpingeröll (`rock_boulder_dry_*`), verzinkte Leitplanke nur auf Boden-Ebenen (nicht Over), abwärts Felsböschung auch unter höheren Serpentinen. see/coast/alp und Fantasie-Assets unverändert.
