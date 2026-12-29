@@ -31,6 +31,7 @@ jobs:
             tests: >-
               run-test-m4.js run-test-v08.js run-test-m3.js run-test.js
               run-test-v1647-security.js run-test-v1649.js run-test-v162.js
+              run-test-v16120-hi-gfx-real.js run-test-v16136-hi-ground.js
           - id: c
             # ~390s inkl. neuerer Suites
             tests: >-
@@ -65,8 +66,6 @@ jobs:
               run-test-v16117-serverdaten.js
               run-test-v16118-pow-zones-custom.js
               run-test-v16119-hi-gfx.js
-              run-test-v16120-hi-gfx-real.js
-              run-test-v16136-hi-ground.js
               run-test-v16121-gfx-fantasie.js
               run-test-v16122-gfx-gpx.js
               run-test-v16128-fan3-server.js

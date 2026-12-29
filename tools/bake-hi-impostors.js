@@ -170,7 +170,13 @@ window.bakeOne = async (it) => {
       A[o] = e(r); A[o + 1] = e(gg); A[o + 2] = e(b); A[o + 3] = Math.min(255, Math.round(a / (SS * SS) * 255));
     }
   }
-  return [it.k, it.a, +((rx + pad) / S).toFixed(5), +((ry + pad) / S).toFixed(5), +(iw / S).toFixed(5), +(ih / S).toFixed(5), +halfW.toFixed(3), +(top - minY).toFixed(3), +(H / (top - minY)).toFixed(3)];
+  // Sichtbare Unterkante als Fuss verwenden
+  let ch = ih;
+  while (ch > 1) { let any = false;
+    for (let x = 0; x < iw && !any; x++) if (A[((ry + pad + ch - 1) * S + rx + pad + x) * 4 + 3] > 92) any = true;
+    if (any) break; ch--; }
+  const cellH = (top - minY) * ch / ih;
+  return [it.k, it.a, +((rx + pad) / S).toFixed(5), +((ry + pad) / S).toFixed(5), +(iw / S).toFixed(5), +(ch / S).toFixed(5), +halfW.toFixed(3), +cellH.toFixed(3), +(H / cellH).toFixed(3)];
 };
 window.atlas = i => { const c = document.createElement('canvas'); c.width = c.height = S; c.getContext('2d').putImageData(new ImageData(atlases[i], S, S), 0, 0); return c.toDataURL('image/png').split(',')[1]; };
 window.ready = true;
