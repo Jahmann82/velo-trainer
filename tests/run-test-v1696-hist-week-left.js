@@ -18,7 +18,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     const css = rd('src/css/08-workout-baukasten.css');
     const strava = rd('src/js/26-strava.js');
     const sync = rd('src/js/28-server-sync.js');
-    const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
+    const mIdx = idx.match(/var VERSION='v(0\.1[6-9]\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.1[6-9]\.\d+)'/);
     ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.96')), 'Version ≥0.16.96 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
     ok(/weekStats\(rides\)/.test(hist) && /st\.leftMin/.test(hist) && /hw-left/.test(hist), 'histWeekBar nutzt weekStats().leftMin');
     ok(/noch '\+fmtLeft\(st\.leftMin\)/.test(hist) || /noch '\+fmtHMCompact1643\(st\.leftMin\)/.test(hist), 'Verlauf zeigt noch …');

@@ -51,6 +51,8 @@ const clickEl = async (b, id) => {
   const a = await b.ev('({id:R.start,t:R.t,d:R.dist,n:R.samples.length,l:R.laps.length})');
   const rec = b.ev("new Promise(r=>{navigator.locks.query().then(q=>r(q.held.map(l=>l.name).join()))})"); ok(/iw-ride-/.test(await rec), 'Laufende Fahrt ist für andere Tabs gesperrt');
   await b.nav(U, 1800);
+  /* rsCheck liest IndexedDB asynchron (Lock-Retry) – Karte abwarten, Assertion bleibt gleich streng */
+  for (let i = 0; i < 50 && !(await b.ev("getComputedStyle(document.getElementById('rideRecover')).display!=='none'&&!!document.getElementById('rsResume')")); i++) await sleep(100);
   ok(await b.ev("getComputedStyle(document.getElementById('rideRecover')).display!=='none'&&!!document.getElementById('rsResume')"), 'Startseite bietet Wiederherstellung an');
   await b.shot(path.join(__dirname, 'shots', 'v1649-recover.png'));
   await clickEl(b, 'rsResume'); await sleep(300);
@@ -91,7 +93,7 @@ const clickEl = async (b, id) => {
   ok(await b.ev("S.ftp===240&&S.weight===75&&load('vt.rides',[]).some(r=>r.route==='Tour \"Berg\" & Tal')"), 'Gültige Werte und Namen bleiben erhalten', await b.ev('[S.ftp,S.weight]'));
   const g = await b.ev(`(()=>{const mk=(d,n)=>{startRide({mode:'free',route:'coast'});R.dist=d;const sm=[];for(let i=0;i<n;i++)sm.push([200,0,0,30,d*i/(n-1),0,0]);const res={dist:d,t:n,avgP:200};_m3Finish(res,sm);R=null;return load('vt.ghost.'+ROUTES.coast.id,null)};localStorage.removeItem('vt.ghost.'+ROUTES.coast.id);const L=ROUTES.coast.len;mk(L,2400);const a=mk(L*.2,320).t,b=mk(L,2300).t;show('home');return [a,b]})()`);
   ok(g[0] === 2400 && g[1] === 2300, 'Ghost: Kurzfahrt ersetzt die Runde nicht, schnellere Runde schon', g);
-  /* Statistik: Render abwarten, dann Pfeiltaste; nach jedem Schritt scrollTop prüfen (kein festes Sleep-Raten). */
+  /* Statistik: auf stabiles Layout warten, dann nur per moveFocus/Pfeiltaste scrollen (kein scrollIntoView-Ersatz im Test). */
   await b.ev("show('stats');true");
   await b.ev(`(async()=>{
     var s=document.getElementById('stats'),k=document.getElementById('stKpi');
@@ -105,27 +107,19 @@ const clickEl = async (b, id) => {
     }
     return false;
   })()`);
-  await b.ev("document.getElementById('stats').scrollTop=0;true");
+  await b.ev("document.getElementById('stats').scrollTop=0;focusFirst(document.getElementById('stats'));true");
   let sc = null;
   for (let i = 0; i < 48; i++) {
     sc = await b.ev(`(()=>{
       var s=document.getElementById('stats');
       var max=Math.max(0,s.scrollHeight-s.clientHeight);
       if(max<=0||s.scrollTop>=max-5)return {top:s.scrollTop,max:max,n:${i},h:s.scrollHeight,done:true};
-      var before=s.scrollTop;
       moveFocus('down');
-      var max2=Math.max(0,s.scrollHeight-s.clientHeight);
-      /* Wenn Fokus-Wechsel nichts scrollt: letztes Element sichtbar machen und weiter per Pfeil */
-      if(s.scrollTop<=before+0.5){
-        var last=s.querySelector('.sgrid .sc:last-child')||s.lastElementChild;
-        if(last&&last.scrollIntoView)last.scrollIntoView({block:'nearest'});
-        moveFocus('down');
-        max2=Math.max(0,s.scrollHeight-s.clientHeight);
-      }
-      return {top:s.scrollTop,max:max2,n:${i + 1},h:s.scrollHeight,done:max2<=0||s.scrollTop>=max2-5};
+      max=Math.max(0,s.scrollHeight-s.clientHeight);
+      return {top:s.scrollTop,max:max,n:${i + 1},h:s.scrollHeight,done:max<=0||s.scrollTop>=max-5};
     })()`);
     if (sc && sc.done) {
-      /* Höhe kann nach Fonts/Layout noch wachsen – kurz nachprüfen, ggf. weiter scrollen */
+      /* Layout kann nach Fonts noch wachsen – nachprüfen und ggf. weiter per Pfeil */
       await sleep(50);
       const again = await b.ev("(e=>{var m=Math.max(0,e.scrollHeight-e.clientHeight);return {top:e.scrollTop,max:m,h:e.scrollHeight,done:m<=0||e.scrollTop>=m-5}})(document.getElementById('stats'))");
       sc = Object.assign({}, sc, again);

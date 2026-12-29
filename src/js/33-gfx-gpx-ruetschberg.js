@@ -1,4 +1,4 @@
-/* ========== v0.16.149: GPX-Gfx Rüetschberg-Runde ==========
+/* ========== v0.17.0: GPX-Gfx Rüetschberg-Runde ==========
    ch_ruetschberg. Gelände/Orthofoto über 34-gfx-geo.js (swissALTI3D/SWISSIMAGE © swisstopo).
    Bichelsee und Gebäude aus RB_GEO (OSM ODbL). Strassenbreite nach OSM-highway. */
 function isGfxGpxRuetschberg(r){return !!(r&&r.id==='ch_ruetschberg'&&typeof RB_GEO!=='undefined')}

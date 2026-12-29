@@ -9,7 +9,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   const state = () => J("({scr:curScreen,R:!!R,demo:DEMO.on,pauseShown:document.getElementById('pause').classList.contains('show'),rides:load('vt.rides',[]).length,summary:!!document.querySelector('#summary.show')})");
   const visible = sel => b.ev("(()=>{var e=document.querySelector(" + JSON.stringify(sel) + ");if(!e)return false;var r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility!=='hidden'})()");
   const key = async k => { await b.send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code: k }); await b.send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code: k }); await sleep(400); };
-  ok(/VERSION='v0\.16\.\d+'/.test(require('fs').readFileSync(__dirname+'/../index.html','utf8')), 'Version v0.16.3');
+  ok(/VERSION='v0\.1[6-9]\.\d+'/.test(require('fs').readFileSync(__dirname+'/../index.html','utf8')), 'Version v0.16.3');
 
   // --- Demo: Ende über ✕ ---
   await fresh(false);

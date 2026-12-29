@@ -68,8 +68,10 @@ function moveFocus(dir){var els=focusables();if(!els.length)return;var a=documen
   if(pr<=0)return;var s=pr+sc*2.2;if(s<bs){bs=s;best=e}});
  if(best){best.focus();best.scrollIntoView({block:'nearest'});return}
  /* kein Knopf mehr in dieser Richtung: Inhalt scrollen, sonst sind z. B. die Diagramme der Statistik per Fernbedienung nicht erreichbar.
-    behavior:'auto' (nicht smooth): gestapelte Pfeiltasten heben sich sonst gegenseitig auf – Scroll bleibt stecken. */
- if(dir==='down'||dir==='up'){var sc=a.closest('.screen');if(sc)sc.scrollBy({top:(dir==='down'?1:-1)*sc.clientHeight*.5,behavior:'auto'})}}
+    scrollTop setzen (nicht scrollBy/smooth): gestapelte Pfeiltasten und laufende Animationen heben sich sonst gegenseitig auf. */
+ if(dir==='down'||dir==='up'){var sc=(a&&a.closest&&a.closest('.screen'))||document.getElementById(curScreen);if(!sc)return;
+  var max=Math.max(0,sc.scrollHeight-sc.clientHeight),step=Math.max(120,sc.clientHeight*.5|0);
+  sc.scrollTop=dir==='down'?Math.min(max,sc.scrollTop+step):Math.max(0,sc.scrollTop-step)}}
 function goBack(){if(curScreen==='ride'){if($('#pause').classList.contains('show'))pause(false);else pause(true);return}
  if(curScreen==='diag'){show('sensors');return}if(curScreen==='detail'){var bk=(typeof DET!=='undefined'&&DET&&DET.from==='home')?'home':'history';if(typeof DET!=='undefined'&&DET)DET.from='history';show(bk);return}if(curScreen==='boards'){show('history');return}if(curScreen==='editor'){if(ED.cur){ED.cur=null;renderEditor();focusFirst($('#editor'));return}show('setup');return}if(curScreen==='sensors'&&R&&!R.ended){show('ride');return}if(curScreen!=='home')show('home')}
 function toggleFS(){try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(function(){})}catch(e){}}

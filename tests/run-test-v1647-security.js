@@ -53,7 +53,7 @@ async function setFiles(b, selector, files) {
   // ---------- Statische Prüfungen ----------
   console.log('\n== Statisch ==');
   ok(/var ANT_NETWORK_KEY\s*=\s*null\s*;/.test(idx), 'ANT_NETWORK_KEY=null');
-  const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = rd('sw.js').match(/const VERSION = '(0\.16\.\d+)'/); ok(!!(mIdx && mSw && mIdx[1] === mSw[1]), 'Version synchron in index.html & sw.js (' + (mIdx && mIdx[1]) + ')');
+  const mIdx = idx.match(/var VERSION='v(0\.1[6-9]\.\d+)'/), mSw = rd('sw.js').match(/const VERSION = '(0\.1[6-9]\.\d+)'/); ok(!!(mIdx && mSw && mIdx[1] === mSw[1]), 'Version synchron in index.html & sw.js (' + (mIdx && mIdx[1]) + ')');
   ok(/function escHtml\(s\)/.test(idx) && /&#39;/.test(idx), 'zentrale Escape-Funktion escHtml vorhanden');
   const meta = (idx.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)"/) || [])[1] || '';
   ok(/default-src 'self'/.test(meta) && /object-src 'none'/.test(meta), 'CSP als Meta-Tag in index.html');
@@ -106,7 +106,7 @@ async function setFiles(b, selector, files) {
     await b.ev("localStorage.clear();true");
     await b.nav(base + '?wiz=0&sim=1&auto=0', 2200);
     const v = JSON.parse(await b.ev("JSON.stringify({v:VERSION,ant:ANT_NETWORK_KEY})"));
-    ok(/^v0\.16\.\d+$/.test(v.v) && v.ant === null, 'App geladen: ' + v.v + ', ANT_NETWORK_KEY=' + v.ant);
+    ok(/^v0\.1[6-9]\.\d+$/.test(v.v) && v.ant === null, 'App geladen: ' + v.v + ', ANT_NETWORK_KEY=' + v.ant);
 
     // XSS- und CSP-Prüfungen als eingeladenes Mitglied ausführen; die Einladungspflicht bleibt aktiv
     ok(await b.ev("show('home');curScreen==='community'&&!!document.getElementById('comGate')&&!comOn()"), 'Ohne Einladung bleibt die App gesperrt');

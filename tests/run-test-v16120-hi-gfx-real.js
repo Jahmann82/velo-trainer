@@ -31,7 +31,7 @@ function ok(c, m, d) { n++; if (c) console.log('PASS ' + m); else { fails++; con
     ok(files.length > 10 && files.every(f => fs.existsSync(path.join(REPO, 'assets/tex', f))), 'alle Hi-Gfx-Texturen vorhanden', files.filter(f => !fs.existsSync(path.join(REPO, 'assets/tex', f))));
     ok(files.filter(f => /^(hi_|water_)/.test(f)).every(f => sw.includes('./assets/tex/' + f)), 'Hi-Gfx-Texturen in der SW-Gfx-Liste');
     ok(fs.existsSync(path.join(REPO, 'assets/models/LICENSE.md')), 'Modell-Lizenzhinweis');
-    ok(/0\.16\.\d+/.test('0.16.120'), 'Regex 0.16.\\d+ erkennt 0.16.120');
+    ok(/0\.1[6-9]\.\d+/.test('0.16.120'), 'Regex 0.16.\\d+ erkennt 0.16.120');
     ok(!real.includes('ß'), 'Schweizer Rechtschreibung (ss)');
     ok(idx.includes('hiRealLoadTex'), 'index.html enthält Realismus-Code');
 

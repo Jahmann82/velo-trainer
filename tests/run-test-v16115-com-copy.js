@@ -20,11 +20,11 @@ const CLIP = "window.__clip=null;window.__clipFail=false;Object.defineProperty(n
     const srcIdx = rd('src/index.html');
     const strava = rd('src/js/26-strava.js');
     const sync = rd('src/js/28-server-sync.js');
-    const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
+    const mIdx = idx.match(/var VERSION='v(0\.1[6-9]\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.1[6-9]\.\d+)'/);
     ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.115')), 'Version ≥0.16.115 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
-    const mHome = srcIdx.match(/v(0\.16\.\d+)/);
+    const mHome = srcIdx.match(/v(0\.1[6-9]\.\d+)/);
     ok(!!(mHome && verGte(mHome[1], '0.16.115')), 'Startseiten-Version ≥0.16.115', mHome && mHome[1]);
-    ok(/0\.16\.\d+/.test('0.16.115') && /0\.16\.\d+/.test(mIdx[1]), 'Regex 0.16.\\d+ erkennt 0.16.115');
+    ok(/0\.1[6-9]\.\d+/.test('0.16.115') && /0\.1[6-9]\.\d+/.test(mIdx[1]), 'Regex 0.16.\\d+ erkennt 0.16.115');
     ok(verGte('0.16.115', '0.16.114') && !verGte('0.16.114', '0.16.115'), 'Numerisch: 0.16.115 > 0.16.114');
     ok(verGte('0.16.115', '0.16.100') && verGte('0.16.100', '0.16.99'), 'Numerisch: 0.16.115 > 0.16.100 > 0.16.99');
     ok(/function comCopyText/.test(com) && /function comCopyClick/.test(com) && /function comCopyBtn/.test(com) && /function comSelectTxt/.test(com), 'comCopy-Helfer vorhanden');

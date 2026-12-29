@@ -22,7 +22,7 @@ const CHECK = "(function(){var hb=document.getElementById('hBots'),hr=hb.getBoun
   await new Promise(r => web.listen(PW, '127.0.0.1', r));
   const html = fs.readFileSync(path.join(REPO, 'index.html'), 'utf8'), sw = fs.readFileSync(path.join(REPO, 'sw.js'), 'utf8');
   console.log('== Version & Regeln ==');
-  var mIdx = html.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/VERSION\s*=\s*'(0\.16\.\d+)'/);
+  var mIdx = html.match(/var VERSION='v(0\.1[6-9]\.\d+)'/), mSw = sw.match(/VERSION\s*=\s*'(0\.1[6-9]\.\d+)'/);
   ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && +mIdx[1].split('.')[2] >= 50), 'Version ab v0.16.50 und synchron in index.html & sw.js (' + (mIdx && mIdx[1]) + ')');
   ok(html.includes('var ANT_NETWORK_KEY=null;'), 'ANT_NETWORK_KEY=null');
   ok(!html.includes('\u00df'), 'index.html ohne Eszett');

@@ -4,6 +4,8 @@
    Gelände, Strasse und Vegetation stehen vor dem Losfahren 3 km voraus bereit und werden danach
    in Leerlaufzeiten mit festem Budget je Bild nachgeführt. Berge reichen in einer LOD-Kette bis zum Horizont. */
 var GEO_IDS={ch_gotthard:'gotthard',ch_brienzersee:'brienzersee',ch_ruetschberg:'ruetschberg'};
+/* Max. sichtbare CC0-Fotobäume je Bild – hält renderMs unter 8 ms */
+var GEO_PHOTO_MAX=160;
 var GEO_AHEAD=3000,GEO_BACK=600,GEO_SIDE=380,GEO_RING=900;
 var GEO_LOD0=170,GEO_LOD1=250,GEO_NEAR=280;
 var GEO={D:{},cur:null,W:null,sky:null,skySt:0,mats:null,sh:null,on:1,cell:8,n:32,cap:3,sec:32,idle:0,maxWork:0,work:0};
@@ -107,7 +109,10 @@ function geoPrepare(D){
 function geoFarAt(D,x,z){return D.far.get(Math.floor(x/64)*65536+Math.floor(z/64))}
 function geoLake(D,x,z,h){
  if(!D.lakes)return 0;var y=-z;
- for(var q=0;q<D.lakes.length;q++){var Lk=D.lakes[q];if(h>Lk.lv+.6||x<Lk.x0||x>Lk.x1||y<Lk.y0||y>Lk.y1)continue;
+ for(var q=0;q<D.lakes.length;q++){var Lk=D.lakes[q];if(x<Lk.x0||x>Lk.x1||y<Lk.y0||y>Lk.y1)continue;
+  /* Höhen-Gate: DEM (nicht strassengeglättetes y), sonst verdeckt die Fahrbahn-Blendung den Uferstreifen (Rüetschberg/Bichelsee). */
+  var hh=h;if(D.r&&isGfxGpxRuetschberg(D.r)){var dem=geoDem(D,x,z);if(dem!==null)hh=dem}
+  if(hh>Lk.lv+.6)continue;
   var gx=Math.floor(x/32),gy=Math.floor(y/32),ck=gx*65536+gy,cv=Lk.c.get(ck);
   if(cv===undefined){gx*=32;gy*=32;var n=geoIn(Lk.p,gx,gy)+geoIn(Lk.p,gx+32,gy)+geoIn(Lk.p,gx,gy+32)+geoIn(Lk.p,gx+32,gy+32);cv=n===4?1:n===0?0:2;Lk.c.set(ck,cv)}
   if(cv===1||(cv===2&&geoIn(Lk.p,x,y)))return Lk.lv}
@@ -415,6 +420,53 @@ function geoImpAtlas(L){
    x.fillStyle='rgb('+Math.min(255,Math.sqrt(b[v+6]/.8)*255*l)+','+Math.min(255,Math.sqrt(b[v+7]/.8)*255*l)+','+Math.min(255,Math.sqrt(b[v+8]/.8)*255*l)+')';x.strokeStyle=x.fillStyle;x.lineWidth=1;
    x.beginPath();for(var k=0;k<3;k++){var o=v+k*9,px=mi*S+S/2+b[o]/w*(S/2-2),py=S-b[o+1]/m.h*(S-2);k?x.lineTo(px,py):x.moveTo(px,py)}x.closePath();x.fill();x.stroke()})});
  var t=new window.THREE.CanvasTexture(c);t.minFilter=window.THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t}
+/* CC0-Baumfotos (Poly Haven hi_imp_*) wie see/coast/alp – volle Atlas-UVs, nicht 128-px-Silhouette */
+function geoLoadHiImp(){
+ if(GEO.hiImpReady||GEO.hiImpLoad||!window.THREE||typeof HI_IMP==='undefined')return;
+ GEO.hiImpLoad=1;var TH=window.THREE,L=new TH.TextureLoader(),n=0;
+ function one(key,file){L.load('./assets/tex/'+file,function(t){
+  t.colorSpace=TH.NoColorSpace;t.wrapS=t.wrapT=TH.ClampToEdgeWrapping;t.generateMipmaps=true;
+  t.minFilter=TH.LinearMipmapLinearFilter;t.magFilter=TH.LinearFilter;GEO[key]=t;
+  if(++n>=2){GEO.hiImpReady=1;geoPhotoReady()}},undefined,function(){GEO.hiImpLoad=0})}
+ one('hiA','hi_imp_a_1024.webp');one('hiB','hi_imp_b_1024.webp')}
+function geoPhotoReady(){
+ GEO.hiImpPaint=1;if(GEO.iv)GEO.iv.key=null;
+ if(!GEO.photoPick&&typeof HI_IMP!=='undefined'){
+  function pick(kind,want){var list=HI_IMP.filter(function(e){return e[0]===kind&&e[7]<=16}),best=list[0],bs=-1e9;
+   list.forEach(function(e){var s=e[8]*12-Math.abs(e[7]-want);if(s>bs){bs=s;best=e}});return best}
+  GEO.photoPick={pine:[pick('pine',10),pick('pine',11.5)],tree:[pick('tree',5.1),pick('tree',5.7)]}}
+ geoPhotoMat()}
+function geoPhotoMat(){
+ if(GEO.pmat||!GEO.hiA||!GEO.hiB||!window.THREE)return GEO.pmat;
+ var TH=window.THREE,VS='attribute vec2 aP;attribute vec4 iA,iB,iC;uniform mat4 uVP;uniform vec3 uCam;'+GEO_COMMON+GEO_PROJ
+  +'varying vec2 vU;varying float vD;varying float vAt;varying float vBr;'
+  +'void main(){vec3 b=iA.xyz-uCam;float d=length(b);float lim=iC.z;float s=1.0-smoothstep(lim*0.82,lim,d);'
+  +' vec2 to=normalize(b.xz+vec2(1e-4));vec2 rt=vec2(-to.y,to.x);'
+  +' vec3 w=b+vec3(rt.x*aP.x*iA.w*s,aP.y*iC.x*s,rt.y*aP.x*iA.w*s);'
+  +' vU=iB.xy+vec2(aP.x*0.5+0.5,1.0-aP.y)*iB.zw;vU.y=1.0-vU.y;vD=d;vAt=iC.w;vBr=iC.y;'
+  +' gl_Position=s<=0.0?vec4(2.0,2.0,2.0,1.0):proj(w);}';
+ var FS=GEO_PREC+'varying vec2 vU;varying float vD;varying float vAt;varying float vBr;uniform sampler2D uA,uB;uniform vec3 uHzD;'
+  +GEO_COMMON
+  +'void main(){vec4 t;if(vAt<0.5)t=texture2D(uA,vU);else t=texture2D(uB,vU);'
+  +' if(t.a<0.36-0.12*smoothstep(40.0,250.0,vD))discard;'
+  +' vec3 a=t.rgb*vec3(0.92,1.04,0.86)*vBr;vec3 c=a*(uAmb*1.05+uSunC*0.75);'
+  +' gl_FragColor=vec4(mix(srgb(aces(c)),uHzD,hazeF(vD,0.0)),1.0);}';
+ var g=new TH.InstancedBufferGeometry(),base=new Float32Array([-.5,0,.5,0,.5,1,-.5,0,.5,1,-.5,1]);
+ g.setAttribute('aP',new TH.BufferAttribute(base,2));g.setAttribute('position',new TH.BufferAttribute(base,2));
+ GEO.photoG={geo:g,cap:0,cnt:0,ib:null};
+ GEO.pmat=t3Mat(VS,FS,t3Uni(geoUni().concat([['uVP',m4()],['uCam',[0,0,0]],['uA',GEO.hiA],['uB',GEO.hiB],['uHzD',[0,0,0]]])));
+ return GEO.pmat}
+function geoPhotoSet(f,n){
+ var m=GEO.photoG,TH=window.THREE;if(!m)return;
+ if(!m.ib||n>m.cap){m.cap=Math.max(64,Math.ceil(n*1.4));
+  var ib=new TH.InstancedInterleavedBuffer(new Float32Array(m.cap*12),12,1);ib.setUsage(TH.DynamicDrawUsage);
+  m.geo.setAttribute('iA',new TH.InterleavedBufferAttribute(ib,4,0));
+  m.geo.setAttribute('iB',new TH.InterleavedBufferAttribute(ib,4,4));
+  m.geo.setAttribute('iC',new TH.InterleavedBufferAttribute(ib,4,8));
+  m.geo.boundingSphere=new TH.Sphere();m.ib=ib}
+ m.ib.array.set(f.subarray(0,n*12));m.ib.needsUpdate=true;m.cnt=n;m.geo.instanceCount=n}
+function geoPhotoCell(kind,seed){
+ var P=GEO.photoPick;if(!P)return null;var list=kind===2?P.tree:P.pine;return list[seed<.5?0:1]||list[0]}
 /* Instanzpuffer (12 Floats) */
 function geoInstSet(m,f,n){
  var TH=window.THREE;if(!m.geo||n>m.cap){m.cap=Math.max(64,Math.ceil(n*1.4));
@@ -571,17 +623,31 @@ function geoPlantJob(W,b){
   var i=F[1],dx=x-r.mx[i],dz=z+r.my[i],d=Math.hypot(dx,dz);if(d>(see||tg?380:300))continue;
   var R0=rright(r,i),off=dx*R0[0]+dz*R0[2],hgt=geoDem(D,x,z)||0;seed=x*.731+z*1.337;
   var dens=d<70?1:d<160?.7:.4,fo=forestAt(x,z,F,d,off);
-  if(!see){fo*=clamp((1900-hgt)/180,0,1);if(d<60&&hgt<1750&&fbm2(x*.012,z*.012)>.5)fo=Math.max(fo,.45)}
+  /* Gotthard-Auffüllung nicht für Seen/Thurgau: sonst dichter Kunstwaldgürtel am Bichelsee */
+  if(!see&&!tg){fo*=clamp((1900-hgt)/180,0,1);if(d<60&&hgt<1750&&fbm2(x*.012,z*.012)>.5)fo=Math.max(fo,.45)}
+  /* Zwischen Strasse und See keine hohen Bäume – Seeblick freilassen */
+  var lakeGap=false;if(tg&&D.lakes){var lvG=D.lakes[0].lv;for(var t=0;t<8;t++){var ang=t*.785,px=x+Math.cos(ang)*22,pz=z+Math.sin(ang)*22;if(geoLake(D,px,pz,lvG+80)){lakeGap=true;break}}}
+  if(lakeGap&&d<70)fo*=.18;
   var q=hs0;
-  if(q<fo*.55*dens&&cnt<lim){var leaf=(see||tg)&&hgt<1000&&hash(seed+3)<(tg?.65:.45),kind=leaf?2:hash(seed+5)<.55?0:1;
-   var sc=(leaf?.9:1.05)+hash(seed+9)*.8;cnt+=put(kind,x,z,sc,seed,kind===2?5+2.6*sc:5.5+1.6*sc)}
-  else if(d<45&&q>.93&&(see||hgt<1850)){var c=geoColor(T,x,z);if(c&&c[1]>=c[0]-4)put(3,x,z,.9+hash(seed+2)*.9,seed,7)}
-  else if(!see&&q>.5&&q<.5+(hgt>1700?.06:.008)*dens&&d<150)put(4,x,z,.45+hash(seed+1)*1.1,seed,8)}
+  if(q<fo*.55*dens&&cnt<lim){
+   /* Laubanteil nach Höhenlage: Thurgau/See tiefer mehr Laub, Gotthard alpine Nadel, darüber nur Nadel.
+      Am Seeufer keine Mesh-Kugeln (kind 3) – CC0-Fotobillboards bleiben, Dichte schon über lakeGap gedrosselt. */
+   var leafP=tg?.65:see?(hgt<700?.55:hgt<1000?.35:.12):(hgt<1200?.28:hgt<1550?.12:0);
+   var leaf=hgt<(tg||see?1100:1750)&&hash(seed+3)<leafP,kind=leaf?2:hash(seed+5)<.55?0:1;
+   var scBase=leaf?0.9:1.05,sc=scBase+hash(seed+9)*.8;
+   /* Ufer: etwas niedriger, damit der Seeblick frei bleibt */
+   if(lakeGap&&d<55)sc*=.72;
+   cnt+=put(kind,x,z,sc,seed,kind===2?5+2.6*sc:5.5+1.6*sc)}
+  else if(d<45&&q>.93&&(see||hgt<1850)&&!tg){var c=geoColor(T,x,z);if(c&&c[1]>=c[0]-4)put(3,x,z,.9+hash(seed+2)*.9,seed,7)}
+  else if(!see&&!tg&&q>.5&&q<.5+(hgt>1700?.06:.008)*dens&&d<150)put(4,x,z,.45+hash(seed+1)*1.1,seed,8)}
  if(gz<B)return false;
  /* Obstbäume und Gebüsch bei Häusern und am Ufer */
  if(wet)H.forEach(function(h,k){var q=hash(h.seed*1.7);if(q<.45){var a=q*40;put(2,h.x+Math.cos(a)*(h.w*.8+5),h.z+Math.sin(a)*(h.w*.8+5),.7+q,h.seed+k,9)}});
  if(wet)for(var s=0;s<120;s++){var px=ox+hash(ox+s*3.3)*B,pz=oz+hash(oz+s*7.1+1)*B,yy=geoNearY(D,px,pz),lv0=(D.lakes&&D.lakes[0]&&D.lakes[0].lv)||560;
-  if(yy<lv0+20&&(geoLake(D,px+10,pz,lv0-10)||geoLake(D,px-10,pz,lv0-10)||geoLake(D,px,pz+10,lv0-10)||geoLake(D,px,pz-10,lv0-10)))put(s%5===0?2:3,px,pz,s%5===0?1.1:1.4+hash(s)*.6,ox+s,8)}
+  if(yy<lv0+20&&(geoLake(D,px+10,pz,lv0-10)||geoLake(D,px-10,pz,lv0-10)||geoLake(D,px,pz+10,lv0-10)||geoLake(D,px,pz-10,lv0-10))){
+   /* Rüetschberg: kleine Laub-Fotobäume am Ufer (keine Mesh-Kugeln), Seeblick bleibt frei */
+   if(tg){if(hash(s*1.9)>.62)put(2,px,pz,.5+hash(s)*.4,ox+s,10)}
+   else put(s%5===0?2:3,px,pz,s%5===0?1.1:1.4+hash(s)*.6,ox+s,8)}}
  b.o=new Float32Array(O);b.n=O.length/8;
  /* Versatz der Modelle beim Gleiten des Geländes */
  b.mo=new Float32Array(b.n*2);var S=GEO.cell,N=GEO.n,P=b.m.P;
@@ -702,6 +768,7 @@ function geoKick(){
   var D=geoData(r);
   if(!D||D.st===3){GEO.kicking=0;geoVeil(false);return}
   if(D.st!==2||!G||!G.ok||!geoMats()){if(performance.now()-D.t0>20000&&!GFXGPX.ready){GEO.kicking=0;geoGiveUp(D);return}setTimeout(step,30);return}
+  if(geoHas(r))geoLoadHiImp();
   var W=GEO.W;if(!W||W.D!==D){geoClearWorld();W=GEO.W=geoNewWorld(D)}
   if(W.ready){GEO.kicking=0;geoVeil(false);return}
   try{
@@ -788,26 +855,42 @@ function geoCoverVer(W,now){
 
 /* Sichtbare Modelle zusammenstellen: nah als Mesh, fern als Impostor */
 function geoDrawInst(W,cam,VP,fx,fz,now,fog){
- var LD=geoLod(),key=Math.round(cam[0]/12)+','+Math.round(cam[2]/12)+','+Math.round(Math.atan2(fz,fx)*6)+','+W.ver+','+fog+LD[0];
+ if(W.D&&W.D.r&&geoHas(W.D.r))geoLoadHiImp();
+ /* CC0-Fotobillboards (hi_imp) für alle Geo-GPX-Strecken: Gotthard, Brienzersee, Rüetschberg */
+ var LD=geoLod(),usePhoto=!!(GEO.hiImpPaint&&GEO.pmat&&W.D&&W.D.r&&geoHas(W.D.r));
+ var key=Math.round(cam[0]/12)+','+Math.round(cam[2]/12)+','+Math.round(Math.atan2(fz,fx)*6)+','+W.ver+','+fog+LD[0]+(usePhoto?1:0);
  var tpl=GEO.tpl,C=GEO.iv||(GEO.iv={});
  if(C.key!==key||C.W!==W){C.key=key;C.W=W;
   var all=tpl.concat([GEO.impM]),cnt=all.map(function(m){if(!m.tmp)m.tmp=new Float32Array(12*256);return 0});
-  var far=3100,push=function(k,o,j,sx,sy,born,kind,dy){var m=all[k],b=m.tmp;if((cnt[k]+1)*12>b.length){var nb=new Float32Array(b.length*2);nb.set(b);m.tmp=b=nb}
+  var far=3100,MAX=GEO_PHOTO_MAX,ph=GEO.photoTmp||(GEO.photoTmp=new Float32Array(12*MAX)),pc=0;
+  var push=function(k,o,j,sx,sy,born,kind,dy){var m=all[k],b=m.tmp;if((cnt[k]+1)*12>b.length){var nb=new Float32Array(b.length*2);nb.set(b);m.tmp=b=nb}
    var q=cnt[k]++*12,t=o[j+6];b[q]=o[j];b[q+1]=o[j+1]+dy;b[q+2]=o[j+2];b[q+3]=o[j+3];b[q+4]=sx;b[q+5]=sy;b[q+6]=far;b[q+7]=born;b[q+8]=t;b[q+9]=t;b[q+10]=t;b[q+11]=kind};
+  var pushPh=function(o,j,dy,kind,d){if(pc>=MAX||d>1100)return;
+   if(d>280&&(o[j]*.37+o[j+2]*.61-Math.floor(o[j]*.37+o[j+2]*.61))>(d>550?.3:.5))return;
+   var e=geoPhotoCell(kind,hash(o[j]*1.7+o[j+2]*3.1+kind));if(!e)return;
+   var lod=d<60?1:d<150?.88:d<320?.75:.58,sc=o[j+5]*lod,ch=e[7]*sc*(kind===2?.95:1.05),hw=e[6]*ch/e[7],q=pc++*12;
+   var br=(.88+hash(o[j]*91.7+o[j+2])*.24)*(kind===2?1.15:1.22);
+   ph[q]=o[j];ph[q+1]=o[j+1]+dy;ph[q+2]=o[j+2];ph[q+3]=hash(o[j]+kind)>.5?hw:-hw;
+   ph[q+4]=e[2];ph[q+5]=e[3];ph[q+6]=e[4];ph[q+7]=e[5];ph[q+8]=ch;ph[q+9]=br;ph[q+10]=kind===2?1000:1400;ph[q+11]=e[1]};
   var B=geoBSize(),fw=Math.max(1.3,1.15*G.cv.width/Math.max(1,G.cv.height)*.72);
-  W.blocks.forEach(function(bl){if(!bl.n)return;var bd=geoRectD(cam[0],cam[2],bl.ox,bl.oz,B);if(bd>3100||(fog&&bd>120)||!geoInView(bl.ox+B/2,bl.oz+B/2,B*.8+30,cam,fx,fz))return;
-   var o=bl.o;for(var j=0;j<o.length;j+=8){var x=o[j]-cam[0],y=o[j+1]-cam[1],z=o[j+2]-cam[2],d=Math.sqrt(x*x+y*y+z*z);if(d>3150)continue;
+  /* Blöcke nah→fern, damit das Foto-Budget die nächsten Bäume füllt */
+  var bls=[];W.blocks.forEach(function(bl){if(!bl.n)return;var bd=geoRectD(cam[0],cam[2],bl.ox,bl.oz,B);if(bd>1800||(fog&&bd>120)||!geoInView(bl.ox+B/2,bl.oz+B/2,B*.8+30,cam,fx,fz))return;bls.push([bd,bl])});
+  bls.sort(function(a,b){return a[0]-b[0]});
+  for(var bi=0;bi<bls.length;bi++){var bl=bls[bi][1],o=bl.o;
+   for(var j=0;j<o.length;j+=8){var x=o[j]-cam[0],y=o[j+1]-cam[1],z=o[j+2]-cam[2],d=Math.sqrt(x*x+y*y+z*z);if(d>1800)continue;
     var al=x*fx+z*fz;if(al<-30||Math.abs(-x*fz+z*fx)>Math.max(al,0)*fw+40)continue;
     var k=o[j+7],dy=0,M0=GEO_MO[0];
     if(d>M0[0]){var m1=geoSm(M0[0],M0[1],d),m2=geoSm(M0[2],M0[3],d),d1=bl.mo[(j>>3)*2]*m1;dy=d1+(bl.mo[(j>>3)*2+1]-d1)*m2}
-    /* ausgedünnt in grosser Entfernung, weich ausgeblendet */
     far=k===3||k===4?1100:k<5&&(o[j]*.37+o[j+2]*.61-Math.floor(o[j]*.37+o[j+2]*.61))<.45?1500:3100;if(d>far+20)continue;
+    if(usePhoto&&k<3){if(!fog)pushPh(o,j,dy,k,d);continue}
     if(k<5&&d<LD[1]+20)push(k,o,j,o[j+4],o[j+5],bl.born,k,dy);
-    if(d>LD[0]-20&&!fog){if(k===5)push(5,o,j,o[j+4],o[j+5],bl.born,5,dy);else{var t=tpl[k];push(5,o,j,t.iw*o[j+4],t.h*o[j+5],bl.born,k,dy)}}}});
-  all.forEach(function(m,k){geoInstSet(m,m.tmp,cnt[k])})}
+    if(d>LD[0]-20&&!fog){if(k===5)push(5,o,j,o[j+4],o[j+5],bl.born,5,dy);else{var t=tpl[k];push(5,o,j,t.iw*o[j+4],t.h*o[j+5],bl.born,k,dy)}}}}
+  all.forEach(function(m,k){geoInstSet(m,m.tmp,cnt[k])});
+  if(usePhoto)geoPhotoSet(ph,pc);else if(GEO.photoG)GEO.photoG.cnt=0}
  function U(){var u=geoApplyEnv(t3U());u.uCam=cam;u.uVP=VP;u.uNow=now;u.uLod=LD;return u}
  tpl.forEach(function(m){if(m.cnt)t3Push(m.geo,GEO.mats.ins,U())});
- if(GEO.impM.cnt)t3Push(GEO.impM.geo,GEO.mats.imp,U())}
+ if(GEO.impM.cnt)t3Push(GEO.impM.geo,GEO.mats.imp,U());
+ if(usePhoto&&GEO.photoG&&GEO.photoG.cnt){var u=U();u.uA=GEO.hiA;u.uB=GEO.hiB;u.uHzD=(GEO.E||geoEnv()).hzD;t3Push(GEO.photoG.geo,GEO.pmat,u)}}
 
 /* ---------- Weiche Schatten der Modelle (projizierte Maske) ---------- */
 function geoShadowUpdate(r,meI){
@@ -849,9 +932,10 @@ function geoWaterMat(){if(GEO.wmat)return GEO.wmat;var I=m4(),z=[0,0,0];
  GEO_PREC+'varying vec3 vW;varying vec3 vR;uniform vec3 uHzC;uniform vec3 uSkyC;uniform float uHaze;uniform float uDark;uniform float uT;uniform sampler2D uWave;'
  +'void main(){float d=length(vR);float near=1.0-smoothstep(50.0,500.0,d);vec3 V=-vR/max(d,0.01);'
  +' vec2 a=texture2D(uWave,vW.xz*0.09+vec2(uT*0.012,uT*0.008)).xy+texture2D(uWave,vW.zx*0.05-vec2(uT*0.009,0.0)).xy-1.0;'
- +' vec3 N=normalize(vec3(a.x*0.35*near,1.0,a.y*0.35*near));float c1=1.0-max(dot(N,V),0.0);float fr=c1*c1;fr*=fr;'
- +' vec3 c=mix(vec3(0.06,0.39,0.47),uSkyC,clamp(fr*0.9+0.1,0.0,0.8))*uDark;'
- +' float f=1.0-exp(-max(d-150.0,0.0)/uHaze);gl_FragColor=vec4(mix(c,uHzC,f*0.92),1.0);}',
+ +' vec3 N=normalize(vec3(a.x*(0.45+0.35*near),1.0,a.y*(0.45+0.35*near)));float c1=1.0-max(dot(N,V),0.0);float fr=c1*c1;fr*=fr;'
+ +' vec3 deep=vec3(0.05,0.34,0.44);vec3 c=mix(deep,uSkyC,clamp(fr*0.95+0.12,0.0,0.88))*uDark;'
+ +' vec3 L=normalize(vec3(0.35,0.85,0.25));c+=uSkyC*(0.08+0.14*near)*pow(max(dot(reflect(-V,N),L),0.0),40.0);'
+ +' float f=1.0-exp(-max(d-120.0,0.0)/uHaze);gl_FragColor=vec4(mix(c,uHzC,f*0.9),1.0);}',
  t3Uni([['uM',I],['uVP',I],['uCam',z],['uHzC',z],['uSkyC',z],['uHaze',9000],['uDark',1],['uT',0],['uWave',GEO.dt.gn]]))}
 function geoDisp(x){var a=clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0,1);return Math.sqrt(a)*(1.03-.03*a)}
 function geoFrame(r){

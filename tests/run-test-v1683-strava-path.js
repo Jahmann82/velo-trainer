@@ -11,7 +11,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
 (async () => {
   console.log('== Statisch ==');
   const idx = rd('index.html'), sw = rd('sw.js'), fahrt = rd('src/js/03-fahrt.js'), strava = rd('src/js/26-strava.js'), sync = rd('src/js/28-server-sync.js');
-  const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
+  const mIdx = idx.match(/var VERSION='v(0\.1[6-9]\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.1[6-9]\.\d+)'/);
   ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.83')), 'Version ≥0.16.83 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
   ok(/Summary-Fehler darf Speichern/.test(fahrt), 'endRide fängt Summary-Fehler ab');
   ok(/finally/.test(strava) && /stravaCatchUpLocal/.test(strava) && /stravaCatchUpAndFlush/.test(strava), 'Strava finally + Catch-up');

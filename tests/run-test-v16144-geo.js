@@ -10,8 +10,8 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
 
 (async () => {
   const idx = rd('index.html'), sw = rd('sw.js'), srcIdx = rd('src/index.html'), geo = rd('src/js/34-gfx-geo.js');
-  const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/), mHome = srcIdx.match(/v(0\.16\.\d+)/);
-  ok(!!(mIdx && mSw && mHome && mIdx[1] === mSw[1] && mIdx[1] === mHome[1] && verGte(mIdx[1], '0.16.144')), 'Version ≥0.16.144 synchron', [mIdx && mIdx[1], mSw && mSw[1]]);
+  const mIdx = idx.match(/var VERSION='v(0\.1[6-9]\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.1[6-9]\.\d+)'/), mHome = srcIdx.match(/v(0\.1[6-9]\.\d+)/);
+  ok(!!(mIdx && mSw && mHome && mIdx[1] === mSw[1] && mIdx[1] === mHome[1] && verGte(mIdx[1], '0.17.0')), 'Version ≥0.17.0 synchron', [mIdx && mIdx[1], mSw && mSw[1]]);
   ok(srcIdx.indexOf('js/33-gfx-gpx-see.js') < srcIdx.indexOf('js/34-gfx-geo.js'), 'Geodaten-Schicht nach 33');
   ok(/id="credits"[\s\S]*© swisstopo/.test(srcIdx), 'Quellenangabe © swisstopo im Credits-Bereich');
   ok(fs.existsSync(path.join(REPO, 'tools/gen-geo.py')) && /tools\/gen-geo\.py/.test(rd('docs/GEODATEN.md')), 'Build-Skript vorhanden und dokumentiert');
@@ -70,7 +70,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     return b.ev(`(function(){var D=GEO.D['${id}'];return {st:D?D.st:0,err:D&&D.err,act:geoActive(R.route),sky:!!GEO.sky,ahead:GEO.W?geoAheadM():0,blocks:GEO.W?GEO.W.blocks.size:0,secs:GEO.W?GEO.W.secs.size:0}})()`);
   }
 
-  for (const [id, pos] of [['ch_gotthard', 2000], ['ch_brienzersee', 24150], ['ch_ruetschberg', 8000]]) {
+  for (const [id, pos] of [['ch_gotthard', 2000], ['ch_brienzersee', 24150], ['ch_ruetschberg', 6500]]) {
     await b.ev(`BODEN_LOG=[];S.v3d=1;S.q3d=2;SEL.tod='tag';SEL.wx='klar';VT.S.bots=1;VT.setTS(1);VT.startRide({mode:'free',route:'${id}'});R.cd=0;R.dist=${pos};R.s=${pos};R.prevS=${pos};R.v=0;true`);
     const st = await ready(id);
     ok(st.act && st.sky && st.ahead >= 2000 && st.blocks > 3, id + ': DEM-Gelände, Himmel und mindestens 2 km voraus', st);
@@ -112,7 +112,15 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     if (id === 'ch_ruetschberg') ok(res.kinds.tree && res.kinds.bush && res.kinds.house, id + ': Bäume, Büsche und Häuser vorhanden', res.kinds);
     else ok(res.kinds.tree && res.kinds.bush && res.kinds.guard, id + ': Bäume, Büsche und Leitplanken vorhanden', res.kinds);
     if (id === 'ch_brienzersee') ok(res.water > 300, 'Brienzersee: Seeflächen', res.water);
-    if (id === 'ch_ruetschberg') ok(res.water > 20, 'Rüetschberg: Bichelsee-Wasserfläche', res.water);
+    if (id === 'ch_ruetschberg') {
+      ok(res.water > 20, 'Rüetschberg: Bichelsee-Wasserfläche', res.water);
+      const lake = await b.ev(`(function(){var D=R.route._geo,L=D.lakes&&D.lakes[0],i=Math.round(6500/SEG),C=rpos(R.route,i),R0=rright(R.route,i);
+        var samples=[],okCut=0;[-1,1].forEach(function(side){for(var s=8;s<=80;s+=8){var x=C[0]+R0[0]*s*side,z=C[2]+R0[2]*s*side,lv=geoLake(D,x,z,L.lv+80),dem=geoDem(D,x,z);
+          samples.push({side:side,s:s,lv:lv,dem:dem});if(lv&&dem!==null&&dem<=L.lv+1.2)okCut++}});
+        return {lv:L&&L.lv,okCut:okCut,hits:samples.filter(function(s){return s.lv}).length,hi:!!GEO.hiImpPaint}})()`);
+      ok(lake.lv >= 589 && lake.lv <= 592, 'Bichelsee auf echter Seehöhe (~590 m)', lake);
+      ok(lake.okCut >= 1, 'Bichelsee: Wasserfläche schneidet DEM am Ufer (km 6.5)', lake);
+    }
     ok(res.shadow, id + ': Schattenkarte angelegt', res.shadow);
     ok(res.progs === 0 && res.inst === 0, id + ': Shader gültig, keine Ersatz-Instanzen', [res.progs, res.inst]);
 

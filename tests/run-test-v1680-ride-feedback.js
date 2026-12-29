@@ -10,7 +10,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
 (async () => {
   console.log('== Statisch ==');
   const idx = rd('index.html'), sw = rd('sw.js'), src = rd('src/js/03-fahrt.js'), strava = rd('src/js/26-strava.js');
-  const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
+  const mIdx = idx.match(/var VERSION='v(0\.1[6-9]\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.1[6-9]\.\d+)'/);
   ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.81')), 'Version ≥0.16.81 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
   ok(/crawl|P>=25/.test(src) && /gEff|R\.int/.test(src), 'physStep Crawl + Anstrengung-Steigung');
   ok(/function adjEffort/.test(idx) && /Anstrengung/.test(idx), 'adjEffort + Anstrengung im Bundle');

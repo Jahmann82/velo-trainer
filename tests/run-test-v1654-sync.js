@@ -196,7 +196,7 @@ function makeRide(clientId, extra) {
     ok(dl.status === 200 && dl.json, 'GET /api/me/download -> JSON');
     const bak = dl.json;
     ok(bak.app === 'IndoorWatt' && bak.schema === 1, 'Download: app IndoorWatt, schema 1');
-    ok(typeof bak.version === 'string' && /^0\.16\./.test(bak.version), 'Download: version wie App (0.16.x)');
+    ok(typeof bak.version === 'string' && /^0\.1[6-9]\./.test(bak.version), 'Download: version wie App (0.16.x)');
     ok(bak.data && typeof bak.data === 'object' && typeof bak.data['vt.rides'] === 'string', 'Download: data.vt.rides stringified');
     ok(bak && bak.data && !('vt.com' in bak.data) && !('vt.antkey' in bak.data) && !('vt.stravaq' in bak.data), 'Download: keine vt.com/antkey/stravaq');
     let ridesInBak = [];
