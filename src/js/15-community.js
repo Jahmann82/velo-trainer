@@ -217,6 +217,8 @@ comEnsureSelfUrl().then(function(){
   /* Statische App / kein SERVE_APP: nach Fehlprobe zur Startseite */
   if(!comCfg().url)show('home');else comRender();
  }else if(curScreen==='community')comRender();
+ /* Assistent erst nach der Health-Probe: der 50-ms-Start kann noch in der spekulativen Sperre liegen */
+ if(typeof wzMaybeOpen==='function')wzMaybeOpen();
 });
 if(Q.get('start')&&!comNeedsGate()&&!comMaybeGate()&&!sdBoot){var a=Q.get('start').split(':');startRide({mode:a[0],route:a[2]||'coast',wo:a[1]})}
 

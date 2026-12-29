@@ -156,7 +156,8 @@ setInterval(function(){if(curScreen==='wizard'&&WZ.step===2){var he=document.get
  if(curScreen==='wizard'&&WZ.step===1){var e=document.getElementById('wzLive'),p=cur('power'),c=document.getElementById('wzCp');if(e)e.innerHTML=p.src&&p.src!=='sim'?'Leistung: <b>'+Math.round(p.v)+' W</b> ('+p.src+') ✔':'Noch kein Leistungssignal.';if(c)c.textContent='🚲 '+(BT.cp?'Garmin-Pedale: '+BT.cp.status:'Garmin-Pedale verbinden');wzNav143()}},500);
 var _show7=show;show=function(id){if(id==='wizard')renderWizard();_show7(id)};
 var _goBack7=goBack;goBack=function(){if(curScreen==='wizard'){if(WZ.step>0){WZ.step--;renderWizard();focusFirst($('#wizard'))}else{save('vt.wiz',{done:Date.now(),step:0});show('home')}return}_goBack7()};
-setTimeout(function(){if(typeof comNeedsGate==='function'&&comNeedsGate())return;if(typeof comMaybeGate==='function'&&comMaybeGate())return;if(Q.get('wiz')==='1'||(!load('vt.wiz',null)&&!load('vt.rides',[]).length&&!Q.get('sim')&&Q.get('wiz')!=='0'&&curScreen==='home')){WZ.step=0;show('wizard')}},50);
+function wzMaybeOpen(){if(curScreen==='wizard'||curScreen==='ride')return;if(typeof comNeedsGate==='function'&&comNeedsGate())return;if(typeof comMaybeGate==='function'&&comMaybeGate())return;if(Q.get('wiz')==='1'||(!load('vt.wiz',null)&&!load('vt.rides',[]).length&&!Q.get('sim')&&Q.get('wiz')!=='0'&&curScreen==='home')){WZ.step=0;show('wizard')}}
+setTimeout(wzMaybeOpen,50);
 var V7API={amax:amax,exportText:exportText,importData:importData,storeUse:storeUse,STORE:STORE,Q2:Q2,BDC:BDC,WZ:WZ,freeSpace:freeSpace,save:function(k,v){return save(k,v)}};
 
 

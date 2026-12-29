@@ -1,5 +1,6 @@
-/* ========== v0.16.124: Fantasie-Gfx wald/canyon – Review-Fixes (Zaeune/Laternen/Fahrer/Fels) ==========
-   Eigene Datei (kein Konflikt mit see/coast/alp). CC0: Quaternius + Poly Haven + ambientCG. */
+/* ========== v0.16.128: Fantasie-Gfx wald/canyon – Quaternius-GLTF-Nadelbäume (FAN3-Overlay + gestaffelte Füllkronen) ==========
+   Eigene Datei (kein Konflikt mit see/coast/alp). CC0: Quaternius + Poly Haven + ambientCG.
+   Nadelbäume: echte Quaternius-PineTree-Geometrie (32b-fan-pine-lod.js), keine Pyramiden. */
 var FANGFX_IDS={wald:1,canyon:1};
 function isFanGfx(r){return !!(r&&(r.fanGfx||FANGFX_IDS[r.id]))}
 function fanVillage(r,i){
@@ -156,7 +157,7 @@ function fanApplyRenderer(on){
 
 /* --- Dekoration: dichter Wald / Canyon-Fels --- */
 function fanDecorate(r){
- if(!r||!r.sp||r._fanDecor7)return;r._fanDecor7=1;r.fanGfx=1;
+ if(!r||!r.sp||r._fanDecor9)return;r._fanDecor9=1;r.fanGfx=1;
  var N=r.n,bg=r.theme.bg,desert=bg==='desert';
  for(var i=0;i<N;i++){
   r.sp[i]=(r.sp[i]||[]).filter(function(s){
@@ -180,24 +181,24 @@ function fanDecorate(r){
    if(vil&&i%22===5)arr.push({t:'house',x:side*(12+hash(i)*3),hi:1});
    if(vil&&i%30===12)arr.push({t:'car',x:side*(7.2+hash(i)*.25)});
   }else{
-   /* Wald: dicht, keine Laternen/Brett-Geländer am Weg */
-   if(i%2===0)arr.push({t:'pine',x:side*(7.2+hash(i*3)*5),sc:.75+hash(i)*.9});
-   if(i%2===1)arr.push({t:'tree',x:-side*(8.5+hash(i*4)*7),sc:.8+hash(i*2)*.95});
-   if(i%3===0)arr.push({t:'pine',x:-side*(12+hash(i*5)*10),sc:.7+hash(i*3)*.95});
-   if(i%3===1)arr.push({t:'tree',x:side*(11+hash(i*6)*11),sc:.85+hash(i)*.9});
+   /* Wald: dichter Nadel-/Laubbestand (Quaternius-LOD-Nadelbäume), keine Laternen/Brett-Geländer */
+   if(i%2===0)arr.push({t:'pine',x:side*(7.0+hash(i*3)*4.8),sc:.78+hash(i)*.85,var:hash(i*17)<.55?1:3});
+   if(i%2===1)arr.push({t:'tree',x:-side*(8.2+hash(i*4)*6.5),sc:.8+hash(i*2)*.95});
+   if(i%3===0)arr.push({t:'pine',x:-side*(11.5+hash(i*5)*9.5),sc:.72+hash(i*3)*.9,var:hash(i*19)<.5?1:3});
+   if(i%3===1)arr.push({t:'tree',x:side*(10.5+hash(i*6)*10),sc:.85+hash(i)*.9});
    if(i%3===0&&hash(i*8.8)<.9)arr.push({t:'bush',x:side*(5.6+hash(i*2)*2.4),sc:.5+hash(i)*.75});
    if(i%3===2&&hash(i*9.2)<.88)arr.push({t:'fern',x:side*(5.4+hash(i)*2.0),sc:.45+hash(i*2)*.55});
    if(i%4===1&&hash(i*10)<.85)arr.push({t:'fern',x:-side*(5.6+hash(i*3)*2.2),sc:.4+hash(i)*.6});
    if(i%5===0&&hash(i*11)<.7)arr.push({t:'rock',x:side*(6.8+hash(i)*3.5),sc:.45+hash(i)*.55});
-   if(vil&&i%4===0&&hash(i*12)<.85)arr.push({t:'chalet',x:side*(11+hash(i*4)*3.2),hi:1});
-   if(vil&&i%6===3&&hash(i*13)<.7)arr.push({t:'chalet',x:-side*(11.5+hash(i*5)*3),hi:1});
-   if(vil&&i%14===4&&hash(i*14)<.7)arr.push({t:'car',x:side*(7.15+hash(i)*.3)});
-   /* keine Ortsschilder mit weissen Brettern am Waldweg */
+   if(vil&&i%3===0&&hash(i*12)<.9)arr.push({t:'chalet',x:side*(11+hash(i*4)*3.2),hi:1});
+   if(vil&&i%5===2&&hash(i*13)<.8)arr.push({t:'chalet',x:-side*(11.5+hash(i*5)*3),hi:1});
+   if(vil&&i%10===4&&hash(i*14)<.75)arr.push({t:'car',x:side*(7.15+hash(i)*.3)});
+   if(vil&&i%8===1&&hash(i*18)<.55)arr.push({t:'bush',x:side*(5.5+hash(i)*1.6),sc:.55+hash(i)*.5});
   }
   r.sp[i]=arr;
  }
 }
-['wald','canyon'].forEach(function(id){var r=ROUTES[id];if(r){r._fanDecor=0;r._fanDecor4=0;r._fanDecor5=0;r._fanDecor6=0;r._fanDecor7=0;fanDecorate(r)}});
+['wald','canyon'].forEach(function(id){var r=ROUTES[id];if(r){r._fanDecor=0;r._fanDecor4=0;r._fanDecor5=0;r._fanDecor6=0;r._fanDecor7=0;r._fanDecor8=0;r._fanDecor9=0;fanDecorate(r)}});
 
 function fanGuard(A,p,a){
  /* Echte Stahl-Leitplanke: dunkelgrau, bodennahe Pfosten, W-Profil */
@@ -231,10 +232,31 @@ function fanTree(A,p,sc,seed){
   octaFan(A,[p[0]+b[0]*sc,p[1]+b[1]*sc,p[2]+b[2]*sc],b[3]*sc,b[4]*sc,cols[(i+Math.floor(seed*11))%6],FAN_MAT_LEAF);
  });
 }
-/* Nadelbaum: Stamm + eine Pyramide (AUTO-Mat = deckendes Vertexgrün, keine Leaf-Streifen) */
-function fanPine(A,p,sc){
- boxY(A,[p[0],p[1]+.75*sc,p[2]],.12*sc,.75*sc,.12*sc,0,[.36,.24,.14],FAN_MAT_WOOD);
- pyr(A,[p[0],p[1]+.95*sc,p[2]],1.2*sc,3.8*sc,0,[.22,.5,.22]);
+/* Nadelbaum-Fallback: Quaternius-LOD-Mesh (32b), sonst gestaffelte Füllkronen */
+function fanPineSimple(A,p,sc){
+ boxY(A,[p[0],p[1]+.7*sc,p[2]],.11*sc,.7*sc,.11*sc,0,[.36,.24,.14],FAN_MAT_WOOD);
+ var cols=[[.2,.46,.18],[.24,.5,.2],[.18,.42,.16]];
+ [[0,1.0,1.15,1.6],[0,2.1,.9,1.35],[0,3.0,.62,1.15],[0,3.7,.38,.85]].forEach(function(b,i){
+  octaFan(A,[p[0],p[1]+b[1]*sc,p[2]],b[2]*sc,b[3]*sc,cols[i%3],FAN_MAT_LEAF);
+ });
+}
+function fanPineLodMesh(A,p,sc,kind){
+ var lod=typeof FAN_PINE_LOD!=='undefined'&&FAN_PINE_LOD[kind||'pine1'];
+ if(!lod){fanPineSimple(A,p,sc);return}
+ var h=5.1*(sc||1),bark=lod.bark,leaf=lod.leaf,i;
+ var bc=[.38,.25,.14],lc=[.22,.48,.18];
+ for(i=0;i<bark.length;i+=9)tri(A,
+  [p[0]+bark[i]*h,p[1]+bark[i+1]*h,p[2]+bark[i+2]*h],
+  [p[0]+bark[i+3]*h,p[1]+bark[i+4]*h,p[2]+bark[i+5]*h],
+  [p[0]+bark[i+6]*h,p[1]+bark[i+7]*h,p[2]+bark[i+8]*h],bc,FAN_MAT_WOOD);
+ for(i=0;i<leaf.length;i+=9)tri(A,
+  [p[0]+leaf[i]*h,p[1]+leaf[i+1]*h,p[2]+leaf[i+2]*h],
+  [p[0]+leaf[i+3]*h,p[1]+leaf[i+4]*h,p[2]+leaf[i+5]*h],
+  [p[0]+leaf[i+6]*h,p[1]+leaf[i+7]*h,p[2]+leaf[i+8]*h],lc,FAN_MAT_LEAF);
+}
+function fanPine(A,p,sc,seed,far){
+ var kind=(seed===3||(typeof seed==='number'&&seed>=.5&&seed!==1))?'pine3':'pine1';
+ fanPineLodMesh(A,p,sc,kind);
 }
 function fanBush(A,p,sc,seed){
  /* flache, breite Büsche – keine hohen Kegel/Pyramiden */
@@ -307,8 +329,13 @@ spr3=function(A,r,i,so,O,water,hgt){
  if(t==='sign'){if(typeof sign16119==='function')sign16119(A,p,a);return}
  if(t==='bush'){fanBush(A,p,so.sc||1,h);return}
  if(t==='fern'){fanFern(A,p,so.sc||1);return}
- /* Bäume: bei aktivem Instancing die besseren i11-Meshes nutzen (kein Doppelzug) */
- if(t==='tree'||t==='pine'){if(G.i11&&!(r&&isFanGfx(r)))return;boxY(A,[p[0],p[1]+.02,p[2]],.9*(so.sc||1),.02,.9*(so.sc||1),0,[.12,.14,.1],FAN_MAT_AUTO);if(t==='tree')fanTree(A,p,so.sc||1,h);else fanPine(A,p,so.sc||1);return}
+ /* Bäume: nahe Nadelbäume = Quaternius-FAN3 (kein Doppelzug mit RawShader-Füllkronen) */
+ if(t==='tree'||t==='pine'){
+  if(G.i11&&!(r&&isFanGfx(r)))return;
+  if(t==='pine'&&FAN3.st===2&&FAN3._ok&&Math.abs(so.x||0)<14)return;
+  boxY(A,[p[0],p[1]+.02,p[2]],.9*(so.sc||1),.02,.9*(so.sc||1),0,[.12,.14,.1],FAN_MAT_AUTO);
+  if(t==='tree')fanTree(A,p,so.sc||1,h);else fanPine(A,p,so.sc||1,so.var||(h<.5?1:3),Math.abs(so.x||0)>11);return
+ }
  if(t==='rock'||t==='rockred'){fanRock(A,p,so.sc||1,h,t==='rockred');return}
  if(t==='cactus'){fanCactus(A,p,so.sc||1);return}
  if(t==='cliff'){fanCliff(A,p,a,so.sc||1,h);return}
@@ -317,7 +344,8 @@ spr3=function(A,r,i,so,O,water,hgt){
 
 var _buildChunk_fan=buildChunk;
 buildChunk=function(r,c){
- if(!isFanGfx(r)||G.spr===false)return _buildChunk_fan(r,c);
+ /* Fantasie immer eigener Chunk – auch bei q3d=1 (sonst spr=false → keine Bäume und i11-Kegel sind geleert) */
+ if(!isFanGfx(r))return _buildChunk_fan(r,c);
  fanLoadTex();
  var A=[],i0=c*CH,i1=Math.min(r.n,i0+CH),O=rpos(r,i0),th=r.theme,bg=th.bg,desert=bg==='desert',far=c3(th.far);
  var gr=[c3(th.grass[0]),c3(th.grass[1])],sd=[c3(th.side[0]),c3(th.side[1])];
@@ -359,9 +387,12 @@ buildChunk=function(r,c){
    if(desert){
     qdm(XP(i,-3.55,.01),XP(i,-3.4,.01),XP(j,-3.4,.01),XP(j,-3.55,.01),edge,FAN_MAT_ROCK);
     qdm(XP(i,3.4,.01),XP(i,3.55,.01),XP(j,3.55,.01),XP(j,3.4,.01),edge,FAN_MAT_ROCK)}}
-  if(G.spr){var sp=r.sp[i];for(var q=0;q<sp.length;q++){var sx=sp[q].x,ty=sp[q].t;if(sx==null){spr3(A,r,i,sp[q],O,false,hgt);continue}
+  /* Sprites immer (auch Low-Quality); bei spr=false Unterholz ausdünnen */
+  {var sp=r.sp[i];for(var q=0;q<sp.length;q++){var sx=sp[q].x,ty=sp[q].t;if(sx==null){spr3(A,r,i,sp[q],O,false,hgt);continue}
    if(ty==='fence'||ty==='rail'||ty==='pole'||ty==='snowpole'||ty==='wall'||ty==='lamp')continue;
    if(ty==='guard'||ty==='fence'||ty==='rail'||ty==='lamp')continue;
+   if(!G.spr&&(ty==='fern'||ty==='bush')&&hash(i*11+q)>.35)continue;
+   if(!G.spr&&(ty==='pine'||ty==='tree')&&(i+q)&1)continue;
    var asx=Math.abs(sx),limS=sx<0?cutL:cutR;
    var roadProp=ty==='car'||ty==='sign';
    var houseLike=ty==='house'||ty==='chalet'||ty==='cliff';
@@ -373,7 +404,7 @@ buildChunk=function(r,c){
     if(ty==='car'&&typeof R!=='undefined'&&R){
      var di=Math.floor((R.s||0)/SEG),dn=((i-di)%r.n+r.n)%r.n;if(dn>r.n/2)dn=r.n-dn;
      if(dn<4||Math.abs(sx)<6.6)continue}
-    spr3(A,r,i,{t:ty,x:sx,sc:sp[q].sc,hi:sp[q].hi},O,false,hgt);continue}
+    spr3(A,r,i,{t:ty,x:sx,sc:sp[q].sc,hi:sp[q].hi,var:sp[q].var},O,false,hgt);continue}
    if(Math.abs(terrClamp1651(r,i,sx)-sx)>.01)continue;
    if(houseLike&&ty!=='cliff'){if(asx>limS+2&&limS<12)continue}
    else if(ty!=='cliff'&&asx>limS-1)continue;
@@ -419,9 +450,8 @@ drawBuf=function(o,M,tint){
 };
 
 /* --- GLTF MeshStandard-Overlay (Quaternius/Poly-Haven) ---
-   Assets liegen bereit; Overlay erst aktiv wenn Second-Pass stabil (kein Freeze in SwiftShader).
-   Wald/Canyon wirken aktuell über RawShader-PBR + dichte fanTree/fanPine/fanCliff. */
-var FAN3_ENABLE=0;
+   Echte Quaternius-Nadelbäume als Second-Pass (nahe); RawShader liefert dichte Füllkronen. */
+var FAN3_ENABLE=1;
 function fan3Kick(){if(!FAN3_ENABLE||FAN3.st||!window.THREE||!G||!G.ok)return;FAN3.st=1;fan3Load()}
 function fan3LoadTexMaps(TH,done){
  if(FAN3.texReady){done();return}
@@ -451,19 +481,21 @@ function fan3Paint(root,TH){
   var mats=Array.isArray(o.material)?o.material:[o.material];
   mats.forEach(function(m){
    if(!m)return;
-   var n=(m.name||'').toLowerCase();
+   /* Quaternius-Namen: PineTree_Leaves / Bush_Leaves – «leaves» enthält nicht «leaf» */
+   var n=((m.name||'')+' '+(o.name||'')).toLowerCase();
    m.metalness=Math.min(m.metalness||0.05,0.08);m.roughness=Math.max(m.roughness||0.7,0.75);
    m.side=TH.DoubleSide;m.toneMapped=true;
    if(m.map){m.map.colorSpace=TH.SRGBColorSpace;m.needsUpdate=true;return}
    function setMap(tex,cut){
     if(!tex)return;m.map=tex;m.map.colorSpace=TH.SRGBColorSpace;m.needsUpdate=true;
-    if(cut){m.alphaTest=.32;m.transparent=false;m.depthWrite=true}
+    if(cut){m.alphaTest=.28;m.transparent=false;m.depthWrite=true}
    }
-   if(/leaf|twig|bush|grass|plant|fern/.test(n)){
+   if(/leav|leaf|twig|bush|grass|plant|fern|flower|foliage/.test(n)){
     if(/pine|fir/.test(n))setMap(T.pineLeaves,1);
     else if(/maple/.test(n))setMap(T.mapleLeaves,1);
     else if(/birch/.test(n))setMap(T.birchLeaves,1);
-    else if(/bush|grass|plant/.test(n))setMap(T.bushLeaves||T.grassTuft,1);
+    else if(/grass/.test(n))setMap(T.grassTuft||T.bushLeaves,1);
+    else if(/bush|plant|flower/.test(n))setMap(T.bushLeaves||T.grassTuft,1);
     else setMap(T.treeLeaves||T.pineLeaves,1);
     if(m.color)m.color.setRGB(1,1,1);
    }else if(/bark|trunk|wood/.test(n)){
@@ -485,17 +517,17 @@ function fan3Load(){
     var Loader=mod.GLTFLoader,loader=new Loader(),base='./assets/models/';
     /* Nur leichte Props im MeshStandard-Overlay (grosse Baeume = RawShader fanTree/fanPine) */
     var jobs=[
-     ['pine','quaternius/PineTree_1.glb',1.6],
-     ['pine2','quaternius/PineTree_3.glb',1.5],
-     ['bushQ','quaternius/Bush.glb',1.15],
-     ['bushS','quaternius/Bush_Small.glb',1.1],
+     ['pine','quaternius/PineTree_1.glb',1.85],
+     ['pine2','quaternius/PineTree_3.glb',1.95],
+     ['bushQ','quaternius/Bush.glb',1.25],
+     ['bushS','quaternius/Bush_Small.glb',1.15],
      ['grassQ','quaternius/Grass_Large.glb',1.4],
-     ['plant','quaternius/Plant_1.glb',1.2],
+     ['plant','quaternius/Plant_1.glb',1.25],
      ['rockQ','quaternius/Rock_1.glb',1.4],
      ['rockQ2','quaternius/Rock_3.glb',1.3],
      ['fern','fern_02/fern_02_1k.gltf',1.35],
-     ['shrub','shrub_03/shrub_03_1k.gltf',1.15],
-     ['shrub2','shrub_04/shrub_04_1k.gltf',1.1],
+     ['shrub','shrub_03/shrub_03_1k.gltf',1.2],
+     ['shrub2','shrub_04/shrub_04_1k.gltf',1.15],
      ['rock','rock_09/rock_09_1k.gltf',1.35],
      ['cliff','rock_face_01/rock_face_01_1k.gltf',1.15],
      ['cliff2','rock_face_02/rock_face_02_1k.gltf',1.15]
@@ -505,8 +537,26 @@ function fan3Load(){
      loader.load(base+J[1],function(g){
       var root=g.scene||g.scenes[0];
       fan3Paint(root,TH);
-      FAN3.tpl[J[0]]={root:root,sc:J[2]};
-      ok++;left--;if(left<=0){FAN3.st=ok?2:3;dlog('Fantasie-GLTF '+ok+'/'+jobs.length);fan3EnsureScene()}
+      /* Quaternius-FBX→GLB liegt oft Z-oben; Overlay und Strasse sind Y-oben */
+      var half=1,minY=0,scUse=J[2];
+      try{
+       root.updateMatrixWorld(true);
+       var bb=new TH.Box3().setFromObject(root),sy=bb.max.y-bb.min.y,sz=bb.max.z-bb.min.z,sx=bb.max.x-bb.min.x;
+       if(sz>sy*1.12&&sz>=sx*.85){root.rotation.x=-Math.PI/2;root.updateMatrixWorld(true);bb.setFromObject(root);sy=bb.max.y-bb.min.y;sz=bb.max.z-bb.min.z;sx=bb.max.x-bb.min.x}
+       half=Math.max(sx,sz)*.5;minY=bb.min.y;
+       /* rock_09 liegt in Metern, ist aber nur ~14 cm gross */
+       var dim=Math.max(sx,sy,sz);
+       if(J[0]==='rock'&&dim>0&&dim<.45)scUse=1.15/dim;
+      }catch(eU){}
+      FAN3.tpl[J[0]]={root:root,sc:scUse,half:half,minY:minY};
+      ok++;left--;
+      /* Nadelbäume zuerst nutzbar – nicht auf alle Cliffs warten */
+      if((J[0]==='pine'||J[0]==='pine2')&&FAN3.st<2){
+       FAN3.st=2;fan3EnsureScene();dlog('Fantasie-GLTF Nadelbaum bereit');
+       /* Chunks neu bauen: nahe RawShader-Nadelbäume weglassen (FAN3 übernimmt) */
+       try{if(G&&G.chunks&&typeof R!=='undefined'&&R&&R.route&&isFanGfx(R.route)){Object.keys(G.chunks).forEach(function(k){try{t3Free(G.chunks[k].buf)}catch(e){}});G.chunks={};G.key=''}}catch(e){}
+      }
+      if(left<=0){FAN3.st=ok?2:3;dlog('Fantasie-GLTF '+ok+'/'+jobs.length);fan3EnsureScene()}
      },undefined,function(){left--;if(left<=0){FAN3.st=ok?2:3;dlog('Fantasie-GLTF teilweise '+ok)}});
     });
    });
@@ -546,51 +596,71 @@ function fan3Sync(r,cam){
  var meI=Math.floor((typeof R!=='undefined'&&R?R.dist:0)/SEG)%r.n;
  if(Math.abs(meI-FAN3.lastI)<2&&FAN3.placed.length)return;
  FAN3.lastI=meI;fan3Clear();
- var desert=r.theme.bg==='desert',rad=S.q3d===1?28:(S.q3d===2?48:40),nMax=S.q3d===1?10:(S.q3d===2?18:14),n=0;
+ var desert=r.theme.bg==='desert',rad=S.q3d===1?36:(S.q3d===2?72:52),nMax=S.q3d===1?22:(S.q3d===2?64:36),n=0;
  function add(kind,i,x,scMul){
   var tpl=FAN3.tpl[kind];if(!tpl||n>=nMax)return;
   try{
-   var C=rpos(r,i),R0=rright(r,i),y=C[1]+terrHgt1651(r,x,i);
+   var C=rpos(r,i),R0=rright(r,i);
    var m=tpl.root.clone(true);
-   m.position.set(C[0]+R0[0]*x,y,C[2]+R0[2]*x);
    var yaw=Math.atan2(R0[2],-R0[0])+Math.PI/2+(hash(i*9+x)*.8);
+   /* Yaw nach der Z-up-Korrektur: Euler XYZ würde die GLTF sonst wieder kippen */
+   var uprightX=m.rotation.x;
+   m.rotation.order='YXZ';
+   m.rotation.x=uprightX;
    m.rotation.y=yaw;
    var s=(scMul||1)*tpl.sc*(.7+hash(i*3+x)*.55);
-   if(kind==='cliff'||kind==='cliff2'){s*=2.6+hash(i)*1.2;m.rotation.y=yaw+(x>0?0:Math.PI);m.rotation.x=hash(i)*.08-.04;m.position.y-=0.2}
+   if(kind==='pine'||kind==='pine2')s=Math.min(s,2.35);
+   if(kind==='cliff'||kind==='cliff2'){
+    s*=1.25+hash(i)*.4;
+    m.rotation.y=yaw+(x>0?0:Math.PI);
+    m.rotation.x=uprightX+hash(i)*.08-.04;
+    var need=5.6+(tpl.half||2)*s*.85;
+    if(Math.abs(x)<need)x=(x<0?-1:1)*need;
+   }
+   var y=C[1]+terrHgt1651(r,x,i);
+   if(tpl.minY<-.02)y+=-tpl.minY*s;
+   if(kind==='cliff'||kind==='cliff2')y-=.15;
+   m.position.set(C[0]+R0[0]*x,y,C[2]+R0[2]*x);
    m.scale.set(s,s*(kind.indexOf('cliff')===0?1.25:1),s);
-   FAN3.group.add(m);FAN3.placed.push(m);n++;
+   m.traverse(function(o){if(o.isMesh){o.frustumCulled=false;if(o.geometry&&!o.geometry.boundingSphere)o.geometry.computeBoundingSphere()}});
+  FAN3.group.add(m);FAN3.placed.push(m);n++;
   }catch(e){}
  }
- /* Dichte Platzierung entlang der Strecke (nicht nur sp-Tags) */
- var step=desert?SEG:SEG*1.5;
- for(var d=-rad;d<=rad&&n<nMax;d+=step){
+ /* Sichtbare Strecke zuerst: Budget sonst von Props hinter der Kamera aufgebraucht */
+ var step=desert?SEG:SEG*1.5, order=[], d;
+ for(d=-8;d<=rad;d+=step)order.push(d);
+ for(d=-rad;d<-8;d+=step)order.push(d);
+ function station(d,pass){
   var i=((meI+Math.round(d/SEG))%r.n+r.n)%r.n;
   var sd=hash(i*2.1+d)<.5?-1:1;
-  if(desert){
-   var ck=fan3Pick(['cliff','cliff2']);
-   if(ck&&(Math.abs(d)<rad*.9))add(ck,i,sd*(8+hash(i)*3.5),1.1+hash(i*2)*.6);
-   if(Math.abs(d)% (SEG*3)<SEG){var ck2=fan3Pick(['cliff2','cliff']);if(ck2)add(ck2,i,-sd*(9+hash(i*3)*4),1.0+hash(i)*.7)}
-   var rk=fan3Pick(['rock','rockQ','rockQ2']);
-   if(rk&&hash(i*4)<.85)add(rk,i,sd*(5.8+hash(i*5)*4),.8+hash(i)*.7);
-   if(rk&&hash(i*5)<.55)add(rk,i,-sd*(6.2+hash(i*6)*5),.7+hash(i*2)*.6);
-   var bk=fan3Pick(['bushQ','bushS','shrub','shrub2']);
-   if(bk&&hash(i*7)<.55)add(bk,i,sd*(6.5+hash(i)*5),.6+hash(i)*.5);
-  }else{
-   /* Vordergrund: Farne/Straeucher/Gras + einzelne Kiefern nahe der Spur */
-   var fk=fan3Pick(['fern','plant']);
-   if(fk)add(fk,i,sd*(5.2+hash(i)*1.8),.9+hash(i)*.55);
-   if(fk&&hash(i*11)<.7)add(fk,i,-sd*(5.3+hash(i*2)*2.0),.85+hash(i)*.5);
-   var sk=fan3Pick(['bushQ','bushS','shrub','shrub2']);
-   if(sk&&hash(i*12)<.85)add(sk,i,sd*(5.6+hash(i*3)*2.5),.85+hash(i)*.55);
-   if(sk&&hash(i*13)<.55)add(sk,i,-sd*(6.0+hash(i*4)*3),.8+hash(i)*.5);
-   var gk=fan3Pick(['grassQ']);
-   if(gk&&hash(i*14)<.75)add(gk,i,sd*(5.0+hash(i)*2.8),1.0+hash(i)*.55);
+   if(desert){
+   /* GLTF-Felswände nicht setzen: sie standen als dunkle Platten vor den RawShader-Canyonwänden */
+   if(pass===1){
+    var rk=fan3Pick(['rock','rockQ','rockQ2']);
+    if(rk&&hash(i*4)<.85)add(rk,i,sd*(5.8+hash(i*5)*4),.8+hash(i)*.7);
+    if(rk&&hash(i*5)<.55)add(rk,i,-sd*(6.2+hash(i*6)*5),.7+hash(i*2)*.6);
+    var bk=fan3Pick(['bushQ','bushS','shrub','shrub2']);
+    if(bk&&hash(i*7)<.55)add(bk,i,sd*(6.5+hash(i)*5),.6+hash(i)*.5);
+   }
+  }else if(pass===0){
+   /* Wald: Quaternius-Nadelbäume dicht im Vorder-/Mittelgrund */
    var pk=fan3Pick(['pine','pine2']);
-   if(pk&&hash(i*15)<.55)add(pk,i,sd*(7.5+hash(i*2)*4),1.1+hash(i)*.6);
+   if(pk)add(pk,i,sd*(6.8+hash(i*2)*3.5),1.15+hash(i)*.7);
+   if(pk&&hash(i*15)<.85)add(pk,i,-sd*(7.2+hash(i*3)*4.2),1.05+hash(i*2)*.65);
+   if(pk&&hash(i*16)<.55)add(pk,i,sd*(11+hash(i*4)*5),1.25+hash(i)*.8);
+  }else{
+   var fk=fan3Pick(['fern','plant']);
+   if(fk&&hash(i*11)<.8)add(fk,i,sd*(5.2+hash(i)*1.8),.9+hash(i)*.55);
+   if(fk&&hash(i*12)<.55)add(fk,i,-sd*(5.3+hash(i*2)*2.0),.85+hash(i)*.5);
+   var sk=fan3Pick(['bushQ','bushS','shrub','shrub2']);
+   if(sk&&hash(i*13)<.8)add(sk,i,sd*(5.6+hash(i*3)*2.5),.85+hash(i)*.55);
+   var gk=fan3Pick(['grassQ']);
+   if(gk&&hash(i*14)<.6)add(gk,i,sd*(5.0+hash(i)*2.8),1.0+hash(i)*.55);
    var rk2=fan3Pick(['rockQ','rockQ2','rock']);
-   if(rk2&&hash(i*16)<.35)add(rk2,i,sd*(6.2+hash(i)*3.5),.55+hash(i)*.45);
+   if(rk2&&hash(i*17)<.3)add(rk2,i,sd*(6.2+hash(i)*3.5),.55+hash(i)*.45);
   }
  }
+ for(var p=0;p<2&&n<nMax;p++)for(var oi=0;oi<order.length&&n<nMax;oi++)station(order[oi],p);
  if(FAN3.light&&cam)FAN3.light.position.set(cam[0]+35,cam[1]+55,cam[2]+20);
 }
 function fan3Draw(VP,cam,fog){
@@ -609,6 +679,7 @@ function fan3Draw(VP,cam,fog){
   for(var pi=0;pi<FAN3.placed.length;pi++){
    var src=FAN3.placed[pi],proxy=src.clone(true);
    proxy.userData._src=src;
+   proxy.traverse(function(o){if(o.isMesh)o.frustumCulled=false});
    root.add(proxy);
   }
  }
@@ -632,19 +703,29 @@ function fan3Draw(VP,cam,fog){
  camC.projectionMatrix.fromArray(VP);
  camC.projectionMatrixInverse.copy(camC.projectionMatrix).invert();
  camC.matrixWorld.identity();camC.matrixWorldInverse.identity();
- camC.matrixWorldAutoUpdate=false;
+ camC.matrixAutoUpdate=false;camC.matrixWorldAutoUpdate=false;
  G.R.autoClear=false;
  var prevTM=G.R.toneMapping,prevExp=G.R.toneMappingExposure,prevSh=G.R.shadowMap&&G.R.shadowMap.enabled;
  var prevCS=G.R.outputColorSpace,prevCM=TH.ColorManagement.enabled;
- var prevAC=G.R.autoClear;
+ var prevAC=G.R.autoClear,prevDT=G.R.getContext?null:null;
  TH.ColorManagement.enabled=true;
  G.R.outputColorSpace=TH.SRGBColorSpace;
- G.R.toneMapping=TH.ACESFilmicToneMapping;G.R.toneMappingExposure=1.28;
+ /* Ohne ACES – sonst weichen die Quaternius-Nadelbäume gegen den RawShader-Pass ab */
+ G.R.toneMapping=TH.NoToneMapping;G.R.toneMappingExposure=1.0;
  if(G.R.shadowMap)G.R.shadowMap.enabled=false;
+ /* Depth behalten: Overlay sitzt in denselben Weltkoordinaten wie der RawShader-Pass */
  try{
   if(G.R.state&&G.R.state.reset)G.R.state.reset();
   G.R.render(sc2,camC);
- }catch(e){if(!FAN3._err){FAN3._err=1;dlog('fan3Draw '+e)}}
+  FAN3._ok=(FAN3._ok||0)+1;
+  if(FAN3._ok===1){
+   try{if(G&&G.chunks&&typeof R!=='undefined'&&R&&R.route&&isFanGfx(R.route)){Object.keys(G.chunks).forEach(function(k){try{t3Free(G.chunks[k].buf)}catch(e2){}});G.chunks={};G.key=''}}catch(e3){}
+  }
+ }catch(e){
+  FAN3._err=(FAN3._err||0)+1;
+  if(FAN3._err===1)dlog('fan3Draw '+e);
+  if(FAN3._err>=4){FAN3.st=3;FAN3_ENABLE=0}
+ }
  G.R.autoClear=prevAC;
  G.R.toneMapping=prevTM;G.R.toneMappingExposure=prevExp;
  G.R.outputColorSpace=prevCS;TH.ColorManagement.enabled=prevCM;

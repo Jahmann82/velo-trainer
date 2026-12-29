@@ -67,6 +67,7 @@ jobs:
               run-test-v16119-hi-gfx.js
               run-test-v16121-gfx-fantasie.js
               run-test-v16122-gfx-gpx.js
+              run-test-v16128-fan3-server.js
               install
     steps:
       - uses: actions/checkout@v4
