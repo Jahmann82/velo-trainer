@@ -1296,7 +1296,7 @@ html body #hSeg{left:4.5rem;bottom:12.4rem;background:rgba(52,18,84,.88);border:
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.144</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.147</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -2444,7 +2444,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.16.144';
+var VERSION='v0.16.147';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -9965,14 +9965,14 @@ buildChunk=function(r,c){
    if(i%2===0&&h(70)<dens*(.3+forest)){var o3=side*(55+h(71)*90);if(free(i,o3,8)){var p3=at(sg,o3,h(72));if(p3)sprite(alp||h(73)<.35?'pine':'tree',p3,10+h(74)*8,h(75),560)}}
    if(i%3===1&&h(76)<dens*.8){var o4=side*(140+h(77)*150);var p4=at(sg,o4,h(78));if(p4)sprite(bg==='sea'?'tree':'pine',p4,12+h(79)*6,h(80),620)}
    /* Büsche und Gras am Rand */
-   if(h(100)<.55+f1*.35){var ob=side*(6+h(101)*6);if(!nearHouse(i,ob,5.5)){var vb=h(102),pb=at(sg,ob,vb);if(pb){sprite(alp&&h(103)<.4?'bush2':'bush',pb,alp?1.4+h(104)*1.4:1+h(104)*1.1,h(105),130);shadow(sg,ob,vb,1,1,.3)}}}
-   if(!(sg.vil&&h(110)<.3))for(n=0;n<3;n++){if(h(120+n)>.75)continue;var og=side*(5.7+h(130+n)*(n?5:1.5));if(nearHouse(i,og,4.5))continue;
+   if(h(100)<.42+f1*.3){var ob=side*(6+h(101)*6);if(!nearHouse(i,ob,5.5)){var vb=h(102),pb=at(sg,ob,vb);if(pb){sprite(alp&&h(103)<.4?'bush2':'bush',pb,alp?1.4+h(104)*1.4:1+h(104)*1.1,h(105),130);shadow(sg,ob,vb,1,1,.3)}}}
+   if(!(sg.vil&&h(110)<.3))for(n=0;n<3;n++){if(h(120+n)>.4)continue;var og=side*(5.7+h(130+n)*(n?5:1.5));if(nearHouse(i,og,4.5))continue;
     var pg=at(sg,og,h(140+n));if(pg)sprite(n?'grass2':'grass',pg,n?.45+h(150+n)*.35:.4+h(150+n)*.3,h(160+n),55,.95)}
    if(h(170)<(alp?.16:.06)){var orr=side*(8+h(171)*25),vr=h(172);if(!nearHouse(i,orr,6)&&free(i,orr,6)){var pr=at(sg,orr,vr);if(pr){sprite('rock',pr,.5+h(173)*1.1,h(174),160);shadow(sg,orr,vr,.9,.9,.4)}}}
   }
  });
- var buf=mkBuf(A);
- buf.hi={r:r,terrN:terrN,props:props,houses:houses,imp:imp.length?hiRealImpGeo(imp):null,shd:shd.length?t3Geo(shd,6,[['aP',3],['aQ',3]]):null,hgeo:null};
+ var buf=mkBuf(A);imp=hiStreamGroup(imp,props);
+ buf.hi={r:r,c:c,terrN:terrN,props:props,houses:houses,imp:imp.length?hiRealImpGeo(imp):null,shd:shd.length?t3Geo(shd,6,[['aP',3],['aQ',3]]):null,hgeo:null};
  HIREAL.lodTot+=imp.length/12;
  return {o:O,buf:buf,used:performance.now()};
 };
@@ -10048,7 +10048,7 @@ function hiRealHouseGeo(list){
 
 var _t3Free_real=t3Free;
 t3Free=function(o){
- if(o&&o.hi){var H=o.hi;if(H.imp){H.imp.deleteAttribute('aP');H.imp.deleteAttribute('position');H.imp.dispose()}if(H.shd)H.shd.dispose();if(H.hgeo)H.hgeo.dispose();HIREAL.lodTot-=H.imp?H.imp.instanceCount:0;o.hi=null}
+ if(o&&o.hi){var H=o.hi;hiStreamFree(H);if(H.imp){H.imp.deleteAttribute('aP');H.imp.deleteAttribute('position');H.imp.dispose()}if(H.shd)H.shd.dispose();if(H.hgeo)H.hgeo.dispose();HIREAL.lodTot-=H.imp?H.imp.instanceCount:0;o.hi=null}
  return _t3Free_real(o);
 };
 
@@ -10062,7 +10062,7 @@ function hiRealFrame(r,fog,FR,dark){
  sun=sun.map(function(v){return v*wk});amb=amb.map(function(v){return v*(wx==='klar'?1:.85)});
  var day=tod==='tag'&&(wx==='klar'||wx==='wolkig');
  var hz=day?cmix(fog,[.73,.78,.85],.55):fog.slice();
- var hr={klar:[30,1500,.82],wolkig:[25,1200,.86],regen:[10,480,.95],nebel:[2,85,1]}[wx]||[30,1500,.82];
+ var hr={klar:[40,2400,.86],wolkig:[30,1900,.88],regen:[10,480,.95],nebel:[2,85,1]}[wx]||[40,2400,.86];
  HIREAL.haze=hz;
  ['main','house','imp','ring'].forEach(function(k){var u=M[k].uniforms;u.uVP.value=T3.U.uVP;u.uCam.value=T3.U.uCam;u.uSunC.value=sun;u.uAmb.value=amb;u.uHaze.value=hz;u.uHazeR.value=hr});
  var alp=r.theme.bg==='alps'?1:0;M.main.uniforms.uAlp.value=alp;M.ring.uniforms.uAlp.value=alp;
@@ -10075,13 +10075,12 @@ var _drawBuf_real=drawBuf;
 drawBuf=function(o,M,tint){
  /* Nur eigene Geländestücke; Fahrer (G.rider, G.bike152) und Tore behalten den Original-Shader */
  if(!o||!o.hi)return _drawBuf_real(o,M,tint);
- var H=o.hi,Mt=HIREAL.mats;
+ var H=o.hi,Mt=HIREAL.mats;H.drawn=G.last;
  if(!Mt){var f=t3U();f.uM=M;t3Push(o.geo,hiRealFallback(),f);return}
  hiRealFrame(H.r,T3.U.uFog,T3.U.uFogR,T3.U.uDark);
  var u={uM:M};t3Push(o.geo,Mt.main,u);
  var d=Math.hypot(M[12],M[14]);
- if(H.imp&&d<700&&(ENV.wx!=='nebel'||d<130))t3Push(H.imp,Mt.imp,u);
- if(H.houses.length&&d<520&&HIREAL.gltfOk){if(!H.hgeo)H.hgeo=hiRealHouseGeo(H.houses);if(H.hgeo)t3Push(H.hgeo,Mt.house,u)}
+ hiStreamDrawChunk(H,M,d);
  if(H.shd&&d<110&&!(S.q3d===0&&G.lvl>=2))t3Push(H.shd,Mt.shadow,u);
 };
 
@@ -10119,12 +10118,12 @@ buildInst11=function(r){
 var _drawInst11_real=drawInst11;
 drawInst11=function(){
  HIREAL.lodVis=0;var r=R.route;
- if(hiRealOn(r)&&G.cam){var ks=Object.keys(G.chunks);for(var n=0;n<ks.length;n++){var ch=G.chunks[ks[n]],H=ch.buf&&ch.buf.hi;if(H&&H.imp&&Math.hypot(ch.o[0]-G.cam[0],ch.o[2]-G.cam[2])<700)HIREAL.lodVis+=H.imp.instanceCount}}
+ if(hiRealOn(r)&&G.cam)hiStreamDrawRest(r);
  return _drawInst11_real.apply(this,arguments);
 };
 
 var _t3Reset_real=t3Reset;
-t3Reset=function(){_t3Reset_real();HIREAL.frame=-1;HIREAL.lodTot=0};
+t3Reset=function(){_t3Reset_real();HIREAL.frame=-1;HIREAL.lodTot=0;hiStreamReset()};
 
 /* Vor dem Entladen WebGL freigeben: nach SW-Update kann sonst die Navigation hängen und die Wiederherstellung erscheint zu spät */
 function hiRealReleaseGL(){
@@ -10143,6 +10142,357 @@ render3d=function(){
  if(typeof R!=='undefined'&&R&&R.route&&isHiGfx(R.route)&&G.ok&&S.q3d!==1)hiRealLoadTex();
  return _render3d_real.apply(this,arguments);
 };
+/* ========== v0.16.147: Streaming, Vorladen und LOD-Kette für see/coast/alp ==========
+   Geländestücke samt Vegetation liegen mindestens 2.4 km voraus bereit.
+   Beim Start mit Countdown füllt ein Ladebildschirm den Puffer; danach baut eine
+   zeitlich gedeckelte Leerlauf-Aufgabe nach. Vegetation: nah 3D-Modelle, mittel
+   vereinfachte Modelle, fern Billboards; Übergänge per Raster-Überblendung (Dither). */
+var HISTREAM={ahead:3000,draw:2600,min:2200,budget:4,cl:40,ride:null,loading:null,idle:0,mats:null,
+ mesh:null,blocks:{},lastDist:null,spent:0,frame:-1,built:0,loadingShown:0,forward:[0,1]};
+/* Klassen: 0 Bäume, 1 Büsche/Steine, 2 Gras. [nah→mittel ab, bis, mittel→fern ab, bis, Fade-Breite] */
+var HIS_CLS=[[35,55,110,160,.2],[18,28,50,75,.18],[12,20,30,45,.2]];
+var HIS_KIND={tree:0,pine:0,bush:1,bush2:1,rock:1,grass:2,grass2:2};
+
+function hiStreamGroup(imp,props){
+ var n=imp.length/12;if(!n)return imp;
+ var cls=new Uint8Array(n),cnt=[0,0,0];
+ props.forEach(function(p){if(p.ii!=null){p.cls=cls[p.ii]=HIS_KIND[p.t]||0}});
+ for(var i=0;i<n;i++){var s=i*12,c=cls[i],h=hash(imp[s]*1.37+imp[s+2]*.71);cnt[c]++;
+  /* iC.z = Sichtgrenze; vollständig eingeblendet wird spätestens 300 m vor der Kamera */
+  if(c===0)imp[s+10]=h<.3?2600:800+h*1500;
+  else if(c===1){imp[s+10]=400+h*200;imp[s+8]*=1.1;imp[s+3]*=1.1}
+  else{imp[s+10]=375+h*40;imp[s+3]*=1.35}
+  imp[s+11]+=2*c}
+ HISTREAM._cnt=cnt;
+ return imp;
+}
+
+/* ---------- 3D-Modelle für nah und mittel ---------- */
+function hiStreamMeshes(){
+ if(HISTREAM.mesh)return HISTREAM.mesh;
+ var TH=window.THREE;
+ /* aQ.w: 1 = zur Kamera gedreht, 0 = in der Welt fixiert */
+ function card(V,ang,sc,sh,face,off,flip){
+  var cs=Math.cos(ang),sn=Math.sin(ang),o=off||[0,0],u0=flip?1:0,u1=1-u0,ht=sc<1?.97*sc+.06:1;
+  [[-sc,0,u0,1],[sc,0,u1,1],[sc,ht,u1,0],[-sc,0,u0,1],[sc,ht,u1,0],[-sc,ht,u0,0]].forEach(function(q){
+   V.push(o[0]+cs*q[0],q[1],o[1]+sn*q[0],q[2],q[3],sh,face)})}
+ function mk(V){var ib=new TH.InterleavedBuffer(new Float32Array(V),7);
+  return {aP:new TH.InterleavedBufferAttribute(ib,3,0),aQ:new TH.InterleavedBufferAttribute(ib,4,3)}}
+ var near=[],mid=[],far=[];
+ card(far,0,1,1,1);
+ /* Alle Flächen nutzen die ganze Bildzelle, damit keine Schnittkanten entstehen */
+ card(mid,0,1,1,1);card(mid,0,.8,.88,0,[0,.06],true);
+ card(near,0,1,1,1);card(near,0,.86,.86,0,[0,.14],true);card(near,Math.PI/2,.8,.94,0,[.14,0],false);
+ return HISTREAM.mesh=[mk(near),mk(mid),mk(far)];
+}
+
+function hiStreamIGeo(mesh,ib,n){
+ var TH=window.THREE,g=new TH.InstancedBufferGeometry();
+ g.setAttribute('aP',mesh.aP);g.setAttribute('position',mesh.aP);g.setAttribute('aQ',mesh.aQ);
+ g.setAttribute('iA',new TH.InterleavedBufferAttribute(ib,4,0));g.setAttribute('iB',new TH.InterleavedBufferAttribute(ib,4,4));g.setAttribute('iC',new TH.InterleavedBufferAttribute(ib,4,8));
+ g.instanceCount=n;g.boundingSphere=new TH.Sphere();return g;
+}
+function hiStreamDropGeo(g){if(!g)return;g.deleteAttribute('aP');g.deleteAttribute('aQ');g.deleteAttribute('position');g.dispose()}
+
+/* Vorbereitung eines Stücks: Hüllradius und LOD-Geometrie (einmalig) */
+function hiStreamPrep(H){
+ if(H.veg!==undefined)return H.veg;
+ H.veg=null;H.rad=0;if(!H.imp)return null;
+ var ib=H.imp.attributes.iA.data,A=ib.array,n=A.length/12,r=0,mx=0,cnt=H.cnt||[n,0,0];
+ for(var i=0;i<n;i++){var o=i*12;r=Math.max(r,Math.hypot(A[o],A[o+2]));mx=Math.max(mx,A[o+10])}
+ H.rad=r+12;
+ return H.veg={n:n,r:H.rad,mx:mx,cnt:cnt,sub:A,ib:ib,geo:[null,null,hiStreamIGeo(hiStreamMeshes()[2],ib,n)]};
+}
+var _buildChunk_stream=buildChunk;
+buildChunk=function(r,c){
+ var ch=_buildChunk_stream(r,c),H=ch.buf&&ch.buf.hi;
+ if(H){H.cnt=H.imp?HISTREAM._cnt:[0,0,0];H.born=performance.now();H.uid=++HISTREAM.built;hiStreamPrep(H)}
+ return ch;
+};
+
+/* ---------- Shader ---------- */
+var HIS_DITHER='float dith(){return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))));}';
+function hiStreamMats(){
+ if(HISTREAM.mats||!HIREAL.mats)return HISTREAM.mats;
+ var T=HIREAL.tex,M={};
+ function gl4(k){var C=HIS_CLS[k];return 'vec4('+[C[0],C[1],C[2],C[3]].map(function(x){return x.toFixed(1)}).join(',')+')'}
+ var IV='attribute vec3 aP;attribute vec4 aQ;attribute vec4 iA,iB,iC;uniform mat4 uM,uVP;uniform float uL,uIn;'
+  +'varying vec2 vU;varying vec2 vI;varying float vD;varying vec2 vF;'
+  +'void main(){vec3 b=(uM*vec4(iA.xyz,1.0)).xyz;float d=length(b.xz);'
+  +'float cl=floor(iC.w*0.5+0.01);vec4 C=cl<0.5?'+gl4(0)+':(cl<1.5?'+gl4(1)+':'+gl4(2)+');'
+  +'float fw=cl<0.5?'+HIS_CLS[0][4].toFixed(2)+':(cl<1.5?'+HIS_CLS[1][4].toFixed(2)+':'+HIS_CLS[2][4].toFixed(2)+');'
+  +'float fin=1.0,fout=0.0;'
+  +'if(uL<0.5)fout=smoothstep(C.x,C.y,d);else if(uL<1.5){fin=smoothstep(C.x,C.y,d);fout=smoothstep(C.z,C.w,d);}else fin=smoothstep(C.z,C.w,d);'
+  +'float lim=iC.z;float ff=1.0-smoothstep(lim*(1.0-fw),lim,d);fin=min(fin,ff*uIn);'
+  +'if(fin<=fout){gl_Position=vec4(2.0,2.0,2.0,1.0);vF=vec2(0.0,1.0);vU=vec2(0.0);vI=vec2(0.0);vD=d;return;}'
+  +'vec2 to=normalize(b.xz+vec2(1e-4));vec2 rt=vec2(-to.y,to.x);'
+  +'float hw=iA.w;vec2 off;'
+  +'if(aQ.w>0.5)off=rt*aP.x*hw;'
+  +'else{float an=fract(sin(dot(iB.xy+iC.xy,vec2(12.9,78.2))+iC.y*91.0)*437.5)*6.2832;float ca=cos(an),sa=sin(an);'
+  +' off=vec2(aP.x*ca-aP.z*sa,aP.x*sa+aP.z*ca)*abs(hw);}'
+  +'vec3 w=b+vec3(off.x,aP.y*iC.x,off.y);'
+  +'vU=iB.xy+aQ.xy*iB.zw;vU.y=1.0-vU.y;vI=vec2(iC.y*aQ.z,mod(iC.w,2.0));vD=length(b);vF=vec2(fout,fin);gl_Position=uVP*vec4(w,1.0);}';
+ var IF=HIR_PREC+HIR_LIGHT+HIS_DITHER+'varying vec2 vU;varying vec2 vI;varying float vD;varying vec2 vF;uniform sampler2D uA,uB;'
+  +'void main(){if(vF.x>0.0||vF.y<1.0){float n=dith();if(n<vF.x||n>=vF.y)discard;}'
+  +'vec4 t;if(vI.y<0.5)t=texture2D(uA,vU);else t=texture2D(uB,vU);'
+  +'if(t.a<0.36-0.12*smoothstep(40.0,250.0,vD))discard;'
+  +'vec3 a=t.rgb;a=a*vec3(0.92,1.04,0.86);'
+  +'vec3 c=lin(a*vI.x)*(uAmb*1.05+uSunC*0.75);'
+  +'gl_FragColor=vec4(haze(aces(c),vD),1.0);}';
+ M.veg=t3Mat(IV,IF,hiRealUni([['uL',0],['uIn',1],['uA',T.impA],['uB',T.impB]]));
+
+ /* Häuser mit derselben Überblendung */
+ var H0=HIREAL.mats.house;
+ var HV='attribute vec3 aP;attribute vec4 aC;attribute vec2 aU;uniform mat4 uM,uVP;uniform vec4 uBand;uniform float uIn;varying vec4 vC;varying vec2 vU;varying float vD;varying vec2 vF;'
+  +'void main(){vec4 w=uM*vec4(aP,1.0);vD=length(w.xyz);vC=aC;vU=aU;float d=length(w.xz);'
+  +'float fin=uBand.y>0.0?smoothstep(uBand.x,uBand.y,d):1.0;float fout=uBand.w>0.0?smoothstep(uBand.z,uBand.w,d):0.0;'
+  +'vF=vec2(fout,min(fin,uIn));gl_Position=uVP*w;}';
+ var HF=HIS_DITHER_WRAP(H0.fragmentShader);
+ M.house=t3Mat(HV,HF,hiRealUni([['uBand',[0,0,0,0]],['uIn',1],['uPlas',T.plas],['uRoof',T.roof],['uWood',T.wood]]));
+
+ /* Fernhäuser als Billboard */
+ var BV='attribute vec2 aP;attribute vec4 iA,iB,iC;uniform mat4 uM,uVP;uniform vec4 uBand;uniform float uIn;varying vec2 vQ;varying vec3 vW;varying vec3 vR;varying float vD;varying vec2 vF;varying float vS;'
+  +'void main(){vec3 b=(uM*vec4(iA.xyz,1.0)).xyz;float d=length(b.xz);'
+  +'float fin=min(smoothstep(uBand.x,uBand.y,d),(1.0-smoothstep(uBand.z,uBand.w,d))*uIn);'
+  +'vec2 to=normalize(b.xz+vec2(1e-4));vec2 rt=vec2(-to.y,to.x);'
+  +'vec3 w=b+vec3(rt.x*aP.x*iA.w,aP.y*iB.w,rt.y*aP.x*iA.w);'
+  +'vQ=aP;vW=iB.rgb;vR=iC.rgb;vS=iC.w;vD=length(b);vF=vec2(0.0,fin);gl_Position=fin<=0.0?vec4(2.0,2.0,2.0,1.0):uVP*vec4(w,1.0);}';
+ var BF=HIR_PREC+HIR_LIGHT+HIS_DITHER+'varying vec2 vQ;varying vec3 vW;varying vec3 vR;varying float vD;varying vec2 vF;varying float vS;'
+  +'void main(){if(vF.y<1.0&&dith()>=vF.y)discard;float x=abs(vQ.x);vec3 a;'
+  +'if(vQ.y<vS){if(x>0.86)discard;vec2 f=fract(vec2(vQ.x*1.6,vQ.y/vS*2.0));a=vW;if(f.x>0.3&&f.x<0.7&&f.y>0.3&&f.y<0.75)a=vec3(0.18,0.22,0.28);}'
+  +'else{float k=(vQ.y-vS)/(1.0-vS);if(x>1.0-k)discard;a=vR;}'
+  +'vec3 c=lin(a)*(uAmb+uSunC*0.55);gl_FragColor=vec4(haze(aces(c),vD),1.0);}';
+ M.hb=t3Mat(BV,BF,hiRealUni([['uBand',[0,0,0,0]],['uIn',1]]));
+ return HISTREAM.mats=M;
+}
+function HIS_DITHER_WRAP(fs){return fs.replace('void main(){float m=vC.a;',HIS_DITHER+'varying vec2 vF;void main(){if(vF.x>0.0||vF.y<1.0){float n=dith();if(n<vF.x||n>=vF.y)discard;}float m=vC.a;')}
+
+/* Vereinfachtes Haus (Wände und Dach ohne Kleinteile) */
+function hiStreamHouseMid(list){
+ var S=HIREAL.sun,out=[],bb=[];
+ list.forEach(function(h){
+  var mods=HIREAL.houses[h.t],m=mods[Math.floor(h.seed*mods.length)%mods.length],cs=Math.cos(h.yaw),sn=Math.sin(h.yaw),chal=h.t==='chalet';
+  var cx=(m.min[0]+m.max[0])/2,cz=(m.min[2]+m.max[2])/2,tintV=.9+h.seed*.15;
+  var wall=[.7,.68,.62],roof=chal?[.30,.26,.24]:(h.seed<.5?[.46,.20,.14]:[.33,.30,.29]);
+  m.parts.forEach(function(pt){
+   if(pt.name!=='wall'&&pt.name!=='roof'&&pt.name!=='glass')return;
+   var code=pt.name==='glass'?.9:pt.name==='roof'?.3:(chal?.5:.1),col=pt.name==='glass'?[.16,.22,.28]:pt.name==='roof'?roof:(chal?[.33,.21,.13]:[Math.min(.8,pt.col[0]*.72),Math.min(.8,pt.col[1]*.72),Math.min(.8,pt.col[2]*.72)]);
+   if(pt.name==='wall')wall=col;
+   for(var q=0;q<pt.I.length;q++){var vi=pt.I[q],p=vi*3,x=pt.P[p]-cx,y=pt.P[p+1]-m.min[1],z=pt.P[p+2]-cz;
+    var nx=pt.N[p]*cs+pt.N[p+2]*sn,nz=-pt.N[p]*sn+pt.N[p+2]*cs,l=(.62+.6*Math.max(0,nx*S[0]+pt.N[p+1]*S[1]+nz*S[2]))*tintV;
+    out.push(h.x+cs*x+sn*z,h.y+y,h.z-sn*x+cs*z,col[0]*l,col[1]*l,col[2]*l,code,pt.U[vi*2],pt.U[vi*2+1])}
+  });
+  var hw=(m.max[0]-m.min[0]+m.max[2]-m.min[2])*.27,ht=m.max[1]-m.min[1];
+  bb.push(h.x,h.y,h.z,hw,wall[0]*.9,wall[1]*.9,wall[2]*.9,ht,roof[0],roof[1],roof[2],.62);
+ });
+ var TH=window.THREE,g=new TH.InstancedBufferGeometry(),ib=new TH.InstancedInterleavedBuffer(new Float32Array(bb),12,1);
+ if(!HIR_QUAD)HIR_QUAD=new TH.BufferAttribute(new Float32Array([-1,0,1,0,1,1,-1,0,1,1,-1,1]),2);
+ g.setAttribute('aP',HIR_QUAD);g.setAttribute('position',HIR_QUAD);
+ g.setAttribute('iA',new TH.InterleavedBufferAttribute(ib,4,0));g.setAttribute('iB',new TH.InterleavedBufferAttribute(ib,4,4));g.setAttribute('iC',new TH.InterleavedBufferAttribute(ib,4,8));
+ g.instanceCount=list.length;g.boundingSphere=new TH.Sphere();
+ return {mid:out.length?t3Geo(out,9,[['aP',3],['aC',4],['aU',2]]):null,bb:g};
+}
+function hiStreamHouses(H,full){
+ if(!H.houses.length||!HIREAL.gltfOk)return;
+ if(!H.hlod)H.hlod=hiStreamHouseMid(H.houses);
+ if(full&&!H.hgeo)H.hgeo=hiRealHouseGeo(H.houses);
+}
+function hiStreamNear(H,lv){var g=H.veg;if(g&&!g.geo[lv])g.geo[lv]=hiStreamIGeo(hiStreamMeshes()[lv],g.ib,g.n)}
+function hiStreamFree(H){
+ if(H.veg){H.veg.geo.forEach(hiStreamDropGeo);H.veg=null}
+ if(H.hlod){if(H.hlod.mid)H.hlod.mid.dispose();hiStreamDropGeo(H.hlod.bb);H.hlod=null}
+}
+
+/* ---------- Zeichnen ---------- */
+var HIS_H=[160,240,480,600,2100,2500];
+var HIS_HB=[[0,0,HIS_H[0],HIS_H[1]],[HIS_H[0],HIS_H[1],HIS_H[2],HIS_H[3]],[HIS_H[2],HIS_H[3],HIS_H[4],HIS_H[5]]];
+function hiStreamView(){return {klar:HISTREAM.draw,wolkig:HISTREAM.draw,regen:700,nebel:160}[ENV.wx||'klar']||HISTREAM.draw}
+function hiStreamFade(H){
+ /* Neue Stücke werden weit draussen weich eingeblendet; der Startpuffer steht sofort */
+ if(H.fade==null)H.fade=HISTREAM.settling?1:0;
+ if(H.fade<1)H.fade=Math.min(1,(performance.now()-(H.seen||(H.seen=performance.now())))/700);
+ return H.fade;
+}
+function hiStreamSync(){
+ var M=hiStreamMats();if(!M)return null;
+ if(HISTREAM.frame===G.last)return M;HISTREAM.frame=G.last;
+ var base=HIREAL.mats.main.uniforms;
+ ['veg','house','hb'].forEach(function(k){var u=M[k].uniforms;['uVP','uCam','uSunC','uAmb','uHaze','uHazeR'].forEach(function(n){u[n].value=base[n].value})});
+ var cam=T3.U.uCam,ah=sdist(R.route,R.dist+6),dx=ah.p[0]-cam[0],dz=ah.p[2]-cam[2],l=Math.hypot(dx,dz)||1;
+ HISTREAM.forward=[dx/l,dz/l];
+ HISTREAM.stats=[0,0,0];
+ return M;
+}
+function hiStreamBehind(M,d,r){var f=HISTREAM.forward;return d>r+350&&(M[12]*f[0]+M[14]*f[1])<-r}
+/* Anzahl Instanzen dieses Stücks, die in Stufe lv sichtbar sein können */
+function hiStreamLvl(g,lv,d){
+ var n=0,lo=d-g.r,hi=d+g.r;
+ for(var c=0;c<3;c++){if(!g.cnt[c])continue;var C=HIS_CLS[c];
+  if(lv===0?lo<C[1]:lv===1?(hi>C[0]&&lo<C[3]):hi>C[2])n+=g.cnt[c]}
+ return n;
+}
+function hiStreamDrawChunk(H,M,d){
+ var S2=hiStreamSync();if(!S2)return;
+ var view=hiStreamView(),fade=hiStreamFade(H);
+ if(fade<1&&d-H.rad<Math.min(view,900))fade=H.fade=1;
+ H.vis=G.last;
+ if(d-H.rad>view)return;
+ var g=H.veg;
+ if(g&&d-g.r<=g.mx&&!hiStreamBehind(M,d,g.r)){
+  g.sent=G.last;
+  if(d-g.r>HIS_CLS[0][3]+5)HISTREAM.farQ.push({H:H,g:g,M:M,fade:fade});
+  else for(var lv=0;lv<3;lv++){var n=hiStreamLvl(g,lv,d);if(!n)continue;
+   hiStreamNear(H,lv);t3Push(g.geo[lv],S2.veg,{uM:M,uL:lv,uIn:fade});HISTREAM.stats[lv]+=n}
+ }
+ if(H.houses.length&&HIREAL.gltfOk&&d-40<Math.min(HIS_H[5],view)&&!hiStreamBehind(M,d,50)){
+  var lo2=d-45,hi2=d+45;hiStreamHouses(H,lo2<HIS_H[1]);H.hsent=G.last;
+  if(lo2<HIS_H[1]&&H.hgeo)t3Push(H.hgeo,S2.house,{uM:M,uBand:HIS_HB[0],uIn:fade});
+  if(H.hlod.mid&&hi2>HIS_H[0]&&lo2<HIS_H[3])t3Push(H.hlod.mid,S2.house,{uM:M,uBand:HIS_HB[1],uIn:fade});
+  if(hi2>HIS_H[2])t3Push(H.hlod.bb,S2.hb,{uM:M,uBand:HIS_HB[2],uIn:fade});
+ }
+}
+HISTREAM.farQ=[];
+
+/* Ferne Vegetation wird zu Blöcken aus 4 Stücken gebündelt */
+var HIS_B=4;
+function hiStreamBlock(r,bi,treesOnly){
+ var key=bi+(treesOnly?'t':''),B=HISTREAM.blocks[key],nC=Math.ceil(r.n/CH),c0=bi*HIS_B,c1=Math.min(nC,c0+HIS_B),parts=[];
+ for(var c=c0;c<c1;c++){var ch=G.chunks[c];if(!ch||!ch.buf.hi)return null;parts.push(ch)}
+ if(B&&B.parts.length===parts.length&&B.parts.every(function(p,i){return p===parts[i]}))return B;
+ if(B)hiStreamDropGeo(B.geo);
+ var o=parts[0].o,n=0;
+ parts.forEach(function(ch){var g=ch.buf.hi.veg;if(g)n+=treesOnly?g.cnt[0]:g.n});
+ var arr=new Float32Array(n*12),k=0;
+ parts.forEach(function(ch){var g=ch.buf.hi.veg;if(!g)return;
+  for(var i=0;i<g.n;i++){var s=i*12;if(treesOnly&&g.sub[s+11]>=2)continue;
+   for(var j=0;j<12;j++)arr[k+j]=g.sub[s+j];
+   arr[k]+=ch.o[0]-o[0];arr[k+1]+=ch.o[1]-o[1];arr[k+2]+=ch.o[2]-o[2];k+=12}});
+ var TH=window.THREE,ib=new TH.InstancedInterleavedBuffer(arr,12,1);
+ B=HISTREAM.blocks[key]={parts:parts,o:o,n:n,geo:hiStreamIGeo(hiStreamMeshes()[2],ib,n)};
+ return B;
+}
+function hiStreamDrawRest(r){
+ var cam=G.cam,ci=Math.floor((sdist(r,R.dist).i)/CH),nC=Math.ceil(r.n/CH),view=hiStreamView(),now=G.last;
+ var nDraw=Math.min(nC-1,Math.ceil(view/HISTREAM.cl)),nKeep=Math.min(nC-1,Math.ceil(HISTREAM.ahead/HISTREAM.cl));
+ for(var k=0;k<=nKeep;k++){var ch=G.chunks[(ci+k)%nC];if(!ch||!ch.buf.hi)continue;ch.used=now;var H=ch.buf.hi;
+  if(H.drawn!==now&&k<=nDraw)drawBuf(ch.buf,mT(ch.o[0]-cam[0],ch.o[1]-cam[1],ch.o[2]-cam[2]));
+  if(H.vis===now&&H.imp&&k<=Math.ceil(900/HISTREAM.cl))HIREAL.lodVis+=H.imp.instanceCount}
+ var S2=HISTREAM.mats,Q=HISTREAM.farQ;HISTREAM.farQ=[];if(!S2)return;
+ var byB={};Q.forEach(function(q){var bi=Math.floor(q.H.c/HIS_B);(byB[bi]=byB[bi]||[]).push(q)});
+ Object.keys(byB).forEach(function(key){var L=byB[key],bi=+key,want=0,treesOnly=true;
+  for(var c=bi*HIS_B;c<Math.min(nC,bi*HIS_B+HIS_B);c++){var ch=G.chunks[c];if(!ch||!ch.buf.hi){want=-1;break}if(ch.buf.hi.veg)want++}
+  if(L.length===want&&L.every(function(q){return q.fade>=1})){
+   L.forEach(function(q){if(Math.hypot(q.M[12],q.M[14])-q.g.r<620)treesOnly=false});
+   var B=hiStreamBlock(r,bi,treesOnly);
+   if(B){if(B.n)t3Push(B.geo,S2.veg,{uM:mT(B.o[0]-cam[0],B.o[1]-cam[1],B.o[2]-cam[2]),uL:2,uIn:1});HISTREAM.stats[2]+=B.n;return}}
+  L.forEach(function(q){t3Push(q.g.geo[2],S2.veg,{uM:q.M,uL:2,uIn:q.fade});HISTREAM.stats[2]+=q.g.n})});
+ for(var key in HISTREAM.blocks){var Bl=HISTREAM.blocks[key];if(!Bl.parts[0].buf.hi){hiStreamDropGeo(Bl.geo);delete HISTREAM.blocks[key]}}
+}
+
+/* ---------- Vorladen ---------- */
+function hiStreamRange(r){
+ var s=mod(R.dist,r.len),i=Math.floor(s/SEG)%r.n,ci=Math.floor(i/CH),nC=Math.ceil(r.n/CH);
+ return {ci:ci,i:i,s:s,nC:nC,n:Math.min(nC-1,Math.ceil(HISTREAM.ahead/HISTREAM.cl))};
+}
+function hiStreamMake(r,c){var ch=G.chunks[c]=buildChunk(r,c);ch.used=G.last||performance.now();ch.buf.hi.fade=HISTREAM.settling?1:0;return ch}
+/* Wie viele Meter voraus ist alles fertig? */
+function hiStreamReady(r){
+ var g=hiStreamRange(r);
+ var off=g.s-g.ci*HISTREAM.cl;
+ for(var k=0;k<=g.n;k++){var ch=G.chunks[(g.ci+k)%g.nC];if(!ch||!ch.buf.hi)return Math.max(0,k*HISTREAM.cl-off)}
+ return Math.min(r.len,(g.n+1)*HISTREAM.cl-off);
+}
+function hiStreamFill(r,upTo,budget){
+ var g=hiStreamRange(r),t0=performance.now(),lim=Math.min(g.n,Math.ceil(upTo/HISTREAM.cl)),done=0;
+ var c0=Math.floor((g.i-3)/CH);
+ if(c0<g.ci&&!G.chunks[mod(c0,g.nC)]){hiStreamMake(r,mod(c0,g.nC));done++}
+ for(var k=0;k<=lim;k++){var c=(g.ci+k)%g.nC,ch=G.chunks[c];
+  if(!ch){if(budget>=0&&done>0&&performance.now()-t0>budget)break;ch=hiStreamMake(r,c);done++}
+  var H=ch.buf.hi;if(!H)continue;
+  if(k<=Math.ceil(320/HISTREAM.cl)){hiStreamNear(H,0);hiStreamNear(H,1)}
+  var full=k<=Math.ceil(480/HISTREAM.cl);
+  if(H.houses.length&&HIREAL.gltfOk&&(!H.hlod||(full&&!H.hgeo))&&(budget<0||k<10||performance.now()-t0<budget)){hiStreamHouses(H,full);done++}
+ }
+ var ms=performance.now()-t0;HISTREAM.spent=ms;return done;
+}
+function hiStreamIdle(){
+ if(HISTREAM.idle)return;
+ var run=function(){HISTREAM.idle=0;
+  var r=R&&R.route;if(!r||!hiRealOn(r)||G.key!==r.id+'|'+G.spr||HISTREAM.loading||G.fail)return;
+  hiStreamFill(r,HISTREAM.ahead,HISTREAM.budget);
+  if(hiStreamReady(r)<HISTREAM.ahead-HISTREAM.cl&&curScreen==='ride')setTimeout(hiStreamIdle,16);
+ };
+ HISTREAM.idle=1;
+ if(window.requestIdleCallback)requestIdleCallback(run,{timeout:120});else setTimeout(run,20);
+}
+
+/* Ladebildschirm beim Streckenstart */
+function hiStreamOverlay(show,f){
+ var el=document.getElementById('hiLoad');
+ if(!show){if(el)el.remove();return}
+ if(!el){el=document.createElement('div');el.id='hiLoad';el.setAttribute('aria-live','polite');
+  el.style.cssText='position:absolute;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;background:#0d1117;color:#e8edf2;pointer-events:none;font-size:1.3rem';
+  el.innerHTML='<div class="t">Landschaft wird geladen …</div><div style="width:16rem;height:.5rem;background:#2a313b;border-radius:.25rem;overflow:hidden"><div class="b" style="height:100%;width:0;background:#ff8a1f"></div></div>';
+  $('#ride').appendChild(el)}
+ el.querySelector('.b').style.width=Math.round(clamp(f,0,1)*100)+'%';
+}
+function hiStreamReset(){
+ for(var k in HISTREAM.blocks){hiStreamDropGeo(HISTREAM.blocks[k].geo)}
+ HISTREAM.blocks={};HISTREAM.frame=-1;HISTREAM.farQ=[];HISTREAM.lastDist=null;HISTREAM.loading=null;hiStreamOverlay(false);
+}
+function hiStreamOwns(r){
+ q3Apply();
+ var key=r.id+'|'+G.spr;
+ if(G.key!==key){Object.keys(G.chunks).forEach(function(k){t3Free(G.chunks[k].buf)});G.chunks={};G.key=key;t3Free(G.ring);G.ring=mkBuf(ringMesh(r.theme))}
+ /* Hi-Gfx baut eigene Vegetation; das einmalige Neu-Erzeugen aller Stücke entfällt */
+ G.spr11k='1';
+}
+
+var _render3d_stream=render3d;
+render3d=function(){
+ var r=R&&R.route;
+ if(r&&isHiGfx(r)&&G.ok&&S.q3d!==1){
+  q3Apply();
+  if(G.spr!==false){
+   hiStreamOwns(r);hiRealLoadTex();
+   var fresh=HISTREAM.ride!==R;
+   if(fresh){HISTREAM.ride=R;HISTREAM.lastDist=null;
+    var now=performance.now();
+    for(var ck in G.chunks){var HH=G.chunks[ck].buf.hi;if(HH)HH.fade=1}
+    if(R.cd>0&&TS===1&&!(R.cfg&&R.cfg.demo)){HISTREAM.loading={t0:now};HISTREAM.loadingShown++}}
+   if(HISTREAM.loading){
+    if(!HISTREAM.loading.painted){HISTREAM.loading.painted=1;hiStreamOverlay(true,0);G.last=performance.now();return}
+    HISTREAM.settling=1;hiStreamFill(r,HISTREAM.ahead,40);HISTREAM.settling=0;
+    var ready=hiStreamReady(r),assets=!!(HIREAL.mats&&HIREAL.gltfOk),el=performance.now()-HISTREAM.loading.t0;
+    var f=clamp(ready/HISTREAM.ahead,0,1)*.8+(assets?.2:0);
+    if((ready<HISTREAM.ahead||(!assets&&el<2500))&&R.cd>0&&TS===1&&el<5000){hiStreamOverlay(true,f);G.last=performance.now();return}
+    HISTREAM.loading=null;hiStreamOverlay(false);
+   }
+   var jump=HISTREAM.lastDist==null||Math.abs(R.dist-HISTREAM.lastDist)>HISTREAM.ahead*.4;
+   HISTREAM.lastDist=R.dist;
+   if(jump){HISTREAM.settling=1;hiStreamFill(r,HISTREAM.ahead,-1);HISTREAM.settling=0}
+   else{
+    /* Sicherheitsnetz: fällt der Puffer zurück, wird im Bild nachgebaut – sonst nur gedeckelt */
+    var rd=hiStreamReady(r);
+    if(rd<HISTREAM.min+HISTREAM.cl)hiStreamFill(r,HISTREAM.min+HISTREAM.cl*2,-1);
+    else hiStreamFill(r,HISTREAM.draw+HISTREAM.cl*2,HISTREAM.budget);
+   }
+   /* Vorgehaltene Stücke vor dem Aufräumen in render3d als benutzt markieren */
+   var g=hiStreamRange(r),tn=performance.now();
+   for(var k=-1;k<=g.n;k++){var ch=G.chunks[mod(g.ci+k,g.nC)];if(ch)ch.used=tn}
+   HISTREAM.farQ=[];
+   var out=_render3d_stream.apply(this,arguments);
+   hiStreamIdle();
+   return out;
+  }
+ }
+ if(HISTREAM.loading){HISTREAM.loading=null;hiStreamOverlay(false)}
+ return _render3d_stream.apply(this,arguments);
+};
+setInterval(function(){if((HISTREAM.loading||document.getElementById('hiLoad'))&&(!R||R.ended||curScreen!=='ride')){HISTREAM.loading=null;hiStreamOverlay(false)}},250);
+/* GLB-Häuser früh laden, damit sie nicht verspätet erscheinen */
+(function(){var s=startRide;var w=function(cfg){if(cfg&&ROUTES[cfg.route||'coast']&&isHiGfx(ROUTES[cfg.route||'coast'])&&S.q3d!==1&&window.THREE)hiRealLoadGltf();return s.apply(this,arguments)};
+ startRide=w;if(typeof VT!=='undefined'&&VT)VT.startRide=w})();
 /* Auto-generated from Quaternius PineTree_1/3.glb (CC0). Decimated LOD for Fantasie RawShader. Do not edit – run node tools/gen-fan-pine-lod.js */
 var FAN_PINE_LOD={
  pine1:{maxR:0.4197,bark:new Float32Array([0.007189999800175428,0.2385299950838089,0.0027099999133497477,-0.019589999690651894,0.2179500013589859,-0.0013800000306218863,0.007040000054985285,0.23628999292850494,0.00798999983817339,-0.16051000356674194,0.17544999718666077,-0.046140000224113464,-0.16259999573230743,0.17576999962329865,-0.04794999957084656,-0.16019000113010406,0.17610999941825867,-0.04755999892950058,-0.1346299946308136,0.17244000732898712,-0.039969999343156815,-0.14673000574111938,0.17628000676631927,-0.04366999864578247,-0.14723999798297882,0.17555999755859375,-0.04204000160098076,-0.13605999946594238,0.16954000294208527,-0.04467000067234039,-0.14791999757289886,0.1728000044822693,-0.04608000069856644,-0.1471800059080124,0.17443999648094177,-0.04636000096797943,-0.1752299964427948,0.17554999887943268,-0.048670001327991486,-0.17743000388145447,0.1740500032901764,-0.049219999462366104,-0.17552000284194946,0.1743600070476532,-0.04774000123143196,-0.17552000284194946,0.1743600070476532,-0.04774000123143196,-0.17544999718666077,0.17340999841690063,-0.04895000159740448,-0.1739400029182434,0.1738699972629547,-0.047759998589754105,-0.15297000110149384,0.15259000658988953,-0.04910000041127205,-0.15199999511241913,0.15188999474048615,-0.048590000718832016,-0.15278999507427216,0.1512099951505661,-0.048739999532699585,-0.14706000685691833,0.1595499962568283,-0.04408000037074089,-0.14372999966144562,0.16721999645233154,-0.04180999845266342,-0.14851999282836914,0.15988999605178833,-0.043790001422166824,-0.14981000125408173,0.1603499948978424,-0.04447000101208687,-0.1456100046634674,0.16767999529838562,-0.044440001249313354,-0.15002000331878662,0.16064000129699707,-0.045990001410245895,-0.15455999970436096,0.14959999918937683,-0.048020001500844955,-0.15264999866485596,0.15086999535560608,-0.04755000025033951,-0.1531900018453598,0.15094999969005585,-0.04641000181436539,-0.15647999942302704,0.14892999827861786,-0.04772000014781952,-0.15455999970436096,0.14959999918937683,-0.048020001500844955,-0.15501999855041504,0.14967000484466553,-0.047040000557899475,-0.0701799988746643,0.17779000103473663,-0.028540000319480896,-0.06913000345230103,0.17959000170230865,-0.025340000167489052,-0.07011999934911728,0.1769700050354004,-0.02604999952018261,-0.06677000224590302,0.18684999644756317,-0.02607000060379505,-0.07051999866962433,0.1819400042295456,-0.028880000114440918,-0.06814000010490417,0.18807999789714813,-0.02717999927699566,-0.07816000282764435,0.1686599999666214,-0.03133999928832054,-0.07943999767303467,0.16966000199317932,-0.029769999906420708,-0.07831999659538269,0.1706800013780594,-0.030740000307559967,-0.07943999767303467,0.16966000199317932,-0.029769999906420708,-0.07734999805688858,0.17464999854564667,-0.028510000556707382,-0.07831999659538269,0.1706800013780594,-0.030740000307559967,-0.0773100033402443,0.17396000027656555,-0.02645999938249588,-0.07878000289201736,0.17037999629974365,-0.028039999306201935,-0.07626000046730042,0.17249999940395355,-0.025620000436902046,-0.0347599983215332,0.21887999773025513,-0.008679999969899654,-0.025040000677108765,0.21441000699996948,-0.0039900001138448715,-0.024250000715255737,0.21535000205039978,-0.0065100002102553844,-0.04222000017762184,0.21887999773025513,-0.014460000209510326,-0.03471999987959862,0.21640999615192413,-0.012860000133514404,-0.04239000007510185,0.21644000709056854,-0.013949999585747719,-0.05370999872684479,0.22047999501228333,-0.01679999940097332,-0.05812999978661537,0.21922999620437622,-0.016769999638199806,-0.0597199983894825,0.2206999957561493,-0.017389999702572823,-0.05364000052213669,0.21841000020503998,-0.016359999775886536,-0.04763000085949898,0.22012999653816223,-0.015589999966323376,-0.047589998692274094,0.21772000193595886,-0.015069999732077122,-0.12269999831914902,0.17667999863624573,-0.036559998989105225,-0.09752000123262405,0.18637999892234802,-0.031780000776052475,-0.09815999865531921,0.18688000738620758,-0.02930999919772148,-0.16171999275684357,0.15918999910354614,-0.048179998993873596,-0.14485999941825867,0.16899000108242035,-0.043949998915195465,-0.1444000005722046,0.1685899943113327,-0.045820001512765884,-0.17252999544143677,0.1504800021648407,-0.0492900013923645,-0.16163000464439392,0.15666000545024872,-0.046069998294115067,-0.16987000405788422,0.15338000655174255,-0.04893999919295311,-0.09815999865531921,0.18688000738620758,-0.02930999919772148,-0.07312999665737152,0.19351999461650848,-0.019619999453425407,-0.09897000342607498,0.18910999596118927,-0.02831999957561493,-0.0727199986577034,0.19729000329971313,-0.02655000053346157,-0.09786000102758408,0.1898300051689148,-0.03474999964237213,-0.09865999966859818,0.19205999374389648,-0.03376000002026558,-0.03623000159859657,0.195360004901886,-0.01319000031799078,-0.04374999925494194,0.1907999962568283,-0.01558000035583973,-0.035920001566410065,0.1971299946308136,-0.017190000042319298,-0.05380000174045563,0.19833999872207642,-0.01348000019788742,-0.07378000020980835,0.19660000503063202,-0.020409999415278435,-0.07312999665737152,0.19351999461650848,-0.019619999453425407,0.012790000066161156,0.20629000663757324,-0.008829999715089798,0.03977999836206436,0.18751999735832214,-0.026909999549388885,0.01720000058412552,0.20875999331474304,-0.005059999879449606,0.08946999907493591,0.15772999823093414,-0.06272999942302704,0.08840999752283096,0.15838000178337097,-0.06100999936461449,0.08867999911308289,0.16012999415397644,-0.06259000301361084,0.08625999838113785,0.1648699939250946,-0.06066000089049339,0.08840999752283096,0.15838000178337097,-0.06100999936461449,0.08769000321626663,0.1647000014781952,-0.058320000767707825,0.08823999762535095,0.16774000227451324,-0.06251999735832214,0.09217000007629395,0.16301000118255615,-0.06109999865293503,0.09012000262737274,0.16208000481128693,-0.06283000111579895,0.09350000321865082,0.14994999766349792,-0.060100000351667404,0.09153000265359879,0.153779998421669,-0.05916000157594681,0.09008999913930893,0.15413999557495117,-0.06139000132679939,0.09476999938488007,0.148049995303154,-0.06319999694824219,0.09649000316858292,0.1497800052165985,-0.06235000118613243,0.0966000035405159,0.14693999290466309,-0.06201000139117241,0.06707999855279922,0.20276999473571777,-0.048009999096393585,0.06731999665498734,0.2034900039434433,-0.05203999951481819,0.06503000110387802,0.2033199965953827,-0.05039000138640404,0.06439000368118286,0.2016099989414215,-0.045809999108314514,0.06795000284910202,0.20023000240325928,-0.046879999339580536,0.06707999855279922,0.20276999473571777,-0.048009999096393585,0.0799499973654747,0.20115000009536743,-0.057739999145269394,0.07530000060796738,0.20091000199317932,-0.05299999937415123,0.07831999659538269,0.19954000413417816,-0.05680999904870987,0.06778000295162201,0.19672000408172607,-0.05099000036716461,0.06750000268220901,0.19746999442577362,-0.04724999889731407,0.06559000164270401,0.196260005235672,-0.04936999827623367,0.06582999974489212,0.19724999368190765,-0.05327000096440315,0.06559000164270401,0.196260005235672,-0.04936999827623367,0.06353999674320221,0.19681000709533691,-0.051750000566244125,0.13663999736309052,0.1550299972295761,-0.10047999769449234,0.12713000178337097,0.1627500057220459,-0.09173999726772308,0.1263899952173233,0.16075000166893005,-0.09172999858856201,0.12494999915361404,0.15988999605178833,-0.0930899977684021,0.11692000180482864,0.1685200035572052,-0.08218999952077866,0.1152999997138977,0.16756999492645264,-0.08367999643087387,0.10339000076055527,0.1724500060081482,-0.07282000035047531,0.08474999666213989,0.17228999733924866,-0.06266999989748001,0.10176999866962433,0.17295999825000763,-0.07509999722242355,0.1046300008893013,0.17896999418735504,-0.07490000128746033,0.08810999989509583,0.18014000356197357,-0.06222999840974808,0.10625000298023224,0.1784600019454956,-0.07261999696493149,0.07257000356912613,0.1689399927854538,-0.04912000149488449,0.08474999666213989,0.17228999733924866,-0.06266999989748001,0.08685000240802765,0.1716099977493286,-0.059790000319480896,0.0737600028514862,0.17936000227928162,-0.05183999985456467,0.08568999916315079,0.17869000136852264,-0.06449999660253525,0.07090000063180923,0.17759999632835388,-0.054579999297857285,0.028139999136328697,0.09735000133514404,-0.006850000005215406,0.044110000133514404,0.08827999979257584,0.017090000212192535,0.04391000047326088,0.08240000158548355,0.014600000344216824,0.08876000344753265,0.05257999897003174,0.07587999850511551,0.07919000089168549,0.058320000767707825,0.06244000047445297,0.0906200036406517,0.05147000029683113,0.07407999783754349,0.021159999072551727,0.15318000316619873,-0.0014700000174343586,0.004399999976158142,0.13558000326156616,0.021549999713897705,0.025030000135302544,0.15421999990940094,0.0026700000744313,0.08197999745607376,0.05892999842762947,0.06069999933242798,0.09296999871730804,0.051979999989271164,0.07260999828577042,0.0906200036406517,0.05147000029683113,0.07407999783754349,0.06582000106573105,0.06988999992609024,0.05544000118970871,0.059689998626708984,0.0730699971318245,0.045010000467300415,0.055479999631643295,0.07207000255584717,0.04778999835252762,0.057429999113082886,0.062210001051425934,0.03725999966263771,0.05655999854207039,0.060770001262426376,0.04341999813914299,0.05299000069499016,0.06114000082015991,0.040219999849796295,0.05180000141263008,0.0731699988245964,0.044769998639822006,0.044520001858472824,0.0726500004529953,0.03970000147819519,0.049229998141527176,0.06844999641180038,0.04521999880671501,0.11003000289201736,0.03874000161886215,0.10021000355482101,0.10260999947786331,0.04843999817967415,0.08711999654769897,0.10051999986171722,0.04794999957084656,0.08846999704837799,0.10313999652862549,0.04287999868392944,0.08474999666213989,0.11258000135421753,0.033900000154972076,0.09689000248908997,0.11063999682664871,0.03342999890446663,0.09818000346422195,-0.0551999993622303,0.10655999928712845,0.07862000167369843,-0.06080999970436096,0.09867999702692032,0.08963000029325485,-0.06230999901890755,0.09948000311851501,0.08861999958753586,-0.06860999763011932,0.09623000025749207,0.10005000233650208,-0.07413999736309052,0.09042999893426895,0.10655000060796738,-0.07169999927282333,0.09122999757528305,0.10553000122308731,-0.05914999917149544,0.10074999928474426,0.09188000112771988,-0.05200999975204468,0.10610000044107437,0.08123999834060669,-0.051739998161792755,0.10791999846696854,0.08230999857187271,-0.046390000730752945,0.11117000132799149,0.066880002617836,-0.05352000147104263,0.10570000112056732,0.07971999794244766,-0.0551999993622303,0.10655999928712845,0.07862000167369843,-0.020479999482631683,0.11203999817371368,0.036090001463890076,-0.013609999790787697,0.11274000257253647,0.03044999949634075,-0.019209999591112137,0.10809999704360962,0.03590000048279762,-0.006440000142902136,0.11561000347137451,0.03776000067591667,0.009510000236332417,0.12484999746084213,0.020880000665783882,0.010089999996125698,0.12905000150203705,0.023439999669790268,-0.006990000139921904,0.9800400137901306,0,-0.0014400000218302011,1,0,-0.0009299999801442027,0.9800400137901306,-0.006070000119507313,-0.006990000139921904,0.9800400137901306,0,-0.009469999931752682,0.9201400279998779,0,-0.00546000013127923,0.9645100235939026,0.004939999897032976,0.008849999867379665,0.717710018157959,0.01013999991118908,0.007579999975860119,0.6149299740791321,0,0.012230000458657742,0.7177199721336365,0,-0.006300000008195639,0.6148800253868103,-0.013880000449717045,-0.0028200000524520874,0.5516600012779236,-0.010610000230371952,-0.01343000028282404,0.5515999794006348,-0.014139999635517597,-0.027559999376535416,0.5515199899673462,0,-0.01671000011265278,0.6148499846458435,-0.010409999638795853,-0.02402999997138977,0.5515400171279907,-0.010610000230371952,0.00953999999910593,0.34384000301361084,-0.013740000315010548,-0.0037499999161809683,0.4779599905014038,-0.011470000259578228,0.014120000414550304,0.343860000371933,0,-0.009180000051856041,0.16874000430107117,0,-0.0071000000461936,0.21783000230789185,0.015969999134540558,-0.012419999577105045,0.2178100049495697,0,0.02978000044822693,0.16884000599384308,-0.01671000011265278,0.024800000712275505,0.21792000532150269,-0.015969999134540558,0.035339999943971634,0.16885000467300415,0,-0.0064500002190470695,0.12122999876737595,0.017680000513792038,0.005969999823719263,0,0.02745000086724758,0.011219999752938747,0.12126000225543976,0.023569999262690544]),leaf:new Float32Array([0.280129998922348,0.2806600034236908,0.01955999992787838,0.14996999502182007,0.3469800055027008,-0.1117900013923645,0.16990000009536743,0.3264099955558777,-0.1272200047969818,0.10166999697685242,0.3958899974822998,-0.0743900015950203,0.061080001294612885,0.2759599983692169,-0.21605999767780304,0.14996999502182007,0.3469800055027008,-0.1117900013923645,0.1485700011253357,0.24818000197410583,-0.28275999426841736,0.16990000009536743,0.3264099955558777,-0.1272200047969818,0.0819299966096878,0.2684600055217743,-0.23180000483989716,0.0725800022482872,0.38335999846458435,0.10715000331401825,0.13872000575065613,0.3633800148963928,-0.05665000155568123,0.20622000098228455,0.30906999111175537,-0.0021299999207258224,0.12087000161409378,0.3138900101184845,0.17866000533103943,0.05200999975204468,0.23566000163555145,0.31975001096725464,0.004629999864846468,0.26236000657081604,0.25051000714302063,-0.09646999835968018,0.4121899902820587,-0.05071000009775162,0.02418999932706356,0.3984000086784363,-0.1151999980211258,-0.032839998602867126,0.4694800078868866,-0.02346000075340271,0.05713000148534775,0.4227299988269806,-0.042649999260902405,-0.032839998602867126,0.4694800078868866,-0.02346000075340271,0.02418999932706356,0.3984000086784363,-0.1151999980211258,-0.13694000244140625,0.27498000860214233,-0.396699994802475,-0.01513999979943037,0.220210000872612,-0.36052998900413513,-0.11011999845504761,0.26636001467704773,-0.3283799886703491,0.10344000160694122,0.3616200089454651,-0.061149999499320984,-0.024800000712275505,0.3655399978160858,-0.1107499971985817,0.09928999841213226,0.29951000213623047,-0.14113999903202057,-0.16783000528812408,0.34029000997543335,-0.06583999842405319,-0.10113999992609024,0.41639000177383423,0.048990000039339066,-0.15396000444889069,0.3830200135707855,0.07914000004529953,-0.07970999926328659,0.3953999876976013,-0.08545999974012375,-0.10113999992609024,0.41639000177383423,0.048990000039339066,-0.16783000528812408,0.34029000997543335,-0.06583999842405319,0.1891299933195114,0.5456299781799316,0.24180999398231506,0.18940000236034393,0.5819100141525269,0.1374800056219101,0.2390500009059906,0.5939599871635437,0.17836999893188477,0.12176000326871872,0.6230499744415283,0.08533000200986862,0.05243999883532524,0.5645099878311157,0.20675000548362732,0.03365999832749367,0.5761200189590454,0.19822999835014343,0.010889999568462372,0.5500800013542175,0.21012000739574432,-0.08760000020265579,0.596750020980835,0.10296999663114548,0.026909999549388885,0.5641999840736389,0.19865000247955322,-0.15970000624656677,0.5436599850654602,0.02676999941468239,-0.05770000070333481,0.6392999887466431,0.06819000095129013,-0.08760000020265579,0.596750020980835,0.10296999663114548,-0.09994000196456909,0.5796599984169006,0.1173200011253357,-0.21492999792099,0.5067800283432007,0.09047999978065491,-0.1724099963903427,0.52947998046875,0.041850000619888306,-0.08715000003576279,0.5830000042915344,-0.10029000043869019,0.016170000657439232,0.7180799841880798,-0.034540001302957535,-0.0810299962759018,0.6338800191879272,-0.03342999890446663,0.04343999922275543,0.6042400002479553,-0.21389000117778778,-0.022549999877810478,0.5664700269699097,-0.28477999567985535,0.04574999958276749,0.6207500100135803,-0.26954999566078186,0.08726000040769577,0.6320899724960327,-0.04625999927520752,0.1802300065755844,0.5580800175666809,0.00949000008404255,0.1369899958372116,0.5836399793624878,0.04058999940752983,0.015490000136196613,0.6622099876403809,0.049150001257658005,0.04560000076889992,0.6891000270843506,-0.017160000279545784,0.07531999796628952,0.6316499710083008,0.05956999957561493,-0.22113999724388123,0.6420000195503235,-0.23487000167369843,-0.12545999884605408,0.5920900106430054,-0.26438000798225403,-0.18042999505996704,0.6233900189399719,-0.19971999526023865,-0.013330000452697277,0.7152500152587891,-0.031300000846385956,0.057509999722242355,0.6704599857330322,-0.020160000771284103,0.01703999936580658,0.7389000058174133,0.0010600000387057662,0.1057099997997284,0.6997799873352051,0.025270000100135803,0.1251700073480606,0.6792799830436707,0.07605999708175659,0.038759998977184296,0.7482100129127502,0.12064000219106674,0.005640000104904175,0.8470600247383118,0.0309200007468462,-0.09491000324487686,0.8042500019073486,0.00023999999393709004,-0.009979999624192715,0.8695399761199951,-0.009340000338852406,-0.2573699951171875,0.6827499866485596,0.16433000564575195,-0.22588999569416046,0.7118800282478333,0.06690999865531921,-0.18664999306201935,0.6825199723243713,0.18223999440670013,-0.1482599973678589,0.7487599849700928,0.03914999961853027,-0.12276999652385712,0.6996099948883057,0.1752299964427948,-0.1666100025177002,0.7348099946975708,0.04562000185251236,-0.023600000888109207,0.6895599961280823,-0.19519999623298645,0.06758999824523926,0.7561500072479248,-0.10610999912023544,-0.037209998816251755,0.6950299739837646,-0.18275000154972076,0.14520999789237976,0.6940600275993347,-0.05149000138044357,0.04264000058174133,0.7898399829864502,-0.07033000141382217,0.06758999824523926,0.7561500072479248,-0.10610999912023544,0.11096999794244766,0.7205899953842163,-0.16877000033855438,0.14233000576496124,0.7327899932861328,-0.21482999622821808,0.2046400010585785,0.6940000057220459,-0.17205999791622162,0.03999000042676926,0.6897900104522705,-0.12263000011444092,0.026979999616742134,0.8140100240707397,-0.0012100000167265534,-0.010610000230371952,0.7485600113868713,-0.09863000363111496,0.18644000589847565,0.6374800205230713,0.07361000031232834,0.1259399950504303,0.6962400078773499,-0.013629999943077564,0.18193000555038452,0.6649799942970276,-0.02061999961733818,-0.14041000604629517,0.7524999976158142,-0.05933000147342682,-0.041099999099969864,0.7709299921989441,-0.13620999455451965,-0.02800000086426735,0.798229992389679,-0.09233000129461288,-0.046509999781847,0.7602300047874451,-0.15431000292301178,-0.17256000638008118,0.7157099843025208,-0.18612000346183777,-0.06345999985933304,0.7463300228118896,-0.21028999984264374,0.3831300139427185,0.4582599997520447,0.003169999923557043,0.31310999393463135,0.4519200026988983,0.0012499999720603228,0.3033500015735626,0.4002099931240082,-0.0923599973320961,0.04506000131368637,0.6164799928665161,-0.004819999914616346,0.07517000287771225,0.48017001152038574,0.14160999655723572,0.010040000081062317,0.5362600088119507,0.11880999803543091,-0.04016000032424927,0.46751001477241516,0.3157399892807007,0.045740000903606415,0.4095599949359894,0.32050999999046326,-0.04396999999880791,0.47971001267433167,0.38363999128341675,-0.009940000250935555,0.608680009841919,0.04311000183224678,-0.0034000000450760126,0.6338599920272827,-0.005960000213235617,0.08100000023841858,0.5493999719619751,-0.026000000536441803,-0.22594000399112701,0.4857200086116791,-0.23295000195503235,-0.11604999750852585,0.513189971446991,-0.2155900001525879,-0.23296000063419342,0.47565001249313354,-0.15881000459194183,0.018279999494552612,0.46946001052856445,-0.19870999455451965,-0.08207999914884567,0.5293999910354614,-0.15791000425815582,0.006889999844133854,0.4620400071144104,-0.21743999421596527,-0.09749999642372131,0.4221999943256378,-0.2037699967622757,0.042819999158382416,0.48212000727653503,-0.14215999841690063,-0.1071000024676323,0.43108001351356506,-0.18604999780654907,0.13787999749183655,0.4258599877357483,-0.10526999831199646,0.03108000010251999,0.5231099724769592,-0.09621000289916992,0.042819999158382416,0.48212000727653503,-0.14215999841690063,0.04766000062227249,0.46560999751091003,-0.1611199975013733,0.16175000369548798,0.39122000336647034,-0.18785999715328217,0.14284999668598175,0.4120100140571594,-0.12498000264167786,-0.12626999616622925,0.5164200067520142,0.095210000872612,-0.15347999334335327,0.5564600229263306,-0.03984000161290169,-0.10064999759197235,0.580590009689331,-0.03116999939084053,-0.24106000363826752,0.5385900139808655,-0.05232999846339226,-0.17294999957084656,0.49421000480651855,-0.15600000321865082,-0.17527000606060028,0.5468999743461609,-0.04340000078082085,-0.0941699966788292,0.9138000011444092,-0.055709999054670334,-0.07795000076293945,0.9369500279426575,-0.01768999919295311,-0.09810999780893326,0.917680025100708,-0.04332999885082245,0.03181999921798706,0.9271299839019775,-0.06285999715328217,0.04579000174999237,0.947380006313324,-0.0030499999411404133,0.0006399999838322401,0.9675899744033813,-0.031380001455545425,-0.06627000123262405,0.9134899973869324,0.02022000029683113,-0.07034999877214432,0.895039975643158,0.06431999802589417,-0.07560999691486359,0.9025099873542786,0.03370999917387962,-0.009999999776482582,0.9733700156211853,0.0011399999493733048,-0.0340999998152256,0.9134899973869324,-0.05961000174283981,0.0006099999882280827,0.9514300227165222,-0.040950000286102295,0.04478999972343445,0.8907099962234497,-0.03514000028371811,-0.010169999673962593,0.9254299998283386,-0.008729999884963036,-0.04805999994277954,0.8769000172615051,-0.04706000164151192,-0.011420000344514847,0.8091700077056885,-0.1322299987077713,-0.04805999994277954,0.8769000172615051,-0.04706000164151192,-0.09698999673128128,0.8480200171470642,-0.09892000257968903,-0.0568699985742569,0.8769000172615051,0.036479998379945755,0.017969999462366104,0.9089300036430359,0.03872999921441078,0.0025599999353289604,0.8489500284194946,0.09903000295162201,0.029330000281333923,0.8818899989128113,-0.060440000146627426,-0.025350000709295273,0.8299800157546997,-0.1500300019979477,0.07078000158071518,0.8529599905014038,-0.11845000088214874,0.043379999697208405,0.8810700178146362,0.048330001533031464,0.13646000623703003,0.819379985332489,0.019659999758005142,0.09001000225543976,0.8521999716758728,0.10227999836206436,0.3024500012397766,0.2879300117492676,-0.22981999814510345,0.23179000616073608,0.23898999392986298,-0.3127000033855438,0.23617999255657196,0.2848399877548218,-0.17851999402046204,0.04772999882698059,0.46491000056266785,-0.03282000124454498,0.0017600000137463212,0.49180999398231506,0.0027000000700354576,0.04024000093340874,0.4098599851131439,0.1047699972987175,0.30285000801086426,0.22624999284744263,0.2541399896144867,0.16779999434947968,0.2723200023174286,0.24809999763965607,0.21472999453544617,0.275409996509552,0.3175399899482727,0.10676000267267227,0.33445000648498535,0.15776999294757843,0.27145999670028687,0.2681399881839752,0.07367999851703644,0.2621000111103058,0.2832300066947937,0.04927000030875206,-0.23914000391960144,0.2873699963092804,0.06773000210523605,-0.15167999267578125,0.3745099902153015,-0.07321999967098236,-0.17445999383926392,0.35896000266075134,-0.08250000327825546,-0.15167999267578125,0.3745099902153015,-0.07321999967098236,-0.23914000391960144,0.2873699963092804,0.06773000210523605,-0.21833999454975128,0.29207998514175415,0.0818599984049797,-0.24747000634670258,0.3324800133705139,-0.11027000099420547,-0.35618001222610474,0.2937699854373932,-0.04740000143647194,-0.3048500120639801,0.2900699973106384,0.023499999195337296,-0.11721999943256378,0.35760998725891113,0.023080000653862953,-0.0017999999690800905,0.4325999915599823,-0.05243000015616417,-0.024800000712275505,0.3655399978160858,-0.1107499971985817,0.0364999994635582,0.22819000482559204,-0.2975800037384033,-0.08195000141859055,0.26236000657081604,-0.25655001401901245,-0.053780000656843185,0.3002299964427948,-0.1847199946641922,-0.10113999992609024,0.41639000177383423,0.048990000039339066,-0.07970999926328659,0.3953999876976013,-0.08545999974012375,-0.16783000528812408,0.34029000997543335,-0.06583999842405319,-0.17574000358581543,0.36924999952316284,0.09158000349998474,-0.22937999665737152,0.31894999742507935,-0.029410000890493393,-0.2513299882411957,0.31321001052856445,-0.0163199994713068,0.2867000102996826,0.6079099774360657,0.21714000403881073,0.2911500036716461,0.5511400103569031,0.10831999778747559,0.2390500009059906,0.5939599871635437,0.17836999893188477,0.039069999009370804,0.7198399901390076,0.02434000000357628,-0.06311000138521194,0.6616100072860718,0.04368000105023384,-0.0458500012755394,0.6340699791908264,0.09788999706506729,-0.24326999485492706,0.5022500157356262,0.15357999503612518,-0.18669000267982483,0.5526700019836426,0.21438999474048615,-0.14228999614715576,0.5470399856567383,0.16550999879837036,-0.025459999218583107,0.7041500210762024,0.029670000076293945,0.07825999706983566,0.6333000063896179,0.08719000220298767,0.08316999673843384,0.6618899703025818,0.03109000064432621,-0.022549999877810478,0.5664700269699097,-0.28477999567985535,0.04343999922275543,0.6042400002479553,-0.21389000117778778,0.04574999958276749,0.6207500100135803,-0.26954999566078186,0.09860999882221222,0.662060022354126,-0.00965999998152256,0.026350000873208046,0.6665099859237671,-0.08833000063896179,0.016170000657439232,0.7180799841880798,-0.034540001302957535,0.06448999792337418,0.5275899767875671,-0.18979999423027039,0.12387000024318695,0.5961700081825256,-0.0719899982213974,0.1389700025320053,0.5819000005722046,-0.08261000365018845,0.1802300065755844,0.5580800175666809,0.00949000008404255,0.08726000040769577,0.6320899724960327,-0.04625999927520752,0.1369899958372116,0.5836399793624878,0.04058999940752983,0.1389700025320053,0.5819000005722046,-0.08261000365018845,0.12144999951124191,0.520550012588501,-0.21281999349594116,0.06448999792337418,0.5275899767875671,-0.18979999423027039,-0.08128999918699265,0.6348099708557129,-0.10757999867200851,-0.18477000296115875,0.5686699748039246,-0.040709998458623886,-0.17441999912261963,0.577049970626831,-0.023879999294877052,-0.09447000175714493,0.6229000091552734,-0.12178999930620193,-0.21804000437259674,0.5591300129890442,-0.0921500027179718,-0.18477000296115875,0.5686699748039246,-0.040709998458623886,-0.10369999706745148,0.7371199727058411,0.11928000301122665,0.038759998977184296,0.7482100129127502,0.12064000219106674,0.022439999505877495,0.7869099974632263,0.07831999659538269,0.06961999833583832,0.704509973526001,0.19594000279903412,0.01711999997496605,0.676580011844635,0.28415000438690186,0.09640000015497208,0.713100016117096,0.25343000888824463,-0.053849998861551285,0.7261999845504761,0.14158999919891357,-0.1482599973678589,0.7487599849700928,0.03914999961853027,-0.10290999710559845,0.7105699777603149,0.1729000061750412,-0.05293000116944313,0.8399699926376343,0.005710000172257423,-0.004650000017136335,0.7864099740982056,-0.05225000157952309,-0.06224999949336052,0.7611500024795532,-0.07964999973773956,0.2046400010585785,0.6940000057220459,-0.17205999791622162,0.11096999794244766,0.7205899953842163,-0.16877000033855438,0.18810999393463135,0.6824300289154053,-0.11458999663591385,0.06605999916791916,0.7821999788284302,0.02954999916255474,0.04264000058174133,0.7898399829864502,-0.07033000141382217,0.01408000010997057,0.8440200090408325,-0.029479999095201492,0.22446000576019287,0.6238899827003479,-0.1014999970793724,0.18193000555038452,0.6649799942970276,-0.02061999961733818,0.24036000669002533,0.6680899858474731,-0.027939999476075172,0.010259999893605709,0.7603899836540222,0.07744000107049942,0.06994999945163727,0.7525299787521362,-0.006659999955445528,0.026979999616742134,0.8140100240707397,-0.0012100000167265534,-0.16906000673770905,0.7242100238800049,-0.12725000083446503,-0.041099999099969864,0.7709299921989441,-0.13620999455451965,-0.046509999781847,0.7602300047874451,-0.15431000292301178,-0.041099999099969864,0.7709299921989441,-0.13620999455451965,-0.14041000604629517,0.7524999976158142,-0.05933000147342682,-0.02800000086426735,0.798229992389679,-0.09233000129461288,-0.06345999985933304,0.7463300228118896,-0.21028999984264374,-0.15209999680519104,0.724120020866394,-0.24743999540805817,-0.17256000638008118,0.7157099843025208,-0.18612000346183777,0.13721999526023865,0.4336400032043457,-0.12043000012636185,0.09825000166893005,0.547730028629303,-0.0038300000596791506,0.1476999968290329,0.5019699931144714,-0.002859999891370535,0.23860999941825867,0.44710999727249146,-0.0008200000156648457,0.30177998542785645,0.4017600119113922,0.09291999787092209,0.31310999393463135,0.4519200026988983,0.0012499999720603228,-0.01972999982535839,0.5446100234985352,0.1003900021314621,-0.15027999877929688,0.45770999789237976,0.13526999950408936,-0.026890000328421593,0.5031899809837341,0.15195000171661377,-0.15285000205039978,0.4440799951553345,0.15737000107765198,-0.026890000328421593,0.5031899809837341,0.15195000171661377,-0.15027999877929688,0.45770999789237976,0.13526999950408936,-0.17556999623775482,0.5568100214004517,-0.31812000274658203,-0.14611999690532684,0.5350300073623657,-0.26752999424934387,-0.07645999640226364,0.48827001452445984,-0.3167000114917755,-0.012790000066161156,0.62322998046875,-0.04191000014543533,0.05280999839305878,0.5758299827575684,-0.006680000107735395,0.06881999969482422,0.5511500239372253,-0.07248000055551529,0.10869000107049942,0.45190000534057617,-0.34571999311447144,0.08838000148534775,0.4433099925518036,-0.2862899899482727,0.16261999309062958,0.38964998722076416,-0.257099986076355,0.019920000806450844,0.5863199830055237,-0.04473999887704849,-0.08372999727725983,0.5487200021743774,-0.002749999985098839,0.008609999902546406,0.6203600168228149,-0.0010400000028312206,-0.324319988489151,0.513450026512146,0.01954999938607216,-0.24106000363826752,0.5385900139808655,-0.05232999846339226,-0.2966800034046173,0.5672600269317627,-0.056790001690387726,-0.15086999535560608,0.4975999891757965,-0.15277999639511108,-0.17527000606060028,0.5468999743461609,-0.04340000078082085,-0.15347999334335327,0.5564600229263306,-0.03984000161290169,-0.0016199999954551458,0.9911400079727173,-0.0005300000193528831,0.03353999927639961,0.9498999714851379,-0.004629999864846468,-0.006130000110715628,0.9777399897575378,-0.008779999800026417,-0.033080000430345535,0.9407600164413452,-0.09386999905109406,-0.045570001006126404,0.9291399717330933,-0.13781000673770905,-0.0941699966788292,0.9138000011444092,-0.055709999054670334,0.07305999845266342,0.8992099761962891,0.05705000087618828,0.02889000065624714,0.9176700115203857,0.060270000249147415,0.043719999492168427,0.9066900014877319,0.06727000325918198,-0.006579999811947346,0.9431999921798706,0.047279998660087585,0.05212000012397766,0.8991199731826782,0.08416999876499176,0.05471000075340271,0.922950029373169,0.043310001492500305,-0.07218000292778015,0.8991199731826782,0.06943999975919724,-0.04822999984025955,0.9431999921798706,0.004379999823868275,-0.09889999777078629,0.9360399842262268,0.00749000022187829,-0.09696999937295914,0.8430600166320801,0.02402999997138977,-0.13979999721050262,0.814329981803894,-0.014360000379383564,-0.13641999661922455,0.8144699931144714,0.003969999961555004,0.017969999462366104,0.9089300036430359,0.03872999921441078,-0.011540000326931477,0.9254299998283386,0.007329999934881926,-0.0568699985742569,0.8769000172615051,0.036479998379945755,0.03443000093102455,0.8870300054550171,0.03370999917387962,0.029330000281333923,0.8818899989128113,-0.060440000146627426,0.003220000071451068,0.9298800230026245,-0.012810000218451023,0.07078000158071518,0.8529599905014038,-0.11845000088214874,0.10694999992847443,0.8253200054168701,-0.17145000398159027,-0.025350000709295273,0.8299800157546997,-0.1500300019979477,0.0030700000934302807,0.8138999938964844,0.13183000683784485,-0.040150001645088196,0.8389700055122375,0.08705999702215195,-0.03435000032186508,0.8247600197792053,0.10936000198125839])},

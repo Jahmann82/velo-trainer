@@ -377,14 +377,14 @@ buildChunk=function(r,c){
    if(i%2===0&&h(70)<dens*(.3+forest)){var o3=side*(55+h(71)*90);if(free(i,o3,8)){var p3=at(sg,o3,h(72));if(p3)sprite(alp||h(73)<.35?'pine':'tree',p3,10+h(74)*8,h(75),560)}}
    if(i%3===1&&h(76)<dens*.8){var o4=side*(140+h(77)*150);var p4=at(sg,o4,h(78));if(p4)sprite(bg==='sea'?'tree':'pine',p4,12+h(79)*6,h(80),620)}
    /* Büsche und Gras am Rand */
-   if(h(100)<.55+f1*.35){var ob=side*(6+h(101)*6);if(!nearHouse(i,ob,5.5)){var vb=h(102),pb=at(sg,ob,vb);if(pb){sprite(alp&&h(103)<.4?'bush2':'bush',pb,alp?1.4+h(104)*1.4:1+h(104)*1.1,h(105),130);shadow(sg,ob,vb,1,1,.3)}}}
-   if(!(sg.vil&&h(110)<.3))for(n=0;n<3;n++){if(h(120+n)>.75)continue;var og=side*(5.7+h(130+n)*(n?5:1.5));if(nearHouse(i,og,4.5))continue;
+   if(h(100)<.42+f1*.3){var ob=side*(6+h(101)*6);if(!nearHouse(i,ob,5.5)){var vb=h(102),pb=at(sg,ob,vb);if(pb){sprite(alp&&h(103)<.4?'bush2':'bush',pb,alp?1.4+h(104)*1.4:1+h(104)*1.1,h(105),130);shadow(sg,ob,vb,1,1,.3)}}}
+   if(!(sg.vil&&h(110)<.3))for(n=0;n<3;n++){if(h(120+n)>.4)continue;var og=side*(5.7+h(130+n)*(n?5:1.5));if(nearHouse(i,og,4.5))continue;
     var pg=at(sg,og,h(140+n));if(pg)sprite(n?'grass2':'grass',pg,n?.45+h(150+n)*.35:.4+h(150+n)*.3,h(160+n),55,.95)}
    if(h(170)<(alp?.16:.06)){var orr=side*(8+h(171)*25),vr=h(172);if(!nearHouse(i,orr,6)&&free(i,orr,6)){var pr=at(sg,orr,vr);if(pr){sprite('rock',pr,.5+h(173)*1.1,h(174),160);shadow(sg,orr,vr,.9,.9,.4)}}}
   }
  });
- var buf=mkBuf(A);
- buf.hi={r:r,terrN:terrN,props:props,houses:houses,imp:imp.length?hiRealImpGeo(imp):null,shd:shd.length?t3Geo(shd,6,[['aP',3],['aQ',3]]):null,hgeo:null};
+ var buf=mkBuf(A);imp=hiStreamGroup(imp,props);
+ buf.hi={r:r,c:c,terrN:terrN,props:props,houses:houses,imp:imp.length?hiRealImpGeo(imp):null,shd:shd.length?t3Geo(shd,6,[['aP',3],['aQ',3]]):null,hgeo:null};
  HIREAL.lodTot+=imp.length/12;
  return {o:O,buf:buf,used:performance.now()};
 };
@@ -460,7 +460,7 @@ function hiRealHouseGeo(list){
 
 var _t3Free_real=t3Free;
 t3Free=function(o){
- if(o&&o.hi){var H=o.hi;if(H.imp){H.imp.deleteAttribute('aP');H.imp.deleteAttribute('position');H.imp.dispose()}if(H.shd)H.shd.dispose();if(H.hgeo)H.hgeo.dispose();HIREAL.lodTot-=H.imp?H.imp.instanceCount:0;o.hi=null}
+ if(o&&o.hi){var H=o.hi;hiStreamFree(H);if(H.imp){H.imp.deleteAttribute('aP');H.imp.deleteAttribute('position');H.imp.dispose()}if(H.shd)H.shd.dispose();if(H.hgeo)H.hgeo.dispose();HIREAL.lodTot-=H.imp?H.imp.instanceCount:0;o.hi=null}
  return _t3Free_real(o);
 };
 
@@ -474,7 +474,7 @@ function hiRealFrame(r,fog,FR,dark){
  sun=sun.map(function(v){return v*wk});amb=amb.map(function(v){return v*(wx==='klar'?1:.85)});
  var day=tod==='tag'&&(wx==='klar'||wx==='wolkig');
  var hz=day?cmix(fog,[.73,.78,.85],.55):fog.slice();
- var hr={klar:[30,1500,.82],wolkig:[25,1200,.86],regen:[10,480,.95],nebel:[2,85,1]}[wx]||[30,1500,.82];
+ var hr={klar:[40,2400,.86],wolkig:[30,1900,.88],regen:[10,480,.95],nebel:[2,85,1]}[wx]||[40,2400,.86];
  HIREAL.haze=hz;
  ['main','house','imp','ring'].forEach(function(k){var u=M[k].uniforms;u.uVP.value=T3.U.uVP;u.uCam.value=T3.U.uCam;u.uSunC.value=sun;u.uAmb.value=amb;u.uHaze.value=hz;u.uHazeR.value=hr});
  var alp=r.theme.bg==='alps'?1:0;M.main.uniforms.uAlp.value=alp;M.ring.uniforms.uAlp.value=alp;
@@ -487,13 +487,12 @@ var _drawBuf_real=drawBuf;
 drawBuf=function(o,M,tint){
  /* Nur eigene Geländestücke; Fahrer (G.rider, G.bike152) und Tore behalten den Original-Shader */
  if(!o||!o.hi)return _drawBuf_real(o,M,tint);
- var H=o.hi,Mt=HIREAL.mats;
+ var H=o.hi,Mt=HIREAL.mats;H.drawn=G.last;
  if(!Mt){var f=t3U();f.uM=M;t3Push(o.geo,hiRealFallback(),f);return}
  hiRealFrame(H.r,T3.U.uFog,T3.U.uFogR,T3.U.uDark);
  var u={uM:M};t3Push(o.geo,Mt.main,u);
  var d=Math.hypot(M[12],M[14]);
- if(H.imp&&d<700&&(ENV.wx!=='nebel'||d<130))t3Push(H.imp,Mt.imp,u);
- if(H.houses.length&&d<520&&HIREAL.gltfOk){if(!H.hgeo)H.hgeo=hiRealHouseGeo(H.houses);if(H.hgeo)t3Push(H.hgeo,Mt.house,u)}
+ hiStreamDrawChunk(H,M,d);
  if(H.shd&&d<110&&!(S.q3d===0&&G.lvl>=2))t3Push(H.shd,Mt.shadow,u);
 };
 
@@ -531,12 +530,12 @@ buildInst11=function(r){
 var _drawInst11_real=drawInst11;
 drawInst11=function(){
  HIREAL.lodVis=0;var r=R.route;
- if(hiRealOn(r)&&G.cam){var ks=Object.keys(G.chunks);for(var n=0;n<ks.length;n++){var ch=G.chunks[ks[n]],H=ch.buf&&ch.buf.hi;if(H&&H.imp&&Math.hypot(ch.o[0]-G.cam[0],ch.o[2]-G.cam[2])<700)HIREAL.lodVis+=H.imp.instanceCount}}
+ if(hiRealOn(r)&&G.cam)hiStreamDrawRest(r);
  return _drawInst11_real.apply(this,arguments);
 };
 
 var _t3Reset_real=t3Reset;
-t3Reset=function(){_t3Reset_real();HIREAL.frame=-1;HIREAL.lodTot=0};
+t3Reset=function(){_t3Reset_real();HIREAL.frame=-1;HIREAL.lodTot=0;hiStreamReset()};
 
 /* Vor dem Entladen WebGL freigeben: nach SW-Update kann sonst die Navigation hängen und die Wiederherstellung erscheint zu spät */
 function hiRealReleaseGL(){
