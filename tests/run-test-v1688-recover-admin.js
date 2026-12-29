@@ -25,7 +25,7 @@ function cli(args) {
     console.log('== Statisch ==');
     const idx = rd('index.html'), sw = rd('sw.js');
     const com = rd('src/js/15-community.js'), sync = rd('src/js/28-server-sync.js'), srv = rd('server/server.js');
-    const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
+    const mIdx = idx.match(/var VERSION='v(0\.1[6-9]\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.1[6-9]\.\d+)'/);
     ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.88')), 'Version ≥0.16.88 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
     ok(/create-recovery/.test(srv) && /\/api\/recover/.test(srv) && /recoveries/.test(srv), 'Server: create-recovery + /api/recover');
     ok(/comRecover/.test(com) && /recoverCode/.test(com), 'Client: comRecover');

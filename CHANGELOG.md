@@ -1,3 +1,12 @@
+## v0.17.0 – 29.12.2026 (3D-Grafik: swisstopo-Gelände, Streaming und Rüetschberg-Runde)
+
+- **Gelände:** swissALTI3D-DEM und SWISSIMAGE-Orthofoto für Gotthard, Brienzersee und die neue Rüetschberg-Runde (Eschlikon – Bichelsee – Aadorf); © swisstopo. Gebäude und Wald aus Orthofoto/OSM (ODbL), Bichelsee auf echter Seehöhe mit Reflexion und freiem Seeblick.
+- **Streaming:** Bis 3 km Landschaft voraus, Ringpuffer entlang der Vorausstrecke (kein Nachladen innerhalb 300 m nach 1,2 km Vorspulen), zeitlich gedeckelte Aufbauarbeit, LOD-Kette und weiche Sprung-Überblendung bei Positionswechseln.
+- **Wald:** CC0-Fotobillboards (Poly Haven `hi_imp_*`) statt Low-Poly-Kugeln auf allen drei Geo-GPX-Strecken; Laub- und Nadelbäume nach Höhenlage gemischt, Bodenkontakt. Shader wie hi-gfx (lin→Licht→srgb), Quad −1…1 mit vollem Atlas-UV, harter Alpha-Schnitt und Deckungs-Mipmaps ohne dunkle Kartenkanten; keine Mesh-/i11-Kegel mehr. Foto-Budget 72 (phone3d Stufe 0, renderMs unter 10 ms). Ersatzgrafik behält Fallback-Bäume für die Bodenprüfung.
+- **Rüetschberg:** Neue GPX-Runde (BRouter fastbike, ODbL), ~22,3 km / 286 Hm, highway-abhängige Fahrbahnbreite, Geo-Assets ≲10 MB.
+- **Stabilität:** Statistik-Pfeiltasten setzen `scrollTop` zuverlässig; `run-test-v1649.js` ohne `scrollIntoView`-Ersatz. Versionsprüfungen akzeptieren 0.17.x.
+- **sw.js:** VERSION = App-Version.
+
 ## v0.16.148 – 29.12.2026 (Hi-Gfx: Überblendung bei Positions-Sprüngen)
 
 - **Sprung:** Klick ins Höhenprofil, Demo-Seek oder Weiterfahren einer gesicherten Fahrt: bei einem Positionswechsel um mehr als die Pufferlänge (oder wenn der Puffer am Ziel fehlt) kurz auf Dunst/Schwarz überblenden (ca. 300–600 ms), den Landschaftspuffer am Ziel synchron vorbauen und erst dann einblenden.

@@ -19,7 +19,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     const srcIdx = rd('src/index.html');
     const strava = rd('src/js/26-strava.js');
     const sync = rd('src/js/28-server-sync.js');
-    const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
+    const mIdx = idx.match(/var VERSION='v(0\.1[6-9]\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.1[6-9]\.\d+)'/);
     ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.97')), 'Version ≥0.16.97 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
     ok(/sumWeekGoal/.test(srcIdx) && /renderSumWeekGoal1697/.test(home) && /st\.leftMin/.test(home), 'sumWeekGoal + leftMin in Summary');
     ok(/noch '\+fmt\(st\.leftMin\)/.test(home) || /noch '\+fmtHMCompact1643\(st\.leftMin\)/.test(home), 'Summary zeigt noch … aus leftMin');

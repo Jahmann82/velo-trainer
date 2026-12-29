@@ -21,7 +21,7 @@ function get(p) {
 (async () => {
   const fan = fs.readFileSync(path.join(REPO, 'src/js/32-gfx-fantasie.js'), 'utf8');
   const sw = fs.readFileSync(path.join(REPO, 'sw.js'), 'utf8');
-  const mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
+  const mSw = sw.match(/const VERSION = '(0\.1[6-9]\.\d+)'/);
   ok(!!(mSw && verGte(mSw[1], '0.16.133')), 'Version ≥0.16.133', mSw && mSw[1]);
   ok(/FAN3_ENABLE=1/.test(fan), 'FAN3_ENABLE=1');
   ok(/fan3ShadowRecv/.test(fan) && /ShadowMaterial/.test(fan), 'ShadowMaterial-Empfänger');

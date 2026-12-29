@@ -50,9 +50,9 @@ function makeRide(id, o) {
     const idx = rd('index.html'), sw = rd('sw.js'), srcIdx = rd('src/index.html');
     const com = rd('src/js/15-community.js'), sd = rd('src/js/29-serverdaten.js'), srv = rd('server/server.js');
     const envEx = rd('.env.example');
-    const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
+    const mIdx = idx.match(/var VERSION='v(0\.1[6-9]\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.1[6-9]\.\d+)'/);
     ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.117')), 'Version ≥0.16.117 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
-    const mHome = srcIdx.match(/v(0\.16\.\d+)/);
+    const mHome = srcIdx.match(/v(0\.1[6-9]\.\d+)/);
     ok(!!(mHome && verGte(mHome[1], '0.16.117')), 'Startseiten-Version ≥0.16.117', mHome && mHome[1]);
     ok(verGte('0.16.117', '0.16.116') && !verGte('0.16.116', '0.16.117'), 'Numerisch: 0.16.117 > 0.16.116');
     ok(/id="serverdaten"/.test(srcIdx) && /sdBody/.test(srcIdx), 'Screen #serverdaten in src/index.html');

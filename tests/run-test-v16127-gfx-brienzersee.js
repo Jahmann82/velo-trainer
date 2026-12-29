@@ -13,7 +13,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     console.log('== Statisch ==');
     const idx = rd('index.html'), sw = rd('sw.js'), srcIdx = rd('src/index.html');
     const see = rd('src/js/33-gfx-gpx-see.js'), data = rd('src/js/33-gfx-gpx-brienzersee-daten.js');
-    const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/), mHome = srcIdx.match(/v(0\.16\.\d+)/);
+    const mIdx = idx.match(/var VERSION='v(0\.1[6-9]\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.1[6-9]\.\d+)'/), mHome = srcIdx.match(/v(0\.1[6-9]\.\d+)/);
     ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.140')), 'Version ≥0.16.140 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
     ok(!!(mHome && verGte(mHome[1], '0.16.140')), 'Startseiten-Version ≥0.16.140', mHome && mHome[1]);
     ok(srcIdx.indexOf('js/32-gfx-gpx.js') < srcIdx.indexOf('js/33-gfx-gpx-brienzersee-daten.js') && srcIdx.indexOf('js/33-gfx-gpx-brienzersee-daten.js') < srcIdx.indexOf('js/33-gfx-gpx-see.js'), 'Reihenfolge 32 → Daten → See-Schicht');

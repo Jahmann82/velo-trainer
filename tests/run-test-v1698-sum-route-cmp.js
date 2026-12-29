@@ -18,7 +18,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     const srcIdx = rd('src/index.html');
     const strava = rd('src/js/26-strava.js');
     const sync = rd('src/js/28-server-sync.js');
-    const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
+    const mIdx = idx.match(/var VERSION='v(0\.1[6-9]\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.1[6-9]\.\d+)'/);
     ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.98')), 'Version ≥0.16.98 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
     ok(/sumRouteCmp/.test(srcIdx) && /renderSumRouteCmp1698/.test(home) && /findPrevSameRoute1698/.test(home), 'sumRouteCmp + Finder in Summary');
     ok(/länger|kürzer/.test(home) && /weiter/.test(home) && /stärker|schwächer/.test(home), 'Vergleichstexte Zeit/Distanz/Leistung');

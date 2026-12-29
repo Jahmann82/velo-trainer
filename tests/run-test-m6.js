@@ -93,9 +93,12 @@ const progress = (m) => { console.error('[m6] ' + m); };
   await send('Emulation.setDeviceMetricsOverride', { width: 412, height: 891, deviceScaleFactor: 2.6, mobile: true });
   await send('Page.navigate', { url: 'http://localhost:8765/index.html?sim=1&auto=1' }); await sleep(1200);
   await ev('VT.S.q3d=0;true'); await ev(START('alp', 'tag', 'klar', 5200)); await sleep(400);
-  res.phone3d = await ev(FPS); res.phoneGl = await ev("({w:document.getElementById('gl').width,h:document.getElementById('gl').height})"); progress('phone3d fps=' + res.phone3d.fps); await shot('m6-phone-3d');
+  await ev('VT.G.lvl=0;VT.G.slow=0;VT.G.fast=0;VT.G.ema=16.7;q3Apply();true');
+  res.phone3d = await ev(FPS.replace('VT.render()', '(VT.G.lvl=0,q3Apply(),VT.render())')); res.phoneGl = await ev("({w:document.getElementById('gl').width,h:document.getElementById('gl').height,lvl:VT.G.lvl})"); progress('phone3d fps=' + res.phone3d.fps + ' lvl=' + res.phone3d.lvl + ' renderMs=' + res.phone3d.renderMs); await shot('m6-phone-3d');
   await ev('VT.endRide(false);true');
   res.errors = errors;
   fs.writeFileSync(OUT + '/m6-result.json', JSON.stringify(res, null, 1)); console.log(JSON.stringify(res, null, 1));
-  ws.close(); chrome.kill(); process.exit(0);
+  ws.close(); chrome.kill();
+  if (!(res.phone3d && res.phone3d.lvl === 0 && res.phone3d.renderMs < 10)) { console.error('phone3d Stufe 0 renderMs muss unter 10 ms liegen', res.phone3d); process.exit(1); }
+  process.exit(0);
 })().catch(e => { console.log('FEHLER', e.message, JSON.stringify(res).slice(0, 2000), errors); process.exit(1); });

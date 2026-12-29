@@ -30,7 +30,7 @@ function createInvite(dataDir, admin) {
     console.log('== Statisch ==');
     const idx = rd('index.html'), sw = rd('sw.js');
     const sync = rd('src/js/28-server-sync.js'), com = rd('src/js/15-community.js'), strava = rd('src/js/26-strava.js');
-    const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
+    const mIdx = idx.match(/var VERSION='v(0\.1[6-9]\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.1[6-9]\.\d+)'/);
     ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.91')), 'Version ≥0.16.91 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
     ok(/syncRenderDetBar/.test(sync) && /detSyncRetry/.test(sync) && /syncRideForDet/.test(sync), 'Detail-Sync-API');
     ok(/detSync/.test(sync) && /syncRideBarHtml\(syncRideForDet/.test(sync), 'detSync nutzt denselben Bar-Stand');

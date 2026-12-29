@@ -4,7 +4,7 @@
    Texturen: Poly Haven CC0 in assets/tex/ (siehe LICENSE.md).
    Nadelbaum: Quaternius Ultimate Nature Pack CC0 – live GLTF (PineTree_1/3) + RawShader-Fallback.
    Keine Skeku-/Street-View-Assets. */
-var GFXGPX_IDS={ch_gotthard:1,ch_brienzersee:1};
+var GFXGPX_IDS={ch_gotthard:1,ch_brienzersee:1,ch_ruetschberg:1};
 function isGfxGpx(r){return !!(r&&r.gpx&&(r.gfxGpx||GFXGPX_IDS[r.id]))}
 function isGfxGpxGotthard(r){return !!(r&&r.id==='ch_gotthard')}
 /* Brienzersee: Gelände und Dekoration in 33-gfx-gpx-see.js, Texturen und Shader von hier */
@@ -206,6 +206,7 @@ function gfxGpxThemeGotthard(r){
  r.theme.lane='#f6f6f3';
  r.theme.far='#6a7e6a';
  r.theme.gfxGpxSoft=1;
+ /* Ersatzgrafik behält Pines/Büsche; bei aktivem Geo zeichnet buildChunk sie nicht (Fotobillboards) */
  r.theme.sprites=['pine','pine','pine','chalet','pine','bush','grass','pine'];
 }
 
@@ -470,9 +471,10 @@ spr3=function(A,r,i,so,O,water,hgt){
    if(t==='sign'){signGpx123(A,p,a-Math.PI/2);if(B)bodenSetz(A,n0,B,'sign');return}
    if(t==='chalet'||t==='house'){chaletGpx123(A,p,a,h,hash(i*31+7));if(B)bodenSetz(A,n0,B,'house','haus');return}
    if(t==='rock'){rockGpx123(A,p,a,h,so.sc||1);if(B)bodenSetz(A,n0,B,'rock');return}
-   if(t==='bush'){bushGpx123(A,p,so.sc||1,h);if(B)bodenFolgen(A,n0,B,'bush',p[1]);return}
+   if(t==='bush'){if(r._geo)return;bushGpx123(A,p,so.sc||1,h);if(B)bodenFolgen(A,n0,B,'bush',p[1]);return}
    if(t==='pine'||t==='tree'){
-    /* GLTF-Overlay aktiv → Baum kommt aus GPX3 und wird dort aufs Gelände gesetzt */
+    /* Geo aktiv: CC0-Fotobillboards. Ersatzgrafik (GEO aus): Fallback-Pines für Bodenprüfung */
+    if(r._geo)return;
     if(GPX3_ENABLE&&GPX3.st===2)return;
     pineGpx123(A,p,so.sc||1,h);if(B)bodenSetz(A,n0,B,'tree');return}
    if(t==='grass'){grassTuftGpx123(A,p,so.sc||1);if(B)bodenFolgen(A,n0,B,'grass',p[1]);return}

@@ -38,7 +38,8 @@ const ok = (c, m, i) => { n++; if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL
       if(B.extra){var e=B.extra(x,z);if(e!==null&&(best===null||e>best))best=e}return best};
     var om=mkBuf,ol=gfxGpxLoadTex,osp=G.spr;mkBuf=function(A){return {n:A.length/7}};gfxGpxLoadTex=function(){};G.spr=true;
     var out={};
-    var routes=Object.keys(GFXGPX_IDS).filter(function(id){return id==='ch_brienzersee'||typeof gfxGpxAlpH==='function'});
+    /* Rüetschberg: Vegetation/Gebäude nur über Geodaten-Blöcke (v16144), nicht über buildChunk */
+    var routes=Object.keys(GFXGPX_IDS).filter(function(id){return id==='ch_brienzersee'||id==='ch_gotthard'});
     routes.forEach(function(id){var r=ROUTES[id],nC=Math.floor(r.n/CH),st={n:0,kinds:{},worst:0,bad:[]};
       for(var q=0;q<16;q++){var c=q===0?0:Math.floor((q+.5)/16*(nC-1));BODEN_LOG=[];buildChunk(r,c);
         var L=BODEN_LOG;BODEN_LOG=null;
@@ -59,6 +60,52 @@ const ok = (c, m, i) => { n++; if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL
   if (bz) ok(!!(bz.kinds.house && bz.kinds.tree && bz.kinds.guard && bz.kinds.bush), 'Brienzersee: Häuser, Bäume, Büsche, Leitplanken geprüft', bz.kinds);
   if (gh) ok(!!(gh.kinds.house && gh.kinds.tree && gh.kinds.guard && gh.kinds.rock && gh.kinds.bush), 'Gotthard: Häuser, Bäume, Steine, Büsche, Leitplanken geprüft', gh.kinds);
   ok(!!(bz || gh), 'Mindestens eine GPX-Strecke geprüft');
+
+  /* Geo an: Fotobillboard-Füsse und Baum/Busch-Instanzen auf dem Gelände */
+  await b.ev('GEO.on=1;true');
+  for (const [id, pos] of [['ch_gotthard', 2000], ['ch_brienzersee', 24150], ['ch_ruetschberg', 6500]]) {
+    await b.ev(`S.v3d=1;S.q3d=2;SEL.tod='tag';SEL.wx='klar';VT.S.bots=0;VT.startRide({mode:'free',route:'${id}'});R.cd=0;R.dist=${pos};R.s=${pos};R.prevS=${pos};R.v=0;true`);
+    let ready = false;
+    for (let i = 0; i < 120; i++) {
+      ready = await b.ev('(function(){try{return !!(GEO.W&&GEO.W.ready&&geoActive(R.route)&&GEO.hiImpPaint&&GEO.photoG)}catch(e){return false}})()');
+      if (ready) break;
+      await sleep(350);
+    }
+    await b.ev('pause(true);R.v=0;G.cam=null;render3d();true');
+    for (let i = 0; i < 40; i++) {
+      await b.ev('R.v=0;render3d();true');
+      const pc = await b.ev('GEO.photoG&&GEO.photoG.cnt||0');
+      if (pc > 10) break;
+      await sleep(120);
+    }
+    const ph = await b.ev(`(function(){
+      var r=R.route,D=r._geo,W=GEO.W,B=geoBSize(),C=rpos(r,geoMeI(r));
+      function meshY(x,z){var bl=null;W.blocks.forEach(function(b){if(!bl&&x>=b.ox&&x<=b.ox+B&&z>=b.oz&&z<=b.oz+B)bl=b});
+        if(!bl||!bl.m||!bl.m.P)return geoNearY(D,x,z);
+        var S=GEO.cell,N=GEO.n,u=clamp((x-bl.ox)/S,0,N),v=clamp((z-bl.oz)/S,0,N),i0=Math.min(N-1,u|0),j0=Math.min(N-1,v|0),fu=u-i0,fv=v-j0,W1=N+1,T=GEO_ST,P=bl.m.P,k=j0*W1+i0;
+        var a=P[k*T+1],c=P[(k+W1+1)*T+1];
+        if(fu>=fv){var b=P[(k+1)*T+1];return a+fu*(b-a)+fv*(c-b)}
+        var d=P[(k+W1)*T+1];return a+fv*(d-a)+fu*(c-d)}
+      function surfY(x,z){var h=geoRoadH(D,x,z);if(h.d<=15&&h.i>=0){var y=gfxGpxWorldY(r,h.i,x,z);if(y!==null)return y}return meshY(x,z)}
+      var kinds={tree:0,bush:0},n=0,worst=0,bad=[],ib=GEO.photoG&&GEO.photoG.ib&&GEO.photoG.ib.array,pc=GEO.photoG&&GEO.photoG.cnt||0,i;
+      W.blocks.forEach(function(bl){if(!bl.o)return;for(var j=0;j<bl.o.length;j+=8){
+        if(Math.hypot(bl.o[j]-C[0],bl.o[j+2]-C[2])>220)continue;
+        var k=bl.o[j+7];if(k===0||k===1)kinds.tree++;else if(k===2||k===3)kinds.bush++}});
+      for(i=0;i<pc;i++){var x=ib[i*12],y=ib[i*12+1],z=ib[i*12+2];
+        if(Math.hypot(x-C[0],z-C[2])>200)continue;
+        var g=surfY(x,z),gap=g==null?99:Math.abs(g-(y+BODEN_SINK));n++;worst=Math.max(worst,gap);
+        if(gap>.2&&bad.length<6)bad.push([+gap.toFixed(3),+x.toFixed(1),+z.toFixed(1)])}
+      return {ready:!!(W&&W.ready),pc:pc,n:n,worst:worst,bad:bad,kinds:kinds,mesh:(GEO.tpl||[]).slice(0,3).reduce(function(s,m){return s+(m.cnt||0)},0)};
+    })()`);
+    console.log(id, 'Fotobillboards', JSON.stringify(ph));
+    ok(ready && ph.pc > 10 && ph.n > 8, id + ': Fotobillboard-Instanzen geprüft', ph);
+    ok(ph.worst <= 0.2 && !ph.bad.length, id + ': Fotobillboard-Fuss–Terrain ≤ 0.2 m', ph);
+    ok(ph.kinds.tree && ph.kinds.bush, id + ': Fotobäume und Büsche vorhanden', ph.kinds);
+    ok(ph.mesh === 0, id + ': keine Mesh-Kegel neben den Fotobillboards', ph.mesh);
+    await b.ev('VT.endRide(false);true');
+    await sleep(200);
+  }
+  await b.ev('GEO.on=0;true');
 
   if (gh) {
     /* GLTF-Bäume: Fuss aus der tatsächlichen BBox jedes gesetzten Modells */

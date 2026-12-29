@@ -51,7 +51,9 @@ const ok = (c, m, i) => { n++; if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL
       var terY=r._geo?__terLocal(r._geo,x,z,i0,i1):gfxGpxAlpH(r,x,z).y;
       var g=Math.abs(y-e),t=Math.abs(y-terY);
       st.gpx=Math.max(st.gpx,g);st.ter=Math.max(st.ter,t);st.off=Math.max(st.off,bd);
-      if((g>1||t>1||bd>4.5)&&st.bad.length<8)st.bad.push({km:label,gpx:+g.toFixed(3),terrain:+t.toFixed(3),off:+bd.toFixed(2)})}};
+      /* Variable OSM-Halbbreite + Bankett/Soft-Shoulder in der Geo-Strasse */
+      var limOff=4.5;if(r.roadHalf){for(var hi=Math.max(0,i0);hi<Math.min(r.n,i1);hi++)limOff=Math.max(limOff,r.roadHalf[hi]+1.8)}
+      if((g>1||t>1||bd>limOff)&&st.bad.length<8)st.bad.push({km:label,gpx:+g.toFixed(3),terrain:+t.toFixed(3),off:+bd.toFixed(2)})}};
     true`);
 
   /* Rohvertices merken; fertige Abschnitte in __allSecs sichern (Welt verwirft ferne Abschnitte) */
@@ -152,6 +154,60 @@ const ok = (c, m, i) => { n++; if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL
     ok(v.here && v.roads > 3 && v.blocks > 0 && !v.bad.length, 'km ' + v.km + ': jede gezeichnete Strasse liegt auf gezeichnetem Gelände (' + v.roads + ' Abschnitte)', v);
     ok(v.far > 200 && v.far < 3200, 'km ' + v.km + ': Strasse reicht bis in den Dunst und nicht darüber (' + v.far + ' m)', v.far);
   }
+
+  await b.ev('(function(){if(window.__geoPropBuf)geoPropBuf=window.__geoPropBuf;VT.endRide(false);return true})()');
+
+  /* Rüetschberg-Runde: Strasse auf GPX und Terrain */
+  await b.ev(`(function(){
+    window.__allSecs={};
+    var _pb=window.__geoPropBuf||geoPropBuf;window.__geoPropBuf=_pb;
+    geoPropBuf=function(A,see){var o=_pb(A,see);if(A&&A.length>200){for(var i=6;i<A.length;i+=7)if(Math.abs(A[i]-MAT_ROAD)<1e-3){o._roadA=A.slice();break}}return o};
+    window.__snapSecs=function(){var W=GEO.W;if(!W)return 0;var n=0;W.secs.forEach(function(sec,s){
+      if(__allSecs[s]||!sec.buf||!sec.buf._roadA)return;
+      __allSecs[s]={i0:sec.i0,i1:sec.i1,o:sec.o.slice?sec.o.slice():[sec.o[0],sec.o[1],sec.o[2]],A:sec.buf._roadA};n++});return n};
+    return true})()`);
+  await b.ev("S.v3d=1;S.q3d=2;SEL.tod='tag';SEL.wx='klar';VT.S.bots=0;VT.setTS(1);VT.startRide({mode:'free',route:'ch_ruetschberg'});R.cd=0;R.dist=0;R.s=0;R.prevS=0;R.v=0;rideStep=function(){};true");
+  ready = null;
+  for (let i = 0; i < 100; i++) {
+    await sleep(300);
+    ready = await b.ev('({ok:!!(G&&G.ok),act:!!(R&&R.route&&geoActive(R.route)),ready:!!(GEO.W&&GEO.W.ready),ahead:GEO.W?Math.round(geoAheadM()):0})');
+    if (ready.act && ready.ready && ready.ahead >= 2000) break;
+  }
+  ok(ready && ready.act && ready.ready, 'Geodaten für Rüetschberg bereit', ready);
+  const nsRb = await b.ev('Math.ceil((R.route.n-1)/GEO.sec)');
+  const finRb = await b.ev('R.route.real||R.route.fin');
+  for (let d = 0; d <= finRb; d += 900) {
+    await b.ev(`(function(){var W=GEO.W;R.dist=R.s=R.prevS=${d};W.ready=true;W.at=-1e9;geoPlan(W,true);return W.jobs.length})()`);
+    for (let t = 0; t < 80; t++) {
+      const left = await b.ev('(function(){var W=GEO.W;geoWork(40);__snapSecs();return W.jobs.length})()');
+      if (!left) break;
+      await sleep(30);
+    }
+    await b.ev('__snapSecs()');
+  }
+  for (let round = 0; round < 5; round++) {
+    const miss = await b.ev(`(function(){var r=R.route,ns=${nsRb},miss=[];
+      for(var s=0;s<ns;s++)if(!__allSecs[s])miss.push(s);
+      if(!miss.length)return miss;
+      var mid=miss[0];R.dist=R.s=R.prevS=Math.min(r.real||r.fin,mid*GEO.sec*SEG+GEO.sec*SEG*.5);
+      GEO.W.at=-1e9;GEO.W.ready=true;geoPlan(GEO.W,true);return miss})()`);
+    if (!miss.length) break;
+    for (let t = 0; t < 100; t++) {
+      const left = await b.ev('(function(){var W=GEO.W;geoWork(40);__snapSecs();return W.jobs.length})()');
+      if (!left) break;
+      await sleep(30);
+    }
+    await b.ev('__snapSecs()');
+  }
+  const stRb = await b.ev(`(function(){
+    var r=R.route,ns=${nsRb},st={n:0,road:0,nan:0,gpx:0,ter:0,off:0,bad:[],secs:0,miss:[],ns:ns};
+    for(var s=0;s<ns;s++){var sec=__allSecs[s];
+      if(!sec){st.miss.push(s);continue}
+      st.secs++;__roadCheck(r,sec.i0,sec.i1,sec.A,sec.o,st,+(sec.i0*SEG/1000).toFixed(2))}
+    return st})()`);
+  console.log('Rüetschberg', stRb.secs, '/', stRb.ns, 'Abschnitte,', stRb.n, 'Vertices; max. Abweichung GPX', (+stRb.gpx).toFixed(3), 'm, Terrain', (+stRb.ter).toFixed(3), 'm');
+  ok(stRb.secs === stRb.ns && stRb.road > 20000 && !stRb.miss.length, 'Rüetschberg: alle Strassenabschnitte geprüft', { ns: stRb.ns, secs: stRb.secs, road: stRb.road, miss: (stRb.miss || []).slice(0, 8) });
+  ok(stRb.nan === 0 && stRb.gpx <= 1 && stRb.ter <= 1 && !stRb.bad.length, 'Rüetschberg: Strassen-Vertices ≤ 1 m von GPX/Terrain', stRb.bad);
 
   await b.ev('(function(){if(window.__geoPropBuf)geoPropBuf=window.__geoPropBuf;VT.endRide(false);return true})()');
   ok(!b.errors.length, 'Keine Laufzeitfehler', b.errors.slice(0, 3));

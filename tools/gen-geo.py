@@ -34,7 +34,7 @@ LEVELS = [
     (4096, 2500, 128, 512, 62),   # 1: Korridor ±2.5 km, 32 m Höhen, 8 m Foto
     (16384, 7000, 128, 512, 55),  # 2: grob, Fernsicht, 128 m Höhen, 32 m Foto
 ]
-ROUTES = ['gotthard', 'brienzersee']
+ROUTES = ['gotthard', 'brienzersee', 'ruetschberg']
 
 
 def get(url, tries=5):
@@ -209,6 +209,23 @@ def save_height(path, h):
     Image.fromarray(rgb, 'RGB').save(path, optimize=True)
 
 
+def tile_wms_profile(key, L, i, j, E, N, Eo, No, nh, no):
+    """Fallback ohne STAC: Höhen über profile.json, Orthofoto über WMS (beides © swisstopo)."""
+    ck = '%s-L%d-%d-%d' % (key, L, i, j)
+    sub = slice(None, None, 2)
+    hc = np.load(io.BytesIO(cached(ck + '.npy', lambda: npy(profile_heights(E[sub, sub], N[sub, sub])))))
+    h = np.asarray(Image.fromarray(hc, 'F').resize((nh + 1, nh + 1), Image.BILINEAR))
+    e0, n0, e1, n1 = Eo.min() - 50, No.min() - 50, Eo.max() + 50, No.max() + 50
+    wms = 'https://wms.geo.admin.ch/?' + urllib.parse.urlencode({'SERVICE': 'WMS', 'REQUEST': 'GetMap', 'VERSION': '1.3.0',
+          'LAYERS': 'ch.swisstopo.swissimage', 'STYLES': '', 'CRS': 'EPSG:2056', 'BBOX': '%.0f,%.0f,%.0f,%.0f' % (e0, n0, e1, n1),
+          'WIDTH': 1024, 'HEIGHT': 1024, 'FORMAT': 'image/jpeg'})
+    img = np.asarray(Image.open(io.BytesIO(cached(ck + '.jpg', lambda: get(wms)))).convert('RGB'))
+    e0, n0, e1, n1 = [round(v) for v in (e0, n0, e1, n1)]
+    px = np.clip(((Eo - e0) / (e1 - e0) * 1024).astype(int), 0, 1023)
+    py = np.clip(((n1 - No) / (n1 - n0) * 1024).astype(int), 0, 1023)
+    return h, img[py, px]
+
+
 def build(key):
     x, y, to_lv, lat, lon = route(key)
     dst = os.path.join(OUT, key)
@@ -216,8 +233,15 @@ def build(key):
     os.makedirs(dst)
     pad = 0.06
     bbox = [lon.min() - pad * 1.3, lat.min() - pad, lon.max() + pad * 1.3, lat.max() + pad]
-    dem = Mosaic('dem', json_cache(key + '-dem.json', lambda: stac_items('ch.swisstopo.swissalti3d', bbox)), 'h')
-    ort = Mosaic('ort', json_cache(key + '-ort.json', lambda: stac_items('ch.swisstopo.swissimage-dop10', bbox)), 'o')
+    dem = ort = None
+    try:
+        dem = Mosaic('dem', json_cache(key + '-dem.json', lambda: stac_items('ch.swisstopo.swissalti3d', bbox)), 'h')
+        ort = Mosaic('ort', json_cache(key + '-ort.json', lambda: stac_items('ch.swisstopo.swissimage-dop10', bbox)), 'o')
+        if not dem.items or not ort.items:
+            raise RuntimeError('STAC lieferte keine Kacheln')
+    except Exception as e:
+        print(key, 'STAC nicht verfügbar, nutze profile.json/WMS:', e, flush=True)
+        dem = ort = None
     index = {'route': 'ch_' + key, 'lat0': float(lat[0]), 'lon0': float(lon[0]), 'credit': '© swisstopo', 'levels': []}
     xs, ys = x[::3], y[::3]
     for L, (size, reach, nh, no, q) in enumerate(LEVELS):
@@ -228,27 +252,15 @@ def build(key):
             E, N = to_lv(X, Y)
             Xo, Yo = grid(i, j, size, no, True)
             Eo, No = to_lv(Xo, Yo)
-            if L < 2:
+            if L < 2 and dem and ort:
                 h = fill(dem.sample(E, N, size / nh))
                 o = fill(ort.sample(Eo, No, size / no))
             else:
-                ck = '%s-L%d-%d-%d' % (key, L, i, j)
-                sub = slice(None, None, 2)
-                hc = np.load(io.BytesIO(cached(ck + '.npy', lambda: npy(profile_heights(E[sub, sub], N[sub, sub])))))
-                h = np.asarray(Image.fromarray(hc, 'F').resize((nh + 1, nh + 1), Image.BILINEAR))
-                e0, n0, e1, n1 = Eo.min() - 50, No.min() - 50, Eo.max() + 50, No.max() + 50
-                wms = 'https://wms.geo.admin.ch/?' + urllib.parse.urlencode({'SERVICE': 'WMS', 'REQUEST': 'GetMap', 'VERSION': '1.3.0',
-                      'LAYERS': 'ch.swisstopo.swissimage', 'STYLES': '', 'CRS': 'EPSG:2056', 'BBOX': '%.0f,%.0f,%.0f,%.0f' % (e0, n0, e1, n1),
-                      'WIDTH': 1024, 'HEIGHT': 1024, 'FORMAT': 'image/jpeg'})
-                img = np.asarray(Image.open(io.BytesIO(cached(ck + '.jpg', lambda: get(wms)))).convert('RGB'))
-                e0, n0, e1, n1 = [round(v) for v in (e0, n0, e1, n1)]
-                px = np.clip(((Eo - e0) / (e1 - e0) * 1024).astype(int), 0, 1023)
-                py = np.clip(((n1 - No) / (n1 - n0) * 1024).astype(int), 0, 1023)
-                o = img[py, px]
+                h, o = tile_wms_profile(key, L, i, j, E, N, Eo, No, nh, no)
             base = os.path.join(dst, 'L%d_%d_%d' % (L, i, j))
             save_height(base + '.png', h)
             Image.fromarray(np.clip(o, 0, 255).astype(np.uint8), 'RGB').save(base + '.jpg', quality=q, optimize=True, progressive=True)
-            if len(dem.mem) > 160:
+            if dem and len(dem.mem) > 160:
                 dem.drop(); ort.drop()
         print(key, 'Stufe', L, len(T), 'Kacheln', flush=True)
     json.dump(index, open(os.path.join(dst, 'index.json'), 'w'), separators=(',', ':'), ensure_ascii=False)

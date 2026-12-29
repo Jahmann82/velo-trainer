@@ -10,7 +10,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
 (async () => {
   console.log('== Statisch ==');
   const idx = rd('index.html'), sw = rd('sw.js');
-  const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
+  const mIdx = idx.match(/var VERSION='v(0\.1[6-9]\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.1[6-9]\.\d+)'/);
   ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.77')), 'Version ≥0.16.77 synced in index.html & sw.js', [mIdx && mIdx[1], mSw && mSw[1]]);
   ok(/id="durWrap"/.test(idx) && /id="durRow"/.test(idx), 'Setup hat #durWrap / #durRow');
   ok(/id="hDur"/.test(idx), 'Ride-HUD hat #hDur');

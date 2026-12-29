@@ -16,7 +16,7 @@ MOCK = MOCK.replace("function mkDev(id,name,svcs){var d=new EventTarget();", "fu
   await b.ev('localStorage.clear();true'); await b.nav('http://localhost:8765/index.html?mock=1');
 
   const idx = rd('index.html'), sw = rd('sw.js');
-  const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
+  const mIdx = idx.match(/var VERSION='v(0\.1[6-9]\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.1[6-9]\.\d+)'/);
   ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.78')), 'Version ≥0.16.78 in index.html & sw.js', [mIdx && mIdx[1], mSw && mSw[1]]);
   ok(await b.ev('VERSION') === 'v' + (mIdx && mIdx[1]), 'VERSION runtime', await b.ev('VERSION'));
   ok(await b.ev('typeof btCancelConnect==="function"&&typeof btRaceTimeout==="function"&&BT_CONNECT_MS>=1000'), 'Timeout/Cancel-API vorhanden');

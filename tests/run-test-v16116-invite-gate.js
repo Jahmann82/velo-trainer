@@ -40,9 +40,9 @@ function rideCount(dbPath, userId) {
     const idx = rd('index.html'), sw = rd('sw.js'), srcIdx = rd('src/index.html');
     const com = rd('src/js/15-community.js'), srv = rd('server/server.js');
     const strava = rd('src/js/26-strava.js'), sync = rd('src/js/28-server-sync.js');
-    const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
+    const mIdx = idx.match(/var VERSION='v(0\.1[6-9]\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.1[6-9]\.\d+)'/);
     ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.116')), 'Version ≥0.16.116 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
-    const mHome = srcIdx.match(/v(0\.16\.\d+)/);
+    const mHome = srcIdx.match(/v(0\.1[6-9]\.\d+)/);
     ok(!!(mHome && verGte(mHome[1], '0.16.116')), 'Startseiten-Version ≥0.16.116', mHome && mHome[1]);
     ok(verGte('0.16.116', '0.16.115') && !verGte('0.16.115', '0.16.116'), 'Numerisch: 0.16.116 > 0.16.115');
     ok(/function comNeedsGate/.test(com) && /function comServeApp/.test(com) && /function comEntryHtml/.test(com) && /function comMaybeGate/.test(com), 'Gate-Helfer vorhanden');
