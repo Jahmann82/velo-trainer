@@ -1,3 +1,27 @@
+## v0.16.124 – 29.12.2026 (Fantasie-Gfx Review: Kamera-Anstieg, Laub, keine Bretter)
+
+- **Community-Server/SW:** `assets/` und `vendor/jsm/` ausliefern (sichere Endungen, kein Traversal); Dockerfile kopiert `assets/`; SW precacht Kern per `addAll`, Gfx-Texturen einzeln mit catch (CI: kein Hang an `serviceWorker.ready`).
+- **Canyon-Kamera:** Verfolger-Y snapt bei Höhenfehler >0.85 m und klemmt ≥ Fahrbahn+1.35 m – Physik läuft bei Render-Stalls weiter, XZ-only-Snap reichte im Anstieg nicht.
+- **Wald-Laub:** Vertexgrün ohne Atlas/Y-Noise; Nadelkronen ohne gestapelte Röcke (keine Ring-Streifen).
+- **Geländer/Bretter:** keine Guards/Rails/Fence/Schilder; Wald ohne helle Bordstein-/Walk-Streifen am Fahrbahnrand.
+- **Fahrer:** Beine/Velo voll deckend (AUTO-Meshes ohne Asphalt-Textur-Missklassifikation).
+- **Canyon:** weichere Fels-Oberkante; mehr Geröll und Sträucher am Fuss.
+- **Texturen:** Quaternius-Laub/Rinde/roter Fels im RawShader + Offline-Cache.
+
+## v0.16.123 – 29.12.2026 (Fantasie-Gfx: dichterer Wald/Canyon, CC0-Assets, hellere Fahrer)
+
+- **Wald/Canyon:** hellgrauer PBR-Asphalt, dichtere fanTree/fanPine, geschichtete Canyon-Felsen, i11-Kegel/schwebebende Felsen entfernt; helleres Fahrer-Shading + Bodenschatten-Näherung.
+- **Assets (CC0):** Quaternius-Kiefern/Büsche/Gras/Felsen + Texturen; Poly Haven fern/shrub/rock_face inkl. LICENSE. MeshStandard-GLTF-Overlay vorbereitet, vorerst deaktiviert (`FAN3_ENABLE=0`, Second-Pass/SwiftShader).
+- **Noch nicht Skeku / nicht merge-fertig.**
+
+## v0.16.122 – 28.12.2026 (Fantasie-Gfx Nacharbeit: heller Asphalt, dichter Wald, Canyon-Fels, GLTF)
+- **Fix:** Waldrunde und Canyon deutlich aufgehellt (kein schwarzer Asphalt, keine matschigen Fahrer). Grauer AmbientCG-Asphalt, helleres Licht ohne Doppel-Tonemap auf RawShader. Waldrunde: dichte Laub-/Nadelbäume, Büsche, Farne, Unterholz, Chalets in Lichtungen. Canyon: geschichtete rote Felswände, Geröll, Sträucher, keine schwebenden Kegel. CC0-GLTF-Props (Poly Haven fern/shrub/rock/rock_face) als MeshStandard-Overlay mit Schatten und ACES; Import-Map für Three.js. HUD, Sensoren, Physik, Einladung, see/coast/alp und GPX unverändert.
+
+## v0.16.121 – 28.12.2026 (3D-Grafik: Fantasie-Strecken wald + canyon)
+- **Befund:** `wald` und `canyon` blieben Low-Poly (Kegelbäume, flacher Asphalt, spärliche Props) und lagen klar hinter der Skeku-Vorlage sowie hinter den Hi-Gfx-Strecken see/coast/alp.
+- **Fix:** Neues Modul `32-gfx-fantasie.js` nur für `wald` und `canyon` (keine Änderung an see/coast/alp oder GPX). CC0-Texturen (Poly Haven): Asphalt, Gras, Dach, Putz, Holz, Fels, Sand inkl. Lizenzhinweis. Texturierter RawShader mit Materialcodes (PBR-ähnlich), ACES-Tone-Mapping, Dunst. Waldrunde: dichte Laub-/Nadelbäume ohne Kegel-Instanzen, Chalets in Lichtungen, Laternen/Autos, Metall-Leitplanken nur in Steilstellen. Canyon: Felsen, Kakteen, Sand/Fels-Boden, Leitplanken an Rampen, keine Zäune auf der Spur. Fahrer-Mesh wie Hi-Gfx. HUD, Sensoren, Physik, Einladung unverändert.
+- **sw.js:** VERSION = App-Version; Texturen im Offline-Cache.
+
 ## v0.16.119 – 28.12.2026 (3D-Grafik: Hi-Gfx für 3 Strecken)
 - **Befund:** Die stilisierte Landschaft (flache Flächen, Kegelbäume, spärliche Props) wirkt neben modernen Indoor-Cycling-Apps blass. Auftrag: mindestens 2–3 Strecken deutlich ansprechender, ohne Fremd-Assets und ohne Performance-Bruch auf Handy/TV. Nach Review: grosse einfarbige Kästen an der Spur, kaum lesbare Dächer/Fenster, unsichtbare Autos, flache Vegetation und zu einfache Fahrer.
 - **Fix:** Hi-Gfx für `see`, `coast` und `alp`. Kompakte Häuser/Chalets mit Satteldach, Überstand, Fenstern/Läden/Tür und variablen Fassaden/Ziegeldächern, mind. ~11 m abseits der Fahrbahn (keine Anschnitte vor der Kamera, nichts auf der Spur). Trottoir, weisse Kanten, Laternen, sichtbare parkierte Autos (sparsam), Leitplanken, niedrige Steinmauern, Ortsschilder. Vielfältigere Büsche/Bäume und Böschungsflecken. Auf Hi-Gfx-Strecken detaillierteres Fahrer-Mesh (Helm/Trikot/Handschuhe); Yaw und Pedalrichtung unverändert. Übrige Strecken unverändert. Alles prozedural. Sensoren, Anstrengung, Mitte-Menü, Zeit-Toggle, Demo, Community, Einladung, Admin, Serverdaten, Puls-/Wattzonen, Strava-Catch-up und 2D bleiben. Test-Mindestversionsprüfungen numerisch (verGte).

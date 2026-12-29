@@ -1,12 +1,29 @@
 // IndoorWatt Service Worker – Offline-Cache mit Versionsnamen
-const VERSION = '0.16.119';
+const VERSION = '0.16.124';
 const BUILD = 'dev';
 const CACHE = 'indoorwatt-' + VERSION + '-' + BUILD;
-const ASSETS = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './vendor/three.module.min.js'];
-self.addEventListener('install', e => { 
+/* Kern muss per addAll klappen – sonst aktiviert der SW nie (CI: run-test-v14). */
+const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './vendor/three.module.min.js'];
+/* Gfx-Texturen einzeln; 404 darf die Aktivierung nicht blockieren. */
+const GFX = [
+  './assets/tex/asphalt_diff_512.jpg', './assets/tex/asphalt_nor_512.jpg', './assets/tex/asphalt_rough_512.jpg',
+  './assets/tex/grass_diff_512.jpg', './assets/tex/grass_nor_512.jpg', './assets/tex/roof_diff_512.jpg',
+  './assets/tex/plaster_diff_512.jpg', './assets/tex/wood_diff_512.jpg', './assets/tex/leaf_diff_256.jpg',
+  './assets/tex/rock_diff_512.jpg', './assets/tex/rock_nor_512.jpg', './assets/tex/sand_diff_512.jpg',
+  './assets/tex/pine_leaves_384.png', './assets/tex/pine_bark_512.jpg', './assets/tex/tree_leaves_384.png',
+  './assets/tex/bush_leaves_384.png', './assets/tex/rocks_red_512.jpg', './assets/tex/grass_tuft_384.png'
+];
+const ASSETS = CORE.concat(GFX);
+self.addEventListener('install', e => {
   // cache: 'reload' umgeht den HTTP-Cache, sonst landet nach zwei schnellen Releases die alte App unter der neuen Version
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))));
- });
+  e.waitUntil(caches.open(CACHE).then(function (c) {
+    return c.addAll(CORE.map(function (u) { return new Request(u, { cache: 'reload' }); })).then(function () {
+      return Promise.all(GFX.map(function (u) {
+        return c.add(new Request(u, { cache: 'reload' })).catch(function () { /* optional */ });
+      }));
+    });
+  }));
+});
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => (k.startsWith('indoorwatt-') || k.startsWith('velo-trainer-')) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });

@@ -36,7 +36,7 @@
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.119</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.16.124</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -362,6 +362,9 @@
 <div id="toast"></div>
 <div id="updBar"><span>Neue Version verfügbar</span><button id="updBtn" class="go">Neu laden</button></div>
 
+<script type="importmap">
+{"imports":{"three":"./vendor/three.module.min.js"}}
+</script>
 <script>
 @@include js/01-basis.js
 @@include js/02-datenquellen.js
@@ -393,6 +396,7 @@
 @@include js/28-server-sync.js
 @@include js/29-serverdaten.js
 @@include js/30-hi-gfx.js
+@@include js/32-gfx-fantasie.js
 </script>
 </body>
 </html>
