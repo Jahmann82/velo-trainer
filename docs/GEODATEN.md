@@ -47,7 +47,8 @@ Je Strecke liegt ein Ordner unter `assets/geo/<strecke>/`. `index.json` beschrei
 `src/js/34-gfx-geo.js` lädt die Kacheln beim Start einer Fahrt. Bis sie bereitstehen oder wenn sie fehlen, zeigt die App die bisherige GPX-Grafik.
 
 - Das Gelände folgt dem Höhenmodell und wird nahe der Fahrbahn sanft an die GPX-Höhe angeglichen.
-- In der Ferne dient das Luftbild als Grundfarbe, in der Nähe übernehmen PBR-Detailtexturen für Gras, Fels und Schnee.
+- In der Ferne dient das Luftbild als Grundfarbe, in der Nähe übernehmen PBR-Detailtexturen für Gras, Fels und Schnee (triplanar, Neigungs-Blend ab ~35°, Detail-Normalmaps).
+- Bäume stehen dort, wo das Orthofoto Wald zeigt (dunkles Grün); am See zusätzlich die swissTLM-Waldmaske.
 - Alle Modelle stehen 10 cm im Gelände-Mesh.
 - ACES-Tonkurve, weiche Schatten von Gelände und Modellen sowie Höhendunst gelten für Gelände, Strasse und Himmel.
 

@@ -1,3 +1,10 @@
+## v0.16.146 – 29.12.2026 (3D-Grafik: Triplanar-Fels und Ortho-Wald)
+
+- **Triplanar:** Nah-Gelände mischt Gras- und Fels-PBR (Poly Haven `rock_boulder_dry`, CC0) triplanar statt nur XZ. Neigungs-Blend ab etwa 35°; Detail-Normalmaps (Gras + Fels) in Kameranähe. Felsfarbe folgt der Orthofoto-Färbung.
+- **Wald:** Bäume nur noch dort, wo das Orthofoto Wald zeigt (dunkel + grün). Am Brienzersee zusätzlich die bestehende swissTLM-Waldmaske. Kein künstlicher Waldkorridor neben der Strasse. Budget und Bodenhaftung unverändert.
+- **Tests:** `run-test-v16144-geo.js`, `run-test-v16142-strasse.js` bleiben. Screenshots Serpentine und Brienzersee-Ufer vorher/nachher.
+- **sw.js:** VERSION = App-Version.
+
 ## v0.16.144 – 29.12.2026 (3D-Grafik: echtes Gelände und Luftbilder von swisstopo)
 
 - **Geodaten:** Gotthard und Brienzersee liegen auf dem Höhenmodell swissALTI3D mit Luftbildern SWISSIMAGE (© swisstopo). Die vorverarbeiteten Kacheln in `assets/geo/` decken einen Korridor von ±2.5 km ab und werden mit der Entfernung gröber. `tools/gen-geo.py` erzeugt sie; Anleitung in `docs/GEODATEN.md`.
