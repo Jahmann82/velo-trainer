@@ -13,6 +13,7 @@
 - **Keine schwebende Strasse:** Bei km 10.4 hing ein ferner Strassenabschnitt im Himmel, weil die Strasse deutlich weiter gezeichnet wurde als das Gelände darunter. Ein gröberes Ferngelände reicht jetzt bis in den Dunst, und Strassenabschnitte werden nur gezeichnet, wenn darunter Gelände steht. In sehr engen Kehren faltet sich die Fahrbahn-Innenseite nicht mehr über den Gegenschenkel.
 - **Test:** `run-test-v16142-strasse.js` prüft jedes Strassen-Vertex der ganzen Strecke gegen GPX- und Terrainhöhe (Abweichung über 1 m = FAIL).
 - **sw.js:** VERSION = App-Version.
+
 ## v0.16.141 – 29.12.2026 (Fantasie-Gfx: Bodenkontakt, Ultra, Prefetch 2–3 km)
 - **Bodenkontakt:** FAN3-Modelle mit Fusspunkt = BoundingBox-Min, 5–15 cm Sink; LOD-Nadelbäume fussnormalisiert. Abstand > 0.2 m = FAIL.
 - **Qualität Ultra:** Einstellung `q3d` Auto/Niedrig/Hoch/Ultra (Default Hoch); Ultra nur auf starken Geräten, Auto-Fallback auf Hoch bei niedriger FPS. Höheres DPR/Range-Budget.
