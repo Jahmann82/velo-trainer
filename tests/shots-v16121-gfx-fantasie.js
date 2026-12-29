@@ -44,12 +44,15 @@ fs.mkdirSync(ART, { recursive: true });
       await b.ev(START(rt, 'tag', 'klar', pos));
       await sleep(2000);
       await b.ev("R.cd=0;R.cdDone=true;var el=document.getElementById('hCount');if(el)el.style.display='none';typeof syncRiderFan==='function'&&syncRiderFan();typeof fanLoadTex==='function'&&fanLoadTex();true");
-      for (let t = 0; t < 12; t++) {
-        const ready = await b.ev("!!(FAN&&FAN.ready&&FAN.mats)");
+      for (let t = 0; t < 48; t++) {
+        const ready = await b.ev(`(function(){
+          var leaf=0;try{var t=FAN3&&FAN3.tpl&&FAN3.tpl.pine;if(t)t.root.traverse(function(o){if(!o.isMesh)return;var mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(function(m){if(m&&/leav/i.test(m.name||'')&&m.map)leaf=1})})}catch(e){}
+          return !!(FAN&&FAN.ready&&FAN.mats&&typeof FAN3!=='undefined'&&FAN3.st>=2&&leaf&&FAN3.placed&&FAN3.placed.length);
+        })()`);
         if (ready) break;
         await sleep(250);
       }
-      await sleep(700);
+      await sleep(900);
       const name = 'v16128-' + tag + '-' + lab + '.jpg';
       const p1 = path.join(OUT, name);
       const p2 = path.join(ART, name);
