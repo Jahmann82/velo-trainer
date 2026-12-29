@@ -11014,17 +11014,24 @@ function fan3CullBehind(r,meI){
   fan3ClearStation(i);
  }
 }
-/* LOD-Upgrade ausserhalb der 300-m-Schutzzone: Impostor → voll, bevor der Fahrer ankommt */
+/* Bester verfügbarer LOD (nicht warten auf Farne beim Startpuffer) */
+function fan3ClampLod(r,lod){
+ var L=lod|0;if(L<0)L=0;if(L>2)L=2;
+ while(L<2&&!fan3StationReady(r,L))L++;
+ return L;
+}
+/* LOD-Upgrade ausserhalb der 300-m-Schutzzone: kein Loch in readyM (Clear erst im Drain) */
 function fan3Upgrade(r,meI){
  if(!FAN3.byI)return 0;
  var n=r.n,protect=FAN3.protectM||300,keys=Object.keys(FAN3.byI),up=0,ki;
  for(ki=0;ki<keys.length;ki++){
   var i=+keys[ki],arr=FAN3.byI[i];if(!arr||!arr._fanDone)continue;
+  if(arr._upPend)continue;
   var fwd=fan3FwdSta(meI,i,n)*SEG;
   if(fwd<=protect||fwd>fan3AheadM())continue;
-  var want=fan3DesiredLod(fwd),have=arr._lod==null?2:arr._lod;
+  var want=fan3ClampLod(r,fan3DesiredLod(fwd)),have=arr._lod==null?2:arr._lod;
   if(want>=have)continue;
-  fan3ClearStation(i);
+  arr._upPend=1;
   FAN3.q.push({i:i,lod:want,fwd:fwd,up:1});
   up++;
  }
@@ -11037,7 +11044,7 @@ function fan3Enqueue(r,meI){
  var lim=FAN3.readyM<fan3BurstM()*.9?burst:ahead;
  for(d=0;d<=lim;d++){
   var i=((meI+d)%n+n)%n;if(FAN3.byI[i]&&FAN3.byI[i]._fanDone)continue;
-  var lod=fan3DesiredLod(d*SEG);
+  var lod=fan3ClampLod(r,fan3DesiredLod(d*SEG));
   var stride=lod===0?1:(lod===1?1:2);
   if(d%stride!==0){FAN3.byI[i]=fan3DoneSlot([],lod);continue}
   FAN3.q.push({i:i,lod:lod,fwd:d*SEG});
@@ -11049,10 +11056,12 @@ function fan3Drain(r,msBudget){
  var t0=performance.now(),n=0,protect=FAN3.protectM||300;
  while(FAN3.q.length&&(performance.now()-t0)<(msBudget||3.5)){
   var job=FAN3.q.shift();
-  if(FAN3.byI[job.i]&&FAN3.byI[job.i]._fanDone)continue;
+  if(FAN3.byI[job.i]&&FAN3.byI[job.i]._fanDone&&!job.up)continue;
+  job.lod=fan3ClampLod(r,job.lod);
   if(!fan3StationReady(r,job.lod)){FAN3.q.unshift(job);break}
   /* Nach Erstpuffer: innerhalb 300 m keine neuen Objekte (Upgrades nur ausserhalb) */
   if(FAN3._hot&&job.fwd<protect&&!job.up){FAN3.byI[job.i]=fan3DoneSlot([],job.lod);continue}
+  if(job.up)fan3ClearStation(job.i);
   fan3GenStation(r,job.i,job.lod);n++;
  }
  if(n)FAN3.gen=(FAN3.gen||0)+1;

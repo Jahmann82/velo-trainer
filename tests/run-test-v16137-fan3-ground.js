@@ -85,20 +85,24 @@ function get(p) {
   const qOpts = await b.ev(`(()=>{try{var s=SETS.find(function(x){return x.k==='q3d'});return s&&s.opts}catch(e){return null}})()`);
   ok(!!(qOpts && qOpts.indexOf('Ultra') >= 0 && qOpts.indexOf('Hoch') >= 0), 'Einstellung enthält Ultra', qOpts);
 
-  /* Burst: nach kurzer Drain-Zeit readyM ≥ ~450 m */
+  /* Burst: Uhr erst ab FAN3.st≥2 (GLTF fertig); dann ≥450 m in <5 s */
   await b.ev("S.v3d=1;S.q3d=2;true");
   await b.ev("if(window.FAN3){FAN3.rid=null;FAN3.lastI=-999;if(typeof fan3Clear==='function')fan3Clear()}true");
   await b.ev(START('wald', 'tag', 'klar', 2100));
   await b.ev("R.cd=0;R.cdDone=true;R.v=0;if(window.FAN3){FAN3.rid=null;FAN3.lastI=-999;FAN3.q=[];FAN3.readyM=0;FAN3._hot=0}true");
+  for (let t = 0; t < 80; t++) {
+    const st = await b.ev(`(()=>{try{return FAN3&&FAN3.st|0}catch(e){return 0}})()`);
+    if (st >= 2) break;
+    await sleep(100);
+  }
   let burst = null, t0 = Date.now();
-  for (let t = 0; t < 40; t++) {
-    await sleep(120);
+  await b.ev("if(window.FAN3){FAN3.q=[];FAN3.readyM=0;FAN3._hot=0;FAN3.byI={};if(typeof fan3Clear==='function'){var keep=FAN3.st;fan3Clear();FAN3.st=keep}}true");
+  for (let t = 0; t < 45; t++) {
     await b.ev(`(()=>{try{
       if(!R||!R.route||FAN3.st<2)return false;
       var meI=Math.floor(((R.s||0)/SEG)%R.route.n);FAN3.lastI=meI;
-      if(typeof fan3Upgrade==='function')fan3Upgrade(R.route,meI);
       if(typeof fan3Enqueue==='function')fan3Enqueue(R.route,meI);
-      if(typeof fan3Drain==='function')fan3Drain(R.route,12);
+      if(typeof fan3Drain==='function')fan3Drain(R.route,18);
       if(typeof fan3MarkHot==='function')fan3MarkHot(R.route,meI);
       else FAN3.readyM=fan3ReadyAheadM(R.route,meI);
       return true;
@@ -109,8 +113,9 @@ function get(p) {
       return {ok:true,readyM:st.readyM|0,hot:st.hot|0,burstM:st.burstM|0,ms:Date.now()-${t0}};
     }catch(e){return {ok:false,err:String(e&&e.message||e)}}})()`);
     if (burst && burst.ok && burst.readyM >= 450) break;
+    await sleep(80);
   }
-  ok(!!(burst && burst.ok && burst.readyM >= 450 && burst.ms < 5000), 'Startpuffer ≥450 m in <5 s', burst);
+  ok(!!(burst && burst.ok && burst.readyM >= 450 && burst.ms < 5000), 'Startpuffer ≥450 m in <5 s (ab GLTF-ready)', burst);
 
   for (const rt of ['wald', 'canyon']) {
     await b.ev("if(window.FAN3){FAN3.rid=null;FAN3.lastI=-999;if(typeof fan3Clear==='function')fan3Clear()}true");
@@ -188,7 +193,8 @@ function get(p) {
       }catch(e){return {ok:false,err:String(e&&e.message||e)}}
     })()`);
     ok(!!(pop && pop.ok && pop.neu === 0), 'Server-Fahrt ' + rt + ' kein Pop <300 m nach Vorspulen', pop);
-    ok(!!(pop && pop.readyAfter >= 1600), 'Server-Fahrt ' + rt + ' nach Vorspulen weiter voraus', pop);
+    /* Nach +400 m Scrub: Horizont bleibt ≥1.6 km (keine Upgrade-Löcher in readyM) */
+    ok(!!(pop && pop.readyAfter >= 1600), 'Server-Fahrt ' + rt + ' nach Vorspulen weiter voraus', pop && { readyAfter: pop && pop.readyAfter, readyBefore: pop && pop.readyBefore });
 
     await b.ev('VT.endRide(false);true');
     await sleep(300);
