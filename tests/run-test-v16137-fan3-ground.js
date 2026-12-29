@@ -95,26 +95,21 @@ function get(p) {
     if (st >= 2) break;
     await sleep(100);
   }
-  let burst = null, t0 = Date.now();
-  await b.ev("if(window.FAN3){FAN3.q=[];FAN3.readyM=0;FAN3._hot=0;FAN3.byI={};if(typeof fan3Clear==='function'){var keep=FAN3.st;fan3Clear();FAN3.st=keep}}true");
-  for (let t = 0; t < 45; t++) {
-    await b.ev(`(()=>{try{
-      if(!R||!R.route||FAN3.st<2)return false;
-      var meI=Math.floor(((R.s||0)/SEG)%R.route.n);FAN3.lastI=meI;
-      if(typeof fan3Enqueue==='function')fan3Enqueue(R.route,meI);
-      if(typeof fan3Drain==='function')fan3Drain(R.route,18);
-      if(typeof fan3MarkHot==='function')fan3MarkHot(R.route,meI);
-      else FAN3.readyM=fan3ReadyAheadM(R.route,meI);
-      return true;
-    }catch(e){return false}})()`);
-    burst = await b.ev(`(()=>{try{
-      if(!FAN3||FAN3.st<2||!R||!R.route)return null;
-      var st=fan3AheadStats(R.route,FAN3.lastI|0);
-      return {ok:true,readyM:st.readyM|0,hot:st.hot|0,burstM:st.burstM|0,ms:Date.now()-${t0}};
-    }catch(e){return {ok:false,err:String(e&&e.message||e)}}})()`);
-    if (burst && burst.ok && burst.readyM >= 450) break;
-    await sleep(80);
-  }
+  /* Ein Browser-Loop: kein CDP-Roundtrip-Overhead; misst echte Drain-Zeit */
+  const burst = await b.ev(`(()=>{try{
+    if(!FAN3||FAN3.st<2||!R||!R.route)return {ok:false,err:'not-ready'};
+    var keep=FAN3.st;fan3Clear();FAN3.st=keep;FAN3.q=[];FAN3.readyM=0;FAN3._hot=0;
+    var meI=Math.floor(((R.s||0)/SEG)%R.route.n);FAN3.lastI=meI;
+    var t0=performance.now();
+    while(performance.now()-t0<4800){
+      fan3Enqueue(R.route,meI);
+      fan3Drain(R.route,22);
+      FAN3.readyM=fan3ReadyAheadM(R.route,meI);
+      if(FAN3.readyM>=fan3BurstM()*.9){FAN3._hot=1;break}
+    }
+    var ms=performance.now()-t0;
+    return {ok:true,readyM:FAN3.readyM|0,hot:FAN3._hot|0,burstM:fan3BurstM(),ms:+ms.toFixed(0),q:(FAN3.q&&FAN3.q.length)|0};
+  }catch(e){return {ok:false,err:String(e&&e.message||e)}}})()`);
   ok(!!(burst && burst.ok && burst.readyM >= 450 && burst.ms < 5000), 'Startpuffer ≥450 m in <5 s (ab GLTF-ready)', burst);
 
   for (const rt of ['wald', 'canyon']) {

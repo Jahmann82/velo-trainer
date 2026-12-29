@@ -11114,7 +11114,7 @@ function fan3Sync(r,cam){
  if(!FAN3.q.length)fan3Enqueue(r,meI);
  /* Erstfüllung nur ~500 m mit höherem Budget; Rest Idle */
  var burst=FAN3.readyM<fan3BurstM()*.9;
- var budget=burst?(fanIsUltra()?12:9):2.8;
+ var budget=burst?(fanIsUltra()?20:16):2.8;
  fan3Drain(r,budget);
  fan3MarkHot(r,meI);
  fan3UpdateFade();
