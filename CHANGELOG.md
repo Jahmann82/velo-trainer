@@ -1,3 +1,12 @@
+## v0.16.147 – 29.12.2026 (Hi-Gfx Streaming und LOD see/coast/alp)
+
+- **Vorladen:** Geländestücke samt Vegetation liegen bis zu 3 km voraus bereit. Beim regulären Streckenstart füllt ein Ladebildschirm den Puffer. Danach baut eine zeitlich gedeckelte Leerlauf-Aufgabe nach.
+- **Sichtweite:** Bäume und Häuser reichen bis an den Horizont, der Dunst setzt weiter hinten voll ein.
+- **LOD-Kette:** Vegetation nah als räumliches Modell aus gekreuzten Flächen, mittel vereinfacht, fern als Billboard. Häuser nah als volle GLB-Modelle, mittel vereinfacht, fern als Billboard.
+- **Überblendung:** LOD-Wechsel und Erscheinen in der Ferne werden per Raster-Überblendung (Dither) weich eingeblendet.
+- **Performance:** Geländestücke entstehen nur in der Leerlaufzeit und nicht im Bild. Ferne Vegetation wird gebündelt und zwischengespeichert. Nach einem WebGL-Kontextverlust werden die Streaming-Puffer verworfen und neu aufgebaut.
+- **Test:** `run-test-v16147-hi-stream.js` spult die Kamera vor und prüft ≥ 2 km Landschaft voraus sowie dass innerhalb 300 m kein Objekt neu erscheint.
+
 ## v0.16.144 – 29.12.2026 (3D-Grafik: echtes Gelände und Luftbilder von swisstopo)
 
 - **Geodaten:** Gotthard und Brienzersee liegen auf dem Höhenmodell swissALTI3D mit Luftbildern SWISSIMAGE (© swisstopo). Die vorverarbeiteten Kacheln in `assets/geo/` decken einen Korridor von ±2.5 km ab und werden mit der Entfernung gröber. `tools/gen-geo.py` erzeugt sie; Anleitung in `docs/GEODATEN.md`.
