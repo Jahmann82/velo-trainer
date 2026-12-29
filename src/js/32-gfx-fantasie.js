@@ -1,4 +1,4 @@
-/* ========== v0.16.137: Fantasie-Gfx – Bodenkontakt, PBR/HDRI, ACES, dichtere Bodenbedeckung ==========
+/* ========== v0.16.145: Fantasie-Gfx – Bodenkontakt, Ultra-PP, Prefetch 500 m Start ==========
    Eigene Datei (kein Konflikt mit see/coast/alp). CC0: Quaternius + Poly Haven + ambientCG.
    Nadelbäume + Unterholz: Quaternius/Poly-Haven GLTF-Overlay; RawShader nur als Ferne/Fallback. */
 var FANGFX_IDS={wald:1,canyon:1};
@@ -12,12 +12,16 @@ function fanVillage(r,i){
 
 var FAN={ready:0,load:0,tex:{},mats:null,leaf:null};
 var FAN_MAT_AUTO=0,FAN_MAT_ROAD=.12,FAN_MAT_GRASS=.22,FAN_MAT_WALK=.32,FAN_MAT_ROOF=.42,FAN_MAT_WALL=.52,FAN_MAT_WOOD=.62,FAN_MAT_METAL=.72,FAN_MAT_LEAF=.82,FAN_MAT_ROCK=.88;
-var FAN3={st:0,tpl:{},group:null,light:null,amb:null,placed:null,lastI:-999,shadow:0,pp:null,windT:0,byI:null,q:[],readyM:0,fadeMs:380,protectM:300};
+var FAN3={st:0,tpl:{},group:null,light:null,amb:null,placed:null,lastI:-999,shadow:0,pp:null,windT:0,byI:null,q:[],readyM:0,fadeMs:380,protectM:300,burstM:500};
 function fanIsUltra(){return S&&S.q3d===3}
 function fanIsHi(){return S&&(S.q3d===2||S.q3d===3)}
 /* Prefetch-Horizont: ≥2 km (Hoch), 3 km (Ultra); Niedrig kürzer */
 function fan3AheadM(){if(S.q3d===1||(S.q3d===0&&G&&G.lvl>=3))return 900;if(fanIsUltra())return 3000;if(fanIsHi())return 2500;return 2000}
+/* Erstpuffer: ~500 m, damit Start <5 s; Rest Idle/Worker */
+function fan3BurstM(){return FAN3.burstM||500}
 function fan3BehindM(){return 120}
+/* lod0 bis >protect (300 m), damit Upgrade auf volle Dichte vor der Pop-Zone fertig ist */
+function fan3DesiredLod(fwdM){if(fwdM<420)return 0;if(fwdM<900)return 1;return 2}
 function fan3FwdSta(from,to,n){return ((to-from)%n+n)%n}
 function fan3ApplyRange(){
  if(typeof G==='undefined'||!G||typeof R==='undefined'||!R||!R.route||!isFanGfx(R.route))return;
@@ -55,27 +59,27 @@ function fanLoadTex(){
    FAN.tex[key]=t;done++;if(done>=need){FAN.ready=1;fanBuildMats();fan3Kick();dlog('Fantasie-Gfx-Texturen bereit')}
   },undefined,function(){done++;if(done>=need){FAN.ready=1;fanBuildMats();fan3Kick();dlog('Fantasie-Gfx-Texturen teilweise fehlgeschlagen')}});
  }
- one('asp','asphalt_diff_1024.jpg',8);
- one('aspN','asphalt_nor_1024.jpg',8,false);
- one('aspR','asphalt_rough_1024.jpg',8,false);
- one('rockFace','rock_face_diff_1024.jpg',3);
- one('rockFaceN','rock_face_nor_1024.jpg',3,false);
- one('rockFaceR','rock_face_rough_1024.jpg',3,false);
- one('rockFaceD','rock_face_disp_1024.jpg',3,false);
- one('grass','grass_diff_1024.jpg',6);
- one('grassN','grass_nor_1024.jpg',6,false);
- one('grassR','grass_rough_1024.jpg',6,false);
- one('litter','forest_leaves_diff_1024.jpg',4);
- one('litterN','forest_leaves_nor_1024.jpg',4,false);
+ one('asp','asphalt_diff_1024.webp',8);
+ one('aspN','asphalt_nor_1024.webp',8,false);
+ one('aspR','asphalt_rough_1024.webp',8,false);
+ one('rockFace','rock_face_diff_1024.webp',3);
+ one('rockFaceN','rock_face_nor_1024.webp',3,false);
+ one('rockFaceR','rock_face_rough_1024.webp',3,false);
+ one('rockFaceD','rock_face_disp_1024.webp',3,false);
+ one('grass','grass_diff_1024.webp',6);
+ one('grassN','grass_nor_1024.webp',6,false);
+ one('grassR','grass_rough_1024.webp',6,false);
+ one('litter','forest_leaves_diff_1024.webp',4);
+ one('litterN','forest_leaves_nor_1024.webp',4,false);
  one('roof','roof_diff_512.jpg',4);
  one('plas','plaster_diff_512.jpg',3);
  one('wood','wood_diff_512.jpg',3);
- one('rock','rock_boulder_dry_diff_1024.jpg',3);
- one('rockN','rock_boulder_dry_nor_1024.jpg',3,false);
- one('rockR','rock_boulder_dry_rough_1024.jpg',3,false);
- one('bark','bark_brown_diff_1024.jpg',2);
- one('barkN','bark_brown_nor_1024.jpg',2,false);
- one('barkR','bark_brown_rough_1024.jpg',2,false);
+ one('rock','rock_boulder_dry_diff_1024.webp',3);
+ one('rockN','rock_boulder_dry_nor_1024.webp',3,false);
+ one('rockR','rock_boulder_dry_rough_1024.webp',3,false);
+ one('bark','bark_brown_diff_1024.webp',2);
+ one('barkN','bark_brown_nor_1024.webp',2,false);
+ one('barkR','bark_brown_rough_1024.webp',2,false);
  one('sand','sand_diff_512.jpg',5);
  one('leaf','leaf_diff_256.jpg',2);
  one('pineL','pine_leaves_384.png',3);
@@ -798,7 +802,12 @@ function fan3AddOne(r,kind,i,x,scMul,sy,along,lod){
  }catch(e){return null}
 }
 /* Station erzeugen: LOD0 nah voll, LOD1 mittel vereinfacht, LOD2 fern Impostor */
-function fan3DoneSlot(arr){arr._fanDone=1;return arr}
+function fan3DoneSlot(arr,lod){arr._fanDone=1;arr._lod=lod==null?2:lod;return arr}
+function fan3ClearStation(i){
+ var arr=FAN3.byI&&FAN3.byI[i];if(!arr)return;
+ arr.forEach(function(m){if(m.parent)m.parent.remove(m);var ix=FAN3.placed.indexOf(m);if(ix>=0)FAN3.placed.splice(ix,1)});
+ delete FAN3.byI[i];FAN3.gen=(FAN3.gen||0)+1;
+}
 /* Nah-Stationen erst festschreiben, wenn Farne/Gras geladen sind – sonst bleibt die Station ohne Unterholz */
 function fan3StationReady(r,lod){
  if(FAN3._jobsDone)return 1;
@@ -811,9 +820,10 @@ function fan3StationReady(r,lod){
 function fan3GenStation(r,i,lod){
  if(!FAN3.byI)FAN3.byI={};if(FAN3.byI[i]&&FAN3.byI[i]._fanDone)return;
  if(!fan3StationReady(r,lod))return;
- FAN3.byI[i]=fan3DoneSlot([]);
+ FAN3.byI[i]=fan3DoneSlot([],lod);
  var desert=r.theme.bg==='desert',low=S.q3d===1||(S.q3d===0&&G.lvl>=3);
- var n0=FAN3.placed?FAN3.placed.length:0,cap=low?4:(lod>=2?2:(lod===1?5:(fanIsUltra()?12:9)));
+ /* Dichter als zuvor: lod1 behält Bäume; lod0 volle Unterholz-Kappe */
+ var n0=FAN3.placed?FAN3.placed.length:0,cap=low?5:(lod>=2?3:(lod===1?7:(fanIsUltra()?14:11)));
  function add(kind,x,scMul,sy,along){
   if((FAN3.placed.length-n0)>=cap)return;
   if(lod>=2){if(kind==='pine'||kind==='pine2'||kind==='maple')kind=FAN3.tpl.pineImp?'pineImp':kind;else if(!/rock/.test(kind))return}
@@ -832,9 +842,9 @@ function fan3GenStation(r,i,lod){
     if(h(17)<.65&&!low&&lod<1)add(fan3Pick(['rockQ','rockQ2'],h(21)),sd*(6.2+h(18)*1.5),1.05+h(19)*.65,.55,h(20));
    }
   }else if(pass===0){
-   if(lod<2&&h(1)<.28&&FAN3.tpl.maple&&!low)add('maple',sd*(9.2+h(2)*3),.9+h(3)*.3,1,h(4));
-   else if(h(5)<(lod>=2?.55:.92)){var pk=lod>=2?(FAN3.tpl.pineImp?'pineImp':fan3Pick(['pine'],0)):fan3Pick(['pine','pine','pine2'],h(6));if(pk)add(pk,sd*(7.2+h(7)*3.4),pk==='pine2'?1.7+h(8)*.7:.95+h(8)*.45,1,h(9))}
-   if(lod<2&&h(10)<.62)add(fan3Pick(['pine'],0),sd*(11.2+h(11)*5),1.05+h(12)*.4,1,h(13));
+   if(lod<2&&h(1)<.32&&FAN3.tpl.maple&&!low)add('maple',sd*(9.2+h(2)*3),.9+h(3)*.3,1,h(4));
+   else if(h(5)<(lod>=2?.72:.95)){var pk=lod>=2?(FAN3.tpl.pineImp?'pineImp':fan3Pick(['pine'],0)):fan3Pick(['pine','pine','pine2'],h(6));if(pk)add(pk,sd*(7.0+h(7)*3.6),pk==='pine2'?1.7+h(8)*.7:.95+h(8)*.45,1,h(9))}
+   if(lod<2&&h(10)<.78)add(fan3Pick(['pine'],0),sd*(10.8+h(11)*5.2),1.05+h(12)*.4,1,h(13));
    if(lod<1){var bk=fan3Pick(['bushQ','plant','bushQ'],h(14));if(bk)add(bk,sd*(5.9+h(15)*2.6),.95+h(16)*.55,1,h(17))}
   }else if(lod<1){
    if(h(18)<.88)add('fern',sd*(4.85+h(19)*1.5),1.35+h(20)*.8,1.2,h(21));
@@ -852,33 +862,48 @@ function fan3CullBehind(r,meI){
   var i=+keys[ki],fwd=fan3FwdSta(meI,i,n),back=fan3FwdSta(i,meI,n);
   /* Ring behalten: voraus bis ahead ODER knapp hinter dem Fahrer */
   if(fwd<=ahead||back<=behind)continue;
-  var arr=FAN3.byI[i]||[];
-  arr.forEach(function(m){if(m.parent)m.parent.remove(m);var ix=FAN3.placed.indexOf(m);if(ix>=0)FAN3.placed.splice(ix,1)});
-  delete FAN3.byI[i];FAN3.gen=(FAN3.gen||0)+1;
+  fan3ClearStation(i);
  }
+}
+/* LOD-Upgrade ausserhalb der 300-m-Schutzzone: Impostor → voll, bevor der Fahrer ankommt */
+function fan3Upgrade(r,meI){
+ if(!FAN3.byI)return 0;
+ var n=r.n,protect=FAN3.protectM||300,keys=Object.keys(FAN3.byI),up=0,ki;
+ for(ki=0;ki<keys.length;ki++){
+  var i=+keys[ki],arr=FAN3.byI[i];if(!arr||!arr._fanDone)continue;
+  var fwd=fan3FwdSta(meI,i,n)*SEG;
+  if(fwd<=protect||fwd>fan3AheadM())continue;
+  var want=fan3DesiredLod(fwd),have=arr._lod==null?2:arr._lod;
+  if(want>=have)continue;
+  fan3ClearStation(i);
+  FAN3.q.push({i:i,lod:want,fwd:fwd,up:1});
+  up++;
+ }
+ return up;
 }
 function fan3Enqueue(r,meI){
  if(!FAN3.byI)FAN3.byI={};if(!FAN3.q)FAN3.q=[];
- var n=r.n,ahead=Math.ceil(fan3AheadM()/SEG),d;
- /* Nah→fern; Stride-Lücken als leere Station markieren (readyM bleibt zusammenhängend) */
- for(d=0;d<=ahead;d++){
+ var n=r.n,burst=Math.ceil(fan3BurstM()/SEG),ahead=Math.ceil(fan3AheadM()/SEG),d;
+ /* Zuerst Startpuffer (~500 m), danach Rest – Nah/mittel alle Stationen (Dichte v0.16.136) */
+ var lim=FAN3.readyM<fan3BurstM()*.9?burst:ahead;
+ for(d=0;d<=lim;d++){
   var i=((meI+d)%n+n)%n;if(FAN3.byI[i]&&FAN3.byI[i]._fanDone)continue;
-  var lod=d*SEG<100?0:(d*SEG<500?1:2);
-  var stride=lod===0?1:(lod===1?2:3);
-  if(d%stride!==0){FAN3.byI[i]=fan3DoneSlot([]);continue}
+  var lod=fan3DesiredLod(d*SEG);
+  var stride=lod===0?1:(lod===1?1:2);
+  if(d%stride!==0){FAN3.byI[i]=fan3DoneSlot([],lod);continue}
   FAN3.q.push({i:i,lod:lod,fwd:d*SEG});
  }
 }
 function fan3Drain(r,msBudget){
  if(!FAN3.q||!FAN3.q.length)return 0;
  fan3EnsureImpostor();
- var t0=performance.now(),n=0;
+ var t0=performance.now(),n=0,protect=FAN3.protectM||300;
  while(FAN3.q.length&&(performance.now()-t0)<(msBudget||3.5)){
   var job=FAN3.q.shift();
   if(FAN3.byI[job.i]&&FAN3.byI[job.i]._fanDone)continue;
   if(!fan3StationReady(r,job.lod)){FAN3.q.unshift(job);break}
-  /* Nach Erstpuffer: innerhalb 300 m keine neuen Objekte (auch keine Nachverdichtung) */
-  if(FAN3._hot&&job.fwd<(FAN3.protectM||300)){FAN3.byI[job.i]=fan3DoneSlot([]);continue}
+  /* Nach Erstpuffer: innerhalb 300 m keine neuen Objekte (Upgrades nur ausserhalb) */
+  if(FAN3._hot&&job.fwd<protect&&!job.up){FAN3.byI[job.i]=fan3DoneSlot([],job.lod);continue}
   fan3GenStation(r,job.i,job.lod);n++;
  }
  if(n)FAN3.gen=(FAN3.gen||0)+1;
@@ -886,7 +911,8 @@ function fan3Drain(r,msBudget){
 }
 function fan3MarkHot(r,meI){
  FAN3.readyM=fan3ReadyAheadM(r,meI);
- if(FAN3.readyM>=fan3AheadM()*.9&&!(FAN3.q&&FAN3.q.length))FAN3._hot=1;
+ /* Hot sobald Startpuffer (~500 m) steht – Rest läuft Idle nach */
+ if(FAN3.readyM>=fan3BurstM()*.9)FAN3._hot=1;
  return FAN3.readyM;
 }
 function fan3UpdateFade(){
@@ -926,23 +952,26 @@ function fan3Sync(r,cam){
  if(FAN3.rid!==r.id){fan3Clear();FAN3.rid=r.id;FAN3.lastI=-999}
  FAN3.lastI=meI;
  fan3CullBehind(r,meI);
+ fan3Upgrade(r,meI);
  if(!FAN3.q.length)fan3Enqueue(r,meI);
- /* Erstfüllung: mehr Budget, danach Idle-Schnitt */
- var need=fan3AheadM(),burst=FAN3.readyM<need*.9;
- var budget=burst?(fanIsUltra()?10:7):3.2;
+ /* Erstfüllung nur ~500 m mit höherem Budget; Rest Idle */
+ var burst=FAN3.readyM<fan3BurstM()*.9;
+ var budget=burst?(fanIsUltra()?12:9):2.8;
  fan3Drain(r,budget);
  fan3MarkHot(r,meI);
  fan3UpdateFade();
  fan3WarmChunks(r,meI);
- /* Idle-Nachzug für Ferne */
- if(FAN3.q.length&&typeof requestIdleCallback==='function'&&!FAN3._idle){
+ /* Idle-Nachzug für Ferne + LOD-Upgrades */
+ if((FAN3.q.length||FAN3.readyM<fan3AheadM()*.9)&&typeof requestIdleCallback==='function'&&!FAN3._idle){
   FAN3._idle=1;
   requestIdleCallback(function(deadline){
    FAN3._idle=0;
    if(typeof R==='undefined'||!R||!R.route||R.route.id!==FAN3.rid)return;
-   var left=deadline&&deadline.timeRemaining?Math.min(12,Math.max(2,deadline.timeRemaining())):4;
+   var left=deadline&&deadline.timeRemaining?Math.min(14,Math.max(3,deadline.timeRemaining())):5;
+   fan3Upgrade(R.route,FAN3.lastI|0);
+   if(!FAN3.q.length)fan3Enqueue(R.route,FAN3.lastI|0);
    fan3Drain(R.route,left);FAN3.readyM=fan3ReadyAheadM(R.route,FAN3.lastI|0);
-  },{timeout:120});
+  },{timeout:80});
  }
 }
 function fan3Inst(kind){
@@ -1081,7 +1110,8 @@ function fan3Draw(VP,cam,fog){
  /* Depth behalten: Overlay sitzt in denselben Weltkoordinaten wie der RawShader-Pass */
  try{
   if(G.R.state&&G.R.state.reset)G.R.state.reset();
-  G.R.render(sc2,camC);
+  var usedPp=typeof fanPpRenderFan3==='function'&&fanPpRenderFan3();
+  if(!usedPp)G.R.render(sc2,camC);
   FAN3._ok=(FAN3._ok||0)+1;
   if(FAN3._ok===1){
    try{if(G&&G.chunks&&typeof R!=='undefined'&&R&&R.route&&isFanGfx(R.route)){Object.keys(G.chunks).forEach(function(k){try{t3Free(G.chunks[k].buf)}catch(e2){}});G.chunks={};G.key=''}}catch(e3){}
@@ -1142,15 +1172,30 @@ if(_startRide_fan){startRide=function(cfg){
 
 /* Test: Objekte voraus (Stationen mit Props) und Snapshot der IDs in Nähe */
 function fan3AheadStats(r,meI){
- if(!r||!FAN3.byI)return {readyM:0,nearIds:[],n:0};
+ if(!r||!FAN3.byI)return {readyM:0,nearIds:[],n:0,trees:0,lod0:0};
  meI=meI==null?FAN3.lastI|0:meI;
  var ready=fan3ReadyAheadM(r,meI),near=[],n=r.n,d,protect=Math.ceil((FAN3.protectM||300)/SEG);
+ var trees=0,lod0=0,viewM=Math.ceil(220/SEG);
  for(d=0;d<=protect;d++){
   var i=((meI+d)%n+n)%n,arr=FAN3.byI[i];
   if(!arr)continue;
-  for(var k=0;k<arr.length;k++)near.push(arr[k].uuid||(arr[k].id+':'+i+':'+k));
+  if((arr._lod==null?2:arr._lod)===0)lod0++;
+  for(var k=0;k<arr.length;k++){
+   near.push(arr[k].uuid||(arr[k].id+':'+i+':'+k));
+   var kind=arr[k].userData&&arr[k].userData.kind;
+   if(kind==='pine'||kind==='pine2'||kind==='maple'||kind==='pineImp')trees++;
+  }
  }
- return {readyM:ready,nearIds:near,n:FAN3.placed?FAN3.placed.length:0,q:FAN3.q?FAN3.q.length:0};
+ /* Sichtfeld-Stichprobe (~220 m voraus): Baumdichte vs v0.16.136 */
+ var viewTrees=0;
+ for(d=0;d<=viewM;d++){
+  var i2=((meI+d)%n+n)%n,a2=FAN3.byI[i2];if(!a2)continue;
+  for(var k2=0;k2<a2.length;k2++){
+   var kd=a2[k2].userData&&a2[k2].userData.kind;
+   if(kd==='pine'||kd==='pine2'||kd==='maple')viewTrees++;
+  }
+ }
+ return {readyM:ready,nearIds:near,n:FAN3.placed?FAN3.placed.length:0,q:FAN3.q?FAN3.q.length:0,trees:trees,lod0:lod0,viewTrees:viewTrees,burstM:fan3BurstM(),hot:FAN3._hot|0};
 }
 /* v0.16.137: Abstand Fuss–Terrain für alle FAN3-Instanzen (Test/Debug) */
 function fan3FootGaps(r){

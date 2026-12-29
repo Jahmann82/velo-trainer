@@ -16,8 +16,8 @@ var HIR_XS=(function(){var r=[4.1,5.2,6.6,9,12,15,19.5,25,32,41,53,69,90,120,165
 function hiRealOn(r){return !!(r&&isHiGfx(r)&&G.spr!==false)}
 function hiRealTexUrl(name){return './assets/tex/'+name}
 var HIR_FILES={asp:'asphalt_diff_512.jpg',aspN:'asphalt_nor_512.jpg',grass:'hi_grass_diff_512.jpg',grassN:'hi_grass_nor_512.jpg',
- rock:'hi_rock_diff_512.jpg',sand:'hi_sand_diff_512.jpg',hill:'hi_hill_diff_1024.jpg',cliff:'hi_cliff_diff_1024.jpg',waterN:'water_nor_512.jpg',
- sky:'hi_sky_1024.jpg',impA:'hi_imp_a_1024.webp',impB:'hi_imp_b_1024.webp',roof:'roof_diff_512.jpg',plas:'plaster_diff_512.jpg',wood:'wood_diff_512.jpg'};
+ rock:'hi_rock_diff_512.jpg',sand:'hi_sand_diff_512.jpg',hill:'hi_hill_diff_1024.webp',cliff:'hi_cliff_diff_1024.webp',waterN:'water_nor_512.jpg',
+ sky:'hi_sky_1024.webp',impA:'hi_imp_a_1024.webp',impB:'hi_imp_b_1024.webp',roof:'roof_diff_512.jpg',plas:'plaster_diff_512.jpg',wood:'wood_diff_512.jpg'};
 
 function hiRealLoadTex(){
  if(HIREAL.load||HIREAL.ready||!window.THREE||!G||!G.ok)return;

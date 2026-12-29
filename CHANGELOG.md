@@ -1,3 +1,10 @@
+## v0.16.145 – 29.12.2026 (Fantasie-Gfx Nacharbeit: Ultra-PP, Prefetch 500 m, WebP)
+- **Ultra:** EffectComposer mit N8AO + ACES + SMAA (nur q3d=3); Vendor nur eine ESM (`postprocessing/build/index.js` + `n8ao/dist/N8AO.js`), keine .d.ts/Duplikate.
+- **Prefetch:** Startpuffer ~500 m (<5 s), Rest Idle; LOD-Upgrade vor der 300-m-Schutzzone; kein Pop neuer Objekte <300 m.
+- **Wald km 2.1:** dichtere Stationen + Upgrade lod2→lod0/1 vor Sichtweite (Dichte ≥ v0.16.136 Stichprobe).
+- **Texturen:** Fantasie/Hi-1024 als WebP (max 1024); Precache inkl. Asphalt/Rock-Face + Vendor-Module; `assets/tex` ~8.8 MB.
+- **Version:** 0.16.145 (143 = #65 see/coast/alp; 144 = swisstopo reserviert).
+
 ## v0.16.141 – 29.12.2026 (Fantasie-Gfx: Bodenkontakt, Ultra, Prefetch 2–3 km)
 - **Bodenkontakt:** FAN3-Modelle mit Fusspunkt = BoundingBox-Min, 5–15 cm Sink; LOD-Nadelbäume fussnormalisiert. Abstand > 0.2 m = FAIL.
 - **Qualität Ultra:** Einstellung `q3d` Auto/Niedrig/Hoch/Ultra (Default Hoch); Ultra nur auf starken Geräten, Auto-Fallback auf Hoch bei niedriger FPS. Höheres DPR/Range-Budget.
