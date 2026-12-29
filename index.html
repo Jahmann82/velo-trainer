@@ -8450,7 +8450,7 @@ function rsLock(id){rsUnlock();RS.id=id;if(!navigator.locks||id==null)return;nav
 function rsUnlock(){RS.id=null;if(RS.rel){RS.rel();RS.rel=null}}
 setInterval(function(){if(!rsLive())return;if(RS.id!==R.start){RS.saved=0;rsLock(R.start)}if(R.samples.length-RS.saved>=RS.EVERY)rsSave()},1000);
 document.addEventListener('visibilitychange',function(){if(document.hidden)rsSave()});
-addEventListener('pagehide',rsSave);
+addEventListener('pagehide',function(){rsSave();rsUnlock()});
 var _endRide1649=endRide;
 endRide=function(keep){
  var id=rsLive()?R.start:null,res=_endRide1649.apply(this,arguments);
@@ -8467,7 +8467,14 @@ function rsFind(){
 function rsRender(){var el=$('#rideRecover');if(!el)return;var s=RS.cur;el.style.display=s?'':'none';if(!s){el.innerHTML='';return}
  el.innerHTML='<h2>Unterbrochene Fahrt gefunden</h2><p>'+escHtml(s.route)+' · '+new Date(s.id).toLocaleString('de-CH',{dateStyle:'short',timeStyle:'short'})+' · '+fmtT(s.r.t)+' · '+(s.r.dist/1000).toFixed(1)+' km</p>'
   +'<div class="row"><button class="go" id="rsResume">▶ Weiterfahren</button><button id="rsKeep">Speichern</button><button data-act="recdrop" id="rsDrop">Verwerfen</button></div>'}
-function rsCheck(){if(R)return Promise.resolve(null);return rsFind().then(function(s){if(R)return null;RS.cur=s;rsRender();if(s&&curScreen==='home'){var b=$('#rsResume');if(b)b.focus()}return s})}
+function rsHeldRide(){if(!navigator.locks||!navigator.locks.query)return Promise.resolve(false);return navigator.locks.query().then(function(q){return (q.held||[]).some(function(l){return /^iw-ride-/.test(l.name)})}).catch(function(){return false})}
+function rsCheck(retry){if(R)return Promise.resolve(null);return rsFind().then(function(s){if(R)return null;
+ /* Nach Neuladen kann der Web-Lock des alten Tabs noch kurz gehalten sein. Nur dann erneut suchen, sonst bleibt Verwerfen hängen. */
+ if(!s&&retry&&(rsCheck._n||0)<24){return rsHeldRide().then(function(held){
+  /* Kurz nach dem Neuladen kann der Lock schon weg sein, der Stand aber noch fehlen. Verwerfen ruft ohne retry. */
+  if(!held&&(rsCheck._n||0)>=6){rsCheck._n=0;RS.cur=null;rsRender();return null}
+  rsCheck._n=(rsCheck._n||0)+1;return new Promise(function(res){setTimeout(function(){res(rsCheck(true))},50)})})}
+ rsCheck._n=0;RS.cur=s;rsRender();if(s&&curScreen==='home'){var b=$('#rsResume');if(b)b.focus()}return s})}
 function rsRestore(){var s=RS.cur;if(!s||R)return false;RS.cur=null;rsRender();
  startRide(s.cfg);if(s.env)ENV=s.env;Object.assign(R,s.r);
  /* v0.16.50: gesicherte Bots aus älteren Versionen auf die neuen Trainingswatt umstellen und Körpergewicht ergänzen */
@@ -8478,10 +8485,10 @@ function rsRestore(){var s=RS.cur;if(!s||R)return false;RS.cur=null;rsRender();
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#rideRecover button');if(!b)return;
  if(b.id==='rsResume'){if(rsRestore()){pause(true);toast('Fahrt wiederhergestellt – «Weiter», wenn du bereit bist',3500)}}
  else if(b.id==='rsKeep'){var s=rsRestore();if(s){R.endAt=s.at;endRide(true)}}
- else if(b.id==='rsDrop'&&RS.cur){rsDel(RS.cur.id).then(rsCheck).then(function(){if(!RS.cur)focusFirst($('#home'))})}});
+ else if(b.id==='rsDrop'&&RS.cur){rsDel(RS.cur.id).then(function(){return rsCheck(false)}).then(function(){if(!RS.cur)focusFirst($('#home'))})}});
 var _show1649=show;
-show=function(id){var r=_show1649.apply(this,arguments);if(id==='home'&&!R)rsCheck();return r};
-rsCheck();
+show=function(id){var r=_show1649.apply(this,arguments);if(id==='home'&&!R)rsCheck(!RS.cur);return r};
+rsCheck(true);
 window.VT.recover={RS:RS,save:rsSave,check:rsCheck};
 /* ========== Server-Sync (Variante B) – kein Migrate, Server = Hauptablage ==========
  * Nutzertrennung: Beim Wechsel der Community-Nutzer-ID wird der lokale Zwischenspeicher
@@ -9274,7 +9281,7 @@ function hiGfxVillage(r,i){
  if(bg==='alps'){var e=r.el[i],lo=r.minE||0,hi=r.maxE||1;return (e-lo)/(hi-lo+.01)<.42||Math.abs(r.gr[i])<.035}
  return Math.abs(r.gr[i]||0)<.045}
 
-/* Häuser mind. ~11 m abseits (kein Anschnitt vor der Kamera, nichts auf der Fahrbahn) */
+/* Häuser mind. ~9 m abseits (dichte Dorfzeile, kein Anschnitt auf der Fahrbahn) */
 function hiGfxDecorate(r){
  if(!r||!r.sp||r._hiGfxDecor3)return;r._hiGfxDecor3=1;r._hiGfxDecor2=1;r.hiGfx=1;
  var N=r.n,bg=r.theme.bg,water=(bg==='sea'||bg==='lake'),alp=bg==='alps';
@@ -9298,23 +9305,8 @@ function hiGfxDecorate(r){
   /* Laternen am Trottoirrand */
   if(i%14===0)arr.push({t:'lamp',x:sideLand*(5.45+hash(i*3.3)*.2)});
   if(vil&&i%20===7)arr.push({t:'lamp',x:-sideLand*(5.45+hash(i*5.1)*.15)});
-  /* Parkierte Autos – Bankett, sichtbar, nicht kamera-nah */
-  if(vil&&i%16===4&&hash(i*13.1)<.85){
-   var cx=sideLand*(7.1+hash(i*2.7)*.35);
-   if(!(water&&cx>0))arr.push({t:'car',x:cx})}
-  if(vil&&i%32===14&&hash(i*19.4)<.55){
-   var cx2=-sideLand*(7.15+hash(i*4.8)*.3);
-   if(!(water&&cx2>0))arr.push({t:'car',x:cx2})}
-  /* Leitplanke */
-  if(alp){
-   if(i%2===0)arr.push({t:'rail',x:4.48+hash(i)*.08});
-   if(i%2===1)arr.push({t:'rail',x:-(4.48+hash(i*1.7)*.08)});
-   if(i%14===0)arr.push({t:'pole',x:-4.85});
-  }else if(i%4===0&&!(water&&sideLand>0))arr.push({t:'rail',x:sideLand*(4.48+hash(i)*.1)});
-  /* Niedrige Steinmauer hinter dem Trottoir */
-  if(vil&&i%11===0&&hash(i*7.1)<.45){
-   var wx=sideLand*(6.2+hash(i*1.9)*.2);
-   if(!(water&&wx>0))arr.push({t:'wall',x:wx})}
+  /* Keine parkierenden Autos: GLTF-Autos wirkten durchscheinend; prozedurale Fallback-Autos ebenfalls. */
+  /* v0.16.120: keine Lattenzaun-Rails / Steinplatten – Leitplanke setzt 31-hi-gfx-real.js */
   /* Ortsschild */
   if(vil&&i%160===40)arr.push({t:'sign',x:sideLand*5.85});
   /* Buesche / Baeume unterschiedlicher Groesse */
@@ -9325,7 +9317,7 @@ function hiGfxDecorate(r){
   if(vil&&i%3===0&&hash(i*14.1)<.55)arr.push({t:'bush',x:sideLand*(6.5+hash(i)*.4),sc:.35+hash(i*2)*.35});
  }
 }
-['see','coast','alp'].forEach(function(id){var r=ROUTES[id];if(r){r._hiGfxDecor=0;r._hiGfxDecor2=0;hiGfxDecorate(r)}});
+['see','coast','alp'].forEach(function(id){var r=ROUTES[id];if(r){r._hiGfxDecor=0;r._hiGfxDecor2=0;r._hiGfxDecor3=0;hiGfxDecorate(r)}});
 
 /* --- Haus: Satteldach, Ueberstand, Fenster mit Sprossen/Laeden, variable Fassaden --- */
 function house16119(A,p,a,t,h,h2){
@@ -9490,7 +9482,7 @@ spr3=function(A,r,i,so,O,water,hgt){
   if(water&&x>6&&(t==='house'||t==='chalet'||t==='car'||t==='lamp'||t==='wall'||t==='sign'))x=-Math.abs(x);
   var C=rpos(r,i),R0=rright(r,i),y=hgt(x,i),p=[C[0]+R0[0]*x-O[0],C[1]+y-O[1],C[2]+R0[2]*x-O[2]],a=Math.atan2(R0[2],-R0[0])+Math.PI/2,h=hash(i*17+3);
   if(t==='house'||t==='chalet'){house16119(A,p,a,t,h,hash(i*31+7));return}
-  if(t==='car'){car16119(A,p,a,h);return}
+  if(t==='car')return;
   if(t==='lamp'){lamp16119(A,p,a);return}
   if(t==='rail'){rail16119(A,p,a);return}
   if(t==='wall'){wall16119(A,p,a,h);return}
@@ -9574,22 +9566,6 @@ buildChunk=function(r,c){
  }
  return {o:O,buf:mkBuf(A),used:performance.now()}};
 
-/* Dichtere, vielfaeltigere Vegetation */
-var _buildInst11_hi=buildInst11;
-buildInst11=function(r){
- _buildInst11_hi(r);
- if(!isHiGfx(r)||!G.i11||!G.i11.bk)return;
- var o=G.i11,bg=r.theme.bg,water=(bg==='sea'||bg==='lake'),hgt=terr11(r),N=r.n,nC=o.nC;
- function put(kind,i,off,sc,tint){if(Math.abs(terrClamp1651(r,i,off)-off)>.01||houseOnOtherRoad1651(r,i,off,9))return;var C=rpos(r,i),R0=rright(r,i),y=C[1]+hgt(off,i),b=o.bk[Math.min(nC-1,Math.floor(i/CH))];b[kind].push(C[0]+R0[0]*off,y,C[2]+R0[2]*off,hash(i*7+off)*6.28,sc,tint[0],tint[1],tint[2]);
-  if(kind!=='grass')b.sh.push(C[0]+R0[0]*off,y,C[2]+R0[2]*off,0,1,sc*1.5,sc*1.5,0)}
- for(var i=0;i<N;i++){[-1,1].forEach(function(sd){if(water&&sd>0)return;
-  if(i%2===0&&hash(i*14.2+sd)<.65)put(bg==='alps'?'pine':'tree',i,sd*(9.5+hash(i*3.8)*15),.5+hash(i*4.4)*.9,[.9+hash(i)*.15,.85+hash(i*2)*.2,.82]);
-  if(i%3===1&&hash(i*16.1+sd)<.75)put('bush',i,sd*(6.4+hash(i*2.4)*5),.45+hash(i)*.8,[1,.92+hash(i*3)*.15,.88]);
-  if(i%4===2&&hash(i*17.7+sd)<.5)put(bg==='alps'?'pine':'tree',i,sd*(20+hash(i*6)*26),.8+hash(i*5)*.95,[.88,.95,.85]);
-  if(i%2===1&&hash(i*18.3+sd)<.88&&bg!=='desert')put('grass',i,sd*(5.5+hash(i*1.5)*6),.6+hash(i)*.8,[.92,1,.86]);
- })}
- o.visKey=null};
-
 /* Hi-Gfx-Fahrer-Mesh (Yaw/Pitch/Pedale unveraendert) */
 var _t3Reset_hi=typeof t3Reset==='function'?t3Reset:null;
 if(_t3Reset_hi)t3Reset=function(){_t3Reset_hi();G.riderHi=null};
@@ -9606,6 +9582,565 @@ if(_startRide_hi){
 /* Nach erfolgreichem Frame upgraden (mkBuf braucht WebGL) */
 var _render_hiRider=render;
 render=function(){var out=_render_hiRider.apply(this,arguments);syncRiderHi16119();return out};
+/* Automatisch erzeugt von tools/bake-hi-impostors.js (Poly Haven CC0). [Art, Atlas, u, v, du, dv, halbe Breite m, Höhe m, Füllgrad] */
+var HI_IMP=[["bush",0,0.00391,0.75391,0.24219,0.24219,1.175,2.351,0.995],["bush",0,0.25391,0.75391,0.24219,0.24219,1.002,2.004,0.995],["bush",0,0.50391,0.75391,0.24219,0.24219,0.924,1.849,0.909],["bush",0,0.75391,0.75391,0.24219,0.24219,0.715,1.431,0.995],["bush2",1,0.00391,0.75391,0.11719,0.24219,0.553,2.285,0.569],["grass",1,0.00391,0.50391,0.49219,0.24121,0.819,0.803,0.961],["grass",1,0.50391,0.50391,0.49219,0.24121,0.879,0.863,0.999],["grass2",1,0.12891,0.75391,0.24219,0.24023,0.431,0.854,0.874],["pine",1,0.00391,0.00391,0.24219,0.49121,3.006,12.194,0.723],["pine",1,0.25391,0.00391,0.24219,0.49219,2.522,10.25,0.76],["pine",1,0.50391,0.00391,0.24219,0.49121,2.575,10.443,0.565],["pine",1,0.75391,0.00391,0.24219,0.48828,2.842,11.459,1.003],["rock",1,0.37891,0.75391,0.24219,0.24219,0.721,1.442,0.696],["rock",1,0.62891,0.75391,0.24219,0.24219,0.792,1.585,0.633],["rock",1,0.87891,0.75391,0.11719,0.11719,0.74,1.48,0.678],["rock",1,0.87891,0.87891,0.11719,0.11719,0.836,1.672,0.601],["tree",0,0.50391,0.00391,0.24219,0.24219,2.526,5.053,0.995],["tree",0,0.25391,0.50391,0.24219,0.24219,2.561,5.123,0.981],["tree",0,0.75391,0.25391,0.24219,0.24219,2.86,5.719,0.596],["tree",0,0.50391,0.50391,0.24219,0.24219,3.098,6.196,0.55],["tree",0,0.75391,0.00391,0.24219,0.24219,12.774,25.549,0.762],["tree",0,0.00391,0.50391,0.24219,0.24219,10.287,20.574,0.946],["tree",0,0.00391,0.00391,0.49219,0.49219,2.29,4.58,0.995],["tree",0,0.50391,0.25391,0.24219,0.24219,2.557,5.114,0.891],["tree",0,0.75391,0.50391,0.24219,0.24219,2.29,4.58,0.995]];
+/* ========== v0.16.136: Hi-Gfx Realismus (see/coast/alp) ==========
+   CC0-PBR-Texturen (Poly Haven), gebackener HDRI-Himmel, ACES-Tonemapping im Shader.
+   Vegetation als vorbeleuchtete LOD-Impostoren (tools/bake-hi-impostors.js), Häuser als GLB.
+   Alles wird einmal pro Geländestück gebaut und exakt auf das gezeichnete Geländedreieck gesetzt. */
+var HIREAL={ready:0,load:0,tex:{},mats:null,fb:null,gltfOk:0,gltfLoad:0,houses:{house:[],chalet:[]},houseIM:null,
+ sun:[-.552,.62,.559],frame:-1,imp:{},U:{},lodVis:0,lodTot:0};
+(function(){var s=HIREAL.sun,l=Math.hypot(s[0],s[1],s[2]);HIREAL.sun=[s[0]/l,s[1]/l,s[2]/l]})();
+HI_IMP.forEach(function(e){(HIREAL.imp[e[0]]=HIREAL.imp[e[0]]||[]).push(e)});
+
+var MAT_AUTO=0,MAT_WATER=.05,MAT_ROAD=.12,MAT_GRASS=.22,MAT_WALK=.32,MAT_SAND=.35,MAT_ROOF=.42,MAT_WALL=.52,MAT_WOOD=.62,MAT_METAL=.72,MAT_LEAF=.82;
+/* Eigene Codes bleiben von den gemeinsamen MAT_*-Werten aus 32-gfx-gpx.js unabhängig */
+var HIR_WATER=.05,HIR_ROAD=.12,HIR_GRASS=.22,HIR_WALK=.32,HIR_SAND=.38,HIR_ROCK=.46,HIR_SOLID=.56,HIR_WOOD=.66,HIR_METAL=.76;
+var HIR_SINK=.10;
+var HIR_XS=(function(){var r=[4.1,5.2,6.6,9,12,15,19.5,25,32,41,53,69,90,120,165,230,310,400],a=[];for(var k=r.length-1;k>=0;k--)a.push(-r[k]);return a.concat(r)})();
+
+function hiRealOn(r){return !!(r&&isHiGfx(r)&&G.spr!==false)}
+function hiRealTexUrl(name){return './assets/tex/'+name}
+var HIR_FILES={asp:'asphalt_diff_512.jpg',aspN:'asphalt_nor_512.jpg',grass:'hi_grass_diff_512.jpg',grassN:'hi_grass_nor_512.jpg',
+ rock:'hi_rock_diff_512.jpg',sand:'hi_sand_diff_512.jpg',hill:'hi_hill_diff_1024.jpg',cliff:'hi_cliff_diff_1024.jpg',waterN:'water_nor_512.jpg',
+ sky:'hi_sky_1024.jpg',impA:'hi_imp_a_1024.webp',impB:'hi_imp_b_1024.webp',roof:'roof_diff_512.jpg',plas:'plaster_diff_512.jpg',wood:'wood_diff_512.jpg'};
+
+function hiRealLoadTex(){
+ if(HIREAL.load||HIREAL.ready||!window.THREE||!G||!G.ok)return;
+ HIREAL.load=1;
+ var TH=window.THREE,loader=new TH.TextureLoader(),keys=Object.keys(HIR_FILES),done=0;
+ var soft=/swiftshader|llvmpipe|software/i.test(G.renderer||'');var an=soft?1:Math.min(4,(G.R.capabilities.getMaxAnisotropy&&G.R.capabilities.getMaxAnisotropy())||1);
+ function fin(){if(++done<keys.length)return;HIREAL.ready=1;hiRealBuildMats();dlog('Hi-Gfx-Texturen geladen')}
+ keys.forEach(function(k){
+  loader.load(hiRealTexUrl(HIR_FILES[k]),function(t){
+   t.colorSpace=TH.NoColorSpace;t.wrapS=t.wrapT=TH.RepeatWrapping;t.anisotropy=an;
+   t.generateMipmaps=true;t.minFilter=TH.LinearMipmapLinearFilter;t.magFilter=TH.LinearFilter;
+   if(k==='sky'){t.wrapT=TH.ClampToEdgeWrapping;t.anisotropy=1;t.generateMipmaps=false;t.minFilter=TH.LinearFilter}
+   if(k==='impA'||k==='impB'){t.wrapS=t.wrapT=TH.ClampToEdgeWrapping;t.anisotropy=1}
+   HIREAL.tex[k]=t;fin();
+  },undefined,function(){var d=new TH.DataTexture(new Uint8Array([110,120,100,255]),1,1);d.needsUpdate=true;HIREAL.tex[k]=d;fin()});
+ });
+ hiRealLoadGltf();
+}
+
+var HIR_PREC='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
+/* Gemeinsames Licht: linear arbeiten, ACES-Kurve (Narkowicz), Distanzdunst im Anzeigeraum */
+var HIR_LIGHT='uniform vec3 uSunC;uniform vec3 uAmb;uniform vec3 uHaze;uniform vec3 uHazeR;'
+ +'vec3 lin(vec3 c){return c*c;}'
+ +'vec3 aces(vec3 c){return sqrt(clamp((c*(2.51*c+0.03))/(c*(2.43*c+0.59)+0.14),0.0,1.0));}'
+ +'vec3 haze(vec3 c,float d){float f=clamp((d-uHazeR.x)/(uHazeR.y-uHazeR.x),0.0,1.0);f=f*(1.6-0.6*f);return mix(c,uHaze,f*uHazeR.z);}'
+ +'vec3 lit(vec3 alb,float l){return alb*(uAmb+uSunC*l);}';
+function hiRealUni(extra){
+ var L=[['uM',m4()],['uVP',m4()],['uCam',[0,0,0]],['uSunC',[1,1,1]],['uAmb',[.4,.4,.4]],['uHaze',[.8,.85,.9]],['uHazeR',[20,1400,.9]]];
+ return t3Uni(L.concat(extra||[]));
+}
+
+function hiRealBuildMats(){
+ var T=HIREAL.tex,M={};
+ var VS='attribute vec3 aP;attribute vec4 aC;uniform mat4 uM,uVP;uniform vec3 uCam;varying vec3 vW;varying vec4 vC;varying vec3 vR;'
+  +'void main(){vec4 w=uM*vec4(aP,1.0);vR=w.xyz;vW=w.xyz+uCam;vC=aC;gl_Position=uVP*w;}';
+ var FS=HIR_PREC+HIR_LIGHT+'varying vec3 vW;varying vec4 vC;varying vec3 vR;uniform vec3 uSun;uniform float uAlp;uniform float uSkyK;'
+  +'uniform sampler2D uAsp,uAspN,uGrass,uGrassN,uRock,uSand,uHill,uCliff,uWaterN,uSky;'
+  +'float lum(vec3 c){return dot(c,vec3(0.3,0.59,0.11));}'
+  +'void main(){float m=vC.a,d=length(vR);vec3 c;vec2 p=vW.xz;'
+  +'if(m>0.17&&m<0.27){' /* Wiese: vC.rgb = Licht, Felsanteil, Wald/Makro */
+  +' float l=vC.r,rk=vC.g,ma=vC.b;'
+  +' vec3 h=texture2D(uHill,p*0.012).rgb;float farK=smoothstep(12.0,70.0,d);vec3 alb;'
+  +' if(d<70.0){vec3 g1=texture2D(uGrass,p*0.36).rgb;vec3 n=texture2D(uGrassN,mat2(0.8,0.6,-0.6,0.8)*p*0.11).rgb*2.0-1.0;'
+  +'  l*=1.0+(n.x*uSun.x+n.y*uSun.z)*0.8*(1.0-farK);alb=mix(g1*(0.68+lum(h)*1.0),h,farK);}'
+  +' else alb=h;'
+  +' alb*=mix(vec3(1.1,1.05,0.94),vec3(0.62,0.74,0.62),ma);'
+  +' if(rk>0.15){float r2=smoothstep(0.25,0.7,rk+(lum(h)-0.3)*0.8);'
+  +'  vec3 rr=d<70.0?texture2D(uRock,vec2(p.x+p.y,vW.y)*0.16).rgb:texture2D(uCliff,vec2(p.x*0.7+p.y*0.7,vW.y*0.9+p.x*0.3)*0.018).rgb;'
+  +'  alb=mix(alb,rr,r2*0.92);}'
+  +' c=lit(lin(alb*0.98),l*0.82);}'
+  +'else if(m>0.08&&m<0.17){'
+  +' vec2 uv=p*0.32;float g=texture2D(uAsp,uv).g;vec3 n=texture2D(uAspN,uv).rgb*2.0-1.0;'
+  +' vec3 alb=vec3(0.31,0.315,0.33)*(0.5+1.0*g);'
+  +' float x=abs(vC.r),edge=smoothstep(3.36,3.38,x)*(1.0-smoothstep(3.5,3.52,x));'
+  +' float mid=(1.0-smoothstep(0.07,0.09,x))*vC.g;'
+  +' alb=mix(alb,vec3(0.86,0.86,0.84)*(0.9+0.2*g),max(edge,mid));'
+  +' alb=mix(alb,vec3(0.42,0.40,0.37)*(0.6+0.8*g),smoothstep(3.72,3.78,x));'
+  +' float l=0.9+(n.x*uSun.x+n.y*uSun.z)*0.5;float sp=1.0-vR.y/d;sp*=sp;'
+  +' c=lit(lin(alb),l)+sp*sp*(n.z-0.8)*0.12;}'
+  +'else if(m<0.08){' /* Wasser mit Himmelsspiegelung */
+  +' vec3 n1=texture2D(uWaterN,p*0.05).xyz*2.0-1.0,n2=texture2D(uWaterN,p.yx*0.13+vec2(0.37,0.71)).xyz*2.0-1.0;'
+  +' vec2 w=(n1.xy+n2.xy*0.7)*(1.0-smoothstep(60.0,600.0,d)*0.85);'
+  +' vec3 N=normalize(vec3(w.x*0.35,1.0,w.y*0.35)),V=-vR/d;'
+  +' float fr=1.0-max(dot(N,V),0.0);fr*=fr;fr=0.05+0.75*fr*fr;'
+  +' vec3 R=reflect(-V,N);vec3 sk=texture2D(uSky,vec2(atan(R.z,R.x)/6.2832,clamp(R.y*0.9+0.04,0.0,1.0))).rgb;'
+  +' c=mix(aces(lit(vec3(0.01,0.07,0.12),0.8)),sk*uSkyK,clamp(fr*1.1,0.0,0.85));'
+  +' float sd=max(dot(R,uSun),0.0);c+=vec3(1.0,0.95,0.85)*smoothstep(0.985,1.0,sd)*0.8;'
+  +' gl_FragColor=vec4(haze(c,d),1.0);return;}'
+  +'else if(m<0.35){'
+  +' vec2 f=fract(p*1.5);float jt=smoothstep(0.0,0.06,min(min(f.x,f.y),min(1.0-f.x,1.0-f.y)));'
+  +' float g=texture2D(uRock,p*0.5).g;'
+  +' c=lit(lin(vec3(0.6,0.59,0.56)*(0.5+g*0.5)*mix(1.0,mix(0.75,1.0,jt),1.0-smoothstep(8.0,40.0,d))),vC.r);}'
+  +'else if(m<0.42){c=lit(lin(texture2D(uSand,p*0.25).rgb),vC.r*0.9);}'
+  +'else if(m<0.51){c=lit(lin(texture2D(uRock,vec2(p.x+p.y,vW.y+p.y*0.5)*0.35).rgb),vC.r*0.9);}'
+  +'else c=lit(lin(vC.rgb),m>0.71?0.7:1.0);'
+  +'gl_FragColor=vec4(haze(aces(c),d),1.0);}';
+ M.main=t3Mat(VS,FS,hiRealUni([['uSun',HIREAL.sun],['uAlp',0],['uSkyK',1],['uAsp',T.asp],['uAspN',T.aspN],['uGrass',T.grass],['uGrassN',T.grassN],
+  ['uRock',T.rock],['uSand',T.sand],['uHill',T.hill],['uCliff',T.cliff],['uWaterN',T.waterN],['uSky',T.sky]]));
+
+ /* Häuser */
+ var HV='attribute vec3 aP;attribute vec4 aC;attribute vec2 aU;uniform mat4 uM,uVP;varying vec4 vC;varying vec2 vU;varying float vD;'
+  +'void main(){vec4 w=uM*vec4(aP,1.0);vD=length(w.xyz);vC=aC;vU=aU;gl_Position=uVP*w;}';
+ var HF=HIR_PREC+HIR_LIGHT+'varying vec4 vC;varying vec2 vU;varying float vD;uniform sampler2D uPlas,uRoof,uWood;'
+  +'float lum(vec3 c){return dot(c,vec3(0.3,0.59,0.11));}'
+  +'void main(){float m=vC.a;vec3 a=vC.rgb;float k=1.0;'
+  +'if(m<0.2)k=0.1+lum(texture2D(uPlas,vU*2.0).rgb)*1.35;'
+  +'else if(m<0.4)k=0.25+lum(texture2D(uRoof,vU).rgb)*2.1;'
+  +'else if(m<0.6)k=0.6+lum(texture2D(uWood,vU).rgb)*1.6;'
+  +'vec3 c=lin(a*k)*(uAmb+uSunC*0.55);'
+  +'if(m>0.8)c+=uAmb*0.25;'
+  +'gl_FragColor=vec4(haze(aces(c),vD),1.0);}';
+ M.house=t3Mat(HV,HF,hiRealUni([['uPlas',T.plas],['uRoof',T.roof],['uWood',T.wood]]));
+
+ /* Impostor-Instanzen: zum Betrachter gedreht, Fuss bei iA.y */
+ var IV='attribute vec2 aP;attribute vec4 iA,iB,iC;uniform mat4 uM,uVP;uniform float uLod;varying vec2 vU;varying vec3 vI;varying float vD;'
+  +'void main(){vec3 b=(uM*vec4(iA.xyz,1.0)).xyz;float d=length(b);float lim=iC.z*uLod;'
+  +'float s=1.0-smoothstep(lim*0.82,lim,d);vec2 to=normalize(b.xz+vec2(1e-4));vec2 rt=vec2(-to.y,to.x);'
+  +'vec3 w=b+vec3(rt.x*aP.x*iA.w*s,aP.y*iC.x*s,rt.y*aP.x*iA.w*s);'
+  +'vU=iB.xy+vec2(aP.x*0.5+0.5,1.0-aP.y)*iB.zw;vU.y=1.0-vU.y;vI=vec3(iC.y,iC.w,aP.y);vD=d;gl_Position=uVP*vec4(w,1.0);}';
+ var IF=HIR_PREC+HIR_LIGHT+'varying vec2 vU;varying vec3 vI;varying float vD;uniform sampler2D uA,uB;'
+  +'void main(){vec4 t;if(vI.y<0.5)t=texture2D(uA,vU);else t=texture2D(uB,vU);'
+  +'if(t.a<0.36-0.12*smoothstep(40.0,250.0,vD))discard;'
+  +'vec3 a=t.rgb;a=a*vec3(0.92,1.04,0.86);'
+  +'vec3 c=lin(a*vI.x)*(uAmb*1.05+uSunC*0.75);'
+  +'gl_FragColor=vec4(haze(aces(c),vD),1.0);}';
+ M.imp=t3Mat(IV,IF,hiRealUni([['uLod',1],['uA',T.impA],['uB',T.impB]]));
+
+ /* Weiche Schatten nur in der Nähe */
+ var SV='attribute vec3 aP;attribute vec3 aQ;uniform mat4 uM,uVP;varying vec3 vQ;varying float vD;void main(){vec4 w=uM*vec4(aP,1.0);vQ=aQ;vD=length(w.xyz);gl_Position=uVP*w;}';
+ var SF='precision mediump float;varying vec3 vQ;varying float vD;uniform float uK;void main(){float r=length(vQ.xy);if(r>1.0)discard;'
+  +'float a=(1.0-smoothstep(0.15,1.0,r))*vQ.z*uK*(1.0-smoothstep(35.0,70.0,vD));gl_FragColor=vec4(0.02,0.04,0.03,a);}';
+ M.shadow=t3Mat(SV,SF,t3Uni([['uM',m4()],['uVP',m4()],['uK',1]]),{blend:1});
+
+ /* HDRI-Himmel */
+ var KV='attribute vec2 aS;uniform mat4 uInv;varying vec3 vD;void main(){vec4 p=uInv*vec4(aS,1.0,1.0);vD=p.xyz/p.w;gl_Position=vec4(aS,0.9999,1.0);}';
+ var KF='precision mediump float;varying vec3 vD;uniform sampler2D uSky;uniform vec3 uTop,uHor,uTint;uniform float uMix,uRot;'
+  +'void main(){vec3 d=normalize(vD);float el=asin(clamp(d.y,0.0,1.0))/1.5708;'
+  +'vec2 uv=vec2(atan(d.z,d.x)/6.2832+uRot,max(el,0.004));vec3 h=texture2D(uSky,uv).rgb*uTint;h=mix(vec3(dot(h,vec3(0.33))),h,1.15)*0.97;'
+  +'vec3 g=mix(uHor,uTop,pow(clamp(el*1.6,0.0,1.0),0.7));'
+  +'vec3 c=mix(g,h,uMix);c=mix(uHor,c,smoothstep(-0.01,0.07,d.y));gl_FragColor=vec4(c,1.0);}';
+ M.sky=t3Mat(KV,KF,t3Uni([['uInv',m4()],['uSky',T.sky],['uTop',[0,0,0]],['uHor',[0,0,0]],['uTint',[1,1,1]],['uMix',1],['uRot',0]]),{noDepth:1});
+
+ /* Fernhügel mit Fels- und Waldtextur */
+ var RV=RING_VS.replace('void main(){','varying vec3 vW;void main(){vW=aP;');
+ var RF=HIR_PREC+HIR_LIGHT+'varying vec3 vC;varying vec3 vW;varying float vD;varying float vEl;varying float vCrest;varying float vLayer;'
+  +'uniform vec3 uFog;uniform vec2 uFogR;uniform float uFogMax;uniform float uDark;uniform float uAlp;uniform sampler2D uHill,uCliff;'
+  +'float lum(vec3 c){return dot(c,vec3(0.3,0.59,0.11));}'
+  +'void main(){float base=lum(vC);vec2 p=vW.xz;vec2 q=vec2(p.x*0.83+p.y*0.56,vW.y*1.1+p.y*0.35);'
+  +'vec3 h=texture2D(uHill,q*0.0021).rgb;vec3 h2=texture2D(uHill,p*0.0071+vec2(vW.y*0.004)).rgb;'
+  +'vec3 cl=texture2D(uCliff,q*0.0017).rgb;'
+  +'float snow=smoothstep(0.70,0.86,base);'
+  +'float rock=clamp((vC.r-vC.g)*3.0+0.2+uAlp*smoothstep(-0.02,0.18,vEl)*0.75+smoothstep(0.2,0.3,base)*0.2,0.0,1.0);'
+  +'vec3 tex=mix(h*1.1*(0.45+lum(h2)*1.8),cl*(0.5+lum(h2)*1.5),rock);'
+  +'float shade=clamp(base/0.36,0.3,1.6);'
+  +'vec3 a=mix(tex*shade,vC,snow);'
+  +'vec3 c=aces(lit(lin(a),0.62));'
+  +'float f=clamp((vD-300.0)/2900.0,0.0,1.0);'
+  +'c=mix(c,uHaze,0.10+f*0.42*(uFogMax>0.6?1.8:1.0));'
+  +'float edge=smoothstep(0.04,0.36,vCrest)*smoothstep(0.95,0.26,vCrest);c*=1.0-edge*0.4;'
+  +'gl_FragColor=vec4(clamp(c,0.0,1.0),1.0);}';
+ var ru=[];['uFog','uFogR','uFogMax','uA','uDark','uHzC','uFarK','uAlps','uSideK','uEdgeK','uCrestK'].forEach(function(k){ru.push([k,0])});
+ ru.push(['uEye',[0,0]],['uFwd',[0,1]],['uAlp',0],['uHill',T.hill],['uCliff',T.cliff]);
+ M.ring=t3Mat(RV,RF,hiRealUni(ru),{blend:1});M.ring.depthWrite=false;
+ HIREAL.mats=M;HIREAL.frame=-1;
+}
+
+/* Bis die Texturen da sind: einfache Flächenfarben statt leerer Szene */
+function hiRealFallback(){
+ if(HIREAL.fb)return HIREAL.fb;
+ var VS='attribute vec3 aP;attribute vec4 aC;uniform mat4 uM,uVP;varying vec4 vC;varying float vD;void main(){vec4 w=uM*vec4(aP,1.0);vD=length(w.xyz);vC=aC;gl_Position=uVP*w;}';
+ var FS='precision mediump float;varying vec4 vC;varying float vD;uniform vec3 uFog;uniform vec2 uFogR;uniform float uDark;'
+  +'void main(){float m=vC.a;vec3 c=vC.rgb;'
+  +'if(m<0.08)c=vec3(.16,.38,.5);else if(m<0.17)c=vec3(.33);else if(m<0.27)c=mix(vec3(.25,.36,.14),vec3(.45,.45,.42),vC.g)*vC.r;'
+  +'else if(m<0.35)c=vec3(.55);else if(m<0.42)c=vec3(.7,.62,.47);else if(m<0.51)c=vec3(.45);'
+  +'float f=clamp((vD-uFogR.x)/(uFogR.y-uFogR.x),0.0,1.0);gl_FragColor=vec4(mix(c*uDark,uFog,f),1.0);}';
+ HIREAL.fb=t3Mat(VS,FS,t3Uni([['uM',m4()],['uVP',m4()],['uFog',[0,0,0]],['uFogR',[0,1]],['uDark',1]]));
+ return HIREAL.fb;
+}
+
+/* Minimal-GLB-Parser für die Häuser: Teile, Normalen, UV und exakte Bounding-Box */
+function hiRealParseGlb(ab){
+ var dv=new DataView(ab);if(dv.getUint32(0,true)!==0x46546C67)throw new Error('kein GLB');
+ var json=null,bin=null,off=12;
+ while(off+8<=ab.byteLength){var cl=dv.getUint32(off,true),ct=dv.getUint32(off+4,true);off+=8;
+  if(ct===0x4E4F534A)json=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,off,cl)));else if(ct===0x004E4942)bin=ab.slice(off,off+cl);off+=cl}
+ function acc(i){var a=json.accessors[i],bv=json.bufferViews[a.bufferView],o=(bv.byteOffset||0)+(a.byteOffset||0),n=a.count*({VEC3:3,VEC2:2,VEC4:4}[a.type]||1);
+  var C=a.componentType===5126?Float32Array:a.componentType===5125?Uint32Array:Uint16Array;return new C(bin.slice(o,o+n*C.BYTES_PER_ELEMENT))}
+ var parts=[],min=[1e9,1e9,1e9],max=[-1e9,-1e9,-1e9];
+ json.meshes.forEach(function(me){me.primitives.forEach(function(pr){
+  var m=json.materials[pr.material],P=acc(pr.attributes.POSITION),N=acc(pr.attributes.NORMAL),U=pr.attributes.TEXCOORD_0!=null?acc(pr.attributes.TEXCOORD_0):new Float32Array(P.length/3*2),I=acc(pr.indices);
+  for(var i=0;i<P.length;i+=3)for(var k=0;k<3;k++){min[k]=Math.min(min[k],P[i+k]);max[k]=Math.max(max[k],P[i+k])}
+  parts.push({name:m.name,col:(m.pbrMetallicRoughness.baseColorFactor||[1,1,1]).slice(0,3),P:P,N:N,U:U,I:I})})});
+ return {parts:parts,min:min,max:max};
+}
+function hiRealLoadGltf(){
+ if(HIREAL.gltfLoad||!window.THREE)return;HIREAL.gltfLoad=1;
+ var files=[['house','house_a'],['house','house_b'],['house','house_c'],['house','house_d'],['house','house_e'],['house','house_f'],['chalet','chalet_a'],['chalet','chalet_b'],['chalet','chalet_c']];
+ var order=[],left=files.length;
+ files.forEach(function(f,n){fetch('./assets/models/'+f[1]+'.glb').then(function(r){if(!r.ok)throw new Error(f[1]+' '+r.status);return r.arrayBuffer()})
+  .then(function(ab){order[n]=hiRealParseGlb(ab)}).catch(function(e){console.warn('GLTF',e)}).then(function(){
+   if(--left)return;
+   files.forEach(function(f,k){if(order[k]){order[k].kind=f[0];HIREAL.houses[f[0]].push(order[k])}});
+   HIREAL.gltfOk=HIREAL.houses.house.length&&HIREAL.houses.chalet.length?1:0;HIREAL.houseIM=HIREAL.houses.house[0]||null})});
+}
+
+/* Strecken-Deko: lockere Häusergruppen, keine Zäune, Autos oder Leitpfosten */
+function hiRealDecorate(r){
+ if(!r||!r.sp||r._hiReal136)return;r._hiReal136=1;
+ var N=r.n,bg=r.theme.bg,water=(bg==='sea'||bg==='lake'),alp=bg==='alps';
+ for(var i=0;i<N;i++){
+  var arr=(r.sp[i]||[]).filter(function(s){var t=s.t;
+   if(t==='fence'||t==='rail'||t==='pole'||t==='guard'||t==='snowpole'||t==='wall'||t==='car'||t==='house'||t==='chalet'||t==='lamp')return false;
+   return t!=='dune'&&t!=='grassy'&&t!=='bush'&&t!=='tree'&&t!=='pine'&&t!=='rock'&&t!=='rockred'});
+  var vil=hiGfxVillage(r,i),clump=hiRealClump(r,i),side=water?-1:(hash(Math.floor(i/7)*3.3)<.5?-1:1);
+  arr=arr.filter(function(s){if(s.t==='boat')return hash(i*9.3)<.22;if(s.t==='cow')return hash(i*7.1)<.2;return true});
+  if(vil&&clump>.55){
+   if(i%7===1)arr.push({t:alp?'chalet':'house',x:side*(12.2+hash(i*4.1)*1.6),hi:1});
+   if(!water&&i%11===6)arr.push({t:alp?'chalet':'house',x:-side*(12.4+hash(i*6.2)*1.6),hi:1});
+   if(i%14===4)arr.push({t:'lamp',x:(water?-1:side)*4.75});
+  }else if(!water&&!alp&&i%14===4)arr.push({t:'lamp',x:4.75});
+  if(water&&i%14===4&&!(vil&&clump>.55))arr.push({t:'lamp',x:-4.75});
+  if(i%12===2)arr.push({t:alp?'pine':'tree',x:side*(14+hash(i*3.1)*10),sc:.8+hash(i*2)*.4});
+  /* Leitplanke nur auf Alpstrassen ausserhalb der Dörfer, durchgehend in kurzen Abschnitten */
+  if(alp&&!vil&&Math.abs(r.gr[i]||0)>.06&&n2a(i*.02,91.3)>.6)arr.push({t:'guard',x:5.0});
+  r.sp[i]=arr;
+ }
+}
+function hiRealClump(r,i){return n2a(i*.03+5,r.n*.013)}
+function hiRealVillage(r,i){return hiGfxVillage(r,i)&&hiRealClump(r,i)>.55}
+['see','coast','alp'].forEach(function(id){hiRealDecorate(ROUTES[id])});
+
+function hiRealTerr(r,o,i){
+ var bg=r.theme.bg,a=Math.abs(o),water=(bg==='sea'||bg==='lake');
+ if(water&&o>0){if(a<=6.6)return 0;if(a>=15)return -1.4;var t=(a-6.6)/8.4;return -1.4*t*t*(3-2*t)}
+ var h=terrHgt1651(r,o,i);
+ if(a<12)return h;
+ var k=clamp((a-12)/14,0,1);k=k*k*(3-2*k);
+ if(a<26)return h*(.35+.65*k);
+ var ii=((i%r.n)+r.n)%r.n,R0=rright(r,ii),x=r.mx[ii]+R0[0]*o,z=-r.my[ii]+R0[2]*o;
+ var amp=({alps:30,lake:14,sea:7}[bg]||12)*clamp((a-26)/70,0,1);
+ var n=fbm2(x*.012+3.1,z*.012),rg=1-Math.abs(n*2-1);rg*=rg;
+ var lim=r._tl1651?(o<0?r._tl1651.L[ii]:r._tl1651.R[ii]):400,lk=clamp((lim-40)/200,0,1);
+ return h+(rg-.25)*amp*lk+(fbm2(x*.045,z*.045)-.5)*amp*.25*lk;
+}
+
+/* Eine Querreihe des Geländegitters (Weltkoordinaten), zwischengespeichert pro Strecke */
+function hiRealRow(r,i){
+ var C=r._hiRows||(r._hiRows=[]);if(C[i])return C[i];
+ var n=HIR_XS.length,P=new Float64Array(n*3),cx=r.mx[i],cy=r.el[i],cz=-r.my[i],R0=rright(r,i),TL=terrLim1651(r);
+ for(var k=0;k<n;k++){var o=HIR_XS[k];o=o<0?Math.max(o,-TL.L[i]):Math.min(o,TL.R[i]);
+  P[k*3]=cx+R0[0]*o;P[k*3+1]=cy+hiRealTerr(r,o,i);P[k*3+2]=cz+R0[2]*o}
+ return C[i]=P;
+}
+/* Höhe exakt auf dem gezeichneten Dreieck (gleiche Aufteilung wie beim Bauen) */
+function hiRealSample(A,B,k,u,v){
+ var o=k*3,q=o+3,p0=[A[o],A[o+1],A[o+2]],p1=[A[q],A[q+1],A[q+2]],p2=[B[q],B[q+1],B[q+2]],p3=[B[o],B[o+1],B[o+2]];
+ var x=(p0[0]+(p1[0]-p0[0])*u)*(1-v)+(p3[0]+(p2[0]-p3[0])*u)*v,z=(p0[2]+(p1[2]-p0[2])*u)*(1-v)+(p3[2]+(p2[2]-p3[2])*u)*v;
+ var y=ptInTriXZ(x,z,p0,p1,p2)?baryY(x,z,p0,p1,p2):baryY(x,z,p0,p2,p3);
+ return [x,y,z];
+}
+
+var _spr3_real=spr3;
+spr3=function(A,r,i,so,O,water,hgt){
+ if(isHiGfx(r)){var t=so.t;if(t==='fence'||t==='rail'||t==='guard'||t==='car')return}
+ return _spr3_real(A,r,i,so,O,water,hgt);
+};
+var _buildChunk_real=buildChunk;
+buildChunk=function(r,c){
+ if(!hiRealOn(r))return _buildChunk_real(r,c);
+ hiRealLoadTex();
+ var A=[],i0=c*CH,i1=Math.min(r.n,i0+CH),O=rpos(r,i0),bg=r.theme.bg,water=(bg==='sea'||bg==='lake'),alp=bg==='alps',loop=isLoop(r),N=r.n;
+ var XS=HIR_XS,nx=XS.length,mid=nx/2-1,S=HIREAL.sun,idx=function(i){return loop?((i%N)+N)%N:clamp(i,0,N-1)};
+ var rows=[],shades=[],segs=[];
+ for(var s=-1;s<=i1-i0+1;s++)rows.push(hiRealRow(r,idx(i0+s)));
+ for(s=0;s<=i1-i0;s++){var Rp=rows[s],Rc=rows[s+1],Rn=rows[s+2],L=new Float32Array(nx*3);
+  for(var k=0;k<nx;k++){var a=k*3,kl=Math.max(0,k-1)*3,kr=Math.min(nx-1,k+1)*3;
+   var ax=Rc[kr]-Rc[kl],ay=Rc[kr+1]-Rc[kl+1],az=Rc[kr+2]-Rc[kl+2],bx=Rn[a]-Rp[a],by=Rn[a+1]-Rp[a+1],bz=Rn[a+2]-Rp[a+2];
+   var nxv=ay*bz-az*by,nyv=az*bx-ax*bz,nzv=ax*by-ay*bx;if(nyv<0){nxv=-nxv;nyv=-nyv;nzv=-nzv}
+   var l=Math.hypot(nxv,nyv,nzv)||1;nxv/=l;nyv/=l;nzv/=l;
+   var wx=Rc[a],wz=Rc[a+2],nd=Math.max(0,nxv*S[0]+nyv*S[1]+nzv*S[2]),sl=1-nyv,off=Math.abs(XS[k]);
+   var mn=fbm2(wx*.02,wz*.02);
+   L[a]=.12+nd*1.15;
+   L[a+1]=off<14?0:clamp(clamp((sl-.07)/.22,0,1)+(mn-.5)*.6+(alp?.08:-.2),0,1);
+   L[a+2]=clamp((fbm2(wx*.009+17,wz*.009)-.35)*1.8+clamp((off-20)/80,0,1)*.45,0,1)}
+  shades.push(L)}
+ function V(P,L,k,cr,cg,cb,m){var o=k*3;A.push(P[o]-O[0],P[o+1]-O[1],P[o+2]-O[2],cr,cg,cb,m)}
+ function P3(P,k){var o=k*3;return [P[o]-O[0],P[o+1]-O[1],P[o+2]-O[2]]}
+ for(var i=i0;i<i1;i++){
+  var j=i+1;if(j>=N){if(!loop)break;j=0}
+  var si=i-i0,RA=rows[si+1],RB=rows[si+2],LA=shades[si],LB=shades[si+1],vil=hiRealVillage(r,i),dash=Math.floor(i/2)%2;
+  /* Fahrbahn */
+  var road=function(){var k0=mid,k1=mid+1;
+   V(RA,LA,k0,-4.1,dash,1,HIR_ROAD);V(RA,LA,k1,4.1,dash,1,HIR_ROAD);V(RB,LB,k1,4.1,dash,1,HIR_ROAD);
+   V(RA,LA,k0,-4.1,dash,1,HIR_ROAD);V(RB,LB,k1,4.1,dash,1,HIR_ROAD);V(RB,LB,k0,-4.1,dash,1,HIR_ROAD)};
+  road();
+  var emit=function(k){
+   var a=XS[k],b=XS[k+1],m=(a+b)/2,am=Math.abs(m);
+   var p0=P3(RA,k),p1=P3(RA,k+1),p2=P3(RB,k+1),p3=P3(RB,k);
+   if(Math.abs(p0[0]-p1[0])+Math.abs(p0[2]-p1[2])+Math.abs(p2[0]-p3[0])+Math.abs(p2[2]-p3[2])<.02)return false;
+   if(am>=5.2&&(triCoversRoad1651(r,p0,p1,p2,O[0],O[1],O[2])||triCoversRoad1651(r,p0,p2,p3,O[0],O[1],O[2])))return false;
+   var mat=HIR_GRASS;
+   if(am<5.2)mat=vil?HIR_WALK:(bg==='sea'?HIR_SAND:HIR_GRASS);
+   else if(water&&m>0)mat=am>=15?HIR_WATER:(bg==='sea'?HIR_SAND:(am>=9?HIR_ROCK:HIR_GRASS));
+   var q=function(R1,L1,kk){var o=kk*3;V(R1,L1,kk,mat===HIR_GRASS?L1[o]:Math.min(1.2,L1[o]),L1[o+1],L1[o+2],mat)};
+   q(RA,LA,k);q(RA,LA,k+1);q(RB,LB,k+1);q(RA,LA,k);q(RB,LB,k+1);q(RB,LB,k);return true};
+  var lo=mid,hi=mid+1;
+  for(var k2=mid-1;k2>=0;k2--){if(!emit(k2))break;lo=k2}
+  for(k2=mid+1;k2<nx-1;k2++){if(!emit(k2))break;hi=k2+1}
+  segs.push({i:i,j:j,A:RA,B:RB,lo:lo,hi:hi,vil:vil});
+ }
+ var terrN=A.length/7;
+ /* Ein Objekt an Streckenpunkt seg, Längsanteil v und Querversatz o auf dem Dreieck platzieren */
+ var at=function(sg,o,v){
+  var k=-1;for(var t=sg.lo;t<sg.hi;t++)if(o>=XS[t]&&o<=XS[t+1]){k=t;break}
+  if(k<0)return null;var a=XS[k],b=XS[k+1];
+  if(Math.abs(terrClamp1651(r,sg.i,a)-a)>.01&&Math.abs(a)>Math.abs(o))return null;
+  if(Math.abs(terrClamp1651(r,sg.j,b)-b)>.01&&Math.abs(b)>Math.abs(o))return null;
+  if(Math.abs(terrClamp1651(r,sg.i,o)-o)>.01||Math.abs(terrClamp1651(r,sg.j,o)-o)>.01)return null;
+  if(Math.abs(terrClamp1651(r,sg.i,o<0?a:b)-(o<0?a:b))>.01||Math.abs(terrClamp1651(r,sg.j,o<0?a:b)-(o<0?a:b))>.01)return null;
+  return hiRealSample(sg.A,sg.B,k,(o-a)/(b-a),v)};
+ var atOff=function(sg,o,d,v){var dd=d/SEG+v,n=Math.floor(dd),f=dd-n,q=segs[sg.n+n];if(!q){var ii=idx(sg.i+n),jj=idx(ii+1);q={i:ii,j:jj,A:hiRealRow(r,ii),B:hiRealRow(r,jj),lo:sg.lo,hi:sg.hi}}return at(q,o,f)};
+ segs.forEach(function(sg,n){sg.n=n});
+ var props=[],imp=[],shd=[],houses=[];
+ var solid=function(t,p,fn){
+  var B=[];fn(B,[p[0]-O[0],0,p[2]-O[2]]);var mn=1e9;for(var q=1;q<B.length;q+=7)mn=Math.min(mn,B[q]);
+  var foot=p[1]-O[1]-HIR_SINK,dy=foot-mn,s0=A.length/7;
+  for(q=0;q<B.length;q+=7){A.push(B[q],B[q+1]+dy,B[q+2],B[q+3],B[q+4],B[q+5],B[q+6]||HIR_SOLID)}
+  props.push({t:t,x:p[0]-O[0],z:p[2]-O[2],v0:s0,v1:A.length/7})};
+ var sprite=function(kind,p,h,seed,lod,bright){
+  var list=HIREAL.imp[kind];if(!list||!p)return;var e=list[Math.floor(seed*list.length)%list.length];
+  var ch=h/(e[8]||1),hw=e[6]*ch/e[7],foot=p[1]-O[1]-HIR_SINK;
+  imp.push(p[0]-O[0],foot,p[2]-O[2],seed>.5?hw:-hw,e[2],e[3],e[4],e[5],ch,(bright||(kind==='bush'||kind==='bush2'?1.0:kind==='rock'?1.05:1.22))*(.88+hash(seed*91.7+p[0])*.24),lod,e[1]);
+  props.push({t:kind,x:p[0]-O[0],z:p[2]-O[2],ii:imp.length/12-1})};
+ var shadow=function(sg,o,v,rx,rz,op){
+  var q=[];var dx=[-1,1,1,-1],dz=[-1,-1,1,1];
+  for(var n=0;n<4;n++){var w=atOff(sg,o+dx[n]*rx,dz[n]*rz,v);if(!w)return;q.push(w)}
+  [0,1,2,0,2,3].forEach(function(n){var w=q[n];shd.push(w[0]-O[0],w[1]-O[1]+.06,w[2]-O[2],dx[n],dz[n],op)})};
+ var free=function(i,o,md){return !houseOnOtherRoad1651(r,i,o,md)};
+ var dens=alp?.9:bg==='sea'?.7:.95;
+ /* Häuser zuerst, damit Vegetation nicht darin wächst */
+ var occ=[];
+ segs.forEach(function(sg){(r.sp[sg.i]||[]).forEach(function(s){
+  if(s.t!=='house'&&s.t!=='chalet')return;var o=s.x;if(!free(sg.i,o,11))return;
+  var p=at(sg,o,.5);if(!p)return;var cs=[atOff(sg,o-3,-3,.5),atOff(sg,o+3,-3,.5),atOff(sg,o+3,3,.5),atOff(sg,o-3,3,.5)];
+  if(cs.some(function(w){return !w}))return;var ys=cs.map(function(w){return w[1]}),mn=Math.min.apply(0,ys),mx=Math.max.apply(0,ys);if(mx-mn>2.2)return;
+  var R0=rright(r,sg.i),yaw=Math.atan2(R0[0],R0[2]);
+  occ.push([sg.i,o]);var foot=p[1]-O[1]-HIR_SINK;
+  var hp={t:s.t,x:p[0]-O[0],z:p[2]-O[2],h0:-1,h1:-1};houses.push({t:s.t,x:p[0]-O[0],y:foot,z:p[2]-O[2],yaw:yaw,seed:hash(sg.i*3.7),drop:Math.max(.3,p[1]-mn+.3),rec:hp});props.push(hp);
+  shadow(sg,o,.5,4.6,4.6,.35)})});
+ var nearHouse=function(i,o,rad){for(var n=0;n<occ.length;n++){var h=occ[n];if(Math.abs(h[0]-i)*SEG<rad&&Math.abs(h[1]-o)<rad)return true}return false};
+ segs.forEach(function(sg){var i=sg.i,R0=rright(r,i),yaw=Math.atan2(R0[0],R0[2]);
+  (r.sp[i]||[]).forEach(function(s){var t=s.t,o=s.x,p;
+   if(t==='start'){[-5,5].forEach(function(so){var w=at(sg,so,0);if(w)solid('start',w,function(B,c){boxY(B,[c[0],2.6,c[2]],.15,2.6,.15,0,[.85,.85,.85])})});
+    var c0=at(sg,0,0);if(c0){var yy=c0[1]-O[1]+5.2,cc=[c0[0]-O[0],yy,c0[2]-O[2]],B0=A.length;boxB(A,cc,[R0[0]*5.2,0,R0[2]*5.2],[0,.45,0],[R0[2]*.1,0,-R0[0]*.1],[.75,.2,.18],HIR_SOLID);for(var z=B0;z<A.length;z+=7)A[z+6]=HIR_SOLID}return}
+   if(t==='lamp'){p=at(sg,o,.3);if(!p||!free(i,o,4.3))return;solid('lamp',p,function(B,c){lampHi136(B,c,o>0?-1:1,R0)});return}
+   if(t==='sign'){o=(water?-1:(o<0?-1:1))*5.6;p=at(sg,o,.5);if(!p)return;solid('sign',p,function(B,c){boxY(B,[c[0],1.2,c[2]],.05,1.2,.05,0,[.35,.36,.38]);boxY(B,[c[0],2.1,c[2]],.65,.38,.03,yaw,[.14,.28,.58])});return}
+   if(t==='km'){p=at(sg,-4.6,.5);if(!p)return;solid('km',p,function(B,c){boxY(B,[c[0],.45,c[2]],.09,.45,.06,yaw,[.85,.85,.82])});return}
+   if(t==='guard'){if(free(i,5.0,4.5)&&hiRealGuardRun(r,i))guardHi136(r,A,sg,at,O,props);return}
+   if(t==='boat'){if(!water)return;var bo=Math.max(24,Math.abs(o)+12);p=at(sg,bo,.5);if(!p)return;solid('boat',p,function(B,c){boatHi136(B,c,hash(i*1.3)*6.28)});return}
+   if(t==='lighthouse'){o=-24;p=at(sg,o,.5)||at(sg,-16,.5);if(!p||nearHouse(i,o,8))return;
+    solid('lighthouse',p,function(B,c){boxY(B,[c[0],6,c[2]],1.2,6,1.2,yaw,[.88,.88,.85]);boxY(B,[c[0],8,c[2]],1.25,1,1.25,yaw,[.7,.15,.12]);boxY(B,[c[0],12.8,c[2]],1,0.8,1,yaw,[.2,.24,.28])});return}
+   if(t==='cow'){var co=o,cw=Math.abs(co)<9?(co<0?-9:9):co;p=at(sg,cw,.5);if(!p||nearHouse(i,cw,6)||!free(i,cw,6))return;solid('cow',p,function(B,c){cowHi136(B,c,hash(i*2.2)*6.28)});return}
+   if(t==='tree'||t==='pine'){if(nearHouse(i,o,7)||!free(i,o,7))return;p=at(sg,o,.4);if(p){sprite(t,p,(alp?11:8)*(s.sc||1),hash(i*5.1),420);shadow(sg,o,.4,3,3,.5)}}
+  });
+  var f1=fbm2(i*.03,11.7);
+  for(var side=-1;side<=1;side+=2){if(water&&side>0)continue;
+   var h=function(n){return hash(i*1.618+n*13.37+side*7.1)};
+   var forest=clamp((fbm2(i*.022+side*31,5.3)-.3)*2.2,0,1);
+   /* Bäume */
+   var nt=2;
+   for(var n=0;n<nt;n++){if(h(n)>dens*(.42+forest*.45))continue;
+    var o2=side*((sg.vil?9:alp?11:9)+h(n+10)*[14,40][n]+h(n+20)*6);if(nearHouse(i,o2,7)||!free(i,o2,7))continue;
+    var v=h(n+30),p2=at(sg,o2,v);if(!p2)continue;
+    var kind=alp?(h(n+40)<.92?'pine':'tree'):(bg==='lake'&&h(n+40)<.2?'pine':'tree');
+    var hh=kind==='pine'?8+h(n+50)*8:6+h(n+50)*5;sprite(kind,p2,hh,h(n+60),hh>10?480:380);shadow(sg,o2,v,hh*.3,hh*.3,.5)}
+   /* Waldrand weiter draussen */
+   if(i%2===0&&h(70)<dens*(.3+forest)){var o3=side*(55+h(71)*90);if(free(i,o3,8)){var p3=at(sg,o3,h(72));if(p3)sprite(alp||h(73)<.35?'pine':'tree',p3,10+h(74)*8,h(75),560)}}
+   if(i%3===1&&h(76)<dens*.8){var o4=side*(140+h(77)*150);var p4=at(sg,o4,h(78));if(p4)sprite(bg==='sea'?'tree':'pine',p4,12+h(79)*6,h(80),620)}
+   /* Büsche und Gras am Rand */
+   if(h(100)<.55+f1*.35){var ob=side*(6+h(101)*6);if(!nearHouse(i,ob,5.5)){var vb=h(102),pb=at(sg,ob,vb);if(pb){sprite(alp&&h(103)<.4?'bush2':'bush',pb,alp?1.4+h(104)*1.4:1+h(104)*1.1,h(105),130);shadow(sg,ob,vb,1,1,.3)}}}
+   if(!(sg.vil&&h(110)<.3))for(n=0;n<3;n++){if(h(120+n)>.75)continue;var og=side*(5.7+h(130+n)*(n?5:1.5));if(nearHouse(i,og,4.5))continue;
+    var pg=at(sg,og,h(140+n));if(pg)sprite(n?'grass2':'grass',pg,n?.45+h(150+n)*.35:.4+h(150+n)*.3,h(160+n),55,.95)}
+   if(h(170)<(alp?.16:.06)){var orr=side*(8+h(171)*25),vr=h(172);if(!nearHouse(i,orr,6)&&free(i,orr,6)){var pr=at(sg,orr,vr);if(pr){sprite('rock',pr,.5+h(173)*1.1,h(174),160);shadow(sg,orr,vr,.9,.9,.4)}}}
+  }
+ });
+ var buf=mkBuf(A);
+ buf.hi={r:r,terrN:terrN,props:props,houses:houses,imp:imp.length?hiRealImpGeo(imp):null,shd:shd.length?t3Geo(shd,6,[['aP',3],['aQ',3]]):null,hgeo:null};
+ HIREAL.lodTot+=imp.length/12;
+ return {o:O,buf:buf,used:performance.now()};
+};
+
+function hiRealGuardRun(r,i){var n=0;for(var k=i-8;k<=i+8;k++){var a=r.sp[((k%r.n)+r.n)%r.n]||[];for(var q=0;q<a.length;q++)if(a[q].t==='guard')n++}return n>=10}
+function lampHi136(B,c,dir,R0){
+ var pole=[.26,.27,.29],x=R0[0]*dir,z=R0[2]*dir,P=function(d,y){return [c[0]+x*d,y,c[2]+z*d]},a=Math.atan2(x,z);
+ boxY(B,P(0,2.6),0.06,2.6,.06,0,pole,HIR_METAL);boxY(B,P(0,.3),.1,.3,.1,0,pole,HIR_METAL);
+ boxY(B,P(.55,5.15),.04,.04,.6,a,pole,HIR_METAL);boxY(B,P(1.1,5.08),.12,.05,.24,a,[.3,.31,.33],HIR_METAL);
+}
+function hiRealRoadDist(r,x,z){
+ var H=roadHash1651b(r),gx=Math.floor(x/H.cs),gz=Math.floor(z/H.cs),best=1e9;
+ for(var a=-1;a<=1;a++)for(var b=-1;b<=1;b++){var L=H.map[(gx+a)+','+(gz+b)];if(!L)continue;
+  for(var q=0;q<L.length;q++){var i=L[q],j=(i+1)%r.n;best=Math.min(best,distPtSeg(x,z,r.mx[i],-r.my[i],r.mx[j],-r.my[j]).d)}}
+ return best}
+function guardHi136(r,A,sg,at,O,props){
+ /* Leitplanke entlang des Strassenrands: jeder Pfosten steht auf dem Gelände, das Band verbindet die Pfosten */
+ var o=5.0,pts=[],p;
+ for(var n=0;n<=2;n++){p=at(sg,o,n/2);if(!p||hiRealRoadDist(r,p[0],p[2])<4.6)return;pts.push([p[0]-O[0],p[1]-O[1],p[2]-O[2]])}
+ for(n=0;n<2;n++){var b=pts[n],foot=b[1]-HIR_SINK,s0=A.length/7;boxY(A,[b[0],foot+.45,b[2]],.05,.45,.05,0,[.32,.33,.35],HIR_METAL);props.push({t:'guard',x:b[0],z:b[2],v0:s0,v1:A.length/7})}
+ for(n=0;n<2;n++){var u=pts[n],w=pts[n+1];qd(A,[u[0],u[1]+.52,u[2]],[w[0],w[1]+.52,w[2]],[w[0],w[1]+.8,w[2]],[u[0],u[1]+.8,u[2]],[.38,.40,.42],HIR_METAL)}
+}
+function boatHi136(B,c,a){
+ var cs=Math.cos(a),sn=Math.sin(a),P=function(x,y,z){return [c[0]+cs*x+sn*z,y,c[2]-sn*x+cs*z]},wh=[.9,.9,.88],bl=[.18,.26,.38];
+ var top=[P(0,.9,2.6),P(.8,.8,1.2),P(.9,.75,-1),P(.6,.75,-2),P(-.6,.75,-2),P(-.9,.75,-1),P(-.8,.8,1.2)];
+ var bot=top.map(function(t,i){var l=[[0,2.0],[.5,1.0],[.55,-.9],[.35,-1.7],[-.35,-1.7],[-.55,-.9],[-.5,1.0]][i];return P(l[0],0,l[1])});
+ for(var i=0;i<7;i++){var j=(i+1)%7;qd(B,bot[i],bot[j],top[j],top[i],i%2?wh:sh(wh,.9));tri(B,P(0,.78,0),top[i],top[j],[.62,.5,.36]);tri(B,bot[i],bot[j],P(0,0,0),bl)}
+ boxY(B,P(0,3.6,.2),.05,2.9,.05,0,[.7,.7,.7]);
+ tri(B,P(0,1.3,.15),P(0,6.3,.15),P(0,1.3,-1.8),[.93,.92,.88]);tri(B,P(0,1.2,.3),P(0,5.4,.3),P(0,1.1,2.4),[.88,.87,.84]);
+}
+function cowHi136(B,c,a){
+ var cs=Math.cos(a),sn=Math.sin(a),P=function(x,y,z){return [c[0]+cs*x+sn*z,y,c[2]-sn*x+cs*z]},br=[.45,.29,.17],wh=[.86,.83,.76];
+ [[-.25,-.6],[.25,-.6],[-.25,.6],[.25,.6]].forEach(function(l){boxY(B,P(l[0],.4,l[1]),.07,.4,.07,a,sh(br,.8))});
+ boxY(B,P(0,1,0),.33,.36,.85,a,br);boxY(B,P(0,1.0,-.2),.34,.2,.3,a,wh);
+ boxY(B,P(0,1.05,1.05),.16,.18,.25,a,br);
+}
+
+var HIR_QUAD=null;
+function hiRealImpGeo(arr){
+ var TH=window.THREE;
+ if(!HIR_QUAD)HIR_QUAD=new TH.BufferAttribute(new Float32Array([-1,0,1,0,1,1,-1,0,1,1,-1,1]),2);
+ var g=new TH.InstancedBufferGeometry();g.setAttribute('aP',HIR_QUAD);g.setAttribute('position',HIR_QUAD);
+ var ib=new TH.InstancedInterleavedBuffer(new Float32Array(arr),12,1);
+ g.setAttribute('iA',new TH.InterleavedBufferAttribute(ib,4,0));g.setAttribute('iB',new TH.InterleavedBufferAttribute(ib,4,4));g.setAttribute('iC',new TH.InterleavedBufferAttribute(ib,4,8));
+ g.instanceCount=arr.length/12;g.boundingSphere=new TH.Sphere();return g;
+}
+
+function hiRealHouseGeo(list){
+ var S=HIREAL.sun,out=[];
+ list.forEach(function(h){
+  var mods=HIREAL.houses[h.t],m=mods[Math.floor(h.seed*mods.length)%mods.length],cs=Math.cos(h.yaw),sn=Math.sin(h.yaw),chal=h.t==='chalet';
+  h.rec.h0=out.length/9;var cx=(m.min[0]+m.max[0])/2,cz=(m.min[2]+m.max[2])/2,tintV=.9+h.seed*.15;
+  m.parts.forEach(function(pt){
+   var code,col;
+   if(pt.name==='wall'){code=chal?.5:.1;col=chal?[.33,.21,.13]:[Math.min(.8,pt.col[0]*.72),Math.min(.8,pt.col[1]*.72),Math.min(.8,pt.col[2]*.72)]}
+   else if(pt.name==='roof'){code=.3;col=chal?[.30,.26,.24]:(h.seed<.5?[.46,.20,.14]:[.33,.30,.29])}
+   else if(pt.name==='wood'){code=.5;col=chal?[.24,.15,.09]:[.30,.18,.11]}
+   else if(pt.name==='glass'){code=.9;col=[.16,.22,.28]}
+   else {code=.7;col=[.74,.72,.68]}
+   for(var q=0;q<pt.I.length;q++){var vi=pt.I[q],p=vi*3,x=pt.P[p]-cx,y=pt.P[p+1]-m.min[1],z=pt.P[p+2]-cz;
+    var nx=pt.N[p]*cs+pt.N[p+2]*sn,nz=-pt.N[p]*sn+pt.N[p+2]*cs,nd=Math.max(0,nx*S[0]+pt.N[p+1]*S[1]+nz*S[2]);
+    var l=(.62+.6*nd)*(y<.6?.85:1)*tintV;
+    out.push(h.x+cs*x+sn*z,h.y+y,h.z-sn*x+cs*z,col[0]*l,col[1]*l,col[2]*l,code,pt.U[vi*2],pt.U[vi*2+1])}
+  });
+  h.rec.h1=out.length/9;
+  /* Fundament unter dem Haus schliesst Lücken am Hang */
+  var ex=(m.max[0]-m.min[0])/2-.5,ez=(m.max[2]-m.min[2])/2-.5,C=[[-ex,-ez],[ex,-ez],[ex,ez],[-ex,ez]];
+  for(var k=0;k<4;k++){var a=C[k],b=C[(k+1)%4],W=function(c2,y){return [h.x+cs*c2[0]+sn*c2[1],h.y+y,h.z-sn*c2[0]+cs*c2[1]]};
+   var v0=W(a,-h.drop),v1=W(b,-h.drop),v2=W(b,.05),v3=W(a,.05);[v0,v1,v2,v0,v2,v3].forEach(function(v){out.push(v[0],v[1],v[2],.32,.31,.29,.1,v[0]+v[2],v[1])})}
+ });
+ return out.length?t3Geo(out,9,[['aP',3],['aC',4],['aU',2]]):null;
+}
+
+var _t3Free_real=t3Free;
+t3Free=function(o){
+ if(o&&o.hi){var H=o.hi;if(H.imp){H.imp.deleteAttribute('aP');H.imp.deleteAttribute('position');H.imp.dispose()}if(H.shd)H.shd.dispose();if(H.hgeo)H.hgeo.dispose();HIREAL.lodTot-=H.imp?H.imp.instanceCount:0;o.hi=null}
+ return _t3Free_real(o);
+};
+
+/* Licht- und Dunstwerte einmal pro Bild setzen */
+function hiRealFrame(r,fog,FR,dark){
+ var M=HIREAL.mats;if(!M)return;var key=G.last;if(HIREAL.frame===key)return;HIREAL.frame=key;
+ var tod=ENV.tod||'tag',wx=ENV.wx||'klar';
+ var sun={tag:[1.45,1.33,1.15],morgen:[1.45,1.15,.9],abend:[1.35,.85,.6],nacht:[.10,.13,.22]}[tod]||[1.55,1.42,1.22];
+ var amb={tag:[.42,.48,.58],morgen:[.40,.40,.46],abend:[.30,.28,.36],nacht:[.05,.07,.12]}[tod]||[.42,.48,.58];
+ var wk={klar:1,wolkig:.65,regen:.4,nebel:.5}[wx]||1;
+ sun=sun.map(function(v){return v*wk});amb=amb.map(function(v){return v*(wx==='klar'?1:.85)});
+ var day=tod==='tag'&&(wx==='klar'||wx==='wolkig');
+ var hz=day?cmix(fog,[.73,.78,.85],.55):fog.slice();
+ var hr={klar:[30,1500,.82],wolkig:[25,1200,.86],regen:[10,480,.95],nebel:[2,85,1]}[wx]||[30,1500,.82];
+ HIREAL.haze=hz;
+ ['main','house','imp','ring'].forEach(function(k){var u=M[k].uniforms;u.uVP.value=T3.U.uVP;u.uCam.value=T3.U.uCam;u.uSunC.value=sun;u.uAmb.value=amb;u.uHaze.value=hz;u.uHazeR.value=hr});
+ var alp=r.theme.bg==='alps'?1:0;M.main.uniforms.uAlp.value=alp;M.ring.uniforms.uAlp.value=alp;
+ M.main.uniforms.uSkyK.value=Math.min(1,dark*(tod==='nacht'?.8:1));
+ M.shadow.uniforms.uVP.value=T3.U.uVP;M.shadow.uniforms.uK.value=(tod==='nacht'?.3:1)*(wx==='klar'?1:.6);
+ M.imp.uniforms.uLod.value=S.q3d===2?1:[1,.85,.7,.6][G.lvl||0];
+}
+
+var _drawBuf_real=drawBuf;
+drawBuf=function(o,M,tint){
+ /* Nur eigene Geländestücke; Fahrer (G.rider, G.bike152) und Tore behalten den Original-Shader */
+ if(!o||!o.hi)return _drawBuf_real(o,M,tint);
+ var H=o.hi,Mt=HIREAL.mats;
+ if(!Mt){var f=t3U();f.uM=M;t3Push(o.geo,hiRealFallback(),f);return}
+ hiRealFrame(H.r,T3.U.uFog,T3.U.uFogR,T3.U.uDark);
+ var u={uM:M};t3Push(o.geo,Mt.main,u);
+ var d=Math.hypot(M[12],M[14]);
+ if(H.imp&&d<700&&(ENV.wx!=='nebel'||d<130))t3Push(H.imp,Mt.imp,u);
+ if(H.houses.length&&d<520&&HIREAL.gltfOk){if(!H.hgeo)H.hgeo=hiRealHouseGeo(H.houses);if(H.hgeo)t3Push(H.hgeo,Mt.house,u)}
+ if(H.shd&&d<110&&!(S.q3d===0&&G.lvl>=2))t3Push(H.shd,Mt.shadow,u);
+};
+
+var _sky10_real=sky10Draw;
+sky10Draw=function(W,H,hy,s0,s1,fog,now){
+ var r=typeof R!=='undefined'&&R&&R.route;
+ if(!r||!hiRealOn(r)||!HIREAL.mats||!sky10Init())return _sky10_real.apply(this,arguments);
+ var TH=window.THREE,inv=HIREAL.inv||(HIREAL.inv=new Float32Array(16)),mx=HIREAL.mx||(HIREAL.mx=new TH.Matrix4());
+ mx.fromArray(T3.U.uVP).invert().toArray(inv);
+ var tod=ENV.tod||'tag',wx=ENV.wx||'klar';
+ var mixK=tod==='tag'?(wx==='klar'?1:wx==='wolkig'?.55:.15):tod==='morgen'||tod==='abend'?(wx==='klar'?.45:.15):0;
+ var tint=tod==='morgen'?[1.08,.95,.85]:tod==='abend'?[1.1,.78,.62]:[1,1,1];
+ var hor=tod==='tag'&&(wx==='klar'||wx==='wolkig')?cmix(fog,[.73,.78,.85],.55):s1;
+ var S=HIREAL.sun,rot=.5-Math.atan2(S[2],S[0])/6.2832;
+ t3Push(G.skyGeo,HIREAL.mats.sky,{uInv:inv,uTop:s0,uHor:hor,uTint:tint,uMix:mixK,uRot:rot});
+ return true;
+};
+
+var _ring_real=drawRing1626;
+drawRing1626=function(o,M){
+ var n0=T3.n;_ring_real(o,M);
+ var r=typeof R!=='undefined'&&R&&R.route;
+ if(r&&hiRealOn(r)&&HIREAL.mats&&T3.n>n0){hiRealFrame(r,T3.U.uFog,T3.U.uFogR,T3.U.uDark);var m=T3.pool[T3.n-1];m.material=HIREAL.mats.ring}
+};
+
+/* Alte Kegel-Instanzen und Zäune entfallen auf Hi-Gfx-Strecken; Fahrerschatten bleiben */
+var _buildInst11_real=buildInst11;
+buildInst11=function(r){
+ if(!hiRealOn(r))return _buildInst11_real(r);
+ var o=inst11Init();if(!o)return;var nC=Math.ceil(r.n/CH),BK=[];
+ for(var c=0;c<nC;c++)BK.push({pine:[],tree:[],bush:[],grass:[],rock:[],fence:[],sh:[]});
+ o.bk=BK;o.nC=nC;o.loop=isLoop(r);o.vis={};o.rid=r.id;o.visKey=null;
+ Object.keys(o.mesh).forEach(function(k){o.mesh[k].cnt=0});o.sh.cnt=0;o.shN=0;
+};
+var _drawInst11_real=drawInst11;
+drawInst11=function(){
+ HIREAL.lodVis=0;var r=R.route;
+ if(hiRealOn(r)&&G.cam){var ks=Object.keys(G.chunks);for(var n=0;n<ks.length;n++){var ch=G.chunks[ks[n]],H=ch.buf&&ch.buf.hi;if(H&&H.imp&&Math.hypot(ch.o[0]-G.cam[0],ch.o[2]-G.cam[2])<700)HIREAL.lodVis+=H.imp.instanceCount}}
+ return _drawInst11_real.apply(this,arguments);
+};
+
+var _t3Reset_real=t3Reset;
+t3Reset=function(){_t3Reset_real();HIREAL.frame=-1;HIREAL.lodTot=0};
+
+/* Vor dem Entladen WebGL freigeben: nach SW-Update kann sonst die Navigation hängen und die Wiederherstellung erscheint zu spät */
+function hiRealReleaseGL(){
+ try{
+  if(!window.G||!G.R)return;
+  var gl=G.R.getContext&&G.R.getContext();
+  if(gl&&gl.getExtension){var ext=gl.getExtension('WEBGL_lose_context');if(ext)ext.loseContext()}
+  if(G.R.dispose)G.R.dispose();
+ }catch(e){}
+}
+window.addEventListener('beforeunload',hiRealReleaseGL);
+window.addEventListener('pagehide',function(ev){if(ev&&ev.persisted)return;hiRealReleaseGL()});
+
+var _render3d_real=render3d;
+render3d=function(){
+ if(typeof R!=='undefined'&&R&&R.route&&isHiGfx(R.route)&&G.ok&&S.q3d!==1)hiRealLoadTex();
+ return _render3d_real.apply(this,arguments);
+};
 /* Auto-generated from Quaternius PineTree_1/3.glb (CC0). Decimated LOD for Fantasie RawShader. Do not edit – run node tools/gen-fan-pine-lod.js */
 var FAN_PINE_LOD={
  pine1:{maxR:0.4197,bark:new Float32Array([0.007189999800175428,0.2385299950838089,0.0027099999133497477,-0.019589999690651894,0.2179500013589859,-0.0013800000306218863,0.007040000054985285,0.23628999292850494,0.00798999983817339,-0.16051000356674194,0.17544999718666077,-0.046140000224113464,-0.16259999573230743,0.17576999962329865,-0.04794999957084656,-0.16019000113010406,0.17610999941825867,-0.04755999892950058,-0.1346299946308136,0.17244000732898712,-0.039969999343156815,-0.14673000574111938,0.17628000676631927,-0.04366999864578247,-0.14723999798297882,0.17555999755859375,-0.04204000160098076,-0.13605999946594238,0.16954000294208527,-0.04467000067234039,-0.14791999757289886,0.1728000044822693,-0.04608000069856644,-0.1471800059080124,0.17443999648094177,-0.04636000096797943,-0.1752299964427948,0.17554999887943268,-0.048670001327991486,-0.17743000388145447,0.1740500032901764,-0.049219999462366104,-0.17552000284194946,0.1743600070476532,-0.04774000123143196,-0.17552000284194946,0.1743600070476532,-0.04774000123143196,-0.17544999718666077,0.17340999841690063,-0.04895000159740448,-0.1739400029182434,0.1738699972629547,-0.047759998589754105,-0.15297000110149384,0.15259000658988953,-0.04910000041127205,-0.15199999511241913,0.15188999474048615,-0.048590000718832016,-0.15278999507427216,0.1512099951505661,-0.048739999532699585,-0.14706000685691833,0.1595499962568283,-0.04408000037074089,-0.14372999966144562,0.16721999645233154,-0.04180999845266342,-0.14851999282836914,0.15988999605178833,-0.043790001422166824,-0.14981000125408173,0.1603499948978424,-0.04447000101208687,-0.1456100046634674,0.16767999529838562,-0.044440001249313354,-0.15002000331878662,0.16064000129699707,-0.045990001410245895,-0.15455999970436096,0.14959999918937683,-0.048020001500844955,-0.15264999866485596,0.15086999535560608,-0.04755000025033951,-0.1531900018453598,0.15094999969005585,-0.04641000181436539,-0.15647999942302704,0.14892999827861786,-0.04772000014781952,-0.15455999970436096,0.14959999918937683,-0.048020001500844955,-0.15501999855041504,0.14967000484466553,-0.047040000557899475,-0.0701799988746643,0.17779000103473663,-0.028540000319480896,-0.06913000345230103,0.17959000170230865,-0.025340000167489052,-0.07011999934911728,0.1769700050354004,-0.02604999952018261,-0.06677000224590302,0.18684999644756317,-0.02607000060379505,-0.07051999866962433,0.1819400042295456,-0.028880000114440918,-0.06814000010490417,0.18807999789714813,-0.02717999927699566,-0.07816000282764435,0.1686599999666214,-0.03133999928832054,-0.07943999767303467,0.16966000199317932,-0.029769999906420708,-0.07831999659538269,0.1706800013780594,-0.030740000307559967,-0.07943999767303467,0.16966000199317932,-0.029769999906420708,-0.07734999805688858,0.17464999854564667,-0.028510000556707382,-0.07831999659538269,0.1706800013780594,-0.030740000307559967,-0.0773100033402443,0.17396000027656555,-0.02645999938249588,-0.07878000289201736,0.17037999629974365,-0.028039999306201935,-0.07626000046730042,0.17249999940395355,-0.025620000436902046,-0.0347599983215332,0.21887999773025513,-0.008679999969899654,-0.025040000677108765,0.21441000699996948,-0.0039900001138448715,-0.024250000715255737,0.21535000205039978,-0.0065100002102553844,-0.04222000017762184,0.21887999773025513,-0.014460000209510326,-0.03471999987959862,0.21640999615192413,-0.012860000133514404,-0.04239000007510185,0.21644000709056854,-0.013949999585747719,-0.05370999872684479,0.22047999501228333,-0.01679999940097332,-0.05812999978661537,0.21922999620437622,-0.016769999638199806,-0.0597199983894825,0.2206999957561493,-0.017389999702572823,-0.05364000052213669,0.21841000020503998,-0.016359999775886536,-0.04763000085949898,0.22012999653816223,-0.015589999966323376,-0.047589998692274094,0.21772000193595886,-0.015069999732077122,-0.12269999831914902,0.17667999863624573,-0.036559998989105225,-0.09752000123262405,0.18637999892234802,-0.031780000776052475,-0.09815999865531921,0.18688000738620758,-0.02930999919772148,-0.16171999275684357,0.15918999910354614,-0.048179998993873596,-0.14485999941825867,0.16899000108242035,-0.043949998915195465,-0.1444000005722046,0.1685899943113327,-0.045820001512765884,-0.17252999544143677,0.1504800021648407,-0.0492900013923645,-0.16163000464439392,0.15666000545024872,-0.046069998294115067,-0.16987000405788422,0.15338000655174255,-0.04893999919295311,-0.09815999865531921,0.18688000738620758,-0.02930999919772148,-0.07312999665737152,0.19351999461650848,-0.019619999453425407,-0.09897000342607498,0.18910999596118927,-0.02831999957561493,-0.0727199986577034,0.19729000329971313,-0.02655000053346157,-0.09786000102758408,0.1898300051689148,-0.03474999964237213,-0.09865999966859818,0.19205999374389648,-0.03376000002026558,-0.03623000159859657,0.195360004901886,-0.01319000031799078,-0.04374999925494194,0.1907999962568283,-0.01558000035583973,-0.035920001566410065,0.1971299946308136,-0.017190000042319298,-0.05380000174045563,0.19833999872207642,-0.01348000019788742,-0.07378000020980835,0.19660000503063202,-0.020409999415278435,-0.07312999665737152,0.19351999461650848,-0.019619999453425407,0.012790000066161156,0.20629000663757324,-0.008829999715089798,0.03977999836206436,0.18751999735832214,-0.026909999549388885,0.01720000058412552,0.20875999331474304,-0.005059999879449606,0.08946999907493591,0.15772999823093414,-0.06272999942302704,0.08840999752283096,0.15838000178337097,-0.06100999936461449,0.08867999911308289,0.16012999415397644,-0.06259000301361084,0.08625999838113785,0.1648699939250946,-0.06066000089049339,0.08840999752283096,0.15838000178337097,-0.06100999936461449,0.08769000321626663,0.1647000014781952,-0.058320000767707825,0.08823999762535095,0.16774000227451324,-0.06251999735832214,0.09217000007629395,0.16301000118255615,-0.06109999865293503,0.09012000262737274,0.16208000481128693,-0.06283000111579895,0.09350000321865082,0.14994999766349792,-0.060100000351667404,0.09153000265359879,0.153779998421669,-0.05916000157594681,0.09008999913930893,0.15413999557495117,-0.06139000132679939,0.09476999938488007,0.148049995303154,-0.06319999694824219,0.09649000316858292,0.1497800052165985,-0.06235000118613243,0.0966000035405159,0.14693999290466309,-0.06201000139117241,0.06707999855279922,0.20276999473571777,-0.048009999096393585,0.06731999665498734,0.2034900039434433,-0.05203999951481819,0.06503000110387802,0.2033199965953827,-0.05039000138640404,0.06439000368118286,0.2016099989414215,-0.045809999108314514,0.06795000284910202,0.20023000240325928,-0.046879999339580536,0.06707999855279922,0.20276999473571777,-0.048009999096393585,0.0799499973654747,0.20115000009536743,-0.057739999145269394,0.07530000060796738,0.20091000199317932,-0.05299999937415123,0.07831999659538269,0.19954000413417816,-0.05680999904870987,0.06778000295162201,0.19672000408172607,-0.05099000036716461,0.06750000268220901,0.19746999442577362,-0.04724999889731407,0.06559000164270401,0.196260005235672,-0.04936999827623367,0.06582999974489212,0.19724999368190765,-0.05327000096440315,0.06559000164270401,0.196260005235672,-0.04936999827623367,0.06353999674320221,0.19681000709533691,-0.051750000566244125,0.13663999736309052,0.1550299972295761,-0.10047999769449234,0.12713000178337097,0.1627500057220459,-0.09173999726772308,0.1263899952173233,0.16075000166893005,-0.09172999858856201,0.12494999915361404,0.15988999605178833,-0.0930899977684021,0.11692000180482864,0.1685200035572052,-0.08218999952077866,0.1152999997138977,0.16756999492645264,-0.08367999643087387,0.10339000076055527,0.1724500060081482,-0.07282000035047531,0.08474999666213989,0.17228999733924866,-0.06266999989748001,0.10176999866962433,0.17295999825000763,-0.07509999722242355,0.1046300008893013,0.17896999418735504,-0.07490000128746033,0.08810999989509583,0.18014000356197357,-0.06222999840974808,0.10625000298023224,0.1784600019454956,-0.07261999696493149,0.07257000356912613,0.1689399927854538,-0.04912000149488449,0.08474999666213989,0.17228999733924866,-0.06266999989748001,0.08685000240802765,0.1716099977493286,-0.059790000319480896,0.0737600028514862,0.17936000227928162,-0.05183999985456467,0.08568999916315079,0.17869000136852264,-0.06449999660253525,0.07090000063180923,0.17759999632835388,-0.054579999297857285,0.028139999136328697,0.09735000133514404,-0.006850000005215406,0.044110000133514404,0.08827999979257584,0.017090000212192535,0.04391000047326088,0.08240000158548355,0.014600000344216824,0.08876000344753265,0.05257999897003174,0.07587999850511551,0.07919000089168549,0.058320000767707825,0.06244000047445297,0.0906200036406517,0.05147000029683113,0.07407999783754349,0.021159999072551727,0.15318000316619873,-0.0014700000174343586,0.004399999976158142,0.13558000326156616,0.021549999713897705,0.025030000135302544,0.15421999990940094,0.0026700000744313,0.08197999745607376,0.05892999842762947,0.06069999933242798,0.09296999871730804,0.051979999989271164,0.07260999828577042,0.0906200036406517,0.05147000029683113,0.07407999783754349,0.06582000106573105,0.06988999992609024,0.05544000118970871,0.059689998626708984,0.0730699971318245,0.045010000467300415,0.055479999631643295,0.07207000255584717,0.04778999835252762,0.057429999113082886,0.062210001051425934,0.03725999966263771,0.05655999854207039,0.060770001262426376,0.04341999813914299,0.05299000069499016,0.06114000082015991,0.040219999849796295,0.05180000141263008,0.0731699988245964,0.044769998639822006,0.044520001858472824,0.0726500004529953,0.03970000147819519,0.049229998141527176,0.06844999641180038,0.04521999880671501,0.11003000289201736,0.03874000161886215,0.10021000355482101,0.10260999947786331,0.04843999817967415,0.08711999654769897,0.10051999986171722,0.04794999957084656,0.08846999704837799,0.10313999652862549,0.04287999868392944,0.08474999666213989,0.11258000135421753,0.033900000154972076,0.09689000248908997,0.11063999682664871,0.03342999890446663,0.09818000346422195,-0.0551999993622303,0.10655999928712845,0.07862000167369843,-0.06080999970436096,0.09867999702692032,0.08963000029325485,-0.06230999901890755,0.09948000311851501,0.08861999958753586,-0.06860999763011932,0.09623000025749207,0.10005000233650208,-0.07413999736309052,0.09042999893426895,0.10655000060796738,-0.07169999927282333,0.09122999757528305,0.10553000122308731,-0.05914999917149544,0.10074999928474426,0.09188000112771988,-0.05200999975204468,0.10610000044107437,0.08123999834060669,-0.051739998161792755,0.10791999846696854,0.08230999857187271,-0.046390000730752945,0.11117000132799149,0.066880002617836,-0.05352000147104263,0.10570000112056732,0.07971999794244766,-0.0551999993622303,0.10655999928712845,0.07862000167369843,-0.020479999482631683,0.11203999817371368,0.036090001463890076,-0.013609999790787697,0.11274000257253647,0.03044999949634075,-0.019209999591112137,0.10809999704360962,0.03590000048279762,-0.006440000142902136,0.11561000347137451,0.03776000067591667,0.009510000236332417,0.12484999746084213,0.020880000665783882,0.010089999996125698,0.12905000150203705,0.023439999669790268,-0.006990000139921904,0.9800400137901306,0,-0.0014400000218302011,1,0,-0.0009299999801442027,0.9800400137901306,-0.006070000119507313,-0.006990000139921904,0.9800400137901306,0,-0.009469999931752682,0.9201400279998779,0,-0.00546000013127923,0.9645100235939026,0.004939999897032976,0.008849999867379665,0.717710018157959,0.01013999991118908,0.007579999975860119,0.6149299740791321,0,0.012230000458657742,0.7177199721336365,0,-0.006300000008195639,0.6148800253868103,-0.013880000449717045,-0.0028200000524520874,0.5516600012779236,-0.010610000230371952,-0.01343000028282404,0.5515999794006348,-0.014139999635517597,-0.027559999376535416,0.5515199899673462,0,-0.01671000011265278,0.6148499846458435,-0.010409999638795853,-0.02402999997138977,0.5515400171279907,-0.010610000230371952,0.00953999999910593,0.34384000301361084,-0.013740000315010548,-0.0037499999161809683,0.4779599905014038,-0.011470000259578228,0.014120000414550304,0.343860000371933,0,-0.009180000051856041,0.16874000430107117,0,-0.0071000000461936,0.21783000230789185,0.015969999134540558,-0.012419999577105045,0.2178100049495697,0,0.02978000044822693,0.16884000599384308,-0.01671000011265278,0.024800000712275505,0.21792000532150269,-0.015969999134540558,0.035339999943971634,0.16885000467300415,0,-0.0064500002190470695,0.12122999876737595,0.017680000513792038,0.005969999823719263,0,0.02745000086724758,0.011219999752938747,0.12126000225543976,0.023569999262690544]),leaf:new Float32Array([0.280129998922348,0.2806600034236908,0.01955999992787838,0.14996999502182007,0.3469800055027008,-0.1117900013923645,0.16990000009536743,0.3264099955558777,-0.1272200047969818,0.10166999697685242,0.3958899974822998,-0.0743900015950203,0.061080001294612885,0.2759599983692169,-0.21605999767780304,0.14996999502182007,0.3469800055027008,-0.1117900013923645,0.1485700011253357,0.24818000197410583,-0.28275999426841736,0.16990000009536743,0.3264099955558777,-0.1272200047969818,0.0819299966096878,0.2684600055217743,-0.23180000483989716,0.0725800022482872,0.38335999846458435,0.10715000331401825,0.13872000575065613,0.3633800148963928,-0.05665000155568123,0.20622000098228455,0.30906999111175537,-0.0021299999207258224,0.12087000161409378,0.3138900101184845,0.17866000533103943,0.05200999975204468,0.23566000163555145,0.31975001096725464,0.004629999864846468,0.26236000657081604,0.25051000714302063,-0.09646999835968018,0.4121899902820587,-0.05071000009775162,0.02418999932706356,0.3984000086784363,-0.1151999980211258,-0.032839998602867126,0.4694800078868866,-0.02346000075340271,0.05713000148534775,0.4227299988269806,-0.042649999260902405,-0.032839998602867126,0.4694800078868866,-0.02346000075340271,0.02418999932706356,0.3984000086784363,-0.1151999980211258,-0.13694000244140625,0.27498000860214233,-0.396699994802475,-0.01513999979943037,0.220210000872612,-0.36052998900413513,-0.11011999845504761,0.26636001467704773,-0.3283799886703491,0.10344000160694122,0.3616200089454651,-0.061149999499320984,-0.024800000712275505,0.3655399978160858,-0.1107499971985817,0.09928999841213226,0.29951000213623047,-0.14113999903202057,-0.16783000528812408,0.34029000997543335,-0.06583999842405319,-0.10113999992609024,0.41639000177383423,0.048990000039339066,-0.15396000444889069,0.3830200135707855,0.07914000004529953,-0.07970999926328659,0.3953999876976013,-0.08545999974012375,-0.10113999992609024,0.41639000177383423,0.048990000039339066,-0.16783000528812408,0.34029000997543335,-0.06583999842405319,0.1891299933195114,0.5456299781799316,0.24180999398231506,0.18940000236034393,0.5819100141525269,0.1374800056219101,0.2390500009059906,0.5939599871635437,0.17836999893188477,0.12176000326871872,0.6230499744415283,0.08533000200986862,0.05243999883532524,0.5645099878311157,0.20675000548362732,0.03365999832749367,0.5761200189590454,0.19822999835014343,0.010889999568462372,0.5500800013542175,0.21012000739574432,-0.08760000020265579,0.596750020980835,0.10296999663114548,0.026909999549388885,0.5641999840736389,0.19865000247955322,-0.15970000624656677,0.5436599850654602,0.02676999941468239,-0.05770000070333481,0.6392999887466431,0.06819000095129013,-0.08760000020265579,0.596750020980835,0.10296999663114548,-0.09994000196456909,0.5796599984169006,0.1173200011253357,-0.21492999792099,0.5067800283432007,0.09047999978065491,-0.1724099963903427,0.52947998046875,0.041850000619888306,-0.08715000003576279,0.5830000042915344,-0.10029000043869019,0.016170000657439232,0.7180799841880798,-0.034540001302957535,-0.0810299962759018,0.6338800191879272,-0.03342999890446663,0.04343999922275543,0.6042400002479553,-0.21389000117778778,-0.022549999877810478,0.5664700269699097,-0.28477999567985535,0.04574999958276749,0.6207500100135803,-0.26954999566078186,0.08726000040769577,0.6320899724960327,-0.04625999927520752,0.1802300065755844,0.5580800175666809,0.00949000008404255,0.1369899958372116,0.5836399793624878,0.04058999940752983,0.015490000136196613,0.6622099876403809,0.049150001257658005,0.04560000076889992,0.6891000270843506,-0.017160000279545784,0.07531999796628952,0.6316499710083008,0.05956999957561493,-0.22113999724388123,0.6420000195503235,-0.23487000167369843,-0.12545999884605408,0.5920900106430054,-0.26438000798225403,-0.18042999505996704,0.6233900189399719,-0.19971999526023865,-0.013330000452697277,0.7152500152587891,-0.031300000846385956,0.057509999722242355,0.6704599857330322,-0.020160000771284103,0.01703999936580658,0.7389000058174133,0.0010600000387057662,0.1057099997997284,0.6997799873352051,0.025270000100135803,0.1251700073480606,0.6792799830436707,0.07605999708175659,0.038759998977184296,0.7482100129127502,0.12064000219106674,0.005640000104904175,0.8470600247383118,0.0309200007468462,-0.09491000324487686,0.8042500019073486,0.00023999999393709004,-0.009979999624192715,0.8695399761199951,-0.009340000338852406,-0.2573699951171875,0.6827499866485596,0.16433000564575195,-0.22588999569416046,0.7118800282478333,0.06690999865531921,-0.18664999306201935,0.6825199723243713,0.18223999440670013,-0.1482599973678589,0.7487599849700928,0.03914999961853027,-0.12276999652385712,0.6996099948883057,0.1752299964427948,-0.1666100025177002,0.7348099946975708,0.04562000185251236,-0.023600000888109207,0.6895599961280823,-0.19519999623298645,0.06758999824523926,0.7561500072479248,-0.10610999912023544,-0.037209998816251755,0.6950299739837646,-0.18275000154972076,0.14520999789237976,0.6940600275993347,-0.05149000138044357,0.04264000058174133,0.7898399829864502,-0.07033000141382217,0.06758999824523926,0.7561500072479248,-0.10610999912023544,0.11096999794244766,0.7205899953842163,-0.16877000033855438,0.14233000576496124,0.7327899932861328,-0.21482999622821808,0.2046400010585785,0.6940000057220459,-0.17205999791622162,0.03999000042676926,0.6897900104522705,-0.12263000011444092,0.026979999616742134,0.8140100240707397,-0.0012100000167265534,-0.010610000230371952,0.7485600113868713,-0.09863000363111496,0.18644000589847565,0.6374800205230713,0.07361000031232834,0.1259399950504303,0.6962400078773499,-0.013629999943077564,0.18193000555038452,0.6649799942970276,-0.02061999961733818,-0.14041000604629517,0.7524999976158142,-0.05933000147342682,-0.041099999099969864,0.7709299921989441,-0.13620999455451965,-0.02800000086426735,0.798229992389679,-0.09233000129461288,-0.046509999781847,0.7602300047874451,-0.15431000292301178,-0.17256000638008118,0.7157099843025208,-0.18612000346183777,-0.06345999985933304,0.7463300228118896,-0.21028999984264374,0.3831300139427185,0.4582599997520447,0.003169999923557043,0.31310999393463135,0.4519200026988983,0.0012499999720603228,0.3033500015735626,0.4002099931240082,-0.0923599973320961,0.04506000131368637,0.6164799928665161,-0.004819999914616346,0.07517000287771225,0.48017001152038574,0.14160999655723572,0.010040000081062317,0.5362600088119507,0.11880999803543091,-0.04016000032424927,0.46751001477241516,0.3157399892807007,0.045740000903606415,0.4095599949359894,0.32050999999046326,-0.04396999999880791,0.47971001267433167,0.38363999128341675,-0.009940000250935555,0.608680009841919,0.04311000183224678,-0.0034000000450760126,0.6338599920272827,-0.005960000213235617,0.08100000023841858,0.5493999719619751,-0.026000000536441803,-0.22594000399112701,0.4857200086116791,-0.23295000195503235,-0.11604999750852585,0.513189971446991,-0.2155900001525879,-0.23296000063419342,0.47565001249313354,-0.15881000459194183,0.018279999494552612,0.46946001052856445,-0.19870999455451965,-0.08207999914884567,0.5293999910354614,-0.15791000425815582,0.006889999844133854,0.4620400071144104,-0.21743999421596527,-0.09749999642372131,0.4221999943256378,-0.2037699967622757,0.042819999158382416,0.48212000727653503,-0.14215999841690063,-0.1071000024676323,0.43108001351356506,-0.18604999780654907,0.13787999749183655,0.4258599877357483,-0.10526999831199646,0.03108000010251999,0.5231099724769592,-0.09621000289916992,0.042819999158382416,0.48212000727653503,-0.14215999841690063,0.04766000062227249,0.46560999751091003,-0.1611199975013733,0.16175000369548798,0.39122000336647034,-0.18785999715328217,0.14284999668598175,0.4120100140571594,-0.12498000264167786,-0.12626999616622925,0.5164200067520142,0.095210000872612,-0.15347999334335327,0.5564600229263306,-0.03984000161290169,-0.10064999759197235,0.580590009689331,-0.03116999939084053,-0.24106000363826752,0.5385900139808655,-0.05232999846339226,-0.17294999957084656,0.49421000480651855,-0.15600000321865082,-0.17527000606060028,0.5468999743461609,-0.04340000078082085,-0.0941699966788292,0.9138000011444092,-0.055709999054670334,-0.07795000076293945,0.9369500279426575,-0.01768999919295311,-0.09810999780893326,0.917680025100708,-0.04332999885082245,0.03181999921798706,0.9271299839019775,-0.06285999715328217,0.04579000174999237,0.947380006313324,-0.0030499999411404133,0.0006399999838322401,0.9675899744033813,-0.031380001455545425,-0.06627000123262405,0.9134899973869324,0.02022000029683113,-0.07034999877214432,0.895039975643158,0.06431999802589417,-0.07560999691486359,0.9025099873542786,0.03370999917387962,-0.009999999776482582,0.9733700156211853,0.0011399999493733048,-0.0340999998152256,0.9134899973869324,-0.05961000174283981,0.0006099999882280827,0.9514300227165222,-0.040950000286102295,0.04478999972343445,0.8907099962234497,-0.03514000028371811,-0.010169999673962593,0.9254299998283386,-0.008729999884963036,-0.04805999994277954,0.8769000172615051,-0.04706000164151192,-0.011420000344514847,0.8091700077056885,-0.1322299987077713,-0.04805999994277954,0.8769000172615051,-0.04706000164151192,-0.09698999673128128,0.8480200171470642,-0.09892000257968903,-0.0568699985742569,0.8769000172615051,0.036479998379945755,0.017969999462366104,0.9089300036430359,0.03872999921441078,0.0025599999353289604,0.8489500284194946,0.09903000295162201,0.029330000281333923,0.8818899989128113,-0.060440000146627426,-0.025350000709295273,0.8299800157546997,-0.1500300019979477,0.07078000158071518,0.8529599905014038,-0.11845000088214874,0.043379999697208405,0.8810700178146362,0.048330001533031464,0.13646000623703003,0.819379985332489,0.019659999758005142,0.09001000225543976,0.8521999716758728,0.10227999836206436,0.3024500012397766,0.2879300117492676,-0.22981999814510345,0.23179000616073608,0.23898999392986298,-0.3127000033855438,0.23617999255657196,0.2848399877548218,-0.17851999402046204,0.04772999882698059,0.46491000056266785,-0.03282000124454498,0.0017600000137463212,0.49180999398231506,0.0027000000700354576,0.04024000093340874,0.4098599851131439,0.1047699972987175,0.30285000801086426,0.22624999284744263,0.2541399896144867,0.16779999434947968,0.2723200023174286,0.24809999763965607,0.21472999453544617,0.275409996509552,0.3175399899482727,0.10676000267267227,0.33445000648498535,0.15776999294757843,0.27145999670028687,0.2681399881839752,0.07367999851703644,0.2621000111103058,0.2832300066947937,0.04927000030875206,-0.23914000391960144,0.2873699963092804,0.06773000210523605,-0.15167999267578125,0.3745099902153015,-0.07321999967098236,-0.17445999383926392,0.35896000266075134,-0.08250000327825546,-0.15167999267578125,0.3745099902153015,-0.07321999967098236,-0.23914000391960144,0.2873699963092804,0.06773000210523605,-0.21833999454975128,0.29207998514175415,0.0818599984049797,-0.24747000634670258,0.3324800133705139,-0.11027000099420547,-0.35618001222610474,0.2937699854373932,-0.04740000143647194,-0.3048500120639801,0.2900699973106384,0.023499999195337296,-0.11721999943256378,0.35760998725891113,0.023080000653862953,-0.0017999999690800905,0.4325999915599823,-0.05243000015616417,-0.024800000712275505,0.3655399978160858,-0.1107499971985817,0.0364999994635582,0.22819000482559204,-0.2975800037384033,-0.08195000141859055,0.26236000657081604,-0.25655001401901245,-0.053780000656843185,0.3002299964427948,-0.1847199946641922,-0.10113999992609024,0.41639000177383423,0.048990000039339066,-0.07970999926328659,0.3953999876976013,-0.08545999974012375,-0.16783000528812408,0.34029000997543335,-0.06583999842405319,-0.17574000358581543,0.36924999952316284,0.09158000349998474,-0.22937999665737152,0.31894999742507935,-0.029410000890493393,-0.2513299882411957,0.31321001052856445,-0.0163199994713068,0.2867000102996826,0.6079099774360657,0.21714000403881073,0.2911500036716461,0.5511400103569031,0.10831999778747559,0.2390500009059906,0.5939599871635437,0.17836999893188477,0.039069999009370804,0.7198399901390076,0.02434000000357628,-0.06311000138521194,0.6616100072860718,0.04368000105023384,-0.0458500012755394,0.6340699791908264,0.09788999706506729,-0.24326999485492706,0.5022500157356262,0.15357999503612518,-0.18669000267982483,0.5526700019836426,0.21438999474048615,-0.14228999614715576,0.5470399856567383,0.16550999879837036,-0.025459999218583107,0.7041500210762024,0.029670000076293945,0.07825999706983566,0.6333000063896179,0.08719000220298767,0.08316999673843384,0.6618899703025818,0.03109000064432621,-0.022549999877810478,0.5664700269699097,-0.28477999567985535,0.04343999922275543,0.6042400002479553,-0.21389000117778778,0.04574999958276749,0.6207500100135803,-0.26954999566078186,0.09860999882221222,0.662060022354126,-0.00965999998152256,0.026350000873208046,0.6665099859237671,-0.08833000063896179,0.016170000657439232,0.7180799841880798,-0.034540001302957535,0.06448999792337418,0.5275899767875671,-0.18979999423027039,0.12387000024318695,0.5961700081825256,-0.0719899982213974,0.1389700025320053,0.5819000005722046,-0.08261000365018845,0.1802300065755844,0.5580800175666809,0.00949000008404255,0.08726000040769577,0.6320899724960327,-0.04625999927520752,0.1369899958372116,0.5836399793624878,0.04058999940752983,0.1389700025320053,0.5819000005722046,-0.08261000365018845,0.12144999951124191,0.520550012588501,-0.21281999349594116,0.06448999792337418,0.5275899767875671,-0.18979999423027039,-0.08128999918699265,0.6348099708557129,-0.10757999867200851,-0.18477000296115875,0.5686699748039246,-0.040709998458623886,-0.17441999912261963,0.577049970626831,-0.023879999294877052,-0.09447000175714493,0.6229000091552734,-0.12178999930620193,-0.21804000437259674,0.5591300129890442,-0.0921500027179718,-0.18477000296115875,0.5686699748039246,-0.040709998458623886,-0.10369999706745148,0.7371199727058411,0.11928000301122665,0.038759998977184296,0.7482100129127502,0.12064000219106674,0.022439999505877495,0.7869099974632263,0.07831999659538269,0.06961999833583832,0.704509973526001,0.19594000279903412,0.01711999997496605,0.676580011844635,0.28415000438690186,0.09640000015497208,0.713100016117096,0.25343000888824463,-0.053849998861551285,0.7261999845504761,0.14158999919891357,-0.1482599973678589,0.7487599849700928,0.03914999961853027,-0.10290999710559845,0.7105699777603149,0.1729000061750412,-0.05293000116944313,0.8399699926376343,0.005710000172257423,-0.004650000017136335,0.7864099740982056,-0.05225000157952309,-0.06224999949336052,0.7611500024795532,-0.07964999973773956,0.2046400010585785,0.6940000057220459,-0.17205999791622162,0.11096999794244766,0.7205899953842163,-0.16877000033855438,0.18810999393463135,0.6824300289154053,-0.11458999663591385,0.06605999916791916,0.7821999788284302,0.02954999916255474,0.04264000058174133,0.7898399829864502,-0.07033000141382217,0.01408000010997057,0.8440200090408325,-0.029479999095201492,0.22446000576019287,0.6238899827003479,-0.1014999970793724,0.18193000555038452,0.6649799942970276,-0.02061999961733818,0.24036000669002533,0.6680899858474731,-0.027939999476075172,0.010259999893605709,0.7603899836540222,0.07744000107049942,0.06994999945163727,0.7525299787521362,-0.006659999955445528,0.026979999616742134,0.8140100240707397,-0.0012100000167265534,-0.16906000673770905,0.7242100238800049,-0.12725000083446503,-0.041099999099969864,0.7709299921989441,-0.13620999455451965,-0.046509999781847,0.7602300047874451,-0.15431000292301178,-0.041099999099969864,0.7709299921989441,-0.13620999455451965,-0.14041000604629517,0.7524999976158142,-0.05933000147342682,-0.02800000086426735,0.798229992389679,-0.09233000129461288,-0.06345999985933304,0.7463300228118896,-0.21028999984264374,-0.15209999680519104,0.724120020866394,-0.24743999540805817,-0.17256000638008118,0.7157099843025208,-0.18612000346183777,0.13721999526023865,0.4336400032043457,-0.12043000012636185,0.09825000166893005,0.547730028629303,-0.0038300000596791506,0.1476999968290329,0.5019699931144714,-0.002859999891370535,0.23860999941825867,0.44710999727249146,-0.0008200000156648457,0.30177998542785645,0.4017600119113922,0.09291999787092209,0.31310999393463135,0.4519200026988983,0.0012499999720603228,-0.01972999982535839,0.5446100234985352,0.1003900021314621,-0.15027999877929688,0.45770999789237976,0.13526999950408936,-0.026890000328421593,0.5031899809837341,0.15195000171661377,-0.15285000205039978,0.4440799951553345,0.15737000107765198,-0.026890000328421593,0.5031899809837341,0.15195000171661377,-0.15027999877929688,0.45770999789237976,0.13526999950408936,-0.17556999623775482,0.5568100214004517,-0.31812000274658203,-0.14611999690532684,0.5350300073623657,-0.26752999424934387,-0.07645999640226364,0.48827001452445984,-0.3167000114917755,-0.012790000066161156,0.62322998046875,-0.04191000014543533,0.05280999839305878,0.5758299827575684,-0.006680000107735395,0.06881999969482422,0.5511500239372253,-0.07248000055551529,0.10869000107049942,0.45190000534057617,-0.34571999311447144,0.08838000148534775,0.4433099925518036,-0.2862899899482727,0.16261999309062958,0.38964998722076416,-0.257099986076355,0.019920000806450844,0.5863199830055237,-0.04473999887704849,-0.08372999727725983,0.5487200021743774,-0.002749999985098839,0.008609999902546406,0.6203600168228149,-0.0010400000028312206,-0.324319988489151,0.513450026512146,0.01954999938607216,-0.24106000363826752,0.5385900139808655,-0.05232999846339226,-0.2966800034046173,0.5672600269317627,-0.056790001690387726,-0.15086999535560608,0.4975999891757965,-0.15277999639511108,-0.17527000606060028,0.5468999743461609,-0.04340000078082085,-0.15347999334335327,0.5564600229263306,-0.03984000161290169,-0.0016199999954551458,0.9911400079727173,-0.0005300000193528831,0.03353999927639961,0.9498999714851379,-0.004629999864846468,-0.006130000110715628,0.9777399897575378,-0.008779999800026417,-0.033080000430345535,0.9407600164413452,-0.09386999905109406,-0.045570001006126404,0.9291399717330933,-0.13781000673770905,-0.0941699966788292,0.9138000011444092,-0.055709999054670334,0.07305999845266342,0.8992099761962891,0.05705000087618828,0.02889000065624714,0.9176700115203857,0.060270000249147415,0.043719999492168427,0.9066900014877319,0.06727000325918198,-0.006579999811947346,0.9431999921798706,0.047279998660087585,0.05212000012397766,0.8991199731826782,0.08416999876499176,0.05471000075340271,0.922950029373169,0.043310001492500305,-0.07218000292778015,0.8991199731826782,0.06943999975919724,-0.04822999984025955,0.9431999921798706,0.004379999823868275,-0.09889999777078629,0.9360399842262268,0.00749000022187829,-0.09696999937295914,0.8430600166320801,0.02402999997138977,-0.13979999721050262,0.814329981803894,-0.014360000379383564,-0.13641999661922455,0.8144699931144714,0.003969999961555004,0.017969999462366104,0.9089300036430359,0.03872999921441078,-0.011540000326931477,0.9254299998283386,0.007329999934881926,-0.0568699985742569,0.8769000172615051,0.036479998379945755,0.03443000093102455,0.8870300054550171,0.03370999917387962,0.029330000281333923,0.8818899989128113,-0.060440000146627426,0.003220000071451068,0.9298800230026245,-0.012810000218451023,0.07078000158071518,0.8529599905014038,-0.11845000088214874,0.10694999992847443,0.8253200054168701,-0.17145000398159027,-0.025350000709295273,0.8299800157546997,-0.1500300019979477,0.0030700000934302807,0.8138999938964844,0.13183000683784485,-0.040150001645088196,0.8389700055122375,0.08705999702215195,-0.03435000032186508,0.8247600197792053,0.10936000198125839])},

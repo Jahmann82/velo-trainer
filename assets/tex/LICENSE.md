@@ -19,6 +19,14 @@
 | `roof_diff_512.jpg`, `plaster_diff_512.jpg`, `wood_diff_512.jpg` | Poly Haven (roof_07, plastered_wall, wood_cabinet_worn_long) |
 | `leaf_diff_256.jpg` | Poly Haven fern_02 (Ausschnitt) |
 | `kloppenheim_06_puresky_1k.hdr` | Poly Haven HDRI (CC0) |
+| `water_nor_512.jpg` | Poly Haven coast_sand_rocks_02 (Normalmap für Wasserwellen, CC0) |
+| `hi_grass_diff_512.jpg`, `hi_grass_nor_512.jpg` | Poly Haven leafy_grass (CC0), nur see/coast/alp |
+| `hi_rock_diff_512.jpg` | Poly Haven rock_face_03 (CC0), nur see/coast/alp |
+| `hi_sand_diff_512.jpg` | Poly Haven coast_sand_01 (CC0) |
+| `hi_hill_diff_1024.jpg` | Poly Haven aerial_grass_rock (CC0) |
+| `hi_cliff_diff_1024.jpg` | Poly Haven aerial_rocks_02 (CC0) |
+| `hi_sky_1024.jpg` | Poly Haven kloofendal_48d_partly_cloudy_puresky (HDRI, CC0), ACES-tonemapped |
+| `hi_imp_a_1024.webp`, `hi_imp_b_1024.webp` | Gebackene Impostoren aus Poly-Haven-Modellen (CC0): tree_small_02, island_tree_01, island_tree_02, jacaranda_tree, searsia_lucida, fir_sapling_medium, pine_sapling_medium, fir_sapling, grass_medium_01, boulder_01. Erzeugt mit `tools/bake-hi-impostors.js`. |
 
 ## Quaternius-Texturen (CC0 1.0)
 `pine_leaves_384.png`, `pine_bark_512.jpg`, `tree_leaves_384.png`, `bush_leaves_384.png`, `rocks_red_512.jpg`, `grass_tuft_384.png` – aus Quaternius Ultimate Stylized Nature.

@@ -24,7 +24,7 @@ const U = 'http://localhost:8765/index.html?sim=1&auto=1';
   const px = await b.ev("(()=>{const g=VT.G.gl,c=VT.G.cv,w=c.width,h=c.height,out=[];VT.render();const buf=new Uint8Array(4);for(const [fx,fy] of [[.5,.05],[.5,.35],[.15,.7],[.5,.8]]){g.readPixels(Math.floor(w*fx),Math.floor(h*(1-fy)),1,1,g.RGBA,g.UNSIGNED_BYTE,buf);out.push([buf[0],buf[1],buf[2]])}return out})()");
   ok('Pixel Himmel/Gelände/Strasse unterschiedlich', JSON.stringify(px[0]) !== JSON.stringify(px[2]) && JSON.stringify(px[2]) !== JSON.stringify(px[3]), px);
   // Instanzen nur in Reichweite (LOD): deutlich weniger als Gesamtzahl
-  res.lod = await b.ev("(()=>{const o=VT.G.i11;const tot=o.bk.reduce((a,c)=>a+c.pine.length+c.bush.length+c.grass.length+c.rock.length,0)/8;const vis=['pine','bush','grass','rock'].reduce((a,k)=>a+o.mesh[k].cnt,0);return {tot,vis}})()");
+  res.lod = await b.ev("(()=>{const o=VT.G.i11;const tot=o.bk.reduce((a,c)=>a+c.pine.length+c.bush.length+c.grass.length+c.rock.length,0)/8;const vis=['pine','bush','grass','rock'].reduce((a,k)=>a+o.mesh[k].cnt,0);if(!tot&&typeof HIREAL!=='undefined')return {tot:HIREAL.lodTot,vis:HIREAL.lodVis};return {tot,vis}})()");
   ok('LOD: sichtbare < Gesamt', res.lod.vis > 0 && res.lod.vis < res.lod.tot, res.lod);
   // Niedrig: keine Büsche/Gras
   await b.ev('VT.S.q3d=1;true'); await sleep(800);

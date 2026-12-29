@@ -1,6 +1,6 @@
 // IndoorWatt Service Worker – Offline-Cache mit Versionsnamen
 const VERSION = '0.16.137';
-const BUILD = '137b';
+const BUILD = '137c';
 const CACHE = 'indoorwatt-' + VERSION + '-' + BUILD;
 /* Kern muss per addAll klappen – sonst aktiviert der SW nie (CI: run-test-v14). */
 const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './vendor/three.module.min.js'];
@@ -19,6 +19,10 @@ const GFX = [
   './assets/tex/rock_boulder_dry_diff_1024.jpg', './assets/tex/rock_boulder_dry_nor_1024.jpg', './assets/tex/rock_boulder_dry_rough_1024.jpg',
   './assets/tex/bark_brown_diff_1024.jpg', './assets/tex/bark_brown_nor_1024.jpg', './assets/tex/bark_brown_rough_1024.jpg',
   './assets/tex/kloppenheim_06_puresky_1k.hdr',
+  './assets/tex/water_nor_512.jpg', './assets/tex/hi_grass_diff_512.jpg', './assets/tex/hi_grass_nor_512.jpg',
+  './assets/tex/hi_rock_diff_512.jpg',
+  './assets/tex/hi_sand_diff_512.jpg', './assets/tex/hi_hill_diff_1024.jpg', './assets/tex/hi_cliff_diff_1024.jpg',
+  './assets/tex/hi_sky_1024.jpg', './assets/tex/hi_imp_a_1024.webp', './assets/tex/hi_imp_b_1024.webp'
 ];
 const ASSETS = CORE.concat(GFX);
 self.addEventListener('install', e => {
