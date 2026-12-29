@@ -27,6 +27,8 @@ function get(p) {
   ok(/Bush\.glb/.test(fan) && /Rock_1\.glb/.test(fan) && /Grass_Large\.glb/.test(fan), 'Unterholz-GLTF im Overlay');
   ok(/Math\.abs\(so\.x\|\|0\)<13/.test(fan), 'nahe RawShader-Büsche/Felsen ausgelassen');
 
+  ok(/t3Flush\(fog\);if\(typeof fan3World==='function'\)fan3World\(\);G\.R\.autoClear=false;G\.R\.clearDepth\(\)/.test(fs.readFileSync(path.join(REPO, 'src/js/10-ansicht-3d.js'), 'utf8')), 'FAN3 nutzt den Tiefenpuffer der Welt');
+
   const env = Object.assign({}, process.env, {
     PORT: String(PORT), DATA_DIR: DATA, SERVE_APP: '1',
     APP_DIR: REPO, ALLOWED_ORIGINS: 'http://127.0.0.1:' + PORT
@@ -110,7 +112,7 @@ function get(p) {
         return {ok:!!(G&&G.ok), route:R&&R.route&&R.route.id, gltf:FAN3&&FAN3.st, placed:FAN3&&FAN3.placed?FAN3.placed.length:0, inView:inView, under:under, kinds:kinds, rockFlat:!!(FAN3.tpl.rock&&FAN3.tpl.rock.root.rotation.x===0), err:FAN3&&FAN3._err||0, fog:T3&&T3.U&&T3.U.uFogMax};
       })()`);
       var k0=ride.kinds||{};
-      if (ride.ok && ride.gltf >= 2 && ride.placed > 0 && ride.inView > 2 && ride.under > 0 && ride.rockFlat && (rt==='wald'?(k0.grassq&&k0.fern&&k0.pine):k0.rockq)) break;
+      if (ride.ok && ride.gltf >= 2 && ride.placed > 0 && ride.inView > 2 && ride.under > 0 && ride.rockFlat && (rt==='wald'?(k0.grassq&&k0.fern&&k0.pine):(k0.rockq&&k0.bushqd))) break;
     }
     ok(ride && ride.ok && ride.route === rt, 'Server-Fahrt ' + rt, ride);
     ok(ride && ride.gltf >= 2 && ride.placed > 0 && ride.inView > 2 && ride.under > 0 && ride.err === 0, 'Server-Fahrt ' + rt + ' FAN3-Unterholz sichtbar', ride);

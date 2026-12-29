@@ -1,8 +1,8 @@
 ## v0.16.131 – 29.12.2026 (Fantasie-Gfx Nacharbeit: GLTF-Unterholz, Gras, Licht)
 - **Wald:** Sträucher, Farne, Grasbüschel und bemooste Felsen als GLTF-Modelle zusammen mit den Nadelbäumen auf beiden Strassenseiten; einzelne Quaternius-Laubbäume (`MapleTree_1.glb`, grünes Laub). Ferne Bäume mit runder Krone statt Pyramiden.
-- **Canyon:** rotes Geröll aus Quaternius-Felsen und gedämpfte Wüstensträucher am Fuss der Felswände; Box-Felsen und Füllbüsche am Wandfuss entfallen, solange FAN3 läuft. Kakteen als runde Säulen.
-- **Fix:** Alle Quaternius-Modelle stehen aufrecht (Export-Rotation des Nodes wird aufgehoben); Poly-Haven-Modelle werden nicht mehr gekippt. Grasmodell ohne UVs erhält einen Höhenverlauf. Props bleiben ortsfest und werden per Instancing gezeichnet.
-- **Boden/Licht:** Waldboden mit Moos-, Laub- und Feinstruktur; Canyon-Sand mit Kies und Felsanteil; zusätzlicher Ferndunst; Overlay-Licht folgt der Tageszeit.
+- **Canyon:** rotes Geröll aus Quaternius-Felsen sowie gedämpfte Wüstensträucher und trockene Grasbüschel (entsättigte Blatt-Textur) am Fuss der Felswände; Box-Felsen und Füllbüsche am Wandfuss entfallen, solange FAN3 läuft. Kakteen als runde Säulen.
+- **Fix:** Alle Quaternius-Modelle stehen aufrecht (Export-Rotation des Nodes wird aufgehoben); Poly-Haven-Modelle werden nicht mehr gekippt. Grasmodell ohne UVs erhält einen Höhenverlauf. Props bleiben ortsfest und werden per Instancing gezeichnet. FAN3 wird vor dem Leeren des Tiefenpuffers gezeichnet, damit Gelände und Felswände Modelle korrekt verdecken und keine Bäume über der Strasse erscheinen.
+- **Boden/Licht:** Waldboden mit Moos-, Laub- und Feinstruktur; Canyon-Sand mit Kies und Felsanteil; zusätzlicher Ferndunst auf Gelände und GLTF-Modellen; Overlay-Licht folgt der Tageszeit.
 - **Unverändert:** see/coast/alp, GPX, HUD, Sensoren, Physik; Canyon ohne GLTF-Felsplatten.
 
 ## v0.16.128 – 29.12.2026 (Fantasie-Gfx: echte Quaternius-Nadelbäume)
