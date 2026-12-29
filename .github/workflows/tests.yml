@@ -39,7 +39,7 @@ jobs:
               run-test-v13s.js run-test-v09.js run-test-v12.js
               run-test-v1650-botwatt.js run-test-v143ui.js run-test-v11.js
               run-test-v1648-strava.js run-test-v165.js run-test-v091.js
-              run-test-v14.js run-test-v1677-duration.js
+              run-test-v14.js run-test-v16124-sw-assets.js run-test-v1677-duration.js
               run-test-v1680-ride-feedback.js run-test-v143.js
               run-test-v1654-sync.js run-test-v1682-strava-auto.js
               run-test-v1683-strava-path.js run-test-v1684-com-login-strava.js

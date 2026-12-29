@@ -378,13 +378,39 @@ async function refreshStravaUploads(userId) {
   }
 }
 
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.md': 'text/markdown; charset=utf-8', '.sh': 'text/plain; charset=utf-8' };
+const MIME = {
+  '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.mjs': 'application/javascript; charset=utf-8',
+  '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
+  '.ktx2': 'application/octet-stream', '.gltf': 'model/gltf+json', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream',
+  '.md': 'text/markdown; charset=utf-8', '.sh': 'text/plain; charset=utf-8'
+};
 const STATIC = new Set(['index.html', 'sw.js', 'manifest.json', 'INSTALL.md', 'README.md', 'CHANGELOG.md', 'icons/icon-192.png', 'icons/icon-512.png', 'vendor/three.module.min.js']);
+/* Gfx-Assets / Three.js-Addons: Prefix + sichere Endung, kein freies Dateisystem */
+const STATIC_PREFIX = ['assets/', 'vendor/jsm/'];
+const STATIC_EXT = new Set(['.js', '.mjs', '.json', '.png', '.jpg', '.jpeg', '.webp', '.ktx2', '.gltf', '.glb', '.bin']);
 function serveStatic(req, res, p) {
   let f; try { f = decodeURIComponent(p); } catch (e) { return send(res, 400, { error: 'Ungültige Anfrage' }); }
-  if (f === '/' || f === '') f = '/index.html'; f = f.replace(/^\//, '');
-  if (!STATIC.has(f)) { res.writeHead(404, SEC_HEADERS); return res.end('Nicht gefunden'); }
-  fs.readFile(path.join(APP_DIR, f), (e, d) => { if (e) { res.writeHead(404, SEC_HEADERS); return res.end('Nicht gefunden'); } res.writeHead(200, Object.assign({ 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache' }, SEC_HEADERS)); res.end(d); });
+  if (f === '/' || f === '') f = '/index.html';
+  f = f.replace(/^\//, '');
+  if (!f || f.includes('\0') || /\\/.test(f)) { res.writeHead(404, SEC_HEADERS); return res.end('Nicht gefunden'); }
+  /* Nur POSIX-Normalisierung; Traversal und absolute Pfade ablehnen */
+  const norm = path.posix.normalize(f);
+  if (norm !== f || norm.startsWith('..') || norm.includes('/../') || path.posix.isAbsolute(norm)) {
+    res.writeHead(404, SEC_HEADERS); return res.end('Nicht gefunden');
+  }
+  f = norm;
+  const ext = path.posix.extname(f).toLowerCase();
+  const allowExact = STATIC.has(f);
+  const allowPref = STATIC_PREFIX.some(function (pre) { return f.startsWith(pre); }) && STATIC_EXT.has(ext);
+  if (!allowExact && !allowPref) { res.writeHead(404, SEC_HEADERS); return res.end('Nicht gefunden'); }
+  const root = path.resolve(APP_DIR);
+  const abs = path.resolve(root, f);
+  if (abs !== root && !abs.startsWith(root + path.sep)) { res.writeHead(404, SEC_HEADERS); return res.end('Nicht gefunden'); }
+  fs.readFile(abs, (e, d) => {
+    if (e) { res.writeHead(404, SEC_HEADERS); return res.end('Nicht gefunden'); }
+    res.writeHead(200, Object.assign({ 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': 'no-cache' }, SEC_HEADERS));
+    res.end(d);
+  });
 }
 
 const server = http.createServer(async (req, res) => {

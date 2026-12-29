@@ -1,5 +1,6 @@
 ## v0.16.124 – 29.12.2026 (Fantasie-Gfx Review: Kamera-Anstieg, Laub, keine Bretter)
 
+- **Community-Server/SW:** `assets/` und `vendor/jsm/` ausliefern (sichere Endungen, kein Traversal); Dockerfile kopiert `assets/`; SW precacht Kern per `addAll`, Gfx-Texturen einzeln mit catch (CI: kein Hang an `serviceWorker.ready`).
 - **Canyon-Kamera:** Verfolger-Y snapt bei Höhenfehler >0.85 m und klemmt ≥ Fahrbahn+1.35 m – Physik läuft bei Render-Stalls weiter, XZ-only-Snap reichte im Anstieg nicht.
 - **Wald-Laub:** Vertexgrün ohne Atlas/Y-Noise; Nadelkronen ohne gestapelte Röcke (keine Ring-Streifen).
 - **Geländer/Bretter:** keine Guards/Rails/Fence/Schilder; Wald ohne helle Bordstein-/Walk-Streifen am Fahrbahnrand.
