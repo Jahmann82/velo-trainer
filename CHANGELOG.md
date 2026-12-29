@@ -1,3 +1,9 @@
+## v0.16.131 – 29.12.2026 (Fantasie-Gfx Nacharbeit: GLTF-Unterholz, Gras, Licht)
+- **Wald/Canyon:** Nahe Sträucher, Farne und Felsen kommen aus dem FAN3-GLTF-Overlay (Quaternius/Poly Haven) statt Octaeder-/Box-Füllung; dichteres Unterholz und Geröll, etwas mehr Grasbüschel.
+- **Boden:** Gras mit dichterer Tuft-/Mikrostruktur; Canyon-Sand mit feinerem Geröllanteil.
+- **Licht/Dunst:** weicheres Hemi-Licht, wärmere Overlay-Beleuchtung, längerer weicherer Dunst.
+- **Unverändert:** see/coast/alp, GPX, HUD, Sensoren, Physik; Canyon ohne GLTF-Felsplatten.
+
 ## v0.16.128 – 29.12.2026 (Fantasie-Gfx: echte Quaternius-Nadelbäume)
 - **Wald-Nadelbäume:** Quaternius PineTree_1/3 (CC0) als MeshStandard-Overlay (FAN3); Blatt-Material `*_Leaves` bekommt die Nadel-Textur (Alpha-Cut). GLTF bleibt nach der Z-up-Korrektur aufrecht (Yaw in YXZ). Sichtbare Strecke wird zuerst bestückt, sonst lag das Budget hinter der Kamera. Ferne Füllbäume nutzen das LOD-Mesh statt Pyramiden; Fantasie-Chunks auch bei Low-Quality mit Sprites.
 - **Canyon:** RawShader-Felswände bleiben; GLTF-Felswände werden nicht zusätzlich gesetzt (dunkle Platten). rock_09 wird auf lesbare Grösse skaliert; Props mit negativem Pivot sitzen auf dem Boden.
@@ -5,6 +11,7 @@
 - **Assistent:** Nach der Community-Health-Probe öffnet sich der Wizard erneut, falls der 50-ms-Start noch in der spekulativen Sperre lag (grösseres Fantasie-Bundle).
 - **Test:** `run-test-v16115-com-copy` mockt `/api/strava/*`, damit der 404-Toast den Kopieren-Toast nicht überschreibt. `run-test-v16128-fan3-server.js` prüft `server/server.js`: alle Modelle HTTP 200, Service Worker aktiv, FAN3-Fahrt nach Login.
 - **Unverändert:** see/coast/alp, GPX, HUD, Sensoren, Physik; Canyon ohne neue Leitplanken/Bretter.
+
 ## v0.16.126 – 29.12.2026 (3D-Grafik: Gotthard Quaternius-Pines/Felsböschung)
 
 - **Fix:** Gotthard (`32-gfx-gpx.js`): Quaternius-CC0-Nadelbäume mit voller Krone (keine kahlen Stammspitzen), helles Alpingeröll (`rock_boulder_dry_*`), verzinkte Leitplanke nur auf Boden-Ebenen (nicht Over), abwärts Felsböschung auch unter höheren Serpentinen. see/coast/alp und Fantasie-Assets unverändert.

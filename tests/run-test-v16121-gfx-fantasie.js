@@ -1,4 +1,4 @@
-// v0.16.128: Fantasie-Gfx wald/canyon – Quaternius-LOD-Nadelbäume; see/coast/alp/GPX unberührt
+// v0.16.131: Fantasie-Gfx wald/canyon – GLTF-Unterholz + Gras/Licht; see/coast/alp/GPX unberührt
 const { launch, sleep, verGte } = require('./lib-cdp');
 const fs = require('fs'), path = require('path'), http = require('http');
 
@@ -17,9 +17,9 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     const lod = rd('src/js/32b-fan-pine-lod.js');
     const hi = rd('src/js/30-hi-gfx.js');
     const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
-    ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.128')), 'Version ≥0.16.128 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
+    ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.131')), 'Version ≥0.16.131 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
     const mHome = srcIdx.match(/v(0\.16\.\d+)/);
-    ok(!!(mHome && verGte(mHome[1], '0.16.128')), 'Startseiten-Version ≥0.16.128', mHome && mHome[1]);
+    ok(!!(mHome && verGte(mHome[1], '0.16.131')), 'Startseiten-Version ≥0.16.131', mHome && mHome[1]);
     ok(/@@include js\/32b-fan-pine-lod\.js/.test(srcIdx), 'src/index.html bindet 32b-fan-pine-lod.js ein');
     ok(/@@include js\/32-gfx-fantasie\.js/.test(srcIdx), 'src/index.html bindet 32-gfx-fantasie.js ein');
     ok(/type="importmap"|imports.:.\{."three"/.test(srcIdx) || /importmap/.test(srcIdx), 'Import-Map für three');
@@ -30,6 +30,8 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     ok(/fanPineSimple|FAN3_ENABLE\s*=\s*1/.test(fan) && /PineTree_1\.glb/.test(fan), 'fanPine gestaffelt + Quaternius-GLTF Overlay aktiv');
     ok(/\/leav\|leaf\|/.test(fan) && /FAN_PINE_LOD/.test(fan), 'FAN3 matcht *_Leaves, Fallback nutzt Pine-LOD');
     ok(/rotation\.order='YXZ'/.test(fan) && /d=-8;d<=rad/.test(fan), 'FAN3 setzt GLTF aufrecht und platziert zuerst die sichtbare Strecke');
+    ok(/t==='bush'\|\|t==='fern'/.test(fan) && /t==='rock'\|\|t==='rockred'/.test(fan) && /FAN3\.st===2&&FAN3\._ok&&Math\.abs\(so\.x\|\|0\)<13/.test(fan), 'nahe Sträucher/Felsen aus FAN3 statt RawShader-Füllung');
+    ok(/uFogMax\|\|0,\.52/.test(fan) && /Grass_Large\.glb/.test(fan), 'weicheres Licht/Dunst + GLTF-Grasbüschel');
     ok(/asphalt_diff_512|rock_diff_512|pine_leaves_384|rocks_red_512/.test(sw), 'sw.js cached Texturen inkl. Quaternius');
     ok(fs.existsSync(path.join(REPO, 'assets/tex/asphalt_diff_512.jpg')), 'Asphalt-Textur vorhanden');
     ok(fs.existsSync(path.join(REPO, 'assets/tex/rock_diff_512.jpg')), 'Fels-Textur vorhanden');

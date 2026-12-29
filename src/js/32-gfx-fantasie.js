@@ -1,6 +1,6 @@
-/* ========== v0.16.128: Fantasie-Gfx wald/canyon – Quaternius-GLTF-Nadelbäume (FAN3-Overlay + gestaffelte Füllkronen) ==========
+/* ========== v0.16.131: Fantasie-Gfx wald/canyon – GLTF-Sträucher/Felsen, Grasdetail, weicheres Licht ==========
    Eigene Datei (kein Konflikt mit see/coast/alp). CC0: Quaternius + Poly Haven + ambientCG.
-   Nadelbäume: echte Quaternius-PineTree-Geometrie (32b-fan-pine-lod.js), keine Pyramiden. */
+   Nadelbäume + Unterholz: Quaternius/Poly-Haven GLTF-Overlay; RawShader nur als Ferne/Fallback. */
 var FANGFX_IDS={wald:1,canyon:1};
 function isFanGfx(r){return !!(r&&(r.fanGfx||FANGFX_IDS[r.id]))}
 function fanVillage(r,i){
@@ -86,13 +86,18 @@ function fanBuildMats(){
  +'  rough=texture2D(uAspR,au).r;N=normalize(mix(N,vec3(tn.x,1.0,tn.z),0.22));'
  +'  c=mix(vec3(0.50,0.51,0.52),td,0.78);c=c*1.18+vec3(0.04);'
  +'  float mark=step(0.995,n15(vW.xz*8.0+2.0));c=mix(c,vec3(0.92),mark*0.28);}'
- /* Gras / Sand – Wald mit Tuft-Variation, Canyon mit rotem Felsanteil */
+ /* Gras / Sand – dichtere Tuft-/Bodenmikrostruktur, Canyon mit rotem Felsanteil */
  +' else if(mat>0.18&&mat<0.30){'
  +'  if(uDesert>0.5){vec3 sd=texture2D(uSand,uv*0.7).rgb;vec3 rk=texture2D(uRockRed,uv*0.4).rgb;'
- +'   c=mix(sd*vec3(1.25,0.95,0.72),rk*vec3(1.35,0.7,0.42),n15(uv*2.2)*0.55)*1.12;rough=0.9;}'
- +'  else{vec3 td=texture2D(uGrass,uv*0.85).rgb;vec3 tn=texture2D(uGrassN,uv*0.85).rgb*2.0-1.0;'
- +'   vec3 tf=texture2D(uTuft,uv*1.4).rgb;N=normalize(mix(N,tn,0.4));'
- +'   c=mix(td*vec3(0.92,1.12,0.75),tf*vec3(0.85,1.05,0.7),n15(uv*3.5)*0.35)*1.14;rough=0.92;}}'
+ +'   float pebble=smoothstep(0.72,0.98,n15(uv*9.0));'
+ +'   c=mix(sd*vec3(1.28,0.96,0.74),rk*vec3(1.38,0.72,0.44),n15(uv*2.2)*0.58)*1.14;'
+ +'   c=mix(c,rk*vec3(1.15,0.62,0.38),pebble*0.22);rough=0.9;}'
+ +'  else{vec3 td=texture2D(uGrass,uv*0.9).rgb;vec3 tn=texture2D(uGrassN,uv*0.9).rgb*2.0-1.0;'
+ +'   vec3 tf=texture2D(uTuft,uv*1.65).rgb;vec3 tf2=texture2D(uTuft,uv*3.1+1.7).rgb;'
+ +'   float patch=smoothstep(0.35,0.85,n15(uv*2.4));float blade=smoothstep(0.55,0.95,n15(uv*11.0));'
+ +'   N=normalize(mix(N,tn,0.48));'
+ +'   c=mix(td*vec3(0.90,1.14,0.72),tf*vec3(0.82,1.08,0.66),patch*0.48);'
+ +'   c=mix(c,tf2*vec3(0.78,1.02,0.62),blade*0.22)*1.16;rough=0.93;}}'
  /* Gehweg */
  +' else if(mat>0.30&&mat<0.38){float tile=step(0.08,fract(uv.x*3.0))*step(0.08,fract(uv.y*3.0));'
  +'  c=mix(vec3(0.42),vec3(0.86,0.85,0.82),tile)*(0.95+n15(uv*10.0)*0.1);rough=0.85;}'
@@ -109,24 +114,24 @@ function fanBuildMats(){
  +'  vec3 layered=mix(td,rr,mix(0.4,0.95,uDesert))*vec3(1.25,0.72,0.42);'
  /* Canyon: Vertexfarbe (rot) behalten, sonst waschen Texturen die Wand weissgrau */
  +'  c=mix(layered,vC*vec3(1.15,0.95,0.85),mix(0.15,0.72,uDesert));rough=0.9;}'
- /* Helles Licht + Kontakt-Schatten-Näherung + Specular */
- +' float ndl=max(0.0,dot(normalize(N),L));float hemi=0.38+0.62*max(0.0,N.y);'
- +' float shade=0.78+0.22*ndl;float blob=smoothstep(0.15,0.85,n15(vW.xz*0.09+L.xz*0.4));'
- +' shade*=mix(0.72,1.0,blob);'
- +' vec3 V=normalize(-vW);float spec=pow(max(0.0,dot(normalize(L+V),normalize(N))),mix(10.0,56.0,1.0-rough))*(metal*0.4+0.05);'
- +' c*=uDark*(0.52*hemi+0.62*ndl+0.32)*shade;c+=vec3(spec)*vec3(1.0,0.97,0.9)*mix(1.0,0.35,uDesert);'
- +' c*=mix(0.9,mix(1.05,0.96,uDesert),smoothstep(0.0,1.2,vW.y));'
- +' float f=clamp((vD-uFogR.x)/(max(50.0,uFogR.y-uFogR.x)),0.0,1.0);'
- +' f=f*f*(3.0-2.0*f)*max(uFogMax,0.62);'
- +' vec3 haze=mix(uFog,mix(vec3(0.74,0.84,0.92),vec3(0.94,0.84,0.68),uDesert),0.45);'
- +' c=mix(c,haze,f);'
+ /* Weicheres, helleres Licht + Kontakt-Schatten + Specular */
+ +' float ndl=max(0.0,dot(normalize(N),L));float hemi=0.44+0.56*max(0.0,N.y);'
+ +' float shade=0.82+0.18*ndl;float blob=smoothstep(0.12,0.88,n15(vW.xz*0.08+L.xz*0.35));'
+ +' shade*=mix(0.78,1.0,blob);'
+ +' vec3 V=normalize(-vW);float spec=pow(max(0.0,dot(normalize(L+V),normalize(N))),mix(8.0,48.0,1.0-rough))*(metal*0.35+0.04);'
+ +' c*=uDark*(0.58*hemi+0.55*ndl+0.34)*shade;c+=vec3(spec)*vec3(1.0,0.97,0.9)*mix(1.0,0.32,uDesert);'
+ +' c*=mix(0.92,mix(1.06,0.97,uDesert),smoothstep(0.0,1.35,vW.y));'
+ +' float f=clamp((vD-uFogR.x)/(max(60.0,uFogR.y-uFogR.x)),0.0,1.0);'
+ +' f=f*f*(3.0-2.0*f)*max(uFogMax,0.48);'
+ +' vec3 haze=mix(uFog,mix(vec3(0.78,0.86,0.93),vec3(0.95,0.86,0.70),uDesert),0.52);'
+ +' c=mix(c,haze,f*0.92);'
  /* mildes Filmic – Renderer ohne ACES (kein Doppel-Tonemap) */
- +' c=c*(1.12)/(c*0.36+1.0);'
+ +' c=c*(1.14)/(c*0.34+1.0);'
  +' gl_FragColor=vec4(clamp(c,0.0,1.0),1.0);'
  +'}';
  function mkUni(){return t3Uni([
   ['uM',m4()],['uVP',m4()],['uTint',[1,1,1]],['uFog',[0,0,0]],['uFogR',[0,1]],['uFogMax',1],
-  ['uA',1],['uDark',1],['uCam',[0,0,0]],['uTex',1],['uSun',[0.45,0.9,0.28]],['uDesert',0],
+  ['uA',1],['uDark',1],['uCam',[0,0,0]],['uTex',1],['uSun',[0.52,0.92,0.22]],['uDesert',0],
   ['uAsp',tex.asp||dummy],['uAspN',tex.aspN||dummy],['uAspR',tex.aspR||dummy],
   ['uGrass',tex.grass||dummy],['uGrassN',tex.grassN||dummy],
   ['uRoof',tex.roof||dummy],['uPlas',tex.plas||dummy],['uWood',tex.wood||dummy],
@@ -327,8 +332,11 @@ spr3=function(A,r,i,so,O,water,hgt){
  if(t==='guard'){fanGuard(A,p,a);return}
  if(t==='car'){boxY(A,[p[0],p[1]+.015,p[2]],1.0,.015,1.9,a,[.12,.12,.12],FAN_MAT_AUTO);if(typeof car16119==='function')car16119(A,p,a,h);return}
  if(t==='sign'){if(typeof sign16119==='function')sign16119(A,p,a);return}
- if(t==='bush'){fanBush(A,p,so.sc||1,h);return}
- if(t==='fern'){fanFern(A,p,so.sc||1);return}
+ /* Nahe Sträucher/Farne/Felsen = FAN3-GLTF (keine Octaeder-/Box-Füllung vor der Kamera) */
+ if(t==='bush'||t==='fern'){
+  if(FAN3.st===2&&FAN3._ok&&Math.abs(so.x||0)<13)return;
+  if(t==='bush')fanBush(A,p,so.sc||1,h);else fanFern(A,p,so.sc||1);return
+ }
  /* Bäume: nahe Nadelbäume = Quaternius-FAN3 (kein Doppelzug mit RawShader-Füllkronen) */
  if(t==='tree'||t==='pine'){
   if(G.i11&&!(r&&isFanGfx(r)))return;
@@ -336,7 +344,10 @@ spr3=function(A,r,i,so,O,water,hgt){
   boxY(A,[p[0],p[1]+.02,p[2]],.9*(so.sc||1),.02,.9*(so.sc||1),0,[.12,.14,.1],FAN_MAT_AUTO);
   if(t==='tree')fanTree(A,p,so.sc||1,h);else fanPine(A,p,so.sc||1,so.var||(h<.5?1:3),Math.abs(so.x||0)>11);return
  }
- if(t==='rock'||t==='rockred'){fanRock(A,p,so.sc||1,h,t==='rockred');return}
+ if(t==='rock'||t==='rockred'){
+  if(FAN3.st===2&&FAN3._ok&&Math.abs(so.x||0)<13)return;
+  fanRock(A,p,so.sc||1,h,t==='rockred');return
+ }
  if(t==='cactus'){fanCactus(A,p,so.sc||1);return}
  if(t==='cliff'){fanCliff(A,p,a,so.sc||1,h);return}
  return _spr3_fan(A,r,i,so,O,water,hgt);
@@ -567,9 +578,9 @@ function fan3EnsureScene(){
  if(!window.THREE||!G||!G.ok||FAN3.group)return;
  var TH=window.THREE;
  FAN3.group=new TH.Group();
- FAN3.amb=new TH.AmbientLight(0xffffff,0.58);
- FAN3.light=new TH.DirectionalLight(0xfff2dd,1.45);
- FAN3.light.position.set(40,70,25);
+ FAN3.amb=new TH.AmbientLight(0xfff6ea,0.64);
+ FAN3.light=new TH.DirectionalLight(0xfff1d8,1.38);
+ FAN3.light.position.set(38,72,22);
  FAN3.light.castShadow=true;
  FAN3.light.shadow.mapSize.set(1024,1024);
  FAN3.light.shadow.camera.near=1;FAN3.light.shadow.camera.far=180;
@@ -596,7 +607,7 @@ function fan3Sync(r,cam){
  var meI=Math.floor((typeof R!=='undefined'&&R?R.dist:0)/SEG)%r.n;
  if(Math.abs(meI-FAN3.lastI)<2&&FAN3.placed.length)return;
  FAN3.lastI=meI;fan3Clear();
- var desert=r.theme.bg==='desert',rad=S.q3d===1?36:(S.q3d===2?72:52),nMax=S.q3d===1?22:(S.q3d===2?64:36),n=0;
+ var desert=r.theme.bg==='desert',rad=S.q3d===1?40:(S.q3d===2?78:56),nMax=S.q3d===1?28:(S.q3d===2?80:44),n=0;
  function add(kind,i,x,scMul){
   var tpl=FAN3.tpl[kind];if(!tpl||n>=nMax)return;
   try{
@@ -627,7 +638,7 @@ function fan3Sync(r,cam){
   }catch(e){}
  }
  /* Sichtbare Strecke zuerst: Budget sonst von Props hinter der Kamera aufgebraucht */
- var step=desert?SEG:SEG*1.5, order=[], d;
+ var step=desert?SEG:SEG*1.45, order=[], d;
  for(d=-8;d<=rad;d+=step)order.push(d);
  for(d=-rad;d<-8;d+=step)order.push(d);
  function station(d,pass){
@@ -635,29 +646,43 @@ function fan3Sync(r,cam){
   var sd=hash(i*2.1+d)<.5?-1:1;
    if(desert){
    /* GLTF-Felswände nicht setzen: sie standen als dunkle Platten vor den RawShader-Canyonwänden */
-   if(pass===1){
+   if(pass===0){
+    /* Canyon zuerst: GLTF-Geröll und Sträucher statt Box-/Octaeder-Füllung */
+    var rk0=fan3Pick(['rock','rockQ','rockQ2']);
+    if(rk0)add(rk0,i,sd*(5.6+hash(i*5)*3.8),.85+hash(i)*.75);
+    if(rk0&&hash(i*5)<.8)add(rk0,i,-sd*(6.0+hash(i*6)*4.5),.75+hash(i*2)*.65);
+    var bk0=fan3Pick(['bushQ','bushS','shrub','shrub2']);
+    if(bk0&&hash(i*7)<.9)add(bk0,i,sd*(6.2+hash(i)*4.2),.7+hash(i)*.55);
+    if(bk0&&hash(i*8)<.7)add(bk0,i,-sd*(6.8+hash(i*2)*4.8),.65+hash(i*3)*.5);
+   }else{
     var rk=fan3Pick(['rock','rockQ','rockQ2']);
-    if(rk&&hash(i*4)<.85)add(rk,i,sd*(5.8+hash(i*5)*4),.8+hash(i)*.7);
-    if(rk&&hash(i*5)<.55)add(rk,i,-sd*(6.2+hash(i*6)*5),.7+hash(i*2)*.6);
+    if(rk&&hash(i*4)<.9)add(rk,i,sd*(7.2+hash(i*5)*5),.7+hash(i)*.6);
+    if(rk&&hash(i*9)<.55)add(rk,i,-sd*(8.0+hash(i*6)*5.5),.65+hash(i*2)*.55);
     var bk=fan3Pick(['bushQ','bushS','shrub','shrub2']);
-    if(bk&&hash(i*7)<.55)add(bk,i,sd*(6.5+hash(i)*5),.6+hash(i)*.5);
+    if(bk&&hash(i*10)<.75)add(bk,i,sd*(7.5+hash(i)*5.5),.55+hash(i)*.45);
    }
   }else if(pass===0){
-   /* Wald: Quaternius-Nadelbäume dicht im Vorder-/Mittelgrund */
+   /* Wald: Nadelbäume + erstes Unterholz im Vordergrund */
    var pk=fan3Pick(['pine','pine2']);
    if(pk)add(pk,i,sd*(6.8+hash(i*2)*3.5),1.15+hash(i)*.7);
-   if(pk&&hash(i*15)<.85)add(pk,i,-sd*(7.2+hash(i*3)*4.2),1.05+hash(i*2)*.65);
-   if(pk&&hash(i*16)<.55)add(pk,i,sd*(11+hash(i*4)*5),1.25+hash(i)*.8);
+   if(pk&&hash(i*15)<.72)add(pk,i,-sd*(7.2+hash(i*3)*4.2),1.05+hash(i*2)*.65);
+   if(pk&&hash(i*16)<.42)add(pk,i,sd*(11+hash(i*4)*5),1.25+hash(i)*.8);
+   var sk0=fan3Pick(['bushQ','bushS','shrub','shrub2']);
+   if(sk0&&hash(i*13)<.9)add(sk0,i,sd*(5.5+hash(i*3)*2.2),.9+hash(i)*.55);
+   if(sk0&&hash(i*18)<.7)add(sk0,i,-sd*(5.7+hash(i*4)*2.4),.85+hash(i*2)*.5);
+   var rk0=fan3Pick(['rockQ','rockQ2','rock']);
+   if(rk0&&hash(i*17)<.55)add(rk0,i,sd*(6.0+hash(i)*3.2),.6+hash(i)*.5);
   }else{
    var fk=fan3Pick(['fern','plant']);
-   if(fk&&hash(i*11)<.8)add(fk,i,sd*(5.2+hash(i)*1.8),.9+hash(i)*.55);
-   if(fk&&hash(i*12)<.55)add(fk,i,-sd*(5.3+hash(i*2)*2.0),.85+hash(i)*.5);
+   if(fk&&hash(i*11)<.9)add(fk,i,sd*(5.1+hash(i)*1.8),.95+hash(i)*.55);
+   if(fk&&hash(i*12)<.7)add(fk,i,-sd*(5.2+hash(i*2)*2.0),.9+hash(i)*.5);
    var sk=fan3Pick(['bushQ','bushS','shrub','shrub2']);
-   if(sk&&hash(i*13)<.8)add(sk,i,sd*(5.6+hash(i*3)*2.5),.85+hash(i)*.55);
+   if(sk&&hash(i*19)<.85)add(sk,i,sd*(6.8+hash(i*3)*3.5),.8+hash(i)*.5);
    var gk=fan3Pick(['grassQ']);
-   if(gk&&hash(i*14)<.6)add(gk,i,sd*(5.0+hash(i)*2.8),1.0+hash(i)*.55);
+   if(gk&&hash(i*14)<.85)add(gk,i,sd*(5.0+hash(i)*2.6),1.05+hash(i)*.55);
+   if(gk&&hash(i*20)<.55)add(gk,i,-sd*(5.1+hash(i*2)*2.8),1.0+hash(i)*.5);
    var rk2=fan3Pick(['rockQ','rockQ2','rock']);
-   if(rk2&&hash(i*17)<.3)add(rk2,i,sd*(6.2+hash(i)*3.5),.55+hash(i)*.45);
+   if(rk2&&hash(i*21)<.5)add(rk2,i,-sd*(6.4+hash(i)*3.8),.55+hash(i)*.45);
   }
  }
  for(var p=0;p<2&&n<nMax;p++)for(var oi=0;oi<order.length&&n<nMax;oi++)station(order[oi],p);
@@ -689,12 +714,12 @@ function fan3Draw(VP,cam,fog){
   px.rotation.copy(s2.rotation);px.scale.copy(s2.scale);
  }
  root.updateMatrixWorld(true);
- if(!FAN3.drawAmb)FAN3.drawAmb=new TH.AmbientLight(0xffffff,0.85);
+ if(!FAN3.drawAmb)FAN3.drawAmb=new TH.AmbientLight(0xfff6ea,0.92);
  if(!FAN3.drawSun){
-  FAN3.drawSun=new TH.DirectionalLight(0xfff4e2,1.55);
+  FAN3.drawSun=new TH.DirectionalLight(0xfff1d8,1.42);
   FAN3.drawSun.castShadow=false;
  }
- FAN3.drawSun.position.set(40,70,25);
+ FAN3.drawSun.position.set(38,72,22);
  if(!FAN3.drawSc)FAN3.drawSc=new TH.Scene();
  var sc2=FAN3.drawSc;sc2.children.length=0;sc2.add(FAN3.drawAmb);sc2.add(FAN3.drawSun);sc2.add(root);
  if(!FAN3.drawCam)FAN3.drawCam=new TH.Camera();
@@ -747,8 +772,9 @@ if(_render3d_fan)render3d=function(){
 var _t3Flush_fan=t3Flush;
 t3Flush=function(clear){
  if(typeof R!=='undefined'&&R&&R.route&&isFanGfx(R.route)&&T3.U){
-  T3.U.uFogMax=Math.max(T3.U.uFogMax||0,.62);
-  if(T3.U.uFogR)T3.U.uFogR=[140,Math.min(T3.U.uFogR[1]||2200,1850)];
+  T3.U.uFogMax=Math.max(T3.U.uFogMax||0,.52);
+  if(T3.U.uFogR)T3.U.uFogR=[170,Math.min(T3.U.uFogR[1]||2300,2050)];
+  if(T3.U.uSun)T3.U.uSun=[0.52,0.92,0.22];
  }
  return _t3Flush_fan.apply(this,arguments);
 };
