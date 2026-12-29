@@ -1,4 +1,4 @@
-// Screenshots Fantasie-Gfx v0.16.123: Desktop + Handy für wald/canyon (JPEG, kein PNG-Hang)
+// Screenshots Fantasie-Gfx v0.16.124: Desktop + Handy für wald/canyon (JPEG, kein PNG-Hang)
 const { launch, sleep, START } = require('./lib-cdp');
 const fs = require('fs'), path = require('path'), http = require('http');
 const REPO = path.resolve(__dirname, '..');
@@ -50,7 +50,7 @@ fs.mkdirSync(ART, { recursive: true });
         await sleep(250);
       }
       await sleep(700);
-      const name = 'v16123-' + tag + '-' + lab + '.jpg';
+      const name = 'v16124-' + tag + '-' + lab + '.jpg';
       const p1 = path.join(OUT, name);
       const p2 = path.join(ART, name);
       const r = await b.send('Page.captureScreenshot', { format: 'jpeg', quality: 86 });

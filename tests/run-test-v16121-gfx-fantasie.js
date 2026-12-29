@@ -1,4 +1,4 @@
-// v0.16.123: Fantasie-Gfx für wald + canyon – Flags, Props, Version, GLTF; see/coast/alp/GPX unberührt
+// v0.16.124: Fantasie-Gfx wald/canyon – Review-Fixes; see/coast/alp/GPX unberührt
 const { launch, sleep, verGte } = require('./lib-cdp');
 const fs = require('fs'), path = require('path'), http = require('http');
 
@@ -16,17 +16,19 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     const fan = rd('src/js/32-gfx-fantasie.js');
     const hi = rd('src/js/30-hi-gfx.js');
     const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
-    ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.123')), 'Version ≥0.16.123 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
+    ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.124')), 'Version ≥0.16.124 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
     const mHome = srcIdx.match(/v(0\.16\.\d+)/);
-    ok(!!(mHome && verGte(mHome[1], '0.16.123')), 'Startseiten-Version ≥0.16.123', mHome && mHome[1]);
+    ok(!!(mHome && verGte(mHome[1], '0.16.124')), 'Startseiten-Version ≥0.16.124', mHome && mHome[1]);
     ok(/@@include js\/32-gfx-fantasie\.js/.test(srcIdx), 'src/index.html bindet 32-gfx-fantasie.js ein');
     ok(/type="importmap"|imports.:.\{."three"/.test(srcIdx) || /importmap/.test(srcIdx), 'Import-Map für three');
     ok(/isFanGfx|FANGFX_IDS|fanDecorate|fanLoadTex/.test(idx), 'index.html enthält Fantasie-Gfx-Code');
     ok(/FANGFX_IDS=\{wald:1,canyon:1\}/.test(fan), 'Fantasie-Gfx nur für wald/canyon');
     ok(/HIGFX_IDS=\{see:1,coast:1,alp:1\}/.test(hi), 'Hi-Gfx bleibt see/coast/alp');
-    ok(/asphalt_diff_512|rock_diff_512|sand_diff_512|leaf_diff_256/.test(sw), 'sw.js cached Texturen');
+    ok(/asphalt_diff_512|rock_diff_512|pine_leaves_384|rocks_red_512/.test(sw), 'sw.js cached Texturen inkl. Quaternius');
     ok(fs.existsSync(path.join(REPO, 'assets/tex/asphalt_diff_512.jpg')), 'Asphalt-Textur vorhanden');
     ok(fs.existsSync(path.join(REPO, 'assets/tex/rock_diff_512.jpg')), 'Fels-Textur vorhanden');
+    ok(fs.existsSync(path.join(REPO, 'assets/tex/pine_leaves_384.png')), 'Quaternius pine_leaves in assets/tex');
+    ok(fs.existsSync(path.join(REPO, 'assets/tex/rocks_red_512.jpg')), 'Quaternius rocks_red in assets/tex');
     ok(fs.existsSync(path.join(REPO, 'assets/tex/LICENSE.md')), 'Textur-Lizenz vorhanden');
     ok(fs.existsSync(path.join(REPO, 'assets/models/fern_02/fern_02_1k.gltf')), 'GLTF Farn vorhanden');
     ok(fs.existsSync(path.join(REPO, 'assets/models/rock_face_01/rock_face_01_1k.gltf')), 'GLTF Felswand vorhanden');
@@ -38,6 +40,8 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     ok(fs.existsSync(path.join(REPO, 'vendor/jsm/utils/SkeletonUtils.js')), 'SkeletonUtils vorhanden');
     ok(/ACESFilmicToneMapping|fanApplyRenderer|FAN_MAT_ROAD|fanGuard|fanCliff|octaFan|NoToneMapping/.test(fan), 'Materialcodes + Cliff + kein Doppel-Tonemap');
     ok(/toneMapped\s*=\s*false/.test(fan), 'RawShader ohne Renderer-Tonemap');
+    ok(/if\(mat<0\.05\)\{vec3 L=normalize\(uSun\)/.test(fan), 'Fahrer/AUTO deckend (kein Asphalt-Missklass)');
+    ok(/t==='lamp'/.test(fan) && /return false/.test(fan), 'Laternen werden gefiltert');
     ok(!fan.includes('ß'), 'Schweizer Rechtschreibung (ss)');
     ok(!/Skeku|Armando|Sotoca|Ronny|Jahmann/.test(fan), 'Keine Personennamen im Modul');
     ok(/STRAVA_CATCHUP_MIN_START\s*=\s*1798404600000/.test(rd('src/js/26-strava.js')), 'Strava-Catch-up-Grenze unverändert');
@@ -77,7 +81,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
         house:countT(r,'house')+countT(r,'chalet'),pine:countT(r,'pine'),tree:countT(r,'tree'),
         fern:countT(r,'fern'),bush:countT(r,'bush'),cliff:countT(r,'cliff'),
         cactus:countT(r,'cactus'),rock:countT(r,'rock')+countT(r,'rockred'),guard:countT(r,'guard'),
-        fence:countT(r,'fence'),rail:countT(r,'rail'),minH:minHouse(r),badFence:hasFenceOnRoad(r)
+        lamp:countT(r,'lamp'),fence:countT(r,'fence'),rail:countT(r,'rail'),minH:minHouse(r),badFence:hasFenceOnRoad(r)
       }:null});
       return out;
     })()`);
@@ -90,9 +94,11 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     ok(flags.wald.pine + flags.wald.tree > 80, 'wald: dichter Baumbestand', flags.wald);
     ok(flags.wald.fern + flags.wald.bush > 40, 'wald: Unterholz/Farne', flags.wald);
     ok(flags.wald.house > 5 && flags.wald.minH >= 10, 'wald: Chalets abseits ≥10 m', flags.wald);
+    ok(flags.wald.lamp === 0, 'wald: keine Laternen', flags.wald);
     ok(flags.canyon.cliff > 20, 'canyon: Felswände', flags.canyon);
     ok(flags.canyon.cactus + flags.canyon.rock > 20, 'canyon: Kakteen/Felsen', flags.canyon);
-    ok(flags.canyon.guard > 10, 'canyon: Leitplanken', flags.canyon);
+    ok(flags.canyon.bush > 10, 'canyon: Sträucher am Fuss', flags.canyon);
+    ok(flags.canyon.guard === 0 && flags.canyon.lamp === 0, 'canyon: keine Leitplanken/Laternen', flags.canyon);
     ok(!flags.wald.badFence && !flags.canyon.badFence && flags.wald.fence === 0 && flags.canyon.fence === 0, 'keine Zäune auf/an Spur', {wald:flags.wald,canyon:flags.canyon});
     ok(flags.wald.rail === 0 && flags.canyon.rail === 0, 'keine Lattenzaun-Rails', {wald:flags.wald.rail,canyon:flags.canyon.rail});
 

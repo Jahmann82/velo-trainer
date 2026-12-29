@@ -1,3 +1,10 @@
+## v0.16.124 – 29.12.2026 (Fantasie-Gfx Review: Canyon-Zäune weg, Fahrer deckend, Laternen weg)
+
+- **Canyon:** keine weissen Brett-Geländer / Leitplanken auf oder neben der Fahrbahn; weichere Fels-Oberkante; mehr Geröll und Sträucher am Fuss.
+- **Fahrer:** Beine/Velo voll deckend (AUTO-Meshes ohne Asphalt-Textur-Missklassifikation).
+- **Wald:** Laternen am Waldweg entfernt; Stahl-Leitplanken nur an steilen Stellen, dunkelgrau und bodennahe.
+- **Texturen:** Quaternius-Laub/Rinde/roter Fels im RawShader + Offline-Cache.
+
 ## v0.16.123 – 29.12.2026 (Fantasie-Gfx: dichterer Wald/Canyon, CC0-Assets, hellere Fahrer)
 
 - **Wald/Canyon:** hellgrauer PBR-Asphalt, dichtere fanTree/fanPine, geschichtete Canyon-Felsen, i11-Kegel/schwebebende Felsen entfernt; helleres Fahrer-Shading + Bodenschatten-Näherung.

@@ -1,12 +1,14 @@
 // IndoorWatt Service Worker – Offline-Cache mit Versionsnamen
-const VERSION = '0.16.123';
+const VERSION = '0.16.124';
 const BUILD = 'dev';
 const CACHE = 'indoorwatt-' + VERSION + '-' + BUILD;
 const ASSETS = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './vendor/three.module.min.js',
   './assets/tex/asphalt_diff_512.jpg', './assets/tex/asphalt_nor_512.jpg', './assets/tex/asphalt_rough_512.jpg',
   './assets/tex/grass_diff_512.jpg', './assets/tex/grass_nor_512.jpg', './assets/tex/roof_diff_512.jpg',
   './assets/tex/plaster_diff_512.jpg', './assets/tex/wood_diff_512.jpg', './assets/tex/leaf_diff_256.jpg',
-  './assets/tex/rock_diff_512.jpg', './assets/tex/rock_nor_512.jpg', './assets/tex/sand_diff_512.jpg'];
+  './assets/tex/rock_diff_512.jpg', './assets/tex/rock_nor_512.jpg', './assets/tex/sand_diff_512.jpg',
+  './assets/tex/pine_leaves_384.png', './assets/tex/pine_bark_512.jpg', './assets/tex/tree_leaves_384.png',
+  './assets/tex/bush_leaves_384.png', './assets/tex/rocks_red_512.jpg', './assets/tex/grass_tuft_384.png'];
 self.addEventListener('install', e => { 
   // cache: 'reload' umgeht den HTTP-Cache, sonst landet nach zwei schnellen Releases die alte App unter der neuen Version
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))));

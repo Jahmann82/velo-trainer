@@ -14,3 +14,6 @@
 Siehe `assets/models/LICENSE.md` (Poly Haven CC0 + Quaternius CC0).
 
 Keine Assets von Skeku oder Street View.
+
+## Quaternius-Texturen (CC0 1.0)
+`pine_leaves_384.png`, `pine_bark_512.jpg`, `tree_leaves_384.png`, `bush_leaves_384.png`, `rocks_red_512.jpg`, `grass_tuft_384.png` – aus Quaternius Ultimate Stylized Nature.
