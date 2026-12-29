@@ -1,4 +1,4 @@
-// v0.16.133: FAN3-Unterholz über server.js – Modelle 200, SW aktiv, Sträucher/Felsen sichtbar
+// v0.16.137: FAN3-Unterholz über server.js – Modelle 200, SW aktiv, Sträucher/Felsen sichtbar
 const { launch, sleep, START, verGte } = require('./lib-cdp');
 const { spawn, execSync } = require('child_process');
 const fs = require('fs'), path = require('path'), http = require('http');
@@ -22,7 +22,7 @@ function get(p) {
   const fan = fs.readFileSync(path.join(REPO, 'src/js/32-gfx-fantasie.js'), 'utf8');
   const sw = fs.readFileSync(path.join(REPO, 'sw.js'), 'utf8');
   const mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
-  ok(!!(mSw && verGte(mSw[1], '0.16.133')), 'Version ≥0.16.133', mSw && mSw[1]);
+  ok(!!(mSw && verGte(mSw[1], '0.16.137')), 'Version ≥0.16.137', mSw && mSw[1]);
   ok(/FAN3_ENABLE=1/.test(fan), 'FAN3_ENABLE=1');
   ok(/Bush\.glb/.test(fan) && /Rock_1\.glb/.test(fan) && /Grass_Large\.glb/.test(fan), 'Unterholz-GLTF im Overlay');
   ok(/Math\.abs\(so\.x\|\|0\)<13/.test(fan), 'nahe RawShader-Büsche/Felsen ausgelassen');

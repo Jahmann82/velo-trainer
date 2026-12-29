@@ -1,4 +1,4 @@
-// v0.16.133: FAN3 Skeku-Lücken – Schatten, Dichte, Canyon-Tiefe, Dunst über server.js
+// v0.16.137: FAN3 Skeku-Lücken – Schatten, Dichte, Canyon-Tiefe, Dunst über server.js
 const { launch, sleep, START, verGte } = require('./lib-cdp');
 const { spawn, execSync } = require('child_process');
 const fs = require('fs'), path = require('path'), http = require('http');
@@ -22,13 +22,13 @@ function get(p) {
   const fan = fs.readFileSync(path.join(REPO, 'src/js/32-gfx-fantasie.js'), 'utf8');
   const sw = fs.readFileSync(path.join(REPO, 'sw.js'), 'utf8');
   const mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
-  ok(!!(mSw && verGte(mSw[1], '0.16.133')), 'Version ≥0.16.133', mSw && mSw[1]);
+  ok(!!(mSw && verGte(mSw[1], '0.16.137')), 'Version ≥0.16.137', mSw && mSw[1]);
   ok(/FAN3_ENABLE=1/.test(fan), 'FAN3_ENABLE=1');
   ok(/fan3ShadowRecv/.test(fan) && /ShadowMaterial/.test(fan), 'ShadowMaterial-Empfänger');
   ok(/im\.castShadow=!!cast/.test(fan) || /castShadow=!!cast/.test(fan), 'Instanced castShadow');
   ok(/wantSh/.test(fan) && /shadow\.camera/.test(fan), 'Shadow-Map nur Fahrernähe');
   ok(/zMid/.test(fan) && /zFront/.test(fan) && /zBack/.test(fan), 'Canyon-Wand mit Tiefenprofil');
-  ok(/nMax=low\?55:\(hi\?260:140\)/.test(fan), 'dichtere Vegetation (höheres Budget)');
+  ok(/fan3AheadM|cap=low\?4:\(lod>=2\?2/.test(fan), 'dichtere Vegetation (Prefetch/LOD-Budget)');
   ok(/uFogMax\|\|0,\.78/.test(fan) && /fd-8\.0\)\/240\.0\)\)\*0\.88/.test(fan), 'stärkerer Ferndunst');
 
   const env = Object.assign({}, process.env, {

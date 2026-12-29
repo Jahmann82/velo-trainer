@@ -70,6 +70,7 @@ jobs:
               run-test-v16128-fan3-server.js
               run-test-v16131-fan3-polish.js
               run-test-v16133-fan3-skeku.js
+              run-test-v16137-fan3-ground.js
               install
     steps:
       - uses: actions/checkout@v4

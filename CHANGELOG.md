@@ -1,3 +1,13 @@
+## v0.16.137 – 29.12.2026 (Fantasie-Gfx: Bodenkontakt, Ultra, Prefetch 2–3 km)
+- **Bodenkontakt:** FAN3-Modelle mit Fusspunkt = BoundingBox-Min, 5–15 cm Sink; LOD-Nadelbäume fussnormalisiert. Abstand > 0.2 m = FAIL.
+- **Qualität Ultra:** Einstellung `q3d` Auto/Niedrig/Hoch/Ultra (Default Hoch); Ultra nur auf starken Geräten, Auto-Fallback auf Hoch bei niedriger FPS. Höheres DPR/Range-Budget.
+- **Prefetch:** Gelände + Vegetation ≥2 km (Hoch) / 3 km (Ultra) voraus; Erstpuffer + Idle/`requestIdleCallback`, pro Frame zeitlich gedeckelt. LOD-Kette nah/mittel/fern (Impostors), weiches Einblenden statt Pop. Kein Neu-Spawn innerhalb 300 m nach Erstfüllung.
+- **PBR/HDRI:** CC0 1024px (ambientCG/Poly Haven) inkl. Asphalt mit Rissen, Canyon-Fels mit Normal/Displacement; HDRI + ACES; Wind im Vertex-Shader.
+- **Postprocessing:** `vendor/postprocessing` + `vendor/n8ao` lokal (kein CDN); leichter Bloom-Pfad für Ultra.
+- **Credits:** `CREDITS.md` + `assets/tex/LICENSE.md`; Lazy-Load nur Wald/Canyon.
+- **Test:** `run-test-v16137-fan3-ground.js` – Bodenkontakt, Prefetch ≥2 km, kein Pop <300 m, Ultra-Option.
+- **Unverändert:** see/coast/alp, GPX, HUD, Sensoren, Physik; keine Skeku-Assets. Agent mergt/deployt nicht.
+
 ## v0.16.133 – 29.12.2026 (Fantasie-Gfx: Schatten, dichteres Unterholz, Canyon-Tiefe, Dunst)
 - **Schatten:** FAN3-InstancedMeshes werfen Soft-Schatten; die Shadow-Map deckt nur die Nähe um die Fahrer ab.
 - **Vegetation:** dichteres Unterholz auf Wald und Canyon, mehr Gras und Sträucher am Fahrbahnrand.

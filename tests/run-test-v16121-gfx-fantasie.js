@@ -1,4 +1,4 @@
-// v0.16.133: Fantasie-Gfx wald/canyon – GLTF-Unterholz + Gras/Licht; see/coast/alp/GPX unberührt
+// v0.16.137: Fantasie-Gfx wald/canyon – GLTF-Unterholz + Gras/Licht; see/coast/alp/GPX unberührt
 const { launch, sleep, verGte } = require('./lib-cdp');
 const fs = require('fs'), path = require('path'), http = require('http');
 
@@ -17,11 +17,12 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     const lod = rd('src/js/32b-fan-pine-lod.js');
     const hi = rd('src/js/30-hi-gfx.js');
     const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
-    ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.133')), 'Version ≥0.16.133 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
+    ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.137')), 'Version ≥0.16.137 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
     const mHome = srcIdx.match(/v(0\.16\.\d+)/);
-    ok(!!(mHome && verGte(mHome[1], '0.16.133')), 'Startseiten-Version ≥0.16.133', mHome && mHome[1]);
+    ok(!!(mHome && verGte(mHome[1], '0.16.137')), 'Startseiten-Version ≥0.16.137', mHome && mHome[1]);
     ok(/@@include js\/32b-fan-pine-lod\.js/.test(srcIdx), 'src/index.html bindet 32b-fan-pine-lod.js ein');
     ok(/@@include js\/32-gfx-fantasie\.js/.test(srcIdx), 'src/index.html bindet 32-gfx-fantasie.js ein');
+    ok(/@@include js\/32c-fan-ultra-pp\.js/.test(srcIdx), 'src/index.html bindet 32c-fan-ultra-pp.js ein');
     ok(/type="importmap"|imports.:.\{."three"/.test(srcIdx) || /importmap/.test(srcIdx), 'Import-Map für three');
     ok(/isFanGfx|FANGFX_IDS|fanDecorate|fanLoadTex|fanPineSimple|FAN3_ENABLE/.test(idx), 'index.html enthält Fantasie-Gfx + FAN3');
     ok(/FANGFX_IDS=\{wald:1,canyon:1\}/.test(fan), 'Fantasie-Gfx nur für wald/canyon');
