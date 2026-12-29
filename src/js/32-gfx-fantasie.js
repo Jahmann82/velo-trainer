@@ -101,10 +101,8 @@ function fanBuildMats(){
  +' else if(mat>0.58&&mat<0.68){vec3 wd=texture2D(uWood,uv*1.6).rgb;vec3 bk=texture2D(uPineB,uv*1.1).rgb;'
  +'  c=mix(wd,bk,0.55)*1.12;rough=0.68;vert=1.0;}'
  +' else if(mat>0.68&&mat<0.78){c=vec3(0.38,0.40,0.42);metal=0.9;rough=0.28;vert=1.0;}'
- +' else if(mat>0.78&&mat<0.86){vec3 lf=texture2D(uLeaf,uv*1.8).rgb;vec3 pl=texture2D(uPineL,uv*1.2).rgb;'
- +'  vec3 tl=texture2D(uTreeL,uv*1.1).rgb;vec3 bl=texture2D(uBushL,uv*1.4).rgb;'
- +'  float pick=n15(uv*0.7);vec3 mixL=mix(pl,tl,step(0.45,pick));mixL=mix(mixL,bl,step(0.78,pick));'
- +'  c=mix(c,mix(lf,mixL,0.85),0.88)*1.18;rough=0.95;}'
+ /* Laub: reines Vertexgrün – kein Textur-/Noise-Streifenmuster */
+ +' else if(mat>0.78&&mat<0.86){c=c*vec3(0.95,1.08,0.82);rough=0.92;}'
  +' else if(mat>0.86){vec2 ruv=vec2(vW.x+vW.z,vW.y)*0.28;vec3 td=texture2D(uRock,ruv).rgb;vec3 rr=texture2D(uRockRed,ruv*0.9).rgb;'
  +'  vec3 tn=texture2D(uRockN,ruv).rgb*2.0-1.0;N=normalize(mix(vec3(tn.x,tn.y,1.0),tn,0.5));'
  +'  vec3 layered=mix(td,rr,mix(0.4,0.95,uDesert))*vec3(1.25,0.72,0.42);'
@@ -158,17 +156,16 @@ function fanApplyRenderer(on){
 
 /* --- Dekoration: dichter Wald / Canyon-Fels --- */
 function fanDecorate(r){
- if(!r||!r.sp||r._fanDecor5)return;r._fanDecor5=1;r.fanGfx=1;
+ if(!r||!r.sp||r._fanDecor7)return;r._fanDecor7=1;r.fanGfx=1;
  var N=r.n,bg=r.theme.bg,desert=bg==='desert';
  for(var i=0;i<N;i++){
   r.sp[i]=(r.sp[i]||[]).filter(function(s){
-   /* Keine Brett-Zaeune/Rails/Laternen; Canyon: auch keine guard-Geländer */
-   if(s.t==='fence'||s.t==='rail'||s.t==='pole'||s.t==='snowpole'||s.t==='wall'||s.t==='lamp')return false;
-   if(desert&&s.t==='guard')return false;
+   /* Keine Brett-Zaeune/Rails/Laternen/Guards/weissen Schilder auf Fantasie-Strecken */
+   if(s.t==='fence'||s.t==='rail'||s.t==='pole'||s.t==='snowpole'||s.t==='wall'||s.t==='lamp'||s.t==='guard'||s.t==='sign')return false;
    if((s.t==='house'||s.t==='chalet')&&Math.abs(s.x||0)<10.5)return false;
    if((s.t==='rock'||s.t==='rockred'||s.t==='cactus'||s.t==='tree'||s.t==='pine'||s.t==='bush')&&Math.abs(s.x||0)<5.0)return false;
    return true});
-  var arr=r.sp[i],vil=fanVillage(r,i),side=hash(i*2.1)<.55?-1:1,gr=Math.abs(r.gr[i]||0);
+  var arr=r.sp[i],vil=fanVillage(r,i),side=hash(i*2.1)<.55?-1:1;
   if(desert){
    /* Canyon: Fels+Geröll+Sträucher – keine Zäune/Leitplanken */
    r.sp[i]=arr=arr.filter(function(s){return s.t!=='tree'&&s.t!=='pine'&&s.t!=='bush'&&s.t!=='fern'&&s.t!=='guard'&&s.t!=='lamp'});
@@ -183,7 +180,7 @@ function fanDecorate(r){
    if(vil&&i%22===5)arr.push({t:'house',x:side*(12+hash(i)*3),hi:1});
    if(vil&&i%30===12)arr.push({t:'car',x:side*(7.2+hash(i)*.25)});
   }else{
-   /* Wald: dicht, keine Laternen am Weg */
+   /* Wald: dicht, keine Laternen/Brett-Geländer am Weg */
    if(i%2===0)arr.push({t:'pine',x:side*(7.2+hash(i*3)*5),sc:.75+hash(i)*.9});
    if(i%2===1)arr.push({t:'tree',x:-side*(8.5+hash(i*4)*7),sc:.8+hash(i*2)*.95});
    if(i%3===0)arr.push({t:'pine',x:-side*(12+hash(i*5)*10),sc:.7+hash(i*3)*.95});
@@ -195,14 +192,12 @@ function fanDecorate(r){
    if(vil&&i%4===0&&hash(i*12)<.85)arr.push({t:'chalet',x:side*(11+hash(i*4)*3.2),hi:1});
    if(vil&&i%6===3&&hash(i*13)<.7)arr.push({t:'chalet',x:-side*(11.5+hash(i*5)*3),hi:1});
    if(vil&&i%14===4&&hash(i*14)<.7)arr.push({t:'car',x:side*(7.15+hash(i)*.3)});
-   /* Stahl-Leitplanke nur an steilen Stellen, bodennahe Kante */
-   if(gr>.07&&i%5===0)arr.push({t:'guard',x:side*(4.72+hash(i)*.06)});
-   if(vil&&i%100===25)arr.push({t:'sign',x:side*5.9});
+   /* keine Ortsschilder mit weissen Brettern am Waldweg */
   }
   r.sp[i]=arr;
  }
 }
-['wald','canyon'].forEach(function(id){var r=ROUTES[id];if(r){r._fanDecor=0;r._fanDecor4=0;r._fanDecor5=0;fanDecorate(r)}});
+['wald','canyon'].forEach(function(id){var r=ROUTES[id];if(r){r._fanDecor=0;r._fanDecor4=0;r._fanDecor5=0;r._fanDecor6=0;r._fanDecor7=0;fanDecorate(r)}});
 
 function fanGuard(A,p,a){
  /* Echte Stahl-Leitplanke: dunkelgrau, bodennahe Pfosten, W-Profil */
@@ -221,26 +216,25 @@ function fanHouse(A,p,a,t,h,h2){
  qd(A,P(-hx-.4,y1-.2,-hz-.3),P(hx+.4,y1-.2,-hz-.3),P(hx+.4,y1+rh,0),P(-hx-.4,y1+rh,0),rc,FAN_MAT_ROOF);
  qd(A,P(hx+.4,y1-.2,hz+.3),P(-hx-.4,y1-.2,hz+.3),P(-hx-.4,y1+rh,0),P(hx+.4,y1+rh,0),sh(rc,1.08),FAN_MAT_ROOF);
 }
-/* Octaeder mit Materialcode (Laub statt Gras-Auto) */
+/* Octaeder/Pyramide Laub: nur Oberseite – Unterseiten (dunkel) Z-fighten sonst als grün-schwarze Streifen */
 function octaFan(A,c,r,h,col,mat){
- var p=[],k;for(k=0;k<4;k++){var an=k*Math.PI/2;p.push([c[0]+Math.cos(an)*r,c[1]+h*.5,c[2]+Math.sin(an)*r])}
- var top=[c[0],c[1]+h,c[2]],bot=[c[0],c[1],c[2]],m=mat==null?FAN_MAT_LEAF:mat;
- for(k=0;k<4;k++){tri(A,p[k],p[(k+1)%4],top,sh(col,[1,.8,.65,.85][k]),m);tri(A,p[k],p[(k+1)%4],bot,sh(col,.55),m)}
+ var p=[],k;for(k=0;k<4;k++){var an=k*Math.PI/2+Math.PI/4;p.push([c[0]+Math.cos(an)*r,c[1],c[2]+Math.sin(an)*r])}
+ var top=[c[0],c[1]+h,c[2]],m=mat==null?FAN_MAT_LEAF:mat;
+ for(k=0;k<4;k++)tri(A,p[k],p[(k+1)%4],top,sh(col,[1,.88,.75,.92][k]),m);
 }
-/* Laubbaum: Stamm + dichte Blatt-Ellipsoide */
+/* Laubbaum: Stamm + getrennte Blatt-Kuppen (kein Layer-Overlap) */
 function fanTree(A,p,sc,seed){
  boxY(A,[p[0],p[1]+1.35*sc,p[2]],.18*sc,1.35*sc,.18*sc,0,[.42,.28,.16],FAN_MAT_WOOD);
  var cols=[[.26,.54,.2],[.32,.58,.22],[.2,.48,.16],[.28,.5,.18],[.24,.6,.24],[.3,.52,.2]];
- [[0,3.0,0,1.7,2.2],[.65,2.55,.45,1.15,1.4],[-.6,2.7,-.4,1.2,1.45],[.2,3.85,-.15,1.25,1.5],[-.3,2.35,.55,.85,1.1],[.45,3.35,.35,.9,1.15],[-.4,3.4,-.5,.95,1.2],[0,4.4,0,.85,1.05]].forEach(function(b,i){
+ [[0,2.6,0,1.55,1.9],[.7,2.9,.5,1.0,1.2],[-.65,3.05,-.45,1.05,1.25],[.15,3.7,-.2,1.1,1.35],[-.35,2.2,.6,.75,.95],[.5,3.55,.4,.8,1.0],[-.45,3.6,-.55,.85,1.05],[0,4.35,0,.75,.95]].forEach(function(b,i){
   octaFan(A,[p[0]+b[0]*sc,p[1]+b[1]*sc,p[2]+b[2]*sc],b[3]*sc,b[4]*sc,cols[(i+Math.floor(seed*11))%6],FAN_MAT_LEAF);
  });
 }
-/* Nadelbaum: viele gestufte Röcke */
+/* Nadelbaum: Stamm + eine durchgehende Krone (keine gestapelten Röcke → keine Ring-Streifen) */
 function fanPine(A,p,sc){
- boxY(A,[p[0],p[1]+.9*sc,p[2]],.15*sc,.9*sc,.15*sc,0,[.36,.24,.14],FAN_MAT_WOOD);
- [[1.45,1.2,2.5],[1.2,1.85,2.15],[.95,2.55,1.85],[.72,3.2,1.45],[.5,3.85,1.15],[.32,4.4,.85],[.18,4.85,.55]].forEach(function(L,li){
-  octaFan(A,[p[0]+(hash(li*3+sc)-.5)*.15*sc,p[1]+L[1]*sc,p[2]+(hash(li*5)-.5)*.15*sc],L[0]*sc,L[2]*sc*.62,[[.14,.36,.16],[.16,.4,.18],[.18,.42,.18],[.2,.44,.2],[.17,.38,.17],[.19,.46,.2],[.15,.34,.15]][li],FAN_MAT_LEAF);
- });
+ boxY(A,[p[0],p[1]+.75*sc,p[2]],.12*sc,.75*sc,.12*sc,0,[.36,.24,.14],FAN_MAT_WOOD);
+ octaFan(A,[p[0],p[1]+1.05*sc,p[2]],1.15*sc,3.6*sc,[.22,.5,.22],FAN_MAT_LEAF);
+ octaFan(A,[p[0],p[1]+2.55*sc,p[2]],.55*sc,1.7*sc,[.24,.52,.24],FAN_MAT_LEAF);
 }
 function fanBush(A,p,sc,seed){
  /* flache, breite Büsche – keine hohen Kegel/Pyramiden */
@@ -305,8 +299,7 @@ var _spr3_fan=spr3;
 spr3=function(A,r,i,so,O,water,hgt){
  if(!isFanGfx(r))return _spr3_fan(A,r,i,so,O,water,hgt);
  var t=so.t;
- if(t==='fence'||t==='rail'||t==='pole'||t==='snowpole'||t==='wall'||t==='lamp')return;
- if(t==='guard'&&r.theme&&r.theme.bg==='desert')return;
+ if(t==='fence'||t==='rail'||t==='pole'||t==='snowpole'||t==='wall'||t==='lamp'||t==='guard'||t==='sign')return;
  var x=so.x,C=rpos(r,i),R0=rright(r,i),y=hgt(x,i),p=[C[0]+R0[0]*x-O[0],C[1]+y-O[1],C[2]+R0[2]*x-O[2]],a=Math.atan2(R0[2],-R0[0])+Math.PI/2,h=hash(i*17+3);
  if(t==='house'||t==='chalet'){boxY(A,[p[0],p[1]+.02,p[2]],2.4,.02,2.0,a,[.18,.16,.12],FAN_MAT_AUTO);fanHouse(A,p,a,t,h,hash(i*31+7));return}
  if(t==='guard'){fanGuard(A,p,a);return}
@@ -330,8 +323,9 @@ buildChunk=function(r,c){
  var gr=[c3(th.grass[0]),c3(th.grass[1])],sd=[c3(th.side[0]),c3(th.side[1])];
  /* helleres Grau für Asphalt; Canyon: kein weisser Bordstein (wirkte wie Brett-Geländer) */
  var rd0=[.42,.43,.44],rd1=[.38,.39,.4],ln=[.95,.95,.95];
- var rb0=desert?[.62,.42,.30]:[.92,.92,.92],rb1=desert?[.72,.38,.24]:[.9,.9,.9];
- var edge=desert?[.48,.46,.44]:[.88,.88,.88],walk0=[.8,.79,.76],walk1=[.72,.71,.68];
+ /* Wald: Kante/Rumble dunkelgrau – keine weissen Brett-Optik am Fahrbahnrand */
+ var rb0=desert?[.62,.42,.30]:[.42,.43,.41],rb1=desert?[.72,.38,.24]:[.38,.39,.37];
+ var edge=desert?[.48,.46,.44]:[.34,.35,.34],walk0=[.62,.61,.58],walk1=[.55,.54,.52];
  function hgt(o,i){return terrHgt1651(r,o,i)}
  var XS=[-400,-260,-180,-120,-85,-60,-40,-28,-20,-14,-10,-6.2,-5.4,-4.1,-3.7,-3.62,-3.45,3.45,3.62,3.7,4.1,5.4,6.2,10,14,20,28,40,60,85,120,180,260,400],loop=isLoop(r);
  function XP(i,o,dy){var C=rpos(r,i),R0=rright(r,i);o=terrClamp1651(r,i,o);return [C[0]+R0[0]*o-O[0],C[1]+hgt(o,i)+(dy||0)-O[1],C[2]+R0[2]*o-O[2]]}
@@ -339,11 +333,12 @@ buildChunk=function(r,c){
  for(var i=i0;i<i1;i++){var j=i+1;if(j>=r.n){if(!loop)break;j=0}var alt=Math.floor(i/3)%2,grain=hash(i*3.7)*.03-.015,vil=fanVillage(r,i);
   var emitQ=function(k){var a=XS[k],b=XS[k+1],m=(a+b)/2,am=Math.abs(m),col,dy=0,mat=FAN_MAT_AUTO;
    if(am<3.45){col=[rd0[0]+grain,rd0[1]+grain,rd0[2]+grain];dy=.006;mat=FAN_MAT_ROAD}
-   else if(am<3.62){col=edge;dy=desert?0:.016;mat=FAN_MAT_ROAD}
+   else if(am<3.62){col=desert?edge:rd1;dy=0;mat=FAN_MAT_ROAD}
    else if(am<3.7){col=rd1;mat=FAN_MAT_ROAD}
-   else if(am<4.1){col=alt?rb0:rb1;dy=desert?0:.01;mat=FAN_MAT_ROAD}
-   else if(am<5.4){var tile=((Math.floor(i/2)+Math.floor(am*2))%2)?walk0:walk1;col=vil&&!desert?tile:cmix(desert?sd[alt]:tile,sd[alt],desert?.15:.3);dy=desert?0:.022;mat=(vil&&!desert)?FAN_MAT_WALK:FAN_MAT_GRASS}
-   else if(am<6.2){col=vil?cmix(sd[alt],walk1,.25):sd[alt];mat=FAN_MAT_GRASS}
+   else if(am<4.1){col=desert?(alt?rb0:rb1):sd[alt];dy=0;mat=desert?FAN_MAT_ROAD:FAN_MAT_GRASS}
+   /* kein heller Walk-Tile-Streifen (wirkte wie weisse Bretter am Fahrbahnrand) */
+   else if(am<5.4){col=desert?cmix(sd[alt],[.72,.48,.32],.2):sd[alt];dy=0;mat=FAN_MAT_GRASS}
+   else if(am<6.2){col=sd[alt];mat=FAN_MAT_GRASS}
    else if(am<14){col=gr[alt];var v=(fbm2(i*.08,m*.08)-.5)*.18;col=[col[0]+v*.5,col[1]+v,col[2]+v*.4];
     if(!desert&&am>6){var bn=fbm2(i*.15+m*.2,m*.12);if(bn>.45)col=cmix(col,[.14,.38,.12],(bn-.45)*1.4)}
     if(desert){var rn=fbm2(i*.12,m*.1);if(rn>.5)col=cmix(col,[.62,.36,.22],(rn-.5)*1.3)}
@@ -360,13 +355,15 @@ buildChunk=function(r,c){
   for(var k=0;k<XS.length-1;k++){var m1=(XS[k]+XS[k+1])/2;if(m1>=4.1){if(!emitQ(k))break;cutR=Math.max(cutR,XS[k+1])}}
   if(alt){
    qdm(XP(i,-.1,.015),XP(i,.1,.015),XP(j,.1,.015),XP(j,-.1,.015),ln,FAN_MAT_ROAD);
-   qdm(XP(i,-3.55,.02),XP(i,-3.4,.02),XP(j,-3.4,.02),XP(j,-3.55,.02),edge,FAN_MAT_ROAD);
-   qdm(XP(i,3.4,.02),XP(i,3.55,.02),XP(j,3.55,.02),XP(j,3.4,.02),edge,FAN_MAT_ROAD)}
+   /* Canyon: dunkle Kante; Wald: keine erhöhten hellen Bordsteine (wirkten wie weisse Bretter) */
+   if(desert){
+    qdm(XP(i,-3.55,.01),XP(i,-3.4,.01),XP(j,-3.4,.01),XP(j,-3.55,.01),edge,FAN_MAT_ROCK);
+    qdm(XP(i,3.4,.01),XP(i,3.55,.01),XP(j,3.55,.01),XP(j,3.4,.01),edge,FAN_MAT_ROCK)}}
   if(G.spr){var sp=r.sp[i];for(var q=0;q<sp.length;q++){var sx=sp[q].x,ty=sp[q].t;if(sx==null){spr3(A,r,i,sp[q],O,false,hgt);continue}
    if(ty==='fence'||ty==='rail'||ty==='pole'||ty==='snowpole'||ty==='wall'||ty==='lamp')continue;
-   if(desert&&ty==='guard')continue;
+   if(ty==='guard'||ty==='fence'||ty==='rail'||ty==='lamp')continue;
    var asx=Math.abs(sx),limS=sx<0?cutL:cutR;
-   var roadProp=ty==='guard'||ty==='car'||ty==='sign';
+   var roadProp=ty==='car'||ty==='sign';
    var houseLike=ty==='house'||ty==='chalet'||ty==='cliff';
    if(houseLike&&ty!=='cliff'&&asx<10)continue;
    if(roadProp){

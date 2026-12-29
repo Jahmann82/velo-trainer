@@ -95,6 +95,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     ok(flags.wald.fern + flags.wald.bush > 40, 'wald: Unterholz/Farne', flags.wald);
     ok(flags.wald.house > 5 && flags.wald.minH >= 10, 'wald: Chalets abseits ≥10 m', flags.wald);
     ok(flags.wald.lamp === 0, 'wald: keine Laternen', flags.wald);
+    ok(flags.wald.guard === 0, 'wald: keine Guards/Brett-Geländer', flags.wald);
     ok(flags.canyon.cliff > 20, 'canyon: Felswände', flags.canyon);
     ok(flags.canyon.cactus + flags.canyon.rock > 20, 'canyon: Kakteen/Felsen', flags.canyon);
     ok(flags.canyon.bush > 10, 'canyon: Sträucher am Fuss', flags.canyon);

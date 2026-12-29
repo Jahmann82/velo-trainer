@@ -378,7 +378,10 @@ function render3d(){var r=R.route,th=envTheme(r.theme),now=performance.now(),dt=
   var ahead2=sdist(r,R.dist+(hi?10:6));
   tgt=[ahead2.p[0]+ahead2.r[0]*ln,ahead2.p[1]+(hi?.5:1.2),ahead2.p[2]+ahead2.r[2]*ln];fov=hi?1.05:(phone?.92:1.05);
  }
- if(!G.cam)G.cam=cam.slice();var ka=Math.min(1,dt/(phoneHp||deskHp?70:120));for(var q=0;q<3;q++)G.cam[q]+=(cam[q]-G.cam[q])*(q===1?ka*((phoneHp||deskHp)?.65:.6):ka);if(Math.hypot(G.cam[0]-cam[0],G.cam[2]-cam[2])>((phoneHp||deskHp)?10:30))G.cam=cam.slice();cam=G.cam;
+ /* v0.16.124: Y mit-snappen/klemmen – Physik läuft weiter während Render-Stalls;
+    XZ-only-Snap greift in geraden Anstiegen nicht → Kamera sonst unter der Fahrbahn. */
+ if(!G.cam)G.cam=cam.slice();var ka=Math.min(1,dt/(phoneHp||deskHp?70:120));var yErr=Math.abs(G.cam[1]-cam[1]);for(var q=0;q<3;q++)G.cam[q]+=(cam[q]-G.cam[q])*(q===1?(yErr>0.6?1:ka*((phoneHp||deskHp)?.65:.9)):ka);if(Math.hypot(G.cam[0]-cam[0],G.cam[2]-cam[2])>((phoneHp||deskHp)?10:30)||yErr>0.85)G.cam=cam.slice();
+ if(G.cam[1]<me.p[1]+1.35)G.cam[1]=me.p[1]+1.35;cam=G.cam;
  var _cdx=Math.hypot(tgt[0]-cam[0],tgt[2]-cam[2]);if(tgt[1]-cam[1]<-_cdx*.20)tgt[1]=cam[1]-_cdx*.20;
  var V=mLook([0,0,0],[tgt[0]-cam[0],tgt[1]-cam[1],tgt[2]-cam[2]],[0,1,0]),Pm=mPersp(fov,W/H,.7,3200);var VP=mMul(Pm,V);
  U.uM=m4();U.uTint=[1,1,1];U.uVP=VP;U.uFog=fog;U.uFogR=FR;U.uA=1;U.uDark=1;U.uFogMax=0;U.uCam=cam;U.uTex=0;

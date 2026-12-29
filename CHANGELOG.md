@@ -1,8 +1,10 @@
-## v0.16.124 – 29.12.2026 (Fantasie-Gfx Review: Canyon-Zäune weg, Fahrer deckend, Laternen weg)
+## v0.16.124 – 29.12.2026 (Fantasie-Gfx Review: Kamera-Anstieg, Laub, keine Bretter)
 
-- **Canyon:** keine weissen Brett-Geländer / Leitplanken auf oder neben der Fahrbahn; weichere Fels-Oberkante; mehr Geröll und Sträucher am Fuss.
+- **Canyon-Kamera:** Verfolger-Y snapt bei Höhenfehler >0.85 m und klemmt ≥ Fahrbahn+1.35 m – Physik läuft bei Render-Stalls weiter, XZ-only-Snap reichte im Anstieg nicht.
+- **Wald-Laub:** Vertexgrün ohne Atlas/Y-Noise; Nadelkronen ohne gestapelte Röcke (keine Ring-Streifen).
+- **Geländer/Bretter:** keine Guards/Rails/Fence/Schilder; Wald ohne helle Bordstein-/Walk-Streifen am Fahrbahnrand.
 - **Fahrer:** Beine/Velo voll deckend (AUTO-Meshes ohne Asphalt-Textur-Missklassifikation).
-- **Wald:** Laternen am Waldweg entfernt; Stahl-Leitplanken nur an steilen Stellen, dunkelgrau und bodennahe.
+- **Canyon:** weichere Fels-Oberkante; mehr Geröll und Sträucher am Fuss.
 - **Texturen:** Quaternius-Laub/Rinde/roter Fels im RawShader + Offline-Cache.
 
 ## v0.16.123 – 29.12.2026 (Fantasie-Gfx: dichterer Wald/Canyon, CC0-Assets, hellere Fahrer)
