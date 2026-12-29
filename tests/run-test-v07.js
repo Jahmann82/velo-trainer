@@ -96,7 +96,14 @@ const errors = [], res = {}; const DL = '/tmp/vt-dl-' + Date.now(); fs.mkdirSync
   fs.writeFileSync(SW, swOrig);
   await ev("navigator.serviceWorker.getRegistration().then(r=>r.update())"); await sleep(2500); await ev("navigator.serviceWorker.getRegistration().then(r=>{if(r.waiting)r.waiting.postMessage('skipWaiting');return true})"); await sleep(2500);
   // Erste Fahrt: erscheint beim allerersten Start (ohne ?sim)
-  await ev("localStorage.clear();true"); await nav(''); await sleep(500);
+  /* noSelf: sonst blockiert comMaybeGate den Wizard-Boot (Race mit /api/health) */
+  await ev("localStorage.clear();localStorage.setItem('vt.com',JSON.stringify({noSelf:true}));true");
+  await nav('');
+  for (let i = 0; i < 50; i++) {
+    const ready = await ev("curScreen==='wizard'&&!!document.querySelector('[data-wz=next]')&&(document.getElementById('wzStep')||{}).textContent==='Schritt 1 von 5'");
+    if (ready) break;
+    await sleep(100);
+  }
   res.wizAuto = await ev('curScreen'); await shot('v07-wiz-1');
   res.wizDpad = [];
   res.wizDpad.push(await ev('VT.dpadCover()'));

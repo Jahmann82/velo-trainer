@@ -1,4 +1,4 @@
-// v0.16.126: GPX-Gfx Gotthard Artefakte/Leitplanke/Bäume – CC0-Texturen, Stahl-Leitplanke, keine Zäune
+// v0.16.130: GPX-Gfx Gotthard Artefakte/Leitplanke/Bäume – CC0-Texturen, Stahl-Leitplanke, keine Zäune
 const { launch, sleep, verGte } = require('./lib-cdp');
 const fs = require('fs'), path = require('path'), http = require('http');
 
@@ -16,9 +16,9 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     const gpx = rd('src/js/32-gfx-gpx.js');
     const hi = rd('src/js/30-hi-gfx.js');
     const mIdx = idx.match(/var VERSION='v(0\.16\.\d+)'/), mSw = sw.match(/const VERSION = '(0\.16\.\d+)'/);
-    ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.140')), 'Version ≥0.16.126 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
+    ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.141')), 'Version ≥0.16.141 synced', [mIdx && mIdx[1], mSw && mSw[1]]);
     const mHome = srcIdx.match(/v(0\.16\.\d+)/);
-    ok(!!(mHome && verGte(mHome[1], '0.16.140')), 'Startseiten-Version ≥0.16.126', mHome && mHome[1]);
+    ok(!!(mHome && verGte(mHome[1], '0.16.141')), 'Startseiten-Version ≥0.16.141', mHome && mHome[1]);
     ok(/@@include js\/32-gfx-gpx\.js/.test(srcIdx), 'src/index.html bindet 32-gfx-gpx.js ein');
     ok(/isGfxGpx|gfxGpxDecorateGotthard|guardGpx123|gfxGpxLoadTex|MAT_ROAD/.test(idx), 'index.html enthält GPX-Realismus-Code');
     ok(/GFXGPX_IDS=\{ch_gotthard:1,ch_brienzersee:1\}/.test(gpx), 'GPX-Gfx Gotthard und Brienzersee');
@@ -33,10 +33,13 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     ok(fs.existsSync(path.join(REPO, 'assets/models/pine_quaternius_1.glb')), 'CC0-Nadelbaum-GLB Quaternius');
     ok(/GFXGPX_PINE_POS|pine_quaternius/.test(gpx), 'Nadelbaum-Mesh referenziert');
     ok(/Quaternius|PineTree|GFXGPX_PINE_WOOD|GFXGPX_PINE2/.test(gpx), 'Quaternius-CC0-Nadelbaum');
-    ok(/woodCap/.test(gpx) && /Kronenkegel/.test(gpx) && /leafMax\*/.test(gpx), 'Krone deckt Stammspitze');
-    ok(/over&&\(ty==='chalet'[\s\S]*ty==='guard'\)/.test(gpx) && /Felsböschung nach unten/.test(gpx), 'Over: keine schwebenden Guards / Böschung nach unten');
+    ok(/GPX3_ENABLE\s*=\s*1/.test(gpx) && /gpx3Load|gpx3Draw|quaternius\/PineTree_1\.glb/.test(gpx), 'GLTF-Nadelbaum-Overlay aktiv');
+    ok(fs.existsSync(path.join(REPO, 'assets/models/quaternius/PineTree_1.glb')), 'Quaternius PineTree_1.glb');
+    ok(fs.existsSync(path.join(REPO, 'vendor/jsm/loaders/GLTFLoader.js')), 'GLTFLoader vorhanden');
+    ok(/woodCap/.test(gpx) && /Kronenkegel/.test(gpx) && /leafMax\*/.test(gpx), 'Krone deckt Stammspitze (Fallback)');
+    ok(/side\[i\]\*3\.9/.test(gpx) && /gfxGpxAlpH/.test(gpx) && /auch Over-Kehrern|auch auf Over-Kehrern/.test(gpx), 'Leitplanke talseitig auf gemeinsamer Geländefläche');
     ok(/gfxGpxSoft|_ringMesh_gpx/.test(gpx), 'Weiche Bergkulisse');
-    ok(/x=\(x<0\?-1:1\)\*4\.35/.test(gpx) && /hgt\(x,i\)/.test(gpx), 'Leitplanke auf Bankett-Höhe');
+    ok(/x=\(x<0\?-1:1\)\*3\.9/.test(gpx) && /hgt\(x,i\)/.test(gpx), 'Leitplanke auf Bankett-Höhe');
     ok(/guardGpx123\(A,p,a-Math\.PI\/2\)/.test(gpx), 'Leitplanke parallel zur Fahrbahn (a-PI/2)');
     ok(/signGpx123\(A,p,a-Math\.PI\/2\)/.test(gpx), 'Passschild parallel (a-PI/2)');
     ok(/gfxTex\s*=\s*1/.test(gpx), 'GPX-Shader nur für Gelände-Chunks (gfxTex)');
