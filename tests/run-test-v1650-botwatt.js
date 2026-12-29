@@ -1,5 +1,5 @@
 // v0.16.50: Bot-Gegner in realistischen Trainingswatt (leicht/mittel/stark), W/kg in der Fahrerliste, Layout Desktop/Handy/Querformat
-const { launch, sleep } = require('./lib-cdp');
+const { launch, sleep, verGte } = require('./lib-cdp');
 const fs = require('fs'), path = require('path'), http = require('http');
 const REPO = process.env.REPO || path.resolve(__dirname, '..');
 const PW = +(process.env.PORT_WEB || 8833);
@@ -23,7 +23,7 @@ const CHECK = "(function(){var hb=document.getElementById('hBots'),hr=hb.getBoun
   const html = fs.readFileSync(path.join(REPO, 'index.html'), 'utf8'), sw = fs.readFileSync(path.join(REPO, 'sw.js'), 'utf8');
   console.log('== Version & Regeln ==');
   var mIdx = html.match(/var VERSION='v(0\.1[6-9]\.\d+)'/), mSw = sw.match(/VERSION\s*=\s*'(0\.1[6-9]\.\d+)'/);
-  ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && +mIdx[1].split('.')[2] >= 50), 'Version ab v0.16.50 und synchron in index.html & sw.js (' + (mIdx && mIdx[1]) + ')');
+  ok(!!(mIdx && mSw && mIdx[1] === mSw[1] && verGte(mIdx[1], '0.16.50')), 'Version ab v0.16.50 und synchron in index.html & sw.js (' + (mIdx && mIdx[1]) + ')');
   ok(html.includes('var ANT_NETWORK_KEY=null;'), 'ANT_NETWORK_KEY=null');
   ok(!html.includes('\u00df'), 'index.html ohne Eszett');
   try { require('child_process').execFileSync('node', ['build.js', '--check'], { cwd: REPO }); ok(true, 'index.html passt zu src/'); } catch (e) { ok(false, 'index.html passt zu src/'); }
