@@ -236,7 +236,7 @@ function bzPlants(A,r,i,O,det,houses,props){
   if(w&&y+O[1]<r.el[i]+bzLevel(r,i,s,w)+.1)return;
   if(kind==='tree')bzTree(A,x,y,z,sc,seed,extra,a<34&&det);
   else if(kind==='bush')bzBush(A,x,y,z,sc,seed);
-  else grassTuftGpx123(A,[x,y,z],sc);
+  else{grassTuftGpx123(A,[x,y,z],sc*1.6);for(var g=n0;g<A.length;g+=7){A[g+3]*=.42;A[g+4]*=.55;A[g+5]*=.35;A[g+6]=BZ_FLAT}}
   bodenSetz(A,n0,BZ_GROUND,kind)}
  /* Gartenbäume und Hecken neben den Häusern */
  props.forEach(function(q){if(q.t!=='bzhaus')return;var h=hash(i*4.1+q.x),sd=q.x<0?-1:1;
@@ -383,7 +383,7 @@ function bzPush(geo,M){
 /* Weiter Blick über den See: Dunst-Distanz und Dunstfarbe für den Textur-Shader aus 32 auf den Himmel abstimmen */
 var _drawBuf_bz=drawBuf;
 drawBuf=function(o,M,tint){
- if(o&&o.gfxTex&&T3.U&&ENV.wx==='klar'){
+ if(o&&o.gfxTex&&T3.U&&ENV.wx==='klar'&&typeof R!=='undefined'&&R&&isGfxGpxSee(R.route)){
   var U=T3.U,fr=U.uFogR,fog=U.uFog,dk=U.uDark,hz=G.hzC||[.75,.84,.92];
   U.uFogR=[350,11000];U.uDark=dk*BZ_EXPOSURE;
   /* Umkehrung von Tonkurve und Dunstmischung, damit ferner Dunst genau die Horizontfarbe trifft */
