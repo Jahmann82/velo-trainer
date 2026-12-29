@@ -1,10 +1,13 @@
-/* ========== v0.16.147: Streaming, Vorladen und LOD-Kette für see/coast/alp ==========
+/* ========== v0.16.148: Streaming + Sprung-Überblendung für see/coast/alp ==========
    Geländestücke samt Vegetation liegen mindestens 2.4 km voraus bereit.
    Beim Start mit Countdown füllt ein Ladebildschirm den Puffer; danach baut eine
    zeitlich gedeckelte Leerlauf-Aufgabe nach. Vegetation: nah 3D-Modelle, mittel
-   vereinfachte Modelle, fern Billboards; Übergänge per Raster-Überblendung (Dither). */
+   vereinfachte Modelle, fern Billboards; Übergänge per Raster-Überblendung (Dither).
+   Grosse Positions-Sprünge (> Pufferlänge): kurz auf Dunst/Schwarz überblenden,
+   Puffer am Ziel synchron vorbauen, dann einblenden. */
 var HISTREAM={ahead:3000,draw:2600,min:2200,budget:4,cl:40,ride:null,loading:null,idle:0,mats:null,
- mesh:null,blocks:{},lastDist:null,spent:0,frame:-1,built:0,loadingShown:0,forward:[0,1]};
+ mesh:null,blocks:{},lastDist:null,spent:0,frame:-1,built:0,loadingShown:0,forward:[0,1],
+ jump:null,jumpShown:0,jumpMs:450};
 /* Klassen: 0 Bäume, 1 Büsche/Steine, 2 Gras. [nah→mittel ab, bis, mittel→fern ab, bis, Fade-Breite] */
 var HIS_CLS=[[35,55,110,160,.2],[18,28,50,75,.18],[12,20,30,45,.2]];
 var HIS_KIND={tree:0,pine:0,bush:1,bush2:1,rock:1,grass:2,grass2:2};
@@ -315,10 +318,55 @@ function hiStreamOverlay(show,f){
   $('#ride').appendChild(el)}
  el.querySelector('.b').style.width=Math.round(clamp(f,0,1)*100)+'%';
 }
+/* Kurze Überblendung bei grossen Positions-Sprüngen (Profil, Demo, Weiterfahren) */
+function hiStreamJumpOverlay(a){
+ var el=document.getElementById('hiJump');
+ if(!(a>0)){if(el)el.remove();return}
+ if(!el){el=document.createElement('div');el.id='hiJump';el.setAttribute('aria-hidden','true');
+  el.style.cssText='position:absolute;inset:0;z-index:49;pointer-events:none;background:radial-gradient(ellipse at 50% 40%,rgba(120,140,160,.55),#05080c 72%);opacity:0';
+  var ride=$('#ride');if(ride)ride.appendChild(el)}
+ el.style.opacity=String(clamp(a,0,1));
+}
+function hiStreamJumpGap(r,from,to){
+ if(from==null||to==null)return Infinity;
+ var jump=Math.abs(to-from),L=r&&r.len||0;
+ if(L>0&&r.loop&&jump>L/2)jump=L-jump;
+ return jump;
+}
+function hiStreamJumpNeeded(r){
+ if(HISTREAM.loading)return false;
+ /* Erstes Bild einer fortgesetzten Fahrt: Puffer am Ziel fehlt oft ganz */
+ if(HISTREAM.lastDist==null)return hiStreamReady(r)<HISTREAM.min;
+ var gap=hiStreamJumpGap(r,HISTREAM.lastDist,R.dist);
+ if(gap>HISTREAM.ahead)return true;
+ /* Demo-Seek leert die Stücke auch bei kürzeren Sprüngen – dann ebenfalls überblenden */
+ return gap>HISTREAM.cl*2&&hiStreamReady(r)<HISTREAM.min;
+}
+function hiStreamJumpDo(r){
+ HISTREAM.jumpShown++;
+ /* Sofort abdecken, dann am Ziel synchron vorbauen, erst danach einblenden */
+ hiStreamJumpOverlay(1);
+ HISTREAM.settling=1;HISTREAM.idle=0;
+ /* Alte Stücke gehören zur vorigen Position – am Ziel neu und vollständig aufbauen */
+ Object.keys(G.chunks).forEach(function(k){t3Free(G.chunks[k].buf)});
+ G.chunks={};HISTREAM.blocks={};HISTREAM.farQ=[];
+ hiStreamFill(r,HISTREAM.ahead,-1);
+ hiStreamPrepNear(r);
+ HISTREAM.settling=0;
+ var ms=clamp(HISTREAM.jumpMs||450,300,600);
+ HISTREAM.jump={t0:performance.now(),dur:ms};
+}
+function hiStreamJumpTick(){
+ var j=HISTREAM.jump;if(!j)return;
+ var a=1-clamp((performance.now()-j.t0)/j.dur,0,1);
+ hiStreamJumpOverlay(a);
+ if(a<=0){HISTREAM.jump=null;hiStreamJumpOverlay(0)}
+}
 function hiStreamReset(){
  /* Nach Kontextverlust sind die alten GL-Objekte ungültig. Löschen würde Fehler 1282 setzen. */
  HISTREAM.blocks={};HISTREAM.mesh=null;HISTREAM.mats=null;HISTREAM.frame=-1;HISTREAM.farQ=[];
- HISTREAM.lastDist=null;HISTREAM.loading=null;HISTREAM.ride=null;HISTREAM.idle=0;HISTREAM.recover=performance.now()+2500;hiStreamOverlay(false);
+ HISTREAM.lastDist=null;HISTREAM.loading=null;HISTREAM.ride=null;HISTREAM.idle=0;HISTREAM.jump=null;HISTREAM.recover=performance.now()+2500;
+ hiStreamOverlay(false);hiStreamJumpOverlay(0);
 }
 function hiStreamHold(r){
  /* Hi-Gfx baut Geländestücke nur in der Leerlaufzeit, nicht im gemessenen Bild.
@@ -354,20 +402,25 @@ render3d=function(){
     if((ready<HISTREAM.ahead||(!assets&&el<2500))&&el<8000){hiStreamOverlay(true,f);G.last=performance.now();hiStreamIdle();return}
     HISTREAM.loading=null;hiStreamOverlay(false);
    }
+   /* Grosser Sprung: kurz überblenden, Puffer am Ziel synchron vorbauen, dann einblenden */
+   if(hiStreamJumpNeeded(r))hiStreamJumpDo(r);
    HISTREAM.lastDist=R.dist;
    /* Geländestücke entstehen nur in der Leerlaufzeit, nie im gemessenen Bild */
    var g=hiStreamRange(r),tn=performance.now();
    for(var k=-1;k<=g.n;k++){var ch=G.chunks[mod(g.ci+k,g.nC)];if(ch)ch.used=tn}
    HISTREAM.farQ=[];
    var out=_render3d_stream.apply(this,arguments);
-   hiStreamIdle();
+   if(HISTREAM.jump)hiStreamJumpTick();
+   else hiStreamIdle();
    return out;
   }
  }
  if(HISTREAM.loading){HISTREAM.loading=null;hiStreamOverlay(false)}
+ if(HISTREAM.jump){HISTREAM.jump=null;hiStreamJumpOverlay(0)}
  return _render3d_stream.apply(this,arguments);
 };
-setInterval(function(){if((HISTREAM.loading||document.getElementById('hiLoad'))&&(!R||R.ended||curScreen!=='ride')){HISTREAM.loading=null;hiStreamOverlay(false)}},250);
+setInterval(function(){if((HISTREAM.loading||document.getElementById('hiLoad'))&&(!R||R.ended||curScreen!=='ride')){HISTREAM.loading=null;hiStreamOverlay(false)}
+ if(HISTREAM.jump&&(!R||R.ended||curScreen!=='ride')){HISTREAM.jump=null;hiStreamJumpOverlay(0)}},250);
 /* GLB-Häuser früh laden, damit sie nicht verspätet erscheinen */
 (function(){var s=startRide;var w=function(cfg){if(cfg&&ROUTES[cfg.route||'coast']&&isHiGfx(ROUTES[cfg.route||'coast'])&&S.q3d!==1&&window.THREE){hiRealLoadGltf();hiStreamIdle()}return s.apply(this,arguments)};
  startRide=w;if(typeof VT!=='undefined'&&VT)VT.startRide=w})();

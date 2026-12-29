@@ -1,3 +1,8 @@
+## v0.16.148 – 29.12.2026 (Hi-Gfx: Überblendung bei Positions-Sprüngen)
+
+- **Sprung:** Klick ins Höhenprofil, Demo-Seek oder Weiterfahren einer gesicherten Fahrt: bei einem Positionswechsel um mehr als die Pufferlänge (oder wenn der Puffer am Ziel fehlt) kurz auf Dunst/Schwarz überblenden (ca. 300–600 ms), den Landschaftspuffer am Ziel synchron vorbauen und erst dann einblenden.
+- **Test:** `run-test-v16148-hi-jump.js` springt auf 5 Positionen je Strecke und prüft, dass danach innerhalb 300 m kein Objekt neu erscheint.
+
 ## v0.16.147 – 29.12.2026 (Hi-Gfx Streaming und LOD see/coast/alp)
 
 - **Vorladen:** Geländestücke samt Vegetation liegen bis zu 3 km voraus bereit. Beim regulären Streckenstart füllt ein Ladebildschirm den Puffer. Danach baut eine zeitlich gedeckelte Leerlauf-Aufgabe nach.
