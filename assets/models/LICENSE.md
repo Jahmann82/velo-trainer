@@ -11,7 +11,7 @@ Quelle: https://polyhaven.com/ (glTF 1k)
 ## Quaternius Ultimate Stylized Nature (CC0 1.0)
 Quelle: https://quaternius.com/ (FBX → glTF, Texturen verkleinert)
 
-- `quaternius/PineTree_*.glb`, `Bush*.glb`, `Grass_Large.glb`, `Plant_1.glb`, `Rock_*.glb`
+- `quaternius/PineTree_*.glb`, `MapleTree_1.glb`, `Bush*.glb`, `Grass_Large.glb`, `Plant_1.glb`, `Rock_*.glb`
 - `quaternius/textures/*`
 - Fantasie-RawShader-LOD (`src/js/32b-fan-pine-lod.js`): dezimierte PineTree_1/3-Geometrie, erzeugt mit `tools/gen-fan-pine-lod.js`
 

@@ -1,4 +1,4 @@
-// Screenshots Fantasie-Gfx v0.16.128: Desktop + Handy für wald/canyon (JPEG, kein PNG-Hang)
+// Screenshots Fantasie-Gfx v0.16.131: Desktop + Handy für wald/canyon (JPEG, kein PNG-Hang)
 const { launch, sleep, START } = require('./lib-cdp');
 const fs = require('fs'), path = require('path'), http = require('http');
 const REPO = path.resolve(__dirname, '..');

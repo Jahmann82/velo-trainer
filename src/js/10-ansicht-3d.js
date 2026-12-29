@@ -404,7 +404,7 @@ function render3d(){var r=R.route,th=envTheme(r.theme),now=performance.now(),dt=
   var gTags=drawGates3d(r,cam,VP,dark,FR);
   /* v0.16.7: Welt zuerst zeichnen, dann Tiefenpuffer leeren und die Fahrer darüber – so können Bäume, Büsche
      oder Gelände neben der Strasse, die näher an der Kamera sind, die Fahrer nie überdecken. */
-  t3Flush(fog);G.R.autoClear=false;G.R.clearDepth();t3Begin();
+  t3Flush(fog);if(typeof fan3World==='function')fan3World();G.R.autoClear=false;G.R.clearDepth();t3Begin();
  /* Fahrer */
  DYN152.dt=dynDt152();var riders=R.bots.map(function(b){return{d:b.dist,lane:b.lane,col:b.col,ph:b.ph,name:b.name}});riders.push({d:R.dist,lane:ln,col:myKitCol(),ph:R.ph,me:true});
  var tags=[];function drawR(o,alpha){var sd=sdist(r,o.d);if(Math.hypot(sd.p[0]-cam[0],sd.p[2]-cam[2])>FR[1])return;if(!o.me&&Math.hypot(sd.p[0]+sd.r[0]*o.lane-cam[0],sd.p[1]-cam[1],sd.p[2]+sd.r[2]*o.lane-cam[2])<3.6)return;/* v0.16.51: fremde Fahrer direkt an oder hinter der Kamera nicht riesig zeichnen */var pos=[sd.p[0]+sd.r[0]*o.lane-cam[0],sd.p[1]-cam[1],sd.p[2]+sd.r[2]*o.lane-cam[2]],yaw0=Math.atan2(sd.d[0],sd.d[2]),pit0=-Math.atan2(sd.d[1],Math.hypot(sd.d[0],sd.d[2])||1); /* v0.16.68: eigener Fahrer ohne Extra-Yaw, wie die anderen */

@@ -1,3 +1,10 @@
+## v0.16.131 – 29.12.2026 (Fantasie-Gfx Nacharbeit: GLTF-Unterholz, Gras, Licht)
+- **Wald:** Sträucher, Farne, Grasbüschel und bemooste Felsen als GLTF-Modelle zusammen mit den Nadelbäumen auf beiden Strassenseiten; einzelne Quaternius-Laubbäume (`MapleTree_1.glb`, grünes Laub). Mit aktivem FAN3 stehen hinten Nadelbaum-LOD-Modelle statt einfacher Kronenformen; Büsche sind ausgedünnt, damit sie lockerer wirken. Autos am Strassenrand entfallen.
+- **Canyon:** rotes Geröll aus Quaternius-Felsen sowie gedämpfte Wüstensträucher und trockene Grasbüschel (entsättigte Blatt-Textur) am Fuss der Felswände; Box-Felsen und Füllbüsche am Wandfuss entfallen, solange FAN3 läuft. Kakteen als runde Säulen.
+- **Fix:** Alle Quaternius-Modelle stehen aufrecht (Export-Rotation des Nodes wird aufgehoben); Poly-Haven-Modelle werden nicht mehr gekippt. Grasmodell ohne UVs erhält einen Höhenverlauf. Props bleiben ortsfest und werden per Instancing gezeichnet. FAN3 wird vor dem Leeren des Tiefenpuffers gezeichnet, damit Gelände und Felswände Modelle korrekt verdecken und keine Bäume über der Strasse erscheinen.
+- **Boden/Licht:** Waldboden mit Moos-, Laub- und Feinstruktur; Canyon-Sand mit Kies und Felsanteil; zusätzlicher Ferndunst auf Gelände und GLTF-Modellen; Overlay-Licht folgt der Tageszeit.
+- **Unverändert:** see/coast/alp, GPX, HUD, Sensoren, Physik; Canyon ohne GLTF-Felsplatten.
+
 ## v0.16.128 – 29.12.2026 (Fantasie-Gfx: echte Quaternius-Nadelbäume)
 - **Wald-Nadelbäume:** Quaternius PineTree_1/3 (CC0) als MeshStandard-Overlay (FAN3); Blatt-Material `*_Leaves` bekommt die Nadel-Textur (Alpha-Cut). GLTF bleibt nach der Z-up-Korrektur aufrecht (Yaw in YXZ). Sichtbare Strecke wird zuerst bestückt, sonst lag das Budget hinter der Kamera. Ferne Füllbäume nutzen das LOD-Mesh statt Pyramiden; Fantasie-Chunks auch bei Low-Quality mit Sprites.
 - **Canyon:** RawShader-Felswände bleiben; GLTF-Felswände werden nicht zusätzlich gesetzt (dunkle Platten). rock_09 wird auf lesbare Grösse skaliert; Props mit negativem Pivot sitzen auf dem Boden.
@@ -5,6 +12,7 @@
 - **Assistent:** Nach der Community-Health-Probe öffnet sich der Wizard erneut, falls der 50-ms-Start noch in der spekulativen Sperre lag (grösseres Fantasie-Bundle).
 - **Test:** `run-test-v16115-com-copy` mockt `/api/strava/*`, damit der 404-Toast den Kopieren-Toast nicht überschreibt. `run-test-v16128-fan3-server.js` prüft `server/server.js`: alle Modelle HTTP 200, Service Worker aktiv, FAN3-Fahrt nach Login.
 - **Unverändert:** see/coast/alp, GPX, HUD, Sensoren, Physik; Canyon ohne neue Leitplanken/Bretter.
+
 ## v0.16.126 – 29.12.2026 (3D-Grafik: Gotthard Quaternius-Pines/Felsböschung)
 
 - **Fix:** Gotthard (`32-gfx-gpx.js`): Quaternius-CC0-Nadelbäume mit voller Krone (keine kahlen Stammspitzen), helles Alpingeröll (`rock_boulder_dry_*`), verzinkte Leitplanke nur auf Boden-Ebenen (nicht Over), abwärts Felsböschung auch unter höheren Serpentinen. see/coast/alp und Fantasie-Assets unverändert.
