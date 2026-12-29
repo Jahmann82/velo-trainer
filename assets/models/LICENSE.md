@@ -14,4 +14,9 @@ Quelle: https://quaternius.com/ (FBX → glTF, Texturen verkleinert)
 - `quaternius/PineTree_*.glb`, `Bush*.glb`, `Grass_Large.glb`, `Plant_1.glb`, `Rock_*.glb`
 - `quaternius/textures/*`
 
+## Gotthard / GPX (CC0 1.0)
+- `pine_quaternius_1.glb`, `pine_quaternius_2.glb` – Quaternius Ultimate Nature Pack (PineTree)
+- Eingebettetes Mesh in `src/js/32-gfx-gpx.js` (`GFXGPX_PINE_*` / `GFXGPX_PINE2_*`) – dieselben Quaternius-Meshes, für Chunk-spr3 bakiert
+- `pine_cc0.glb` – Kenney Nature Kit `tree_pineRoundA.glb` (Legacy)
+
 Keine Assets von Skeku oder Street View.

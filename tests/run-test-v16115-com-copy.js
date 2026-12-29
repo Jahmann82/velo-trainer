@@ -38,8 +38,18 @@ const CLIP = "window.__clip=null;window.__clipFail=false;Object.defineProperty(n
     ok(!com.includes('ß') && !css.includes('ß'), 'Schweizer Rechtschreibung (ss)');
 
     console.log('== UI: Einladung / Pairing-Warten / Bestätigung + Clipboard-Fallback ==');
+    /* Statischer Test-Server: /api/strava/* stubben, sonst toastet die App «Strava-Status: Fehler 404»
+       (kein App-Bug – nur fehlende API im File-Server) und überschreibt den Copy-Toast (Race). */
     const web = http.createServer((q, s) => {
       let f = decodeURIComponent(q.url.split('?')[0]); if (f === '/') f = '/index.html';
+      if (f === '/api/strava/status') {
+        s.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+        return s.end(JSON.stringify({ configured: false, connected: false, autoUpload: true }));
+      }
+      if (f === '/api/strava/uploads') {
+        s.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+        return s.end(JSON.stringify({ uploads: {} }));
+      }
       fs.readFile(path.join(REPO, f), (e, d) => {
         if (e) { s.writeHead(404); return s.end(); }
         s.writeHead(200, {
@@ -65,6 +75,24 @@ const CLIP = "window.__clip=null;window.__clipFail=false;Object.defineProperty(n
       return true;
     })()`);
     await b.nav(U, 1800);
+    /* Toast-Historie: Copy-Toast bleibt nachweisbar, auch wenn etwas später überschreibt */
+    await b.ev(`(function(){
+      if(window.__toastHook)return true;
+      window.__toasts=[];
+      var _t=toast;
+      toast=function(m,ms){try{window.__toasts.push(String(m||''))}catch(e){}return _t.apply(this,arguments)};
+      window.__toastHook=1;return true;
+    })()`);
+    const waitToast = async (re, ms = 2500) => {
+      const t0 = Date.now();
+      while (Date.now() - t0 < ms) {
+        const hit = await b.ev('window.__toasts.some(function(t){return ' + re + '.test(t)})');
+        if (hit) return true;
+        await sleep(50);
+      }
+      return false;
+    };
+    const toastSnap = async () => b.ev("({clip:window.__clip,toast:(document.getElementById('toast')||{}).textContent||'',hist:window.__toasts.slice(-6)})");
 
     /* Einladungscode + Link */
     const inv = await b.ev(`(function(){
@@ -90,24 +118,24 @@ const CLIP = "window.__clip=null;window.__clipFail=false;Object.defineProperty(n
       'Einladung: Code + Link + zwei Kopieren-Knöpfe', inv);
     ok(inv.minH >= 40, 'Einladungs-Kopieren min-height touch-tauglich', inv.minH);
 
-    await b.ev("window.__clip=null;window.__clipFail=false;true");
+    await b.ev("window.__clip=null;window.__clipFail=false;window.__toasts=[];true");
     await b.ev("document.querySelector('#comInvBox [data-comcopy=\"code\"]').click();true");
-    await sleep(250);
-    const c1 = await b.ev("({clip:window.__clip,toast:(document.getElementById('toast')||{}).textContent||''})");
-    ok(c1.clip === 'ABCD2345' && /Code kopiert/.test(c1.toast), 'Einladungscode via Clipboard', c1);
+    const t1 = await waitToast('/Code kopiert/');
+    const c1 = await toastSnap();
+    ok(c1.clip === 'ABCD2345' && t1, 'Einladungscode via Clipboard', c1);
 
-    await b.ev("window.__clip=null;true");
+    await b.ev("window.__clip=null;window.__toasts=[];true");
     await b.ev("document.querySelector('#comInvBox [data-comcopy=\"link\"]').click();true");
-    await sleep(250);
-    const c2 = await b.ev("({clip:window.__clip,toast:(document.getElementById('toast')||{}).textContent||''})");
-    ok(c2.clip === inv.link && /Link kopiert/.test(c2.toast), 'Einladungslink via Clipboard', c2);
+    const t2 = await waitToast('/Link kopiert/');
+    const c2 = await toastSnap();
+    ok(c2.clip === inv.link && t2, 'Einladungslink via Clipboard', c2);
 
     /* Fallback execCommand wenn Clipboard verweigert */
-    await b.ev("window.__clipFail=true;window.__clip=null;window.__exec=null;document.execCommand=function(c){window.__exec=c;return true};true");
+    await b.ev("window.__clipFail=true;window.__clip=null;window.__exec=null;window.__toasts=[];document.execCommand=function(c){window.__exec=c;return true};true");
     await b.ev("document.querySelector('#comInvBox [data-comcopy=\"code\"]').click();true");
-    await sleep(250);
-    const c3 = await b.ev("({exec:window.__exec,toast:(document.getElementById('toast')||{}).textContent||'',clip:window.__clip})");
-    ok(c3.exec === 'copy' && /Code kopiert/.test(c3.toast) && !c3.clip, 'Fallback execCommand bei Clipboard-Verweigerung', c3);
+    const t3 = await waitToast('/Code kopiert/');
+    const c3 = await b.ev("({exec:window.__exec,toast:(document.getElementById('toast')||{}).textContent||'',clip:window.__clip,hist:window.__toasts.slice(-6)})");
+    ok(c3.exec === 'copy' && t3 && !c3.clip, 'Fallback execCommand bei Clipboard-Verweigerung', c3);
 
     /* Pairing-Code in Bestätigungsnotiz */
     await b.ev(`(function(){
@@ -124,10 +152,11 @@ const CLIP = "window.__clip=null;window.__clipFail=false;Object.defineProperty(n
       return {has:!!note, code:code, btn:!!btn && /Kopieren/.test(btn.textContent||'')};
     })()`);
     ok(ask.has && ask.code === 'PAIR9K2M' && ask.btn, 'Bestätigungsnotiz: Code + Kopieren', ask);
+    await b.ev("window.__clip=null;window.__toasts=[];true");
     await b.ev("document.querySelector('#comPairAsk [data-comcopy=\"code\"]').click();true");
-    await sleep(250);
-    const c4 = await b.ev("({clip:window.__clip,toast:(document.getElementById('toast')||{}).textContent||''})");
-    ok(c4.clip === 'PAIR9K2M' && /Code kopiert/.test(c4.toast), 'Pairing-Code (Bestätigung) via Clipboard', c4);
+    const t4 = await waitToast('/Code kopiert/');
+    const c4 = await toastSnap();
+    ok(c4.clip === 'PAIR9K2M' && t4, 'Pairing-Code (Bestätigung) via Clipboard', c4);
 
     /* Pairing-Code während Warten (nicht angemeldet) */
     await b.ev(`(function(){
@@ -144,11 +173,11 @@ const CLIP = "window.__clip=null;window.__clipFail=false;Object.defineProperty(n
       return {code:code, btn:!!btn && /Kopieren/.test(btn.textContent||'')};
     })()`);
     ok(wait.code === 'WAIT7X3Q' && wait.btn, 'Warten auf Gerät: Pairing-Code + Kopieren', wait);
-    await b.ev("window.__clip=null;true");
+    await b.ev("window.__clip=null;window.__toasts=[];true");
     await b.ev("document.querySelector('[data-comsel=\"comPairWaitCode\"]').click();true");
-    await sleep(250);
-    const c5 = await b.ev("({clip:window.__clip,toast:(document.getElementById('toast')||{}).textContent||''})");
-    ok(c5.clip === 'WAIT7X3Q' && /Code kopiert/.test(c5.toast), 'Pairing-Code (Warten) via Clipboard', c5);
+    const t5 = await waitToast('/Code kopiert/');
+    const c5 = await toastSnap();
+    ok(c5.clip === 'WAIT7X3Q' && t5, 'Pairing-Code (Warten) via Clipboard', c5);
 
     /* Totaler Fehlschlag: Text markieren */
     await b.ev(`(function(){
@@ -160,14 +189,15 @@ const CLIP = "window.__clip=null;window.__clipFail=false;Object.defineProperty(n
       return true;
     })()`);
     await sleep(200);
+    await b.ev("window.__toasts=[];true");
     await b.ev("document.querySelector('#comPairAsk [data-comcopy=\"code\"]').click();true");
-    await sleep(250);
+    const t6 = await waitToast('/markiert|lange drücken/');
     const c6 = await b.ev(`(function(){
       var t=(document.getElementById('toast')||{}).textContent||'';
       var sel=String(getSelection&&getSelection()||'');
-      return {toast:t, sel:sel, marked:/markiert|lange drücken/.test(t)};
+      return {toast:t, sel:sel, hist:(window.__toasts||[]).slice(-6)};
     })()`);
-    ok(c6.marked && /SEL12345/.test(c6.sel), 'bei Fehlschlag Text markiert + Hinweis', c6);
+    ok(t6 && /SEL12345/.test(c6.sel), 'bei Fehlschlag Text markiert + Hinweis', c6);
 
     const errs = b.errors.filter(e => !/Failed to load|net::|404/.test(e));
     ok(errs.length === 0, 'keine JS-Fehler', errs);

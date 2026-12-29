@@ -1,5 +1,5 @@
 // IndoorWatt Service Worker – Offline-Cache mit Versionsnamen
-const VERSION = '0.16.124';
+const VERSION = '0.16.126';
 const BUILD = 'dev';
 const CACHE = 'indoorwatt-' + VERSION + '-' + BUILD;
 /* Kern muss per addAll klappen – sonst aktiviert der SW nie (CI: run-test-v14). */
@@ -11,7 +11,9 @@ const GFX = [
   './assets/tex/plaster_diff_512.jpg', './assets/tex/wood_diff_512.jpg', './assets/tex/leaf_diff_256.jpg',
   './assets/tex/rock_diff_512.jpg', './assets/tex/rock_nor_512.jpg', './assets/tex/sand_diff_512.jpg',
   './assets/tex/pine_leaves_384.png', './assets/tex/pine_bark_512.jpg', './assets/tex/tree_leaves_384.png',
-  './assets/tex/bush_leaves_384.png', './assets/tex/rocks_red_512.jpg', './assets/tex/grass_tuft_384.png'
+  './assets/tex/bush_leaves_384.png', './assets/tex/rocks_red_512.jpg', './assets/tex/grass_tuft_384.png',
+  './assets/tex/rock_boulder_dry_diff_512.jpg', './assets/tex/rock_boulder_dry_nor_512.jpg',
+  './assets/tex/snow_diff_512.jpg', './assets/tex/pine_twig_diff_512.jpg'
 ];
 const ASSETS = CORE.concat(GFX);
 self.addEventListener('install', e => {
