@@ -159,7 +159,7 @@ function gfxGpxBuildMats(){
  /* Kein World-Y-AO (Heightfield auf Passhöhe / unter Bankett → falsch abdunkeln) */
  +' float wallAO=mix(0.88,1.0,1.0-vert*0.14);c*=mix(wallAO,1.0,max(flatMark,own));'
  +' float f=clamp((vD-uFogR.x)/(max(40.0,uFogR.y-uFogR.x)),0.0,1.0);'
- +' f=f*f*(3.0-2.0*f)*max(uFogMax,0.78)*mix(1.0,0.55,flatMark);'
+ +' f=f*f*(3.0-2.0*f)*max(uFogMax,0.78)*mix(1.0,mix(smoothstep(0.25,0.7,f)*0.45+0.55,0.55,uSee),flatMark);'
  +' vec3 haze=mix(uFog,vec3(0.82,0.87,0.92),0.42);c=mix(c,haze,f);'
  +' c=mix(c/(c+vec3(0.78)),c/(c+vec3(0.42)),flatMark);'
  +' gl_FragColor=vec4(clamp(c,0.0,1.0),uA);'
@@ -265,8 +265,13 @@ function gfxGpxAlpH(r,x,z){
    var tilt=cr*T.sl[k]*(cr>0?.92:1.05),ad=Math.abs(tilt);if(ad>30)tilt=(tilt<0?-1:1)*(30+(ad-30)*.5);
    sh0+=w*(r.el[k]+tilt);sw+=w}}
  if(bi<0){var nr=nearestRoad1651(r,x,z);return {y:r.el[nr.i]-80,d:nr.d,i:nr.i,e:r.el[nr.i]}}
- var d=1e9,e=r.el[bi],ni=bi;
- for(var jj=Math.max(0,bi-4);jj<Math.min(r.n-1,bi+4);jj++){var ds=distPtSeg(x,z,r.mx[jj],-r.my[jj],r.mx[jj+1],-r.my[jj+1]);if(ds.d<d){d=ds.d;e=r.el[jj]+(r.el[jj+1]-r.el[jj])*ds.t;ni=jj}}
+ var d=1e9,e=r.el[bi],ni=bi,cand=[bi];
+ /* Nahe der Fahrbahn alle in Frage kommenden Streckenabschnitte prüfen */
+ if(best<40*40){var lim2=Math.sqrt(best)+11;lim2*=lim2;cand=[];
+  for(u=-1;u<=1;u++)for(v=-1;v<=1;v++){arr=T.hm[(gx+u)+','+(gz+v)];if(!arr)continue;
+   for(q=0;q<arr.length;q++){k=arr[q];dx=x-r.mx[k];dz=z+r.my[k];if(dx*dx+dz*dz<=lim2)cand.push(k)}}}
+ for(var ci=0;ci<cand.length;ci++){var ck=cand[ci],span=ci===0&&cand.length===1?4:3;
+  for(var jj=Math.max(0,ck-span);jj<Math.min(r.n-1,ck+span);jj++){var ds=distPtSeg(x,z,r.mx[jj],-r.my[jj],r.mx[jj+1],-r.my[jj+1]);if(ds.d<d){d=ds.d;e=r.el[jj]+(r.el[jj+1]-r.el[jj])*ds.t;ni=jj}}}
  var hill=sh0/sw;
  var rel=(fbm2(x*.018+3.1,z*.018+1.7)-.5)*10+(fbm2(x*.07+9,z*.07+2)-.5)*2.0;
  var t=clamp((d-4.6)/9,0,1);t=t*t*(3-2*t);
@@ -453,11 +458,12 @@ spr3=function(A,r,i,so,O,water,hgt){
    /* guard/sign: Längsachse parallel zur Fahrbahn (nicht quer) – Aufruf a-PI/2, Achse in guardGpx123 unangetastet (#57) */
    if(t==='guard'){
     x=(x<0?-1:1)*3.9;
+    var gs=x<0?-1:1,x2=x;if(B){x2=x*gfxGpxAlpK(r,Math.min(r.n-1,i+1),gs);x*=gfxGpxAlpK(r,i,gs)}
     var by=hgt(x,i);
     p=[C[0]+R0[0]*x-O[0],C[1]+by-O[1],C[2]+R0[2]*x-O[2]];
     if(i+1<r.n){
      /* durchgehendes Segment bis zum nächsten Streckenpunkt, folgt der Steigung */
-     var C2=rpos(r,i+1),R2=rright(r,i+1),p2=[C2[0]+R2[0]*x-O[0],C2[1]+hgt(x,i+1)-O[1],C2[2]+R2[2]*x-O[2]];
+     var C2=rpos(r,i+1),R2=rright(r,i+1),p2=[C2[0]+R2[0]*x2-O[0],C2[1]+hgt(x2,i+1)-O[1],C2[2]+R2[2]*x2-O[2]];
      guardSegGpx135(A,p,p2,x<0?-1:1,R0,R2,B);if(B)bodenLog(B,'guard',A,n0);return}
     guardGpx123(A,p,a-Math.PI/2);if(B)bodenSetz(A,n0,B,'guard');return}
    y=hgt(x,i);p=[C[0]+R0[0]*x-O[0],C[1]+y-O[1],C[2]+R0[2]*x-O[2]];
@@ -491,9 +497,28 @@ function gfxGpxAlpColAt(r,x,y,z,d,h){
 }
 function gfxGpxGravelDrop(a){if(a<=3.15)return -.004;return .06*clamp((a-3.15)/1.25,0,1)}
 function gfxGpxAlpOut(r,i,sd){var T=terrLim1651(r),lim=sd<0?T.L[i]:T.R[i];return Math.min(12,Math.max(5.2,lim*.95))}
+/* In engen Kehren faltet sich die Fahrbahn-Innenseite sonst über den Gegenschenkel.
+   Breitenfaktor je Streckenpunkt und Seite, damit jeder Fahrbahnpunkt beim eigenen GPX-Abschnitt bleibt. */
+function gfxGpxAlpWidth(r){
+ var T=gfxGpxAlp(r);if(T.wk)return T.wk;
+ var n=r.n,W=[new Float32Array(n).fill(1),new Float32Array(n).fill(1)];
+ function err(i,x,z){var bd=1e9,e=r.el[i];
+  for(var j=Math.max(0,i-16);j<Math.min(n-1,i+16);j++){var ds=distPtSeg(x,z,r.mx[j],-r.my[j],r.mx[j+1],-r.my[j+1]);if(ds.d<bd){bd=ds.d;e=r.el[j]+(r.el[j+1]-r.el[j])*ds.t}}
+  return Math.abs(e-r.el[i])}
+ for(var i=0;i<n;i++){var C=rpos(r,i),R0=rright(r,i);
+  for(var s=0;s<2;s++){var sd=s?1:-1;
+   if(err(i,C[0]+R0[0]*sd*4.4,C[2]+R0[2]*sd*4.4)<=.4&&err(i,C[0]+R0[0]*sd*3.15,C[2]+R0[2]*sd*3.15)<=.4)continue;
+   var lo=0,hi=4.4;for(var it=0;it<8;it++){var m=(lo+hi)/2;if(err(i,C[0]+R0[0]*sd*m,C[2]+R0[2]*sd*m)>.35)hi=m;else lo=m}
+   W[s][i]=clamp(lo/4.4,.2,1)}}
+ /* weicher Übergang, ohne je breiter als erlaubt zu werden */
+ for(s=0;s<2;s++){var A=W[s];
+  for(i=1;i<n;i++)A[i]=Math.min(A[i],A[i-1]+.15);
+  for(i=n-2;i>=0;i--)A[i]=Math.min(A[i],A[i+1]+.15)}
+ return T.wk=W}
+function gfxGpxAlpK(r,i,sd){return gfxGpxAlpWidth(r)[sd>0?1:0][i]}
 function gfxGpxAlpShoulder(r,i,sd,t){
- var C=rpos(r,i),R0=rright(r,i),out=gfxGpxAlpOut(r,i,sd);
- var a=4.4+(out-4.4)*t,o=sd*a,x=C[0]+R0[0]*o,z=C[2]+R0[2]*o,s=t*t*(3-2*t);
+ var C=rpos(r,i),R0=rright(r,i),k=gfxGpxAlpK(r,i,sd),a0=4.4*k,out=Math.max(a0+.3,gfxGpxAlpOut(r,i,sd)*k);
+ var a=a0+(out-a0)*t,o=sd*a,x=C[0]+R0[0]*o,z=C[2]+R0[2]*o,s=t*t*(3-2*t);
  var H=gfxGpxAlpH(r,x,z).y,y0=C[1]-.06;
  var y=y0+(H-y0)*s+(t<1?.10*Math.sin(Math.PI*t):-.12);
  return [x,y,z,a,H];
@@ -501,8 +526,8 @@ function gfxGpxAlpShoulder(r,i,sd,t){
 /* Bankett- und Böschungsreihen je Streckenpunkt in Weltkoordinaten */
 function gfxGpxAlpRow(r,i,sd){
  var T=gfxGpxAlp(r),key=i*2+(sd>0?1:0);if(T.sh[key])return T.sh[key];
- var C=rpos(r,i),R0=rright(r,i),row=[];
- [0,3.15,3.6,4.0,4.4].forEach(function(a){var dy=a===0?.006:-gfxGpxGravelDrop(a);row.push([C[0]+R0[0]*sd*a,C[1]+dy,C[2]+R0[2]*sd*a,a])});
+ var C=rpos(r,i),R0=rright(r,i),row=[],k=gfxGpxAlpK(r,i,sd);
+ [0,3.15,3.6,4.0,4.4].forEach(function(a){var dy=a===0?.006:-gfxGpxGravelDrop(a),o=sd*a*k;row.push([C[0]+R0[0]*o,C[1]+dy,C[2]+R0[2]*o,a*k])});
  for(var t=1;t<=4;t++)row.push(gfxGpxAlpShoulder(r,i,sd,t/4));
  return T.sh[key]=row}
 var GPXALP={tiles:{},route:null,cell:3,n:12};
@@ -537,7 +562,7 @@ function gfxGpxGroundCache(r,i){
 function gfxGpxWorldY(r,i,x,z){var B=gfxGpxGroundCache(r,i),y=bodenY(B,x-B.O[0],z-B.O[2]);return y===null?null:y+B.O[1]}
 function gfxGpxAlpChunk(r,c){
  var A=[],i0=c*CH,i1=Math.min(r.n-1,i0+CH),rd=c3(r.theme.road[0]),T=gfxGpxAlp(r),B=gfxGpxGroundCache(r,i0),O=B.O,i;
- function P(i,o,dy){var C=rpos(r,i),R0=rright(r,i);return [C[0]+R0[0]*o-O[0],C[1]+(dy||0)-O[1],C[2]+R0[2]*o-O[2]]}
+ function P(i,o,dy){var C=rpos(r,i),R0=rright(r,i);o*=gfxGpxAlpK(r,i,o);return [C[0]+R0[0]*o-O[0],C[1]+(dy||0)-O[1],C[2]+R0[2]*o-O[2]]}
  function L(w){return [w[0]-O[0],w[1]-O[1],w[2]-O[2]]}
  var cols={},Q=[0,1,2,0,2,3];
  function col(i,sd,q){var key=(i*2+(sd>0?1:0))*16+q;if(cols[key])return cols[key];var w=gfxGpxAlpRow(r,i,sd)[q];
@@ -562,7 +587,7 @@ function gfxGpxAlpChunk(r,c){
    if(ty!=='start'&&houseOnOtherRoad1651(r,i,sx,ty==='chalet'||ty==='house'?12:4.8))continue;
    spr3(A,r,i,s,O,false,hgt)}}
  GPX_GROUND=null;
- var buf=mkBuf(A);buf.gfxTex=1;return {o:O,buf:buf,used:performance.now()};
+ var buf=mkBuf(A);buf.gfxTex=1;buf.gpxC=c;return {o:O,buf:buf,used:performance.now()};
 }
 
 /* Kacheln des Geländes rund um die Kamera */
@@ -597,34 +622,103 @@ function gfxGpxBoulder(A,p,s,h){
 function gfxGpxAlpProbe(r,c){if(!isGfxGpxGotthard(r))return [];var C=rpos(r,c*CH),TS=GPXALP.cell*GPXALP.n;gfxGpxAlp(r);BODEN_LOG=[];
  for(var u=0;u<=1;u++)for(var v=0;v<=0;v++)gfxGpxAlpTile(r,Math.floor(C[0]/TS)+u,Math.floor(C[2]/TS)+v);
  var L=BODEN_LOG;BODEN_LOG=null;return L}
+/* Grobes Ferngelände auf demselben Kachelraster: trägt die Strasse bis in den Dunst */
+function gfxGpxAlpFarH(r,gx,gz){
+ var T=r._gpxAlp;T.fc=T.fc||{};var key=gx*32768+gz,v=T.fc[key];if(v)return v;
+ var S=GPXALP.cell,h=gfxGpxAlpH(r,gx*S,gz*S);
+ v={h:h.y,d:h.d,e:h.e,y:h.d<18?Math.min(h.y,h.e-.5-1.0*clamp((18-h.d)/8,0,1)):h.y};T.fc[key]=v;return v}
+function gfxGpxAlpFarTile(r,tx,tz){
+ var N=GPXALP.n,S=GPXALP.cell,st=GPXALP.far,M=N/st,bx=tx*N,bz=tz*N,ox=bx*S,oz=bz*S,x,z;
+ var mid=gfxGpxAlpFarH(r,bx+N/2,bz+N/2);if(mid.d>190)return null;
+ var V=[];
+ for(x=0;x<=M;x++)for(z=0;z<=M;z++){var gx=bx+x*st,gz=bz+z*st,p=gfxGpxAlpFarH(r,gx,gz);
+  var col=gfxGpxAlpCol(r,gx*S,p.h,gz*S,(gfxGpxAlpFarH(r,gx+st,gz).h-gfxGpxAlpFarH(r,gx-st,gz).h)/(2*st*S),(gfxGpxAlpFarH(r,gx,gz+st).h-gfxGpxAlpFarH(r,gx,gz-st).h)/(2*st*S),p.d);
+  col[0]*=1-.1*clamp((p.d-120)/50,0,1);
+  V[x*(M+1)+z]=[[x*st*S,p.y,z*st*S],col]}
+ var A=[],any=0,Q=[0,1,2,0,2,3];
+ function skirt(a,b){var c=[[a[0][0],a[0][1]-4,a[0][2]],a[1]],d=[[b[0][0],b[0][1]-4,b[0][2]],b[1]],pp=[a,b,d,c];for(var k=0;k<6;k++){var w=pp[Q[k]];vtx(A,w[0],w[1],MAT_ALP)}}
+ for(x=0;x<M;x++)for(z=0;z<M;z++){var c0=gfxGpxAlpFarH(r,bx+x*st,bz+z*st);
+  if(c0.d>170)continue;any=1;
+  var pp=[V[x*(M+1)+z],V[(x+1)*(M+1)+z],V[(x+1)*(M+1)+z+1],V[x*(M+1)+z+1]];
+  for(var q=0;q<6;q++){var v=pp[Q[q]];vtx(A,v[0],v[1],MAT_ALP)}
+  /* Schürze am Kachelrand schliesst Fugen zum feinen Gelände */
+  if(z===0)skirt(pp[0],pp[1]);if(x===M-1)skirt(pp[1],pp[2]);if(z===M-1)skirt(pp[2],pp[3]);if(x===0)skirt(pp[3],pp[0])}
+ if(!any)return null;
+ var b=mkBuf(A);b.gfxTex=1;b.ox=ox;b.oz=oz;b.far=1;return b;
+}
+/* Liegt der ganze Strassenabschnitt samt Böschung auf gezeichnetem Gelände? */
+function gfxGpxAlpCovered(r,c,cov){
+ var TS=GPXALP.cell*GPXALP.n,i0=c*CH,i1=Math.min(r.n-1,i0+CH);
+ for(var i=i0;;i=Math.min(i1,i+4)){var C=rpos(r,i),R0=rright(r,i);
+  for(var o=-1;o<=1;o++){var a=o?o*gfxGpxAlpOut(r,i,o):0;
+   if(!cov[Math.floor((C[0]+R0[0]*a)/TS)+','+Math.floor((C[2]+R0[2]*a)/TS)])return false}
+  if(i>=i1)return true}}
+/* Alle Geländekacheln in der Nähe der Strecke */
+function gfxGpxAlpTileList(r){
+ var T=gfxGpxAlp(r);if(T.tl)return T.tl;var TS=GPXALP.cell*GPXALP.n,seen={},L=[],R1=190+TS*.71;
+ for(var i=0;i<r.n;i+=4){var x=r.mx[i],z=-r.my[i];
+  for(var tx=Math.floor((x-R1)/TS);tx<=Math.floor((x+R1)/TS);tx++)for(var tz=Math.floor((z-R1)/TS);tz<=Math.floor((z+R1)/TS);tz++){
+   var k=tx+','+tz;if(seen[k])continue;var px=(tx+.5)*TS,pz=(tz+.5)*TS;if(Math.hypot(px-x,pz-z)>200)continue;
+   seen[k]=1;L.push({tx:tx,tz:tz,k:k,x:px,z:pz})}}
+ return T.tl=L}
+function gfxGpxAlpClear(){
+ for(var o in GPXALP.tiles)t3Free(GPXALP.tiles[o]);for(o in GPXALP.lo)t3Free(GPXALP.lo[o]);
+ GPXALP.tiles={};GPXALP.lo={}}
+/* Gelände und die darauf liegenden Strassenabschnitte für dieses Bild */
+function gfxGpxAlpFrame(r,cam,VP,FR){
+ var meI=clamp(Math.floor((R.dist||0)/SEG),0,r.n-1),T=gfxGpxAlp(r);
+ if(GPXALP.route!==r||GPXALP.ring!==G.ring){gfxGpxAlpClear();GPXALP.route=r;GPXALP.ring=G.ring;GPXALP.warm=1}
+ var now=G.last,t0=performance.now(),C=rpos(r,meI);
+ var fx=VP[3],fz=VP[11],fl=Math.hypot(fx,fz);
+ if(fl<1e-3){var F=rpos(r,Math.min(r.n-1,meI+20));fx=F[0]-C[0];fz=F[2]-C[2];fl=Math.hypot(fx,fz)||1}
+ fx/=fl;fz/=fl;
+ var fogR=Math.min((FR&&FR[1])||640,640),farR=Math.min(GPXALP.reach,fogR+20),roadR=farR-50;
+ var cx=cam[0],cz=cam[2],near=GPXALP.near,want=[];
+ var TL=gfxGpxAlpTileList(r),u,v,arr;
+ for(var li=0;li<TL.length;li++){var L0=TL[li],dx=L0.x-cx,dz=L0.z-cz;if(dx>farR||dx<-farR||dz>farR||dz<-farR)continue;
+  var dd=Math.hypot(dx,dz);if(dd>farR)continue;
+  var fw=dx*fx+dz*fz;if(fw<-90)continue;
+  /* ausserhalb des Blickfelds weglassen, nahe Kacheln immer halten */
+  if(dd>near&&Math.abs(-dx*fz+dz*fx)>Math.max(0,fw)*1.6+80)continue;
+  want.push([dd,L0.tx,L0.tz,L0.k])}
+ want.sort(function(a,b){return a[0]-b[0]});
+ var cov={},loB=GPXALP.warm?250:40,hiB=GPXALP.warm?150:28,drawn=0;
+ for(var w=0;w<want.length;w++){var W0=want[w],key=W0[3],tl=null;
+  if(W0[0]<near){tl=GPXALP.tiles[key];
+   if(!tl&&(W0[0]<60||performance.now()-t0<hiB))tl=GPXALP.tiles[key]=gfxGpxAlpTile(r,W0[1],W0[2])||{empty:1}}
+  if(!tl){tl=GPXALP.lo[key];
+   if(!tl){if(W0[0]>=near&&performance.now()-t0>loB)continue;tl=GPXALP.lo[key]=gfxGpxAlpFarTile(r,W0[1],W0[2])||{empty:1}}}
+  tl.used=now;if(!tl.empty){cov[key]=tl;drawn++;drawBuf(tl,mT(tl.ox-cam[0],-cam[1],tl.oz-cam[2]))}}
+ GPXALP.warm=0;
+ /* Strasse nur dort zeichnen, wo darunter Gelände steht */
+ var Q=GPXALP.q||[],seen={},roads=[],meC=Math.floor(meI/CH);
+ GPXALP.q=null;
+ function road(c,buf,M){if(seen[c])return;seen[c]=1;
+  var m=rpos(r,Math.min(r.n-1,c*CH+CH/2)),d=Math.hypot(m[0]-cx,m[2]-cz);
+  if(d>roadR||!gfxGpxAlpCovered(r,c,cov))return;
+  roads.push(c);drawBuf(buf,M)}
+ for(var q=0;q<Q.length;q++)road(Q[q][0].gpxC,Q[q][0],Q[q][1]);
+ /* Kehren, die entlang der Strecke weiter weg, räumlich aber in Sicht liegen */
+ var nbR=Math.min(roadR,320),K=Math.ceil(nbR/T.cs);
+ for(u=-K;u<=K;u++)for(v=-K;v<=K;v++){arr=T.hm[(Math.floor(cx/T.cs)+u)+','+(Math.floor(cz/T.cs)+v)];if(!arr)continue;
+  for(q=0;q<arr.length;q++){var kk0=arr[q],cc=Math.floor(kk0/CH);if(seen[cc])continue;
+   var ex=r.mx[kk0]-cx,ez=-r.my[kk0]-cz,ed=Math.hypot(ex,ez);
+   if(ed>nbR||(ed>90&&ex*fx+ez*fz<-30)||Math.abs(cc-meC)<3)continue;
+   if(!gfxGpxAlpCovered(r,cc,cov)){seen[cc]=1;continue}
+   var ch=G.chunks[cc];
+   if(!ch){if(performance.now()-t0>hiB+30)continue;ch=G.chunks[cc]=buildChunk(r,cc)}
+   ch.used=now;road(cc,ch.buf,mT(ch.o[0]-cam[0],ch.o[1]-cam[1],ch.o[2]-cam[2]))}}
+ GPXALP.cov=cov;GPXALP.roads=roads;GPXALP.nT=drawn;
+ [GPXALP.tiles,GPXALP.lo].forEach(function(L){for(var k in L)if(now-L[k].used>6000){t3Free(L[k]);delete L[k]}});
+ if(++GPXALP.gc>600){GPXALP.gc=0;T.vc={};T.sh={};T.fc={}}
+}
 var _drawGates3d_gpx=drawGates3d;
 drawGates3d=function(r,cam,VP,dark,FR){
- if(isGfxGpxGotthard(r)&&G.spr!==false){
-  var meI=clamp(Math.floor((R.dist||0)/SEG),0,r.n-1),T=gfxGpxAlp(r);
-  if(GPXALP.route!==r||GPXALP.ring!==G.ring){for(var o in GPXALP.tiles)t3Free(GPXALP.tiles[o]);GPXALP.tiles={};GPXALP.route=r;GPXALP.ring=G.ring}
-  var now=G.last,t0=performance.now(),TS=GPXALP.cell*GPXALP.n,C=rpos(r,meI),F=rpos(r,Math.min(r.n-1,meI+20)),fx=F[0]-C[0],fz=F[2]-C[2],fl=Math.hypot(fx,fz)||1;fx/=fl;fz/=fl;
-  var cx=C[0]+fx*90,cz=C[2]+fz*90,rad=200,want=[];
-  for(var tx=Math.floor((cx-rad)/TS);tx<=Math.floor((cx+rad)/TS);tx++)for(var tz=Math.floor((cz-rad)/TS);tz<=Math.floor((cz+rad)/TS);tz++){
-   var px=(tx+.5)*TS,pz=(tz+.5)*TS;if(Math.hypot(px-cx,pz-cz)>rad)continue;
-   if((px-cam[0])*fx+(pz-cam[2])*fz<-60)continue;
-   want.push([Math.hypot(px-cam[0],pz-cam[2]),tx,tz])}
-  want.sort(function(a,b){return a[0]-b[0]});
-  for(var w=0;w<want.length;w++){var key=want[w][1]+','+want[w][2],tl=GPXALP.tiles[key];
-   if(tl===undefined){if(want[w][0]>55&&performance.now()-t0>30)continue;tl=GPXALP.tiles[key]=gfxGpxAlpTile(r,want[w][1],want[w][2])||{empty:1}}
-   tl.used=now;if(!tl.empty)drawBuf(tl,mT(tl.ox-cam[0],-cam[1],tl.oz-cam[2]))}
-  /* benachbarte Kehren, die entlang der Strecke weit weg liegen, mitzeichnen */
-  var seen={};
-  for(var u=-3;u<=3;u++)for(var v=-3;v<=3;v++){var arr=T.hm[(Math.floor(C[0]/T.cs)+u)+','+(Math.floor(C[2]/T.cs)+v)];if(!arr)continue;
-   for(var q=0;q<arr.length;q++){var cc=Math.floor(arr[q]/CH);if(seen[cc])continue;seen[cc]=1;
-    if(Math.hypot(r.mx[arr[q]]-C[0],-r.my[arr[q]]-C[2])>160||Math.abs(cc-Math.floor(meI/CH))<3)continue;
-    var ch=G.chunks[cc];if(ch&&ch.used===now)continue;
-    if(!ch){if(performance.now()-t0>40)continue;ch=G.chunks[cc]=buildChunk(r,cc)}ch.used=now;drawBuf(ch.buf,mT(ch.o[0]-cam[0],ch.o[1]-cam[1],ch.o[2]-cam[2]))}}
-  for(var kk in GPXALP.tiles)if(now-GPXALP.tiles[kk].used>6000){t3Free(GPXALP.tiles[kk]);delete GPXALP.tiles[kk]}
-  if(++GPXALP.gc>600){GPXALP.gc=0;T.vc={};T.sh={}}
- }
+ if(isGfxGpxGotthard(r)&&G.spr!==false)gfxGpxAlpFrame(r,cam,VP,FR);
+ GPXALP.q=null;
  return _drawGates3d_gpx.apply(this,arguments);
 };
-GPXALP.gc=0;
+GPXALP.gc=0;GPXALP.lo={};GPXALP.far=4;GPXALP.near=210;GPXALP.reach=640;GPXALP.q=null;
 
 var _buildChunk_gpx=buildChunk;
 buildChunk=function(r,c){
@@ -656,6 +750,7 @@ var _drawBuf_gpx=drawBuf;
 drawBuf=function(o,M,tint){
  /* Nur Gelände-Chunks (gfxTex) – Fahrer/Velo nicht texturieren; kompatibel mit #57 */
  var world=!!(o&&o.gfxTex);
+ if(world&&o.gpxC!=null&&GPXALP.q){GPXALP.q.push([o,M]);return}
  if(world&&GFXGPX.ready&&GFXGPX.mats&&typeof R!=='undefined'&&R&&R.route&&gfxGpxTextured(R.route)){
   var u=t3U();u.uM=M;u.uTint=tint||[1,1,1];u.uSun=SUN10||[0.4,0.85,0.25];u.uTex=1;u.uSee=isGfxGpxSee(R.route)?1:0;
   /* Fog hier setzen – t3Flush kommt zu spät; Nahnebel nur Gotthard (Brienzersee braucht Fernsicht) */
@@ -684,14 +779,16 @@ drawBuf=function(o,M,tint){
 var _q3Apply_gpx=q3Apply;
 q3Apply=function(){
  _q3Apply_gpx.apply(this,arguments);
- if(typeof R!=='undefined'&&R&&R.route&&isGfxGpxGotthard(R.route)&&G&&G.range>420)G.range=420;
+ if(typeof R!=='undefined'&&R&&R.route&&isGfxGpxGotthard(R.route)&&G){var lim=G.spr!==false?160:420;if(G.range>lim)G.range=lim}
 };
 var _render3d_gpx=render3d;
 render3d=function(){
  var want=typeof R!=='undefined'&&R&&R.route&&isGfxGpxGotthard(R.route);
  if(typeof R!=='undefined'&&R&&R.route&&gfxGpxTextured(R.route)){gfxGpxLoadTex();gfxGpxApplyRenderer(1);if(want)gpx3Kick()}
  else gfxGpxApplyRenderer(0);
+ if(want)GPXALP.q=[];
  var out=_render3d_gpx.apply(this,arguments);
+ GPXALP.q=null;
  if(want&&GPX3.st===2&&T3.U){
   try{gpx3Draw(T3.U.uVP,T3.U.uCam)}catch(e){}
  }

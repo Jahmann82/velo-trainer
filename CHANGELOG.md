@@ -3,6 +3,8 @@
 - **Fix:** Gotthard (`32-gfx-gpx.js`): Quaternius-CC0-Nadelbäume als echte GLTF-Meshes im MeshStandard-Overlay; RawShader-Pines nur Fallback.
 - **Gelände und Strasse:** Die ganze Strecke liegt auf einem gemeinsamen Höhenfeld, das auch zwischen den Kehren zusammenhängt. Fahrbahn ~6.3 m mit weissen Rand- und Mittellinien, texturiertem Kies-Bankett und daneben Alpwiese und Fels. Die Stahl-Leitplanke ist durchgehend und steht talseitig.
 - **Bodenhaftung:** Bäume, Häuser, Büsche, Steine und Leitplanken-Pfosten stehen mit ihrem tiefsten Punkt (BBox-Min) 10 cm im Gelände-Mesh. Bei den GLTF-Bäumen sitzt der Ursprung jetzt auf dem Stammfuss. Test `run-test-v16134-boden.js`: Abstand Fuss–Terrain über 0.2 m = FAIL.
+- **Keine schwebende Strasse:** Bei km 10.4 hing ein ferner Strassenabschnitt im Himmel, weil die Strasse deutlich weiter gezeichnet wurde als das Gelände darunter. Ein gröberes Ferngelände reicht jetzt bis in den Dunst, und Strassenabschnitte werden nur gezeichnet, wenn darunter Gelände steht. In sehr engen Kehren faltet sich die Fahrbahn-Innenseite nicht mehr über den Gegenschenkel.
+- **Test:** `run-test-v16141-strasse.js` prüft jedes Strassen-Vertex der ganzen Strecke gegen GPX- und Terrainhöhe (Abweichung über 1 m = FAIL).
 - **sw.js:** VERSION = App-Version.
 
 ## v0.16.140 – 29.12.2026 (3D-Grafik: Brienzersee und Thunersee)
