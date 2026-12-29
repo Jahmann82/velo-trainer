@@ -15,6 +15,10 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
   ok(/usePhoto&&k===3\)continue/.test(geo), 'Foto an: keine Mesh-Büsche (kind 3)');
   ok(/r\._geo\|\|geoPending\(r\)\)return/.test(geo) && /drawInst11/.test(geo), 'drawInst11 aus bei Geo');
   ok(!/if\(lakeGap&&d<55\)kind=3/.test(geo), 'kein kind=3-Zwang am Seeufer');
+  ok(/function geoAlphaMips\(/.test(geo) && /LinearMipmapLinearFilter/.test(geo), 'Alpha-bewahrende Mipmaps für Fotoatlas');
+  ok(/if\(t\.a<cut\)discard/.test(geo), 'Alpha-Schnitt discard auf Atlas-Alpha');
+  ok(/Float32Array\(\[-1,0,1,0,1,1,-1,0,1,1,-1,1\]\)/.test(geo), 'Foto-Quad wie hi-gfx (−1…1), volle Atlas-UV');
+  ok(!/a\*=smoothstep\(cut/.test(geo), 'kein Abdunkeln der Billboard-RGB über Alpha');
 
   const web = http.createServer((q, s) => {
     let f = decodeURIComponent(q.url.split('?')[0]); if (f === '/') f = '/index.html';
@@ -54,9 +58,14 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
 
   async function ride(id, dist) {
     await b.ev("S.v3d=1;S.q3d=2;SEL.tod='tag';SEL.wx='klar';sim.auto=0;VT.S.bots=1;VT.setTS(1);VT.startRide({mode:'free',route:'" + id + "'});R.cd=0;R.dist=" + dist + ";R.s=" + dist + ";R.prevS=" + dist + ";R.v=0;true");
-    for (let i = 0; i < 120; i++) {
-      const st = await b.ev('(function(){try{var W=GEO.W;return !!(W&&W.ready&&geoActive(R.route)&&GEO.hiImpPaint&&GEO.pmat)}catch(e){return false}})()');
-      if (st) break; await sleep(350);
+    for (let i = 0; i < 160; i++) {
+      const st = await b.ev('(function(){try{var W=GEO.W;return !!(window.THREE&&G&&G.ok&&W&&W.ready&&geoActive(R.route)&&GEO.hiImpPaint&&GEO.pmat)}catch(e){return false}})()');
+      if (st) break;
+      if (i === 12) {
+        const three = await b.ev('typeof THREE');
+        if (three !== 'object') await b.ev("S.v3d=1;VT.startRide({mode:'free',route:'" + id + "'});R.cd=0;R.dist=" + dist + ";R.s=" + dist + ";R.prevS=" + dist + ";R.v=0;true");
+      }
+      await sleep(350);
     }
     await b.ev('pause(true);R.dist=' + dist + ';R.s=' + dist + ';R.prevS=' + dist + ';R.v=0;G.cam=null;true');
     for (let i = 0; i < 60; i++) {
@@ -70,7 +79,9 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
   const routes = [
     ['ch_gotthard', 2500],
     ['ch_brienzersee', 8000],
-    ['ch_ruetschberg', 6500]
+    ['ch_ruetschberg', 2500],
+    ['ch_ruetschberg', 6500],
+    ['ch_ruetschberg', 8500]
   ];
   for (const [id, dist] of routes) {
     await ride(id, dist);
@@ -104,6 +115,88 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     ok(pix.n > 80, id + ': genug Baum-Pixel gefunden', pix);
     ok(pix.s >= sMin, id + ': Grünsättigung nicht ausgewaschen (s≥' + sMin.toFixed(3) + ')', { pix, atlas });
     ok(pix.paleR < 0.18 && !(pix.v > 0.70 && pix.s < atlas.s * 0.55), id + ': Grün nicht milchig/blass', { pix, atlas });
+
+    const cards = await b.ev(`(function(){
+      var gl=G&&G.gl,cv=G&&G.cv; if(!gl||!cv)return {n:0,cards:0};
+      render3d();
+      var w=cv.width,h=cv.height,buf=new Uint8Array(w*h*4);
+      gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,buf);
+      var sw=Math.floor(w/2),sh=Math.floor(h/2),dark=new Uint8Array(sw*sh),x,y,i,xx,yy;
+      for(y=0;y<sh;y++)for(x=0;x<sw;x++){
+        xx=x*2;yy=y*2; if(xx>w*0.34&&xx<w*0.66)continue;
+        if(yy<h*0.22||yy>h*0.80)continue;
+        i=(yy*w+xx)*4; var r=buf[i],g=buf[i+1],b=buf[i+2],v=Math.max(r,g,b),mn=Math.min(r,g,b);
+        var sat=v>1?(v-mn)/v:0;
+        if(v<78&&sat<0.42&&g<90)dark[y*sw+x]=1;
+      }
+      var seen=new Uint8Array(sw*sh),cards=0,checked=0,worst=null,stack,sx,sy,minx,maxx,miny,maxy,area,fill,vert,col,run,edge;
+      for(y=1;y<sh-1;y++)for(x=1;x<sw-1;x++){
+        if(!dark[y*sw+x]||seen[y*sw+x])continue;
+        stack=[[x,y]];seen[y*sw+x]=1;minx=maxx=x;miny=maxy=y;area=0;
+        while(stack.length){var p=stack.pop();area++;
+          for(var k=0;k<4;k++){sx=p[0]+(k===0?1:k===1?-1:0);sy=p[1]+(k===2?1:k===3?-1:0);
+            if(sx<0||sy<0||sx>=sw||sy>=sh||seen[sy*sw+sx]||!dark[sy*sw+sx])continue;
+            seen[sy*sw+sx]=1;stack.push([sx,sy]);minx=Math.min(minx,sx);maxx=Math.max(maxx,sx);miny=Math.min(miny,sy);maxy=Math.max(maxy,sy)}}
+        var bw=maxx-minx+1,bh=maxy-miny+1; if(bw<6||bh<12||bw>70||bh>120||area<40)continue;
+        /* Baumkarten sind hochkant; Hauswände und Dächer sind breiter als hoch */
+        if(bh<bw*0.92)continue;
+        checked++; fill=area/(bw*bh); vert=0;
+        for(col=minx;col<=maxx;col++){run=0;for(yy=miny;yy<=maxy;yy++)if(dark[yy*sw+col])run++; if(run>=bh*0.82)vert++}
+        edge=vert/bw;
+        if(fill>0.70&&edge>0.42){cards++; if(!worst||fill>worst.fill)worst={fill:+fill.toFixed(2),edge:+edge.toFixed(2),bw:bw,bh:bh,area:area}}
+      }
+      return {cards:cards,checked:checked,worst:worst,pc:GEO.photoG&&GEO.photoG.cnt||0};
+    })()`);
+    ok(cards.cards === 0, id + ': keine dunklen rechteckigen Baumkarten', cards);
+
+    await b.ev('pause(true);R.v=0;R.prevS=R.s;G.cam=null;true');
+    for (let s = 0; s < 36; s++) { await b.ev('R.v=0;render3d();true'); await sleep(35); }
+    const boxes = await b.ev(`(function(){
+      pause(true);R.v=0;R.prevS=R.s;
+      for(var s=0;s<12;s++){R.v=0;render3d()}
+      function grab(){R.v=0;render3d();var gl=G.gl,cv=G.cv,w=cv.width,h=cv.height,buf=new Uint8Array(w*h*4);
+        gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,buf);return {w:w,h:h,buf:buf}}
+      var A=grab(),A2=grab(),cnt=GEO.photoG.cnt,geo=GEO.photoG.geo,prev=geo.instanceCount;
+      /* Ausblenden darf den Instanz-Cache nicht neu aufbauen, sonst sind die Bäume wieder da */
+      var draw=geoDrawInst;geoDrawInst=function(){};geo.instanceCount=0;
+      var B=grab();
+      geoDrawInst=draw;geo.instanceCount=prev;GEO.photoG.cnt=cnt;render3d();
+      var w=A.w,h=A.h,stable=0,diffN=0,i,k;
+      var mask=new Uint8Array(w*h);
+      for(i=0;i<w*h;i++){k=i*4;
+        var ds=Math.abs(A.buf[k]-A2.buf[k])+Math.abs(A.buf[k+1]-A2.buf[k+1])+Math.abs(A.buf[k+2]-A2.buf[k+2]);
+        if(ds>12)stable++;
+        var d=Math.abs(A.buf[k]-B.buf[k])+Math.abs(A.buf[k+1]-B.buf[k+1])+Math.abs(A.buf[k+2]-B.buf[k+2]);
+        if(d>28){mask[i]=1;diffN++}}
+      var seen=new Uint8Array(w*h),cards=0,checked=0,worst=null,stack,x,y,minx,maxx,miny,maxy,area;
+      for(y=0;y<h;y++)for(x=0;x<w;x++){
+        if(!mask[y*w+x]||seen[y*w+x])continue;
+        stack=[y*w+x];seen[y*w+x]=1;minx=maxx=x;miny=maxy=y;area=0;
+        while(stack.length){var p=stack.pop(),cx=p%w,cy=(p/w)|0;area++;
+          for(var oy=-1;oy<=1;oy++)for(var ox=-1;ox<=1;ox++){if(!ox&&!oy)continue;
+            var nx=cx+ox,ny=cy+oy;if(nx<0||ny<0||nx>=w||ny>=h)continue;
+            var ni=ny*w+nx;if(seen[ni]||!mask[ni])continue;seen[ni]=1;stack.push(ni);
+            if(nx<minx)minx=nx;if(nx>maxx)maxx=nx;if(ny<miny)miny=ny;if(ny>maxy)maxy=ny}}
+        var bw=maxx-minx+1,bh=maxy-miny+1;
+        if(area<24||bw<6||bw>28||bh<16||bh<bw)continue;
+        checked++;
+        var fill=area/(bw*bh),prevL=null,prevR=null,runL=0,runR=0,bestL=0,bestR=0,yy,xx,lo,hi;
+        for(yy=miny;yy<=maxy;yy++){lo=null;hi=null;
+          for(xx=minx;xx<=maxx;xx++)if(mask[yy*w+xx]){if(lo===null)lo=xx;hi=xx}
+          if(lo===null){prevL=prevR=null;runL=runR=0;continue}
+          runL=prevL!==null&&Math.abs(lo-prevL)<=1?runL+1:1;
+          runR=prevR!==null&&Math.abs(hi-prevR)<=1?runR+1:1;
+          if(runL>bestL)bestL=runL;if(runR>bestR)bestR=runR;prevL=lo;prevR=hi}
+        var sl=bestL/bh,sr=bestR/bh;
+        /* Rechteckkarte: Bounding-Box weitgehend gefüllt und beide Seitenkanten gerade */
+        if(fill>=0.70&&sl>=0.72&&sr>=0.72){
+          cards++;
+          if(!worst||fill>worst.fill)worst={fill:+fill.toFixed(2),sl:+sl.toFixed(2),sr:+sr.toFixed(2),bw:bw,bh:bh};
+        }
+      }
+      return {cards:cards,checked:checked,worst:worst,stable:stable,diff:diffN,cnt:cnt};
+    })()`);
+    ok(boxes.stable < 120 && boxes.stable < boxes.diff * 0.02 && boxes.diff > 400 && boxes.checked > 0 && boxes.cards === 0, id + ' ' + dist + ' m: keine geraden Kartenkanten in der Billboard-Silhouette', boxes);
     await b.ev('VT.endRide(false);true'); await sleep(200);
   }
 

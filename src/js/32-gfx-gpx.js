@@ -206,8 +206,8 @@ function gfxGpxThemeGotthard(r){
  r.theme.lane='#f6f6f3';
  r.theme.far='#6a7e6a';
  r.theme.gfxGpxSoft=1;
- /* Geo aktiv: Vegetation kommt als CC0-Fotobillboards – keine Sprite-Pines/Büsche als Mesh-Kegel */
- r.theme.sprites=['chalet','rock','grass','chalet','rock','grass','chalet','rock'];
+ /* Ersatzgrafik behält Pines/Büsche; bei aktivem Geo zeichnet buildChunk sie nicht (Fotobillboards) */
+ r.theme.sprites=['pine','pine','pine','chalet','pine','bush','grass','pine'];
 }
 
 function gfxGpxValley(r,i){
@@ -289,14 +289,12 @@ function gfxGpxDecorateGotthard(r){
  for(var s=0;s<N;s++){if(r.el[s]>bestE){bestE=r.el[s];summitI=s}}
  for(var i=0;i<N;i++){
   /* Zaun/Rail/Holzholme/Steinwände/Felsen-Quader weg – nur Stahl-Leitplanke oder Vegetation */
-  /* Keine Mesh-Pines: Geo liefert CC0-Fotobillboards (34 läuft nach 32 – geoHas hier nicht aufrufen) */
   r.sp[i]=(r.sp[i]||[]).filter(function(s){
    if(s.t==='fence'||s.t==='wall'||s.t==='rail'||s.t==='pole'||s.t==='snowpole'||s.t==='guard')return false;
    if(s.t==='lamp'||s.t==='sign'||s.t==='car'||s.t==='cow')return false;
    if(s.t==='house'||s.t==='chalet')return false;
    if(s.t==='rock'||s.t==='rockred')return false;
-   if(s.t==='pine'||s.t==='tree'||s.t==='bush')return false;
-   if(s.t==='grass'&&(r.el[i]||0)>=1880)return false;
+   if((s.t==='pine'||s.t==='tree'||s.t==='bush'||s.t==='grass')&&(r.el[i]||0)>=1880)return false;
    return true});
   var arr=r.sp[i],val=gfxGpxValley(r,i),hi=gfxGpxHigh(r,i),e=r.el[i]||0;
   var cv=Math.abs(r.cv[i]||0),grAbs=Math.abs(r.gr[i]||0);
@@ -305,13 +303,18 @@ function gfxGpxDecorateGotthard(r){
   if(!val&&(cv>.005||grAbs>.025||e>1650))arr.push({t:'guard',x:3.9});
   if(val&&i%18===0&&hash(i*7.3)<.45)arr.push({t:'chalet',x:(hash(i*2.1)<.55?-1:1)*(15+hash(i*4)*5)});
   if(val&&i%29===4&&hash(i*8.8)<.32)arr.push({t:'chalet',x:(hash(i*3.2)<.5?-1:1)*(17+hash(i*5)*5)});
-  /* Gras/Wiese; Bäume kommen als Geo-Fotobillboards */
+  /* Mehr Gras/Wiese; Büsche nur als weiche Laub-Cluster (keine Kasten) */
+  if(!hi&&i%3===1&&hash(i*10.2)<.55)arr.push({t:'bush',x:(hash(i)<.5?-1:1)*(7+hash(i*2)*8),sc:.4+hash(i)*.45});
   if(scrub&&i%2===1&&hash(i*10.8)<.95)arr.push({t:'grass',x:(hash(i)<.5?-1:1)*(5.5+hash(i*2)*8),sc:.5+hash(i)*.65});
+  if(!hi&&i%2===0&&hash(i*12.1)<.98)arr.push({t:'pine',x:(hash(i*1.7)<.5?-1:1)*(7.5+hash(i*3)*18),sc:1.05+hash(i*2)*.95});
   if(!hi&&i%2===0&&hash(i*14.4)<.98)arr.push({t:'grass',x:(hash(i)<.5?-1:1)*(4.8+hash(i*2)*6),sc:.75+hash(i)*.95});
   if(alpine&&i%2===1&&hash(i*13.3)<.95)arr.push({t:'grass',x:(hash(i*4)<.5?-1:1)*(5.5+hash(i*3)*8),sc:.6+hash(i)*.75});
+  if(alpine&&!scrub&&i%7===2&&hash(i*11.1)<.4)arr.push({t:'bush',x:(hash(i*2)<.5?-1:1)*(9+hash(i*3)*7),sc:.3+hash(i)*.25});
   if(val&&i%2===1&&hash(i*15.1)<.98)arr.push({t:'grass',x:(hash(i*3)<.5?-1:1)*(6+hash(i*5)*9),sc:.85+hash(i)*1.15});
   if(val&&i%2===0&&hash(i*17.7)<.9)arr.push({t:'grass',x:(hash(i*6)<.5?-1:1)*(4.5+hash(i*2)*5),sc:.6+hash(i)*.8});
   if(val&&i%5===1&&hash(i*19.3)<.7)arr.push({t:'grass',x:(hash(i*8)<.5?-1:1)*(9+hash(i*3)*10),sc:.9+hash(i)*1.1});
+  if(!hi&&i%3===0&&hash(i*16.2)<.85)arr.push({t:'pine',x:(hash(i*2.2)<.5?-1:1)*(16+hash(i*4)*24),sc:1.1+hash(i)*1.05});
+  if(!hi&&i%5===2&&hash(i*18.4)<.55)arr.push({t:'pine',x:(hash(i*5.1)<.5?-1:1)*(11+hash(i*2)*14),sc:.7+hash(i)*.55});
  }
  if(summitI>=0){
   var S=r.sp[summitI];
@@ -468,10 +471,12 @@ spr3=function(A,r,i,so,O,water,hgt){
    if(t==='sign'){signGpx123(A,p,a-Math.PI/2);if(B)bodenSetz(A,n0,B,'sign');return}
    if(t==='chalet'||t==='house'){chaletGpx123(A,p,a,h,hash(i*31+7));if(B)bodenSetz(A,n0,B,'house','haus');return}
    if(t==='rock'){rockGpx123(A,p,a,h,so.sc||1);if(B)bodenSetz(A,n0,B,'rock');return}
-   if(t==='bush'){bushGpx123(A,p,so.sc||1,h);if(B)bodenFolgen(A,n0,B,'bush',p[1]);return}
+   if(t==='bush'){if(r._geo)return;bushGpx123(A,p,so.sc||1,h);if(B)bodenFolgen(A,n0,B,'bush',p[1]);return}
    if(t==='pine'||t==='tree'){
-    /* Gotthard/Geo: nur CC0-Fotobillboards – keine Low-Poly-Kegel (pineGpx123) */
-    return}
+    /* Geo aktiv: CC0-Fotobillboards. Ersatzgrafik (GEO aus): Fallback-Pines für Bodenprüfung */
+    if(r._geo)return;
+    if(GPX3_ENABLE&&GPX3.st===2)return;
+    pineGpx123(A,p,so.sc||1,h);if(B)bodenSetz(A,n0,B,'tree');return}
    if(t==='grass'){grassTuftGpx123(A,p,so.sc||1);if(B)bodenFolgen(A,n0,B,'grass',p[1]);return}
   }
  }

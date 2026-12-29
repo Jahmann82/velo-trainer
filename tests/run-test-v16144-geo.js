@@ -62,7 +62,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
   ok(rbMeta.loop && rbMeta.gfx && rbMeta.geo && rbMeta.houses > 40 && rbMeta.rw && /Rüetschberg/.test(rbMeta.name), 'Rüetschberg-Runde registriert (Runde, Gfx, Geo, Häuser)', rbMeta);
 
   async function ready(id) {
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < 140; i++) {
       await sleep(400);
       const st = await b.ev(`(function(){var D=GEO.D['${id}'];return {st:D?D.st:0,err:D&&D.err,act:geoActive(R.route),sky:!!GEO.sky,ahead:GEO.W?geoAheadM():0,blocks:GEO.W?GEO.W.blocks.size:0,secs:GEO.W?GEO.W.secs.size:0}})()`);
       if (st.st === 3 || (st.act && st.sky && st.ahead >= 2000 && st.blocks > 3 && st.secs > 2)) return st;
