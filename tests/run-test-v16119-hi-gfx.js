@@ -63,7 +63,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
       function minHouse(r){var m=1e9;if(!r||!r.sp)return m;for(var i=0;i<r.sp.length;i++){var a=r.sp[i]||[];for(var q=0;q<a.length;q++)if(a[q].t==='house'||a[q].t==='chalet')m=Math.min(m,Math.abs(a[q].x||0))}return m}
       var ids=['see','coast','alp','wald','canyon','ch_gotthard'];
       var out={};
-      ids.forEach(function(id){var r=ROUTES[id];out[id]=r?{hi:!!r.hiGfx,is:isHiGfx(r),house:countT(r,'house')+countT(r,'chalet'),lamp:countT(r,'lamp'),car:countT(r,'car'),rail:countT(r,'rail'),sign:countT(r,'sign'),minH:minHouse(r)}:null});
+      ids.forEach(function(id){var r=ROUTES[id];out[id]=r?{hi:!!r.hiGfx,is:isHiGfx(r),house:countT(r,'house')+countT(r,'chalet'),lamp:countT(r,'lamp'),car:countT(r,'car'),rail:countT(r,'rail'),guard:countT(r,'guard'),sign:countT(r,'sign'),minH:minHouse(r)}:null});
       return out;
     })()`);
     ok(!!flags.see && flags.see.hi && flags.see.is, 'see ist Hi-Gfx', flags.see);
@@ -71,10 +71,10 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     ok(!!flags.alp && flags.alp.hi && flags.alp.is, 'alp ist Hi-Gfx', flags.alp);
     ok(!!flags.wald && !flags.wald.hi && !flags.wald.is, 'wald bleibt ohne Hi-Gfx', flags.wald);
     ok(!!flags.canyon && !flags.canyon.hi, 'canyon bleibt ohne Hi-Gfx', flags.canyon);
-    ok(flags.see.lamp > 10 && flags.see.car > 3, 'see: Laternen + Autos', flags.see);
+    ok(flags.see.lamp > 10 && flags.see.car === 0, 'see: Laternen, keine Autos', flags.see);
     ok(flags.coast.lamp > 10 && flags.coast.house > 15, 'coast: Laternen + Häuser', flags.coast);
-    ok(flags.alp.rail > 50 && flags.alp.lamp > 5, 'alp: Leitplanken + Laternen', flags.alp);
-    ok(flags.see.minH >= 11.5 && flags.coast.minH >= 11.5 && flags.alp.minH >= 11.5, 'Häuser ≥11.5 m abseits', {see:flags.see.minH,coast:flags.coast.minH,alp:flags.alp.minH});
+    ok((flags.alp.guard > 20 || flags.alp.rail > 50) && flags.alp.lamp > 5, 'alp: Leitplanken + Laternen', flags.alp);
+    ok(flags.see.minH >= 9.0 && flags.coast.minH >= 9.0 && flags.alp.minH >= 9.0, 'Häuser ≥9 m abseits (Dorfzeile)', {see:flags.see.minH,coast:flags.coast.minH,alp:flags.alp.minH});
 
     console.log('== 3D-Ride Smoke (see) ==');
     await b.ev("S.v3d=1;S.q3d=2;true");

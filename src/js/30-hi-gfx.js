@@ -7,7 +7,7 @@ function hiGfxVillage(r,i){
  if(bg==='alps'){var e=r.el[i],lo=r.minE||0,hi=r.maxE||1;return (e-lo)/(hi-lo+.01)<.42||Math.abs(r.gr[i])<.035}
  return Math.abs(r.gr[i]||0)<.045}
 
-/* Häuser mind. ~11 m abseits (kein Anschnitt vor der Kamera, nichts auf der Fahrbahn) */
+/* Häuser mind. ~9 m abseits (dichte Dorfzeile, kein Anschnitt auf der Fahrbahn) */
 function hiGfxDecorate(r){
  if(!r||!r.sp||r._hiGfxDecor3)return;r._hiGfxDecor3=1;r._hiGfxDecor2=1;r.hiGfx=1;
  var N=r.n,bg=r.theme.bg,water=(bg==='sea'||bg==='lake'),alp=bg==='alps';
@@ -31,23 +31,8 @@ function hiGfxDecorate(r){
   /* Laternen am Trottoirrand */
   if(i%14===0)arr.push({t:'lamp',x:sideLand*(5.45+hash(i*3.3)*.2)});
   if(vil&&i%20===7)arr.push({t:'lamp',x:-sideLand*(5.45+hash(i*5.1)*.15)});
-  /* Parkierte Autos – Bankett, sichtbar, nicht kamera-nah */
-  if(vil&&i%16===4&&hash(i*13.1)<.85){
-   var cx=sideLand*(7.1+hash(i*2.7)*.35);
-   if(!(water&&cx>0))arr.push({t:'car',x:cx})}
-  if(vil&&i%32===14&&hash(i*19.4)<.55){
-   var cx2=-sideLand*(7.15+hash(i*4.8)*.3);
-   if(!(water&&cx2>0))arr.push({t:'car',x:cx2})}
-  /* Leitplanke */
-  if(alp){
-   if(i%2===0)arr.push({t:'rail',x:4.48+hash(i)*.08});
-   if(i%2===1)arr.push({t:'rail',x:-(4.48+hash(i*1.7)*.08)});
-   if(i%14===0)arr.push({t:'pole',x:-4.85});
-  }else if(i%4===0&&!(water&&sideLand>0))arr.push({t:'rail',x:sideLand*(4.48+hash(i)*.1)});
-  /* Niedrige Steinmauer hinter dem Trottoir */
-  if(vil&&i%11===0&&hash(i*7.1)<.45){
-   var wx=sideLand*(6.2+hash(i*1.9)*.2);
-   if(!(water&&wx>0))arr.push({t:'wall',x:wx})}
+  /* Keine parkierenden Autos: GLTF-Autos wirkten durchscheinend; prozedurale Fallback-Autos ebenfalls. */
+  /* v0.16.120: keine Lattenzaun-Rails / Steinplatten – Leitplanke setzt 31-hi-gfx-real.js */
   /* Ortsschild */
   if(vil&&i%160===40)arr.push({t:'sign',x:sideLand*5.85});
   /* Buesche / Baeume unterschiedlicher Groesse */
@@ -58,7 +43,7 @@ function hiGfxDecorate(r){
   if(vil&&i%3===0&&hash(i*14.1)<.55)arr.push({t:'bush',x:sideLand*(6.5+hash(i)*.4),sc:.35+hash(i*2)*.35});
  }
 }
-['see','coast','alp'].forEach(function(id){var r=ROUTES[id];if(r){r._hiGfxDecor=0;r._hiGfxDecor2=0;hiGfxDecorate(r)}});
+['see','coast','alp'].forEach(function(id){var r=ROUTES[id];if(r){r._hiGfxDecor=0;r._hiGfxDecor2=0;r._hiGfxDecor3=0;hiGfxDecorate(r)}});
 
 /* --- Haus: Satteldach, Ueberstand, Fenster mit Sprossen/Laeden, variable Fassaden --- */
 function house16119(A,p,a,t,h,h2){
@@ -223,7 +208,7 @@ spr3=function(A,r,i,so,O,water,hgt){
   if(water&&x>6&&(t==='house'||t==='chalet'||t==='car'||t==='lamp'||t==='wall'||t==='sign'))x=-Math.abs(x);
   var C=rpos(r,i),R0=rright(r,i),y=hgt(x,i),p=[C[0]+R0[0]*x-O[0],C[1]+y-O[1],C[2]+R0[2]*x-O[2]],a=Math.atan2(R0[2],-R0[0])+Math.PI/2,h=hash(i*17+3);
   if(t==='house'||t==='chalet'){house16119(A,p,a,t,h,hash(i*31+7));return}
-  if(t==='car'){car16119(A,p,a,h);return}
+  if(t==='car')return;
   if(t==='lamp'){lamp16119(A,p,a);return}
   if(t==='rail'){rail16119(A,p,a);return}
   if(t==='wall'){wall16119(A,p,a,h);return}
@@ -315,13 +300,15 @@ buildInst11=function(r){
  var o=G.i11,bg=r.theme.bg,water=(bg==='sea'||bg==='lake'),hgt=terr11(r),N=r.n,nC=o.nC;
  function put(kind,i,off,sc,tint){if(Math.abs(terrClamp1651(r,i,off)-off)>.01||houseOnOtherRoad1651(r,i,off,9))return;var C=rpos(r,i),R0=rright(r,i),y=C[1]+hgt(off,i),b=o.bk[Math.min(nC-1,Math.floor(i/CH))];b[kind].push(C[0]+R0[0]*off,y,C[2]+R0[2]*off,hash(i*7+off)*6.28,sc,tint[0],tint[1],tint[2]);
   if(kind!=='grass')b.sh.push(C[0]+R0[0]*off,y,C[2]+R0[2]*off,0,1,sc*1.5,sc*1.5,0)}
+ /* Keine Instanz-Kegelbäume auf Hi-Gfx (Chunk-Bäume in 31 sind detaillierter); nur Busch/Gras */
  for(var i=0;i<N;i++){[-1,1].forEach(function(sd){if(water&&sd>0)return;
-  if(i%2===0&&hash(i*14.2+sd)<.65)put(bg==='alps'?'pine':'tree',i,sd*(9.5+hash(i*3.8)*15),.5+hash(i*4.4)*.9,[.9+hash(i)*.15,.85+hash(i*2)*.2,.82]);
-  if(i%3===1&&hash(i*16.1+sd)<.75)put('bush',i,sd*(6.4+hash(i*2.4)*5),.45+hash(i)*.8,[1,.92+hash(i*3)*.15,.88]);
-  if(i%4===2&&hash(i*17.7+sd)<.5)put(bg==='alps'?'pine':'tree',i,sd*(20+hash(i*6)*26),.8+hash(i*5)*.95,[.88,.95,.85]);
-  if(i%2===1&&hash(i*18.3+sd)<.88&&bg!=='desert')put('grass',i,sd*(5.5+hash(i*1.5)*6),.6+hash(i)*.8,[.92,1,.86]);
+  if(i%3===1&&hash(i*16.1+sd)<.8)put('bush',i,sd*(6.4+hash(i*2.4)*5),.45+hash(i)*.8,[1,.92+hash(i*3)*.15,.88]);
+  if(i%2===1&&hash(i*18.3+sd)<.9&&bg!=='desert')put('grass',i,sd*(5.5+hash(i*1.5)*6),.6+hash(i)*.8,[.92,1,.86]);
  })}
- o.visKey=null};
+ o.visKey=null;
+ if(o.bk){for(var c2=0;c2<nC;c2++){var bb=o.bk[c2];if(!bb)continue;if(bb.pine)bb.pine.length=0;if(bb.tree)bb.tree.length=0;if(bb.fence)bb.fence.length=0;if(bb.bush)bb.bush.length=0;if(bb.grass)bb.grass.length=0}}
+ if(o.mesh){['pine','tree','fence','bush','grass'].forEach(function(k){if(o.mesh[k])o.mesh[k].cnt=0})}
+};
 
 /* Hi-Gfx-Fahrer-Mesh (Yaw/Pitch/Pedale unveraendert) */
 var _t3Reset_hi=typeof t3Reset==='function'?t3Reset:null;

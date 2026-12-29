@@ -12,6 +12,9 @@
 | `sand_diff_512.jpg` | ambientCG Ground037 |
 | `roof_diff_512.jpg`, `plaster_diff_512.jpg`, `wood_diff_512.jpg` | Poly Haven (roof_07, plastered_wall, wood_cabinet_worn_long) |
 | `leaf_diff_256.jpg` | Poly Haven fern_02 (Ausschnitt) |
+| `water_nor_512.jpg` | Poly Haven coast_sand_rocks_02 (Normalmap für Wasserwellen, CC0) |
+| `hi_grass_diff_512.jpg`, `hi_grass_nor_512.jpg` | Poly Haven grass_ground (CC0), nur see/coast/alp |
+| `hi_rock_diff_512.jpg` | Poly Haven rock_face_03 (CC0), nur see/coast/alp |
 
 ## Quaternius-Texturen (CC0 1.0)
 `pine_leaves_384.png`, `pine_bark_512.jpg`, `tree_leaves_384.png`, `bush_leaves_384.png`, `rocks_red_512.jpg`, `grass_tuft_384.png` – aus Quaternius Ultimate Stylized Nature.
