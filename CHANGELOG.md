@@ -940,3 +940,4 @@
 
 **Behoben (Review)**
 - Speichern schlug bei vollem Speicher still fehl → Fahrt konnte verloren gehen. Jetzt: alte Sekundendaten opfern, sonst deutliche Warnung.
+
