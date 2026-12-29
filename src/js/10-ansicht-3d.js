@@ -395,7 +395,7 @@ function render3d(){var r=R.route,th=envTheme(r.theme),now=performance.now(),dt=
  U.uFogR=FR;U.uFogMax=1;
  /* Strasse + Gelände in Stücken */
  var nC=Math.ceil(r.n/CH),c0=Math.floor((me.i-3)/CH),c1=Math.floor((me.i+Math.min(G.range,FR[1]/SEG+40))/CH),loop=isLoop(r),used={};/* v0.16.51: feine Stücke (CH=16), nur 20 m hinter dem Fahrer laden, damit obere Kehren nicht im Himmel schweben */
- for(var c=c0;c<=c1;c++){var cc=loop?((c%nC)+nC)%nC:c;if(cc<0||cc>=nC||used[cc])continue;used[cc]=1;var ch=G.chunks[cc];if(!ch){ch=G.chunks[cc]=buildChunk(r,cc)}ch.used=now;drawBuf(ch.buf,mT(ch.o[0]-cam[0],ch.o[1]-cam[1],ch.o[2]-cam[2]))}
+ for(var c=c0;c<=c1;c++){var cc=loop?((c%nC)+nC)%nC:c;if(cc<0||cc>=nC||used[cc])continue;used[cc]=1;var ch=G.chunks[cc];if(!ch){if(typeof hiStreamHold==='function'&&hiStreamHold(r))continue;ch=G.chunks[cc]=buildChunk(r,cc)}ch.used=now;drawBuf(ch.buf,mT(ch.o[0]-cam[0],ch.o[1]-cam[1],ch.o[2]-cam[2]))}
  Object.keys(G.chunks).forEach(function(k){if(now-G.chunks[k].used>4000){t3Free(G.chunks[k].buf);delete G.chunks[k]}});
  if(G.i11r!==r.id+'|'+G.spr){G.i11r=r.id+'|'+G.spr;try{buildInst11(r)}catch(e){console.error('inst',e);dlog('3D Instanzen: '+e.message)}}
  if(G.i11&&G.spr11k!=='1'){G.spr11k='1';T3.later=Object.keys(G.chunks).map(function(k){return G.chunks[k].buf});G.chunks={}}

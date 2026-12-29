@@ -3846,7 +3846,7 @@ function render3d(){var r=R.route,th=envTheme(r.theme),now=performance.now(),dt=
  U.uFogR=FR;U.uFogMax=1;
  /* Strasse + Gelände in Stücken */
  var nC=Math.ceil(r.n/CH),c0=Math.floor((me.i-3)/CH),c1=Math.floor((me.i+Math.min(G.range,FR[1]/SEG+40))/CH),loop=isLoop(r),used={};/* v0.16.51: feine Stücke (CH=16), nur 20 m hinter dem Fahrer laden, damit obere Kehren nicht im Himmel schweben */
- for(var c=c0;c<=c1;c++){var cc=loop?((c%nC)+nC)%nC:c;if(cc<0||cc>=nC||used[cc])continue;used[cc]=1;var ch=G.chunks[cc];if(!ch){ch=G.chunks[cc]=buildChunk(r,cc)}ch.used=now;drawBuf(ch.buf,mT(ch.o[0]-cam[0],ch.o[1]-cam[1],ch.o[2]-cam[2]))}
+ for(var c=c0;c<=c1;c++){var cc=loop?((c%nC)+nC)%nC:c;if(cc<0||cc>=nC||used[cc])continue;used[cc]=1;var ch=G.chunks[cc];if(!ch){if(typeof hiStreamHold==='function'&&hiStreamHold(r))continue;ch=G.chunks[cc]=buildChunk(r,cc)}ch.used=now;drawBuf(ch.buf,mT(ch.o[0]-cam[0],ch.o[1]-cam[1],ch.o[2]-cam[2]))}
  Object.keys(G.chunks).forEach(function(k){if(now-G.chunks[k].used>4000){t3Free(G.chunks[k].buf);delete G.chunks[k]}});
  if(G.i11r!==r.id+'|'+G.spr){G.i11r=r.id+'|'+G.spr;try{buildInst11(r)}catch(e){console.error('inst',e);dlog('3D Instanzen: '+e.message)}}
  if(G.i11&&G.spr11k!=='1'){G.spr11k='1';T3.later=Object.keys(G.chunks).map(function(k){return G.chunks[k].buf});G.chunks={}}
@@ -10341,14 +10341,14 @@ function hiStreamDrawChunk(H,M,d){
  if(g&&d-g.r<=g.mx&&!hiStreamBehind(M,d,g.r)){
   g.sent=G.last;
   if(d-g.r>HIS_CLS[0][3]+5)HISTREAM.farQ.push({H:H,g:g,M:M,fade:fade});
-  else for(var lv=0;lv<3;lv++){var n=hiStreamLvl(g,lv,d);if(!n)continue;
-   hiStreamNear(H,lv);t3Push(g.geo[lv],S2.veg,{uM:M,uL:lv,uIn:fade});HISTREAM.stats[lv]+=n}
+  else for(var lv=0;lv<3;lv++){var n=hiStreamLvl(g,lv,d);if(!n||!g.geo[lv])continue;
+   t3Push(g.geo[lv],S2.veg,{uM:M,uL:lv,uIn:fade});HISTREAM.stats[lv]+=n}
  }
  if(H.houses.length&&HIREAL.gltfOk&&d-40<Math.min(HIS_H[5],view)&&!hiStreamBehind(M,d,50)){
-  var lo2=d-45,hi2=d+45;hiStreamHouses(H,lo2<HIS_H[1]);H.hsent=G.last;
+  var lo2=d-45,hi2=d+45;if(!H.hlod)return;H.hsent=G.last;
   if(lo2<HIS_H[1]&&H.hgeo)t3Push(H.hgeo,S2.house,{uM:M,uBand:HIS_HB[0],uIn:fade});
   if(H.hlod.mid&&hi2>HIS_H[0]&&lo2<HIS_H[3])t3Push(H.hlod.mid,S2.house,{uM:M,uBand:HIS_HB[1],uIn:fade});
-  if(hi2>HIS_H[2])t3Push(H.hlod.bb,S2.hb,{uM:M,uBand:HIS_HB[2],uIn:fade});
+  if(hi2>HIS_H[2]&&H.hlod.bb)t3Push(H.hlod.bb,S2.hb,{uM:M,uBand:HIS_HB[2],uIn:fade});
  }
 }
 HISTREAM.farQ=[];
@@ -10373,7 +10373,7 @@ function hiStreamBlock(r,bi,treesOnly){
 }
 function hiStreamDrawRest(r){
  var cam=G.cam,ci=Math.floor((sdist(r,R.dist).i)/CH),nC=Math.ceil(r.n/CH),view=hiStreamView(),now=G.last;
- var nDraw=Math.min(nC-1,Math.ceil(view/HISTREAM.cl)),nKeep=Math.min(nC-1,Math.ceil(HISTREAM.ahead/HISTREAM.cl));
+ var nDraw=Math.min(nC-1,Math.ceil(Math.min(view,(G.range||440)*SEG)/HISTREAM.cl)),nKeep=Math.min(nC-1,Math.ceil(HISTREAM.ahead/HISTREAM.cl));
  for(var k=0;k<=nKeep;k++){var ch=G.chunks[(ci+k)%nC];if(!ch||!ch.buf.hi)continue;ch.used=now;var H=ch.buf.hi;
   if(H.drawn!==now&&k<=nDraw)drawBuf(ch.buf,mT(ch.o[0]-cam[0],ch.o[1]-cam[1],ch.o[2]-cam[2]));
   if(H.vis===now&&H.imp&&k<=Math.ceil(900/HISTREAM.cl))HIREAL.lodVis+=H.imp.instanceCount}
@@ -10413,17 +10413,40 @@ function hiStreamFill(r,upTo,budget){
   var full=k<=Math.ceil(480/HISTREAM.cl);
   if(H.houses.length&&HIREAL.gltfOk&&(!H.hlod||(full&&!H.hgeo))&&(budget<0||k<10||performance.now()-t0<budget)){hiStreamHouses(H,full);done++}
  }
+ /* Billboard-Blöcke voraus bereitlegen, damit das Bild sie nur noch zeichnet */
+ if(budget<0||performance.now()-t0<budget+2){
+  var bi0=Math.floor(g.ci/HIS_B),bi1=Math.floor((g.ci+lim)/HIS_B);
+  for(var bi=bi0;bi<=bi1;bi++){hiStreamBlock(r,bi,false);hiStreamBlock(r,bi,true)}
+ }
  var ms=performance.now()-t0;HISTREAM.spent=ms;return done;
 }
+function hiStreamPrepNear(r){
+ var g=hiStreamRange(r),lim=Math.ceil(480/HISTREAM.cl);
+ for(var k=0;k<=lim;k++){var ch=G.chunks[(g.ci+k)%g.nC];if(!ch||!ch.buf.hi)continue;var H=ch.buf.hi;
+  if(k<=Math.ceil(320/HISTREAM.cl)){hiStreamNear(H,0);hiStreamNear(H,1)}
+  if(H.houses.length&&HIREAL.gltfOk)hiStreamHouses(H,k<=Math.ceil(480/HISTREAM.cl))}
+}
+function hiStreamNearMissing(r){
+ var g=hiStreamRange(r),lim=Math.ceil(320/HISTREAM.cl);
+ for(var k=0;k<=lim;k++){var ch=G.chunks[(g.ci+k)%g.nC];if(!ch||!ch.buf.hi)return true;var H=ch.buf.hi,gv=H.veg;
+  if(gv&&(!gv.geo[0]||!gv.geo[1]))return true;
+  if(H.houses.length&&HIREAL.gltfOk&&(!H.hlod||(k<=Math.ceil(480/HISTREAM.cl)&&!H.hgeo&&H.houses.length)))return true}
+ return false;
+}
 function hiStreamIdle(){
- if(HISTREAM.idle)return;
+ if(HISTREAM.idle&&performance.now()-(HISTREAM.idleAt||0)<400)return;
  var run=function(){HISTREAM.idle=0;
-  var r=R&&R.route;if(!r||!hiRealOn(r)||G.key!==r.id+'|'+G.spr||HISTREAM.loading||G.fail)return;
-  hiStreamFill(r,HISTREAM.ahead,HISTREAM.budget);
-  if(hiStreamReady(r)<HISTREAM.ahead-HISTREAM.cl&&curScreen==='ride')setTimeout(hiStreamIdle,16);
+  var r=R&&R.route;if(!r||!hiRealOn(r)||G.fail||curScreen!=='ride')return;
+  if(G.spr===false)return;
+  /* Schlüssel erst setzen, wenn die Strecke schon im Bild ist; sonst nur weiter planen */
+  if(!G.key||G.key!==r.id+'|'+G.spr){HISTREAM.idle=1;HISTREAM.idleAt=performance.now();setTimeout(hiStreamIdle,16);return}
+  hiStreamFill(r,HISTREAM.ahead,HISTREAM.loading?18:HISTREAM.budget);
+  hiStreamPrepNear(r);
+  /* Solange der Puffer oder die Nah-Modelle fehlen, im nächsten Zeitscheibchen weiterbauen */
+  if((hiStreamReady(r)<HISTREAM.ahead-HISTREAM.cl||hiStreamNearMissing(r))&&curScreen==='ride'){HISTREAM.idle=1;HISTREAM.idleAt=performance.now();setTimeout(run,0)}
  };
- HISTREAM.idle=1;
- if(window.requestIdleCallback)requestIdleCallback(run,{timeout:120});else setTimeout(run,20);
+ HISTREAM.idle=1;HISTREAM.idleAt=performance.now();
+ setTimeout(run,0);
 }
 
 /* Ladebildschirm beim Streckenstart */
@@ -10437,13 +10460,20 @@ function hiStreamOverlay(show,f){
  el.querySelector('.b').style.width=Math.round(clamp(f,0,1)*100)+'%';
 }
 function hiStreamReset(){
- for(var k in HISTREAM.blocks){hiStreamDropGeo(HISTREAM.blocks[k].geo)}
- HISTREAM.blocks={};HISTREAM.frame=-1;HISTREAM.farQ=[];HISTREAM.lastDist=null;HISTREAM.loading=null;hiStreamOverlay(false);
+ /* Nach Kontextverlust sind die alten GL-Objekte ungültig. Löschen würde Fehler 1282 setzen. */
+ HISTREAM.blocks={};HISTREAM.mesh=null;HISTREAM.mats=null;HISTREAM.frame=-1;HISTREAM.farQ=[];
+ HISTREAM.lastDist=null;HISTREAM.loading=null;HISTREAM.ride=null;HISTREAM.idle=0;HISTREAM.recover=performance.now()+2500;hiStreamOverlay(false);
+}
+function hiStreamHold(r){
+ /* Hi-Gfx baut Geländestücke nur in der Leerlaufzeit, nicht im gemessenen Bild.
+    Nach Kontextwiederherstellung darf das Bild kurz nachbauen, bis der Puffer wieder steht. */
+ if(HISTREAM.recover&&performance.now()<HISTREAM.recover)return false;
+ return !!(r&&hiRealOn(r)&&S.q3d!==1&&!G.fail);
 }
 function hiStreamOwns(r){
  q3Apply();
  var key=r.id+'|'+G.spr;
- if(G.key!==key){Object.keys(G.chunks).forEach(function(k){t3Free(G.chunks[k].buf)});G.chunks={};G.key=key;t3Free(G.ring);G.ring=mkBuf(ringMesh(r.theme))}
+ if(G.key!==key){Object.keys(G.chunks).forEach(function(k){t3Free(G.chunks[k].buf)});G.chunks={};G.key=key;HISTREAM.blocks={};HISTREAM.idle=0;t3Free(G.ring);G.ring=mkBuf(ringMesh(r.theme))}
  /* Hi-Gfx baut eigene Vegetation; das einmalige Neu-Erzeugen aller Stücke entfällt */
  G.spr11k='1';
 }
@@ -10461,23 +10491,15 @@ render3d=function(){
     for(var ck in G.chunks){var HH=G.chunks[ck].buf.hi;if(HH)HH.fade=1}
     if(R.cd>0&&TS===1&&!(R.cfg&&R.cfg.demo)){HISTREAM.loading={t0:now};HISTREAM.loadingShown++}}
    if(HISTREAM.loading){
-    if(!HISTREAM.loading.painted){HISTREAM.loading.painted=1;hiStreamOverlay(true,0);G.last=performance.now();return}
-    HISTREAM.settling=1;hiStreamFill(r,HISTREAM.ahead,40);HISTREAM.settling=0;
+    if(!HISTREAM.loading.painted){HISTREAM.loading.painted=1;hiStreamOverlay(true,0);G.last=performance.now();hiStreamIdle();return}
     var ready=hiStreamReady(r),assets=!!(HIREAL.mats&&HIREAL.gltfOk),el=performance.now()-HISTREAM.loading.t0;
     var f=clamp(ready/HISTREAM.ahead,0,1)*.8+(assets?.2:0);
-    if((ready<HISTREAM.ahead||(!assets&&el<2500))&&R.cd>0&&TS===1&&el<5000){hiStreamOverlay(true,f);G.last=performance.now();return}
+    /* Ladebildschirm bleibt, bis der Puffer steht – auch wenn der Countdown schon endet */
+    if((ready<HISTREAM.ahead||(!assets&&el<2500))&&el<8000){hiStreamOverlay(true,f);G.last=performance.now();hiStreamIdle();return}
     HISTREAM.loading=null;hiStreamOverlay(false);
    }
-   var jump=HISTREAM.lastDist==null||Math.abs(R.dist-HISTREAM.lastDist)>HISTREAM.ahead*.4;
    HISTREAM.lastDist=R.dist;
-   if(jump){HISTREAM.settling=1;hiStreamFill(r,HISTREAM.ahead,-1);HISTREAM.settling=0}
-   else{
-    /* Sicherheitsnetz: fällt der Puffer zurück, wird im Bild nachgebaut – sonst nur gedeckelt */
-    var rd=hiStreamReady(r);
-    if(rd<HISTREAM.min+HISTREAM.cl)hiStreamFill(r,HISTREAM.min+HISTREAM.cl*2,-1);
-    else hiStreamFill(r,HISTREAM.draw+HISTREAM.cl*2,HISTREAM.budget);
-   }
-   /* Vorgehaltene Stücke vor dem Aufräumen in render3d als benutzt markieren */
+   /* Geländestücke entstehen nur in der Leerlaufzeit, nie im gemessenen Bild */
    var g=hiStreamRange(r),tn=performance.now();
    for(var k=-1;k<=g.n;k++){var ch=G.chunks[mod(g.ci+k,g.nC)];if(ch)ch.used=tn}
    HISTREAM.farQ=[];
@@ -10491,7 +10513,7 @@ render3d=function(){
 };
 setInterval(function(){if((HISTREAM.loading||document.getElementById('hiLoad'))&&(!R||R.ended||curScreen!=='ride')){HISTREAM.loading=null;hiStreamOverlay(false)}},250);
 /* GLB-Häuser früh laden, damit sie nicht verspätet erscheinen */
-(function(){var s=startRide;var w=function(cfg){if(cfg&&ROUTES[cfg.route||'coast']&&isHiGfx(ROUTES[cfg.route||'coast'])&&S.q3d!==1&&window.THREE)hiRealLoadGltf();return s.apply(this,arguments)};
+(function(){var s=startRide;var w=function(cfg){if(cfg&&ROUTES[cfg.route||'coast']&&isHiGfx(ROUTES[cfg.route||'coast'])&&S.q3d!==1&&window.THREE){hiRealLoadGltf();hiStreamIdle()}return s.apply(this,arguments)};
  startRide=w;if(typeof VT!=='undefined'&&VT)VT.startRide=w})();
 /* Auto-generated from Quaternius PineTree_1/3.glb (CC0). Decimated LOD for Fantasie RawShader. Do not edit – run node tools/gen-fan-pine-lod.js */
 var FAN_PINE_LOD={

@@ -79,12 +79,12 @@ const drive = function (steps, step, snapSrc, aheadSrc) {
   await b.ev('S.v3d=1;S.q3d=2;true');
 
   /* Ladebildschirm beim regulären Start mit Countdown */
-  await b.ev("SEL.tod='tag';SEL.wx='klar';VT.startRide({mode:'free',route:'alp'});true");
+  await b.ev("SEL.tod='tag';SEL.wx='klar';VT.startRide({mode:'free',route:'alp'});render();true");
   let loading = null, seen = false;
   for (let i = 0; i < 200; i++) {
     loading = await b.ev('({on:!!HISTREAM.loading,shown:HISTREAM.loadingShown,el:!!document.getElementById("hiLoad"),ready:G.ok?hiStreamReady(R.route):0,mats:!!(HIREAL.mats&&HIREAL.gltfOk)})');
-    if (loading.el) seen = true;
-    if (loading.shown && !loading.on && loading.mats) break;
+    if (loading.el || loading.on) seen = true;
+    if (loading.shown && !loading.on && loading.mats && loading.ready >= 2000) break;
     await sleep(100);
   }
   ok(loading.shown >= 1 && !loading.on && !loading.el, 'Ladebildschirm beim Start gezeigt und wieder entfernt', loading);
@@ -96,7 +96,9 @@ const drive = function (steps, step, snapSrc, aheadSrc) {
 
   for (const [rt, pos] of [['alp', 5200], ['see', 765], ['coast', 3000]]) {
     await b.ev(START(rt, 'tag', 'klar', pos).replace('VT.S.bots=6', 'VT.S.bots=0'));
-    for (let i = 0; i < 40; i++) { await sleep(200); if (await b.ev('!!(HISTREAM.mats&&G.key===R.route.id+"|true"&&hiStreamReady(R.route)>=2000)')) break; }
+    await b.ev('R.paused=true;R.dist=' + pos + ';R.s=R.prevS=' + pos + ';G.cam=null;true');
+    await b.ev('render();true');
+    for (let i = 0; i < 60; i++) { await sleep(200); if (await b.ev('!!(HISTREAM.mats&&G.key===R.route.id+"|true"&&hiStreamReady(R.route)>=2800)')) break; }
     await b.ev('R.paused=true;R.dist=' + pos + ';R.s=R.prevS=' + pos + ';G.cam=null;render();render();true');
     const res = await b.ev('(' + drive + ')(30,25,' + JSON.stringify(snap.toString()) + ',' + JSON.stringify(ahead.toString()) + ')');
     console.log(rt, JSON.stringify(res));
