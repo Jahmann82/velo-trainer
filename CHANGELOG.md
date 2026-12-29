@@ -1,3 +1,10 @@
+## v0.16.133 – 29.12.2026 (Fantasie-Gfx: Schatten, dichteres Unterholz, Canyon-Tiefe, Dunst)
+- **Schatten:** FAN3-InstancedMeshes werfen Soft-Schatten; die Shadow-Map deckt nur die Nähe um die Fahrer ab.
+- **Vegetation:** dichteres Unterholz auf Wald und Canyon, mehr Gras und Sträucher am Fahrbahnrand.
+- **Canyon:** Felswände mit echter Tiefe (Vorsprünge, Nischen, Schichten) statt flacher Platten.
+- **Dunst:** stärkerer Ferndunst auf Gelände und GLTF-Modellen.
+- **Unverändert:** see/coast/alp, GPX, HUD, Sensoren, Physik.
+
 ## v0.16.131 – 29.12.2026 (Fantasie-Gfx Nacharbeit: GLTF-Unterholz, Gras, Licht)
 - **Wald:** Sträucher, Farne, Grasbüschel und bemooste Felsen als GLTF-Modelle zusammen mit den Nadelbäumen auf beiden Strassenseiten; einzelne Quaternius-Laubbäume (`MapleTree_1.glb`, grünes Laub). Mit aktivem FAN3 stehen hinten Nadelbaum-LOD-Modelle statt einfacher Kronenformen; Büsche sind ausgedünnt, damit sie lockerer wirken. Autos am Strassenrand entfallen.
 - **Canyon:** rotes Geröll aus Quaternius-Felsen sowie gedämpfte Wüstensträucher und trockene Grasbüschel (entsättigte Blatt-Textur) am Fuss der Felswände; Box-Felsen und Füllbüsche am Wandfuss entfallen, solange FAN3 läuft. Kakteen als runde Säulen.
