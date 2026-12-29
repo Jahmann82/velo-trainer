@@ -1,3 +1,14 @@
+## v0.16.136 – 29.12.2026 (Hi-Gfx Realismus see/coast/alp)
+
+- **Bodenkontakt:** Bäume, Häuser, Leitplanken, Boote und Steine stehen auf dem gezeichneten Geländedreieck. Fuss = Unterkante der Bounding-Box, 10 cm eingesenkt.
+- **Realismus:** CC0-PBR-Texturen von Poly Haven (max. 1024 px), HDRI-Himmel, ACES-Tonemapping, Distanzdunst und texturierte Fernhügel.
+- **Vegetation:** Vorbeleuchtete Impostoren aus Poly-Haven-Modellen, per Instancing mit LOD. Häuser bleiben GLB-Modelle.
+- **Performance:** Geometrie und Instanzen werden einmal pro Geländestück gebaut. Weiche Schatten nur in Kameranähe. Qualität «Niedrig» nutzt die Basis-Darstellung.
+- **Leitplanken:** Nur auf steilen Alp-Abschnitten ausserhalb der Dörfer, durchgehend parallel neben der Fahrbahn.
+- **Autos:** Keine geparkten Autos auf Hi-Gfx-Strecken. Fahrer bleiben deckend.
+- **Test:** `run-test-v16136-hi-ground.js` prüft, dass kein Fuss mehr als 0.2 m vom Gelände abweicht.
+- **sw.js:** VERSION = App-Version, neue Hi-Gfx-Texturen in der Gfx-Liste.
+
 ## v0.16.133 – 29.12.2026 (Fantasie-Gfx: Schatten, dichteres Unterholz, Canyon-Tiefe, Dunst)
 - **Schatten:** FAN3-InstancedMeshes werfen Soft-Schatten; die Shadow-Map deckt nur die Nähe um die Fahrer ab.
 - **Vegetation:** dichteres Unterholz auf Wald und Canyon, mehr Gras und Sträucher am Fahrbahnrand.

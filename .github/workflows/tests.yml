@@ -31,6 +31,7 @@ jobs:
             tests: >-
               run-test-m4.js run-test-v08.js run-test-m3.js run-test.js
               run-test-v1647-security.js run-test-v1649.js run-test-v162.js
+              run-test-v16120-hi-gfx-real.js run-test-v16136-hi-ground.js
           - id: c
             # ~390s inkl. neuerer Suites
             tests: >-

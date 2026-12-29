@@ -18,7 +18,7 @@ function rsLock(id){rsUnlock();RS.id=id;if(!navigator.locks||id==null)return;nav
 function rsUnlock(){RS.id=null;if(RS.rel){RS.rel();RS.rel=null}}
 setInterval(function(){if(!rsLive())return;if(RS.id!==R.start){RS.saved=0;rsLock(R.start)}if(R.samples.length-RS.saved>=RS.EVERY)rsSave()},1000);
 document.addEventListener('visibilitychange',function(){if(document.hidden)rsSave()});
-addEventListener('pagehide',rsSave);
+addEventListener('pagehide',function(){rsSave();rsUnlock()});
 var _endRide1649=endRide;
 endRide=function(keep){
  var id=rsLive()?R.start:null,res=_endRide1649.apply(this,arguments);
@@ -35,7 +35,14 @@ function rsFind(){
 function rsRender(){var el=$('#rideRecover');if(!el)return;var s=RS.cur;el.style.display=s?'':'none';if(!s){el.innerHTML='';return}
  el.innerHTML='<h2>Unterbrochene Fahrt gefunden</h2><p>'+escHtml(s.route)+' · '+new Date(s.id).toLocaleString('de-CH',{dateStyle:'short',timeStyle:'short'})+' · '+fmtT(s.r.t)+' · '+(s.r.dist/1000).toFixed(1)+' km</p>'
   +'<div class="row"><button class="go" id="rsResume">▶ Weiterfahren</button><button id="rsKeep">Speichern</button><button data-act="recdrop" id="rsDrop">Verwerfen</button></div>'}
-function rsCheck(){if(R)return Promise.resolve(null);return rsFind().then(function(s){if(R)return null;RS.cur=s;rsRender();if(s&&curScreen==='home'){var b=$('#rsResume');if(b)b.focus()}return s})}
+function rsHeldRide(){if(!navigator.locks||!navigator.locks.query)return Promise.resolve(false);return navigator.locks.query().then(function(q){return (q.held||[]).some(function(l){return /^iw-ride-/.test(l.name)})}).catch(function(){return false})}
+function rsCheck(retry){if(R)return Promise.resolve(null);return rsFind().then(function(s){if(R)return null;
+ /* Nach Neuladen kann der Web-Lock des alten Tabs noch kurz gehalten sein. Nur dann erneut suchen, sonst bleibt Verwerfen hängen. */
+ if(!s&&retry&&(rsCheck._n||0)<24){return rsHeldRide().then(function(held){
+  /* Kurz nach dem Neuladen kann der Lock schon weg sein, der Stand aber noch fehlen. Verwerfen ruft ohne retry. */
+  if(!held&&(rsCheck._n||0)>=6){rsCheck._n=0;RS.cur=null;rsRender();return null}
+  rsCheck._n=(rsCheck._n||0)+1;return new Promise(function(res){setTimeout(function(){res(rsCheck(true))},50)})})}
+ rsCheck._n=0;RS.cur=s;rsRender();if(s&&curScreen==='home'){var b=$('#rsResume');if(b)b.focus()}return s})}
 function rsRestore(){var s=RS.cur;if(!s||R)return false;RS.cur=null;rsRender();
  startRide(s.cfg);if(s.env)ENV=s.env;Object.assign(R,s.r);
  /* v0.16.50: gesicherte Bots aus älteren Versionen auf die neuen Trainingswatt umstellen und Körpergewicht ergänzen */
@@ -46,8 +53,8 @@ function rsRestore(){var s=RS.cur;if(!s||R)return false;RS.cur=null;rsRender();
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#rideRecover button');if(!b)return;
  if(b.id==='rsResume'){if(rsRestore()){pause(true);toast('Fahrt wiederhergestellt – «Weiter», wenn du bereit bist',3500)}}
  else if(b.id==='rsKeep'){var s=rsRestore();if(s){R.endAt=s.at;endRide(true)}}
- else if(b.id==='rsDrop'&&RS.cur){rsDel(RS.cur.id).then(rsCheck).then(function(){if(!RS.cur)focusFirst($('#home'))})}});
+ else if(b.id==='rsDrop'&&RS.cur){rsDel(RS.cur.id).then(function(){return rsCheck(false)}).then(function(){if(!RS.cur)focusFirst($('#home'))})}});
 var _show1649=show;
-show=function(id){var r=_show1649.apply(this,arguments);if(id==='home'&&!R)rsCheck();return r};
-rsCheck();
+show=function(id){var r=_show1649.apply(this,arguments);if(id==='home'&&!R)rsCheck(!RS.cur);return r};
+rsCheck(true);
 window.VT.recover={RS:RS,save:rsSave,check:rsCheck};

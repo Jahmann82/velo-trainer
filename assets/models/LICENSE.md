@@ -20,4 +20,10 @@ Quelle: https://quaternius.com/ (FBX → glTF, Texturen verkleinert)
 - Eingebettetes Mesh in `src/js/32-gfx-gpx.js` (`GFXGPX_PINE_*` / `GFXGPX_PINE2_*`) – dieselben Quaternius-Meshes, für Chunk-spr3 bakiert
 - `pine_cc0.glb` – Kenney Nature Kit `tree_pineRoundA.glb` (Legacy)
 
+## Hi-Gfx see/coast/alp (CC0 1.0)
+| Dateien | Quelle |
+|---|---|
+| `house_a.glb`–`house_f.glb`, `chalet_a.glb`–`chalet_c.glb` | Eigene Meshes für IndoorWatt. Texturen CC0: Poly Haven plastered_wall, roof_07, wood_cabinet_worn_long |
+| `assets/tex/hi_imp_a_1024.webp`, `hi_imp_b_1024.webp` | Impostoren aus Poly-Haven-Modellen, siehe `assets/tex/LICENSE.md` |
+
 Keine Assets von Skeku oder Street View.
