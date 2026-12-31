@@ -57,7 +57,7 @@ function powAvg(sec){if(!R)return 0;sec=normPwAvg(sec!=null?sec:S.pwAvg);var b=R
 function syncPwAvgUI(){var v=normPwAvg(S.pwAvg),el=$('#tPow'),bg=$('#hPowAvg');if(bg)bg.textContent=v+'s';if(el){el.classList.toggle('avg-1',v===1);el.classList.toggle('avg-3',v===3);el.classList.toggle('avg-10',v===10)}}
 function cyclePwAvg(){var cur=normPwAvg(S.pwAvg);S.pwAvg=cur===3?10:(cur===10?1:3);saveS();syncPwAvgUI();if(R)updHUD();toast('Watt-Glättung: '+S.pwAvg+' s',1600);return S.pwAvg}
 function drinkBeep(){if(!S.sound||(typeof AU!=='undefined'&&AU.mute))return;beep(740,.07);setTimeout(function(){if(S.sound&&!(typeof AU!=='undefined'&&AU.mute))beep(988,.09)},110)}
-var SEL=Object.assign({mode:'free',route:'coast',wo:{erg:'ss',cad:'pyr'},tz:0,dur:0},load('vt.sel',{}));SEL.tz=normFreeTz(SEL.tz);SEL.dur=normFreeDur(SEL.dur);
+var SEL=Object.assign({mode:'free',route:'coast',wo:{erg:'ss',cad:'pyr'},tz:0,dur:0,int:1},load('vt.sel',{}));SEL.tz=normFreeTz(SEL.tz);SEL.dur=normFreeDur(SEL.dur);SEL.int=clamp(+SEL.int||1,.4,1.5);
 function saveS(){save('vt.settings',S)}
 
 /* ---------- Werkzeuge ---------- */

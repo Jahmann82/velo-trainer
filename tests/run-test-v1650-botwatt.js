@@ -79,7 +79,11 @@ const CHECK = "(function(){var hb=document.getElementById('hBots'),hr=hb.getBoun
     await b.ev("S.bots=6;S.botlvl=1;startRide({mode:'free',route:'coast'});R.cd=0;sim.power=100;for(var k=0;k<1500;k++)rideStep(.1);document.getElementById('hBots').classList.add('open');updHUD();true");
     await sleep(1000);
     const c = await b.ev(CHECK);
-    ok(c.iss.length === 0 && c.rows === 7 && c.wkg === 7, name + ': 7 Fahrer mit W/kg, keine Überlappung/kein Abschnitt', c);
+    /* v0.17.2: Fahrerliste nicht mehr im Fahrt-HUD; W/kg bleibt im DOM für Pause/Tests */
+    const hid = await b.ev("(function(){var rows=[].slice.call(document.querySelectorAll('#hBots .b'));return {rows:rows.length,wkg:rows.filter(function(r){return r.querySelector('.pw50 small')}).length}})()");
+    ok(hid.rows === 7 && hid.wkg === 7, name + ': 7 Fahrer mit W/kg im HUD-DOM', hid);
+    const hidden = await b.ev("(function(){var s=getComputedStyle(document.getElementById('hBots'));return s.display==='none'||s.visibility==='hidden'||+s.opacity===0})()");
+    ok(hidden, name + ': Fahrerliste nicht im schlanken Fahrt-HUD');
     await b.ev("document.body.classList.add('hud-focus');true"); await sleep(500);
     const f = await b.ev("(function(){var s=getComputedStyle(document.getElementById('hBots'));return s.visibility==='hidden'||+s.opacity===0||s.display==='none'})()");
     ok(f, name + ': Fokus-HUD blendet die Fahrerliste wie bisher aus');

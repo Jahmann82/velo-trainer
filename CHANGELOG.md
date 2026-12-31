@@ -1,3 +1,11 @@
+## v0.17.2 – 31.12.2026 (Schlankes Fahrt-HUD und Segmentleiste)
+
+- **Fahrt-HUD:** Nur noch Watt, Kadenz, Tempo, Zeit und das aktuelle Segment (Name, Zielwatt, Rest). Puls, Distanz, Steigung, Höhe, Fahrerliste, Karte und Zusatzbanner sind ausgeblendet; Distanz, Höhe, Puls und Fahrer stehen in der Pause. Die Zeit-Kachel behält den Restzeit-Umschalter.
+- **Segmentleiste:** Unten ersetzt eine schlanke Leiste das Höhenprofil. Jeder geplante Workout- bzw. Streckenabschnitt ist ein Block nach Länge, Höhe und Farbe nach Intensität; aktuelle Position und aktuelles Segment sind markiert. Nach `vt-elev-ready` zeichnet die Leiste die Streckenabschnitte mit den neuen DEM-Steigungen neu.
+- **Anstrengung:** Die bestehende Anstrengung (`R.int` / Setup-Vorschau) skaliert Zielwatt sowie Balkenhöhe und -farbe sofort, während der Fahrt und in der Vorschau.
+- **Test:** `run-test-v172-ride-hud.js`. `run-test-v1650-botwatt.js` prüft die Fahrerliste nicht mehr als sichtbares HUD-Element.
+- **sw.js:** VERSION = App-Version.
+
 ## v0.17.1 – 31.12.2026 (Rüetschberg: Höhenprofil aus swissALTI3D)
 
 - **Höhe/Steigung (Rüetschberg):** `r.el` / `r.gr` aus swissALTI3D entlang der Fahrbahn – leicht geglättet (Median5 + Fenster 5 zweimal), nicht aus GPX/BRouter. Trainer (`gradeAt` → FTMS) und HUD nutzen dieselben Werte. Nach dem DEM-Tausch: Profil/Hm/Routenliste neu (`prepCanvases`, `vt-elev-ready`).
