@@ -51,7 +51,7 @@ function rbFootprintHouse(A,poly,y0,h,seed,lod,kind){
  var area=0;for(i=0;i<n;i++){j=(i+1)%n;area+=poly[i][0]*poly[j][1]-poly[j][0]*poly[i][1]}
  var out=area>0?-1:1;
  var ridgeAlongX=spanX>=spanZ,hip=apt&&long>18;
- var inset=hip?.38:barn?.14:.12,ov=barn?1.05:ind?.4:.7;
+ var inset=hip?.38:barn?.14:.12,ov=barn?.95:ind?.35:.55;
  /* Sockel */
  for(i=0;i<n;i++){j=(i+1)%n;var a=poly[i],b=poly[j];
   qd(A,[a[0],y0-.65,a[1]],[b[0],y0-.65,b[1]],[b[0],y0+.15,b[1]],[a[0],y0+.15,a[1]],[.50,.48,.45],wallMat)}
@@ -118,10 +118,10 @@ function rbFootprintHouse(A,poly,y0,h,seed,lod,kind){
       if(!ind&&h3<.75){[-.72,.72].forEach(function(s){var sx=wx+ux*s*.9+nx*.02,sz=wz+uz*s*.9+nz*.02;
        qd(A,[sx-ux*.16,wy,sz-uz*.16],[sx+ux*.16,wy,sz+uz*.16],[sx+ux*.16,wy+1.05,sz+uz*.16],[sx-ux*.16,wy+1.05,sz-uz*.16],shut,0)})}}
      /* Balkon: nur Wohnbauten, oberes Geschoss, lange Fassade */
-     if(lod>1&&!ind&&f===floors-1&&floors>=2&&isLong&&elen>8&&(Math.floor(u/step)&1)===0){
-      var by=wy-.2,bx0=wx-ux*.9,bz0=wz-uz*.9,bx1=wx+ux*.9,bz1=wz+uz*.9;
-      qd(A,[bx0+nx*.15,by,bz0+nz*.15],[bx1+nx*.15,by,bz1+nz*.15],[bx1+nx*1.05,by,bz1+nz*1.05],[bx0+nx*1.05,by,bz0+nz*1.05],sh(timber,1.1),woodMat);
-      qd(A,[bx0+nx*1.0,by,bz0+nz*1.0],[bx1+nx*1.0,by,bz1+nz*1.0],[bx1+nx*1.0,by+.85,bz1+nz*1.0],[bx0+nx*1.0,by+.85,bz0+nz*1.0],sh(timber,.95),woodMat)}}}}}
+     if(lod>1&&!ind&&f===floors-1&&floors>=2&&isLong&&elen>9&&(Math.floor(u/step)%3)===0){
+      var by=wy-.2,bx0=wx-ux*.75,bz0=wz-uz*.75,bx1=wx+ux*.75,bz1=wz+uz*.75;
+      qd(A,[bx0+nx*.12,by,bz0+nz*.12],[bx1+nx*.12,by,bz1+nz*.12],[bx1+nx*.72,by,bz1+nz*.72],[bx0+nx*.72,by,bz0+nz*.72],sh(timber,1.1),woodMat);
+      qd(A,[bx0+nx*.68,by,bz0+nz*.68],[bx1+nx*.68,by,bz1+nz*.68],[bx1+nx*.68,by+.8,bz1+nz*.68],[bx0+nx*.68,by+.8,bz0+nz*.68],sh(timber,.95),woodMat)}}}}}
 }
 /* Gebäude und Strassenbreiten an GPX-Index nach dem Resampling mappen */
 function rbDecorate(r){

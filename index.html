@@ -13476,7 +13476,7 @@ function rbFootprintHouse(A,poly,y0,h,seed,lod,kind){
  var area=0;for(i=0;i<n;i++){j=(i+1)%n;area+=poly[i][0]*poly[j][1]-poly[j][0]*poly[i][1]}
  var out=area>0?-1:1;
  var ridgeAlongX=spanX>=spanZ,hip=apt&&long>18;
- var inset=hip?.38:barn?.14:.12,ov=barn?1.05:ind?.4:.7;
+ var inset=hip?.38:barn?.14:.12,ov=barn?.95:ind?.35:.55;
  /* Sockel */
  for(i=0;i<n;i++){j=(i+1)%n;var a=poly[i],b=poly[j];
   qd(A,[a[0],y0-.65,a[1]],[b[0],y0-.65,b[1]],[b[0],y0+.15,b[1]],[a[0],y0+.15,a[1]],[.50,.48,.45],wallMat)}
@@ -13543,10 +13543,10 @@ function rbFootprintHouse(A,poly,y0,h,seed,lod,kind){
       if(!ind&&h3<.75){[-.72,.72].forEach(function(s){var sx=wx+ux*s*.9+nx*.02,sz=wz+uz*s*.9+nz*.02;
        qd(A,[sx-ux*.16,wy,sz-uz*.16],[sx+ux*.16,wy,sz+uz*.16],[sx+ux*.16,wy+1.05,sz+uz*.16],[sx-ux*.16,wy+1.05,sz-uz*.16],shut,0)})}}
      /* Balkon: nur Wohnbauten, oberes Geschoss, lange Fassade */
-     if(lod>1&&!ind&&f===floors-1&&floors>=2&&isLong&&elen>8&&(Math.floor(u/step)&1)===0){
-      var by=wy-.2,bx0=wx-ux*.9,bz0=wz-uz*.9,bx1=wx+ux*.9,bz1=wz+uz*.9;
-      qd(A,[bx0+nx*.15,by,bz0+nz*.15],[bx1+nx*.15,by,bz1+nz*.15],[bx1+nx*1.05,by,bz1+nz*1.05],[bx0+nx*1.05,by,bz0+nz*1.05],sh(timber,1.1),woodMat);
-      qd(A,[bx0+nx*1.0,by,bz0+nz*1.0],[bx1+nx*1.0,by,bz1+nz*1.0],[bx1+nx*1.0,by+.85,bz1+nz*1.0],[bx0+nx*1.0,by+.85,bz0+nz*1.0],sh(timber,.95),woodMat)}}}}}
+     if(lod>1&&!ind&&f===floors-1&&floors>=2&&isLong&&elen>9&&(Math.floor(u/step)%3)===0){
+      var by=wy-.2,bx0=wx-ux*.75,bz0=wz-uz*.75,bx1=wx+ux*.75,bz1=wz+uz*.75;
+      qd(A,[bx0+nx*.12,by,bz0+nz*.12],[bx1+nx*.12,by,bz1+nz*.12],[bx1+nx*.72,by,bz1+nz*.72],[bx0+nx*.72,by,bz0+nz*.72],sh(timber,1.1),woodMat);
+      qd(A,[bx0+nx*.68,by,bz0+nz*.68],[bx1+nx*.68,by,bz1+nz*.68],[bx1+nx*.68,by+.8,bz1+nz*.68],[bx0+nx*.68,by+.8,bz0+nz*.68],sh(timber,.95),woodMat)}}}}}
 }
 /* Gebäude und Strassenbreiten an GPX-Index nach dem Resampling mappen */
 function rbDecorate(r){
@@ -14409,7 +14409,8 @@ function geoPlantJob(W,b){
  function putVerge(kind,x,z,sc,seed,minD){
   var F=geoFarAt(D,x,z);if(!F)return 0;
   var hd=geoRoadH(D,x,z);if(hd.d<minD)return 0;
-  if(rbPolyHit(x,z,1.6))return 0;
+  /* Pad knapp: Fassadenüberstände dürfen die Silhouette-Lücken nicht leeren */
+  if(rbPolyHit(x,z,1.05))return 0;
   var y=geoGroundY(D,x,z);
   if(wet&&(geoLake(D,x,z,y-1)||geoRiv(D,x,z)))return 0;
   if(geoSlope(D,x,z)>.95)return 0;
@@ -14449,13 +14450,22 @@ function geoPlantJob(W,b){
  if(gz<B)return false;
  /* Obstbäume bei Häusern und am Ufer – nur Foto-Laub (kind 2), keine Mesh-Kegel */
  if(wet)H.forEach(function(h,k){var q=hash(h.seed*1.7);if(q<.45){var a=q*40;put(2,h.x+Math.cos(a)*(h.w*.8+5),h.z+Math.sin(a)*(h.w*.8+5),.7+q,h.seed+k,9)}});
- /* Rüetschberg: einzelne Laubbäume in den Lücken vor den Fassaden, damit die Fotosilhouette sichtbar bleibt */
- if(tg){for(var ri=2;ri<r.n;ri+=7){var C=rpos(r,ri);if(C[0]<ox-6||C[0]>ox+B+6||C[2]<oz-6||C[2]>oz+B+6)continue;
-  var R0=rright(r,ri),half=(r.roadHalf&&r.roadHalf[ri])||3.5,sd=hash(ri*3.7+ox*.01)<.5?-1:1;
-  var seed=ri*17.3+sd*9.1+ox*.013+oz*.007;if(hash(seed)<.22)continue;
-  var off=half+3.1+hash(seed+2)*1.2,x=C[0]+R0[0]*sd*off,z=C[2]+R0[2]*sd*off;
-  if(x<ox||x>=ox+B||z<oz||z>=oz+B)continue;
-  putVerge(2,x,z,.78+hash(seed+4)*.22,seed,half+1.6)}}
+ /* Rüetschberg: Laubbäume in den Lücken vor den Fassaden (Silhouette v170 bei Dörfern) */
+ if(tg){for(var ri=1;ri<r.n;ri+=5){var C=rpos(r,ri);if(C[0]<ox-6||C[0]>ox+B+6||C[2]<oz-6||C[2]>oz+B+6)continue;
+  var R0=rright(r,ri),half=(r.roadHalf&&r.roadHalf[ri])||3.5;
+  for(var sd=-1;sd<=1;sd+=2){
+   var seed=ri*17.3+sd*9.1+ox*.013+oz*.007;if(hash(seed)<.18)continue;
+   var off=half+2.6+hash(seed+2)*1.6,x=C[0]+R0[0]*sd*off,z=C[2]+R0[2]*sd*off;
+   if(x<ox||x>=ox+B||z<oz||z>=oz+B)continue;
+   putVerge(2,x,z,.84+hash(seed+4)*.26,seed,half+1.3)}}
+  /* Ein Baum je Haus zur Fahrbahn, nur wenn die Fassade sonst die Silhouette deckt */
+  for(var hk=0;hk<H.length;hk++){var h=H[hk],rx=geoRoadH(D,h.x,h.z);if(rx.d<12||rx.d>58)continue;
+   if(hash(h.seed*2.3+hk)<.35)continue;
+   var ii=Math.max(0,Math.min(r.n-1,rx.i)),Ci=rpos(r,ii),R1=rright(r,ii);
+   var sd2=(h.off!=null?h.off:0)>=0?1:-1,half2=(r.roadHalf&&r.roadHalf[ii])||3.5;
+   var gap=half2+2.3+hash(h.seed*1.1)*.8,tx=Ci[0]+R1[0]*sd2*gap,tz=Ci[2]+R1[2]*sd2*gap;
+   if(tx<ox||tx>=ox+B||tz<oz||tz>=oz+B)continue;
+   putVerge(2,tx,tz,.9+hash(h.seed+3)*.22,h.seed+91+hk,half2+1.15)}}
  if(wet)for(var s=0;s<120;s++){var px=ox+hash(ox+s*3.3)*B,pz=oz+hash(oz+s*7.1+1)*B,yy=geoNearY(D,px,pz),lv0=(D.lakes&&D.lakes[0]&&D.lakes[0].lv)||560;
   if(yy<lv0+20&&(geoLake(D,px+10,pz,lv0-10)||geoLake(D,px-10,pz,lv0-10)||geoLake(D,px,pz+10,lv0-10)||geoLake(D,px,pz-10,lv0-10))){
    if(hash(s*1.9)>(tg?.62:.45))put(2,px,pz,.5+hash(s)*.45,ox+s,10)}}
