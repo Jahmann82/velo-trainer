@@ -1,3 +1,9 @@
+## v0.17.11 – 31.12.2026 (Rüetschberg: echte OSM-Gebäude)
+
+- **Gebäude:** Entlang der Rüetschberg-Runde stehen OSM-Gebäudegrundrisse (`building=*`, ODbL) an ihren echten Positionen: Dorfkerne, Streuhöfe und Scheunen. Höhen aus swissBUILDINGS3D `measuredHeight` (© swisstopo, CC-BY), sonst OSM `building:levels`. Low-Poly-Extrusion mit Satteldach und schweiztypischen Materialien, LOD ohne Fenster in der Ferne. Kein Gebäude im Fahrbahnkorridor.
+- **Test:** `run-test-v177-haeuser.js` prüft Dorfzahlen gegen OSM und den Korridor. Geodaten unter 10 MB. Credits nennen swissBUILDINGS3D.
+- **Basis:** Baut auf 0.17.9 (volle Auflösung/MSAA). 0.17.8/0.17.10 bleiben für HUD reserviert.
+
 ## v0.17.9 – 31.12.2026 (Grafik: volle Auflösung und MSAA zurück)
 
 - **Handy/Desktop Auto:** Standard wieder volle Geräteauflösung bis `min(devicePixelRatio, 2)` mit MSAA. Die 0.8×-Kappe und das Abschalten von MSAA auf dem Handy (0.17.5/0.17.7) sind weg. Bei dpr>1 sinkt die Auflösung adaptiv nie unter 1.0×.

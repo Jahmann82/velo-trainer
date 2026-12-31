@@ -87,7 +87,7 @@ function geoColor(T,x,z){var p=T&&T.col;if(!p)return null;var b=geoBox(T),u=clam
 /* Rüetschberg: swissALTI3D → r.el / r.gr (Trainer, HUD, Profil). Gotthard/Brienzersee behalten
    die GPX-Höhe (Tunnel/Galerie/Felshang würden Roh-DEM verfälschen). */
 function geoElevCredit(r){
- if(isGfxGpxRuetschberg(r))return ' · OSM/BRouter (ODbL) · © swisstopo';
+ if(isGfxGpxRuetschberg(r))return ' · OSM/BRouter (ODbL) · © swisstopo · swissBUILDINGS3D';
  if(isGfxGpxSee(r))return ' · Landschaft: © swisstopo, BAFU, BFS';
  return ''}
 /* Profil, Hm-Anzeige, Routenliste und Segmentleiste nach dem Höhen-Tausch neu zeichnen */
@@ -285,6 +285,11 @@ function geoHouses(D){
  var r=D.r,see=isGfxGpxSee(r),SP=see?bzProps(r):r.sp,B=geoBSize();D.hs=new Map();
  for(var i=0;i<r.n;i++){var sp=SP[i];if(!sp)continue;
   for(var q=0;q<sp.length;q++){var s=sp[q];if(s.t!=='bzhaus'&&s.t!=='chalet'&&s.t!=='house')continue;
+   /* Rüetschberg: echte OSM-Grundrisse an Weltkoordinaten */
+   if(s.rb&&s.poly&&s.poly.length>=3){
+    var wx=s.wx,wz=s.wz,key=Math.floor(wx/B)*65536+Math.floor(wz/B),L=D.hs.get(key);if(!L)D.hs.set(key,L=[]);
+    L.push({i:i,x:wx,z:wz,w:s.w||10,fl:s.fl||2,off:s.x,a:0,seed:s.seed||i*13,poly:s.poly,hh:s.hh||s.fl*2.85,kind:s.kind||0,rb:1});
+    continue}
    var x=s.x;if(Math.abs(x)<13)x=(x<0?-1:1)*13;
    var w=s.w||(8+hash(i*3.1+x)*4),fl=s.fl||2;
    var C=rpos(r,i),R0=rright(r,i),wx=C[0]+R0[0]*x,wz=C[2]+R0[2]*x;
@@ -747,12 +752,20 @@ function geoSlope(D,x,z){var s=4;return Math.hypot(geoNearY(D,x+s,z)-geoNearY(D,
 function geoPlantJob(W,b){
  var D=W.D,r=D.r,e=b.e,B=geoBSize(),see=isGfxGpxSee(r),wet=see||!!D.lakes,T=b.T,O=[],H=[],A=[],ox=e.x0,oz=e.z0;
  /* Häuser */
- var hs=D.hs.get(e.key)||[],BH=null;
+ var hs=D.hs.get(e.key)||[],BH=null,tg=isGfxGpxRuetschberg(r);
  hs.forEach(function(h){var rx=geoRoadH(D,h.x,h.z);if(rx.d<Math.max(9,h.w*.45))return;if(wet&&(geoLake(D,h.x,h.z,rx.y-1)||geoRiv(D,h.x,h.z)))return;
+  if(tg&&r.roadHalf){var corr=(r.roadHalf[Math.min(r.n-1,Math.max(0,h.i))]||3.5)+1;if(rx.d<corr)return;
+   if(h.poly){for(var qi=0;qi<h.poly.length;qi++){var pr=geoRoadH(D,h.poly[qi][0],h.poly[qi][1]);if(pr.d<corr)return}}}
   var hr=h.w*.4,ys=[[1,1],[1,-1],[-1,1],[-1,-1]].map(function(c){return geoGroundY(D,h.x+c[0]*hr,h.z+c[1]*hr)});if(Math.max.apply(null,ys)-Math.min.apply(null,ys)>2.6)return;
   if(!BH){BH=bodenRaster([ox,0,oz]);BH.extra=function(x,z){return geoGroundY(D,x+ox,z+oz)}}
-  var n0=A.length,px=h.x-ox,pz=h.z-oz;bzHouse(A,[px,geoGroundY(D,h.x,h.z),pz],h.a,h.w,h.fl,h.seed,Math.abs(h.off)<40?1:0);
-  bzSeatHouse(A,n0,BH);if(A.length===n0)return;
+  var n0=A.length,px=h.x-ox,pz=h.z-oz,gy=geoGroundY(D,h.x,h.z);
+  if(h.rb&&h.poly&&typeof rbFootprintHouse==='function'){
+   var poly=h.poly.map(function(p){return [p[0]-ox,p[1]-oz]});
+   rbFootprintHouse(A,poly,gy,h.hh||h.fl*2.85,h.seed,Math.abs(h.off)<45?2:Math.abs(h.off)<75?1:0,h.kind||0);
+   /* bodenSetz('haus'): höchste Ecke tragen, Füsse je Punkt 10 cm im Boden – robust bei grossen Grundrissen */
+   if(!bodenSetz(A,n0,BH,'house','haus'))return}
+  else{bzHouse(A,[px,gy,pz],h.a,h.w,h.fl,h.seed,Math.abs(h.off)<40?1:0);bzSeatHouse(A,n0,BH)}
+  if(A.length===n0)return;
   var lo=1e9,hi=-1e9,x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(var v=n0;v<A.length;v+=7){lo=Math.min(lo,A[v+1]);hi=Math.max(hi,A[v+1]);x0=Math.min(x0,A[v]);x1=Math.max(x1,A[v]);z0=Math.min(z0,A[v+2]);z1=Math.max(z1,A[v+2])}
   H.push(h);O.push(h.x,lo,h.z,h.a,Math.max(x1-x0,z1-z0)*.95,hi-lo,.95+hash(h.seed)*.1,5)});
  b.H=H;if(A.length)b.houses=geoPropBuf(A,see);
