@@ -122,13 +122,14 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     var hit=function(a,b){if(!a||!b)return false;var A=a.getBoundingClientRect(),B=b.getBoundingClientRect();if(A.width<2||B.width<2||getComputedStyle(a).display==='none'||getComputedStyle(b).display==='none')return false;return A.left<B.right-1&&B.left<A.right-1&&A.top<B.bottom-1&&B.top<A.bottom-1};
     var snd=document.getElementById('sndBtn'),list=document.getElementById('woList'),chip=document.getElementById('woListChip');
     var cad=document.getElementById('hCadSub'),marks=document.querySelectorAll('#tCad .rng-mark');
-    var lr=list.getBoundingClientRect();
-    return {sndList:hit(snd,list),sndChip:hit(snd,chip),listW:Math.round(lr.width),cad:cad?cad.textContent:'',marks:marks.length,mark:marks[0]?marks[0].textContent:'',chip:chip?chip.textContent:'',chipCut:chip&&chip.scrollWidth>chip.clientWidth+1};
+    var lr=list.getBoundingClientRect(),seg=document.getElementById('tSeg'),sr=seg.getBoundingClientRect(),sb=snd.getBoundingClientRect();
+    var mt=document.querySelector('#woList .wl-row .mt'),demo=document.getElementById('demoBar');
+    return {sndList:hit(snd,list),sndChip:hit(snd,chip),sndSeg:hit(snd,seg),gap:Math.round(sb.top-sr.bottom),listW:Math.round(lr.width),mtPx:mt?parseFloat(getComputedStyle(mt).fontSize):0,demoChip:hit(demo,chip),cad:cad?cad.textContent:'',marks:marks.length,mark:marks[0]?marks[0].textContent:'',chip:chip?chip.textContent:'',chipCut:chip&&chip.scrollWidth>chip.clientWidth+1};
   })()`;
   await b.ev("VT.endRide(false);VT.startRide({mode:'erg',route:'coast',wo:'short'});R.cd=0;sim.cad=85;feed('cad','sim',85);R.wo.i=2;R.wo.t=10;updHUD();rideHud176.range();true");
   await sleep(200);
   const dsk = await b.ev(overlapFn);
-  ok(!dsk.sndList && !dsk.sndChip, 'Desktop: Tonknopf überdeckt weder Segmentliste noch Chip', dsk);
+  ok(!dsk.sndList && !dsk.sndChip && !dsk.sndSeg && dsk.gap >= 6, 'Desktop: Tonknopf überdeckt weder Segmentliste noch Chip und hält Abstand zur Segmentkachel', dsk);
   ok(dsk.cad === 'U/min' && dsk.marks === 1, 'Kadenz zeigt das Zielzeichen nur einmal', dsk);
 
   await b.ev("R.paused=true;true");
@@ -136,12 +137,22 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
   await sleep(250); await b.ev("updHUD();true"); await sleep(200);
   const por = await b.ev(overlapFn);
   ok(!por.sndList && !por.sndChip && !por.chipCut && /Segmente/.test(por.chip), 'Hochformat: Tonknopf überdeckt Liste und Chip nicht, Chip bleibt lesbar', por);
-  ok(por.listW >= 170 && por.listW <= 190, 'Hochformat: Segmentliste ist etwa 180 px breit', por);
+  ok(por.listW >= 170 && por.listW <= 190 && por.mtPx >= 10, 'Hochformat: Segmentliste etwa 180 px breit, Detailtext mindestens 10 px', por);
+  await b.ev("document.body.classList.add('demo');var d=document.getElementById('demoBar');if(d)d.style.display='flex';true");
+  const porDemo = await b.ev(overlapFn);
+  ok(!porDemo.demoChip, 'Hochformat: Demo-Leiste überdeckt den Segment-Chip nicht', porDemo);
+  await b.ev("document.body.classList.remove('demo');var d=document.getElementById('demoBar');if(d)d.style.display='';true");
 
   await b.size(844, 390, 2, true);
   await sleep(250); await b.ev("updHUD();true"); await sleep(200);
   const lan = await b.ev(overlapFn);
-  ok(!lan.sndList && !lan.sndChip, 'Querformat: Tonknopf überdeckt weder Segmentliste noch Chip', lan);
+  ok(!lan.sndList && !lan.sndChip && !lan.sndSeg && lan.gap >= 6, 'Querformat: Tonknopf überdeckt weder Segmentliste noch Chip und hält Abstand zur Segmentkachel', lan);
+  await b.ev("VT.endRide(false);VT.startRide({mode:'hr',route:'coast',hrz:2});R.cd=0;R.paused=true;updHUD();true"); await sleep(200);
+  const lanHr = await b.ev(overlapFn);
+  ok(!lanHr.sndSeg && lanHr.gap >= 6, 'Querformat Pulsfahrt: Tonknopf hält Abstand zur Segmentkachel', lanHr);
+  await b.size(1280, 720, 1, false); await sleep(200); await b.ev("updHUD();true"); await sleep(150);
+  const dskHr = await b.ev(overlapFn);
+  ok(!dskHr.sndSeg && dskHr.gap >= 6, 'Desktop Pulsfahrt: Tonknopf hält Abstand zur Segmentkachel', dskHr);
 
   await b.size(1280, 720, 1, false);
   const layout = await b.ev(`(function(){
