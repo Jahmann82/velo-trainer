@@ -37,8 +37,8 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     var ghostCut=false;if(ghost){var gn=ghost.children[1];ghostCut=gn&&gn.scrollWidth>gn.clientWidth+1}
     var pix=0,mark=0;
     if(pc&&pc.width>2){var x=pc.getContext('2d'),d=x.getImageData(0,0,pc.width,pc.height).data;for(var i=0;i<d.length;i+=16){if(d[i]+d[i+1]+d[i+2]>80)pix++}var px=+pc.dataset.pos||0;if(px>0&&px<pc.width){var col=x.getImageData(Math.max(0,Math.min(pc.width-1,px)),Math.floor(pc.height/2),1,1).data;mark=col[0]+col[1]+col[2]}}
-    var lr=list?list.getBoundingClientRect():null,tr=tb?tb.getBoundingClientRect():null,chip=document.getElementById('woListChip'),cr=chip&&vis(chip)?chip.getBoundingClientRect():null;
-    return {bots:vis(hb),botRows:hb?hb.querySelectorAll('.b').length:0,botTxt:hb?hb.textContent:'',botW:hb?hb.getBoundingClientRect().width:0,list:vis(list),listBox:lr?{l:lr.left,t:lr.top,w:lr.width,h:lr.height,b:lr.bottom}:null,chipBox:cr?{l:cr.left,t:cr.top,b:cr.bottom}:null,topB:tr?tr.bottom:0,vw:innerWidth,vh:innerHeight,rows:rows,actVis:actVis,toastHit:toastHit,ghostCut:ghostCut,prof:vis(pc),profH:pc?pc.clientHeight:0,graph:pc&&pc.dataset.graph,pix:pix,mark:mark,pos:pc&&pc.dataset.pos,axis:pc&&pc.dataset.axis,cura:pc&&+pc.dataset.cura,curb:pc&&+pc.dataset.curb,int:R&&R.int,cur:R&&R.wo?R.wo.i:-1};
+    var lr=list?list.getBoundingClientRect():null,tr=tb?tb.getBoundingClientRect():null,chip=document.getElementById('woListChip'),cr=chip&&vis(chip)?chip.getBoundingClientRect():null,pr=pc?pc.getBoundingClientRect():null;
+    return {bots:vis(hb),botRows:hb?hb.querySelectorAll('.b').length:0,botTxt:hb?hb.textContent:'',botW:hb?hb.getBoundingClientRect().width:0,list:vis(list),listBox:lr?{l:lr.left,t:lr.top,w:lr.width,h:lr.height,b:lr.bottom}:null,chipBox:cr?{l:cr.left,t:cr.top,b:cr.bottom}:null,profBox:pr?{t:pr.top,b:pr.bottom}:null,topB:tr?tr.bottom:0,vw:innerWidth,vh:innerHeight,rows:rows,actVis:actVis,toastHit:toastHit,ghostCut:ghostCut,prof:vis(pc),profH:pc?pc.clientHeight:0,graph:pc&&pc.dataset.graph,pix:pix,mark:mark,pos:pc&&pc.dataset.pos,axis:pc&&pc.dataset.axis,cura:pc&&+pc.dataset.cura,curb:pc&&+pc.dataset.curb,int:R&&R.int,cur:R&&R.wo?R.wo.i:-1};
   })()`;
 
   await b.size(1280, 720, 1, false);
@@ -50,7 +50,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
   ok(a.rows.every(function(r){return r.w > 0 && r.pct > 0 && r.len > 0 && r.dur > 0 && /km| m/.test(r.txt) && /\d:\d\d/.test(r.txt) && /W/.test(r.txt) && /%/.test(r.txt)}), 'Desktop: jede Zeile hat Länge, Dauer, Zielwatt und % FTP', a.rows[2]);
   ok(a.rows[0] && a.rows[0].w0 !== a.rows[0].w1 && /–/.test(a.rows[0].txt) && /100–140 W/.test(a.rows[0].txt) && /50–70 %/.test(a.rows[0].txt), 'Desktop: Rampe zeigt Watt- und Prozentbereich', a.rows[0]);
   ok(a.axis === 's' && a.pos >= a.cura - 2 && a.pos <= a.curb + 2, 'Desktop: Positionsmarker liegt im aktuellen Segment', { pos: a.pos, a: a.cura, b: a.curb, axis: a.axis });
-  ok(a.listBox && a.listBox.l < 40 && a.listBox.t >= a.topB - 2, 'Desktop: Segmentliste sitzt links unter den HUD-Kacheln', { box: a.listBox, topB: a.topB });
+  ok(a.listBox && a.listBox.l < 40 && a.profBox && a.listBox.b <= a.profBox.t + 2 && a.listBox.t > a.vh * 0.35, 'Desktop: Segmentliste sitzt unten links über dem Höhenprofil', { box: a.listBox, prof: a.profBox });
   ok(a.rows.some(function(r){return /\bact\b/.test(r.cls)}) && a.rows.some(function(r){return /\bdone\b/.test(r.cls) && r.op < 0.8}) && a.rows.some(function(r){return /\btodo\b/.test(r.cls)}), 'Desktop: aktuell hervorgehoben, erledigt gedimmt, kommend sichtbar', a.rows.map(function(r){return r.cls}));
   ok(a.rows.some(function(r){return /\bact\b/.test(r.cls) && /noch/.test(r.txt)}), 'Desktop: Rest des aktuellen Segments in der Liste', a.rows.filter(function(r){return /\bact\b/.test(r.cls)})[0]);
   ok(a.prof && a.graph === 'elev' && a.profH >= 52 && a.pix > 20 && a.mark > 200, 'Desktop: Höhenprofil mit Position, höher als 0.17.2', { h: a.profH, pix: a.pix, mark: a.mark, pos: a.pos });
@@ -78,8 +78,8 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
   await sleep(250); await b.ev("updHUD();true"); await sleep(250);
   const p = await b.ev(snap);
   ok(p.bots && p.list && p.rows.length >= 2 && p.profH >= 28, 'Handy hoch: Legende, Segmentliste und höheres Profil', { bots: p.bots, list: p.list, n: p.rows.length, h: p.profH });
-  ok(p.listBox && p.listBox.l < 24 && p.listBox.t >= p.topB - 4 && p.listBox.h < p.vh * 0.42 && p.listBox.b < p.vh - 40, 'Handy hoch: Segmentliste kompakt links unter den Kacheln, nicht über dem HUD', { box: p.listBox, topB: p.topB, vh: p.vh });
-  ok(!p.chipBox || p.chipBox.t >= p.topB - 2, 'Handy hoch: Segment-Chip liegt unter den HUD-Kacheln', { chip: p.chipBox, topB: p.topB });
+  ok(p.listBox && p.listBox.l < 24 && p.profBox && p.listBox.b <= p.profBox.t + 4 && p.listBox.h < p.vh * 0.42 && p.listBox.t > p.topB, 'Handy hoch: Segmentliste kompakt unten links über dem Profil', { box: p.listBox, prof: p.profBox, topB: p.topB, vh: p.vh });
+  ok(!p.chipBox || (p.chipBox.b <= (p.profBox ? p.profBox.t + 8 : p.vh) && p.chipBox.t > p.topB), 'Handy hoch: Segment-Chip liegt unten links über dem Profil', { chip: p.chipBox, prof: p.profBox });
   ok(p.rows.every(function(r){return r.len > 0 && r.dur > 0 && /W/.test(r.txt) && /%/.test(r.txt)}), 'Handy hoch: jede Segmentzeile hat Länge, Dauer und Intensität', p.rows[0]);
   ok(p.cur === 12 && p.actVis, 'Handy hoch: Segment 13 ist vollständig sichtbar', { cur: p.cur, actVis: p.actVis });
   await b.ev("VT.adjEffort(-20);true"); await sleep(200);
@@ -90,7 +90,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
   await sleep(250); await b.ev("updHUD();true"); await sleep(250);
   const l = await b.ev(snap);
   ok(l.bots && l.list && l.rows.length >= 2 && l.profH >= 36, 'Handy quer: Legende, Segmentliste und höheres Profil', { bots: l.bots, list: l.list, n: l.rows.length, h: l.profH });
-  ok(l.listBox && l.listBox.l < 24 && l.listBox.t >= l.topB - 4 && l.rows.every(function(r){return r.len > 0 && r.dur > 0}), 'Handy quer: Segmentliste links mit Länge und Dauer', { box: l.listBox, topB: l.topB, row: l.rows[0] });
+  ok(l.listBox && l.listBox.l < 24 && l.profBox && l.listBox.b <= l.profBox.t + 8 && l.listBox.t > l.topB - 4 && l.rows.every(function(r){return r.len > 0 && r.dur > 0}), 'Handy quer: Segmentliste unten links mit Länge und Dauer', { box: l.listBox, prof: l.profBox, topB: l.topB, row: l.rows[0] });
   ok(l.cur === 12 && l.actVis, 'Handy quer: Segment 13 ist vollständig sichtbar', { cur: l.cur, actVis: l.actVis });
   ok(l.botW >= 200 && !l.ghostCut && /Ghost/.test(l.botTxt), 'Handy quer: Fahrerliste etwa 206 px, Ghost nicht abgeschnitten', { w: l.botW, cut: l.ghostCut, txt: l.botTxt.slice(0, 160) });
 

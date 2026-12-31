@@ -1,3 +1,12 @@
+## v0.17.6 – 31.12.2026 (Fahrt-HUD: Zielbereich, Distanz, Segmentliste unten)
+
+- **Zielbereich:** Die Watt-Kachel zeigt mit Farbe und Pfeil, ob die über etwa 3 s geglättete Leistung unter, im oder über dem Segmentziel liegt. Dasselbe gilt für die Kadenz, wenn das Segment eine Kadenzvorgabe hat. Bei pulsgesteuerten Abschnitten oder freier Fahrt mit Pulszone erscheint die Puls-Kachel mit derselben Warnung.
+- **Distanz:** Die gefahrene Distanz steht mit einer Nachkommastelle in den Hauptwerten, auf Routen zusätzlich die Restdistanz.
+- **Segmentliste:** Die Liste sitzt unten links über dem Höhenprofil und scrollt weiter zum aktuellen Abschnitt. Die Fahrerliste bleibt.
+- **Herzfrequenz-Bereich:** Neuer Fahrmodus. Ziel ist eine Pulszone Z1–Z5 aus Max.-Puls oder Schwellenpuls, Standard Z2, oder ein eigener bpm-Bereich. Die Puls-Kachel zeigt den Bereich und die Warnung. Mit steuerbarem ERG-Trainer passt ein PI-Regler die Zielwatt alle 12 s in kleinen Schritten an. Ohne steuerbaren Trainer erscheint der Hinweis kräftiger/lockerer. Ohne Pulssensor gibt es einen Hinweis und die Fahrt läuft ohne Pulsregelung weiter.
+- **Test:** `run-test-v176-ride-hud.js`.
+- **sw.js:** VERSION = App-Version.
+
 ## v0.17.4 – 31.12.2026 (Fahrt-HUD: Fahrer, Segmentliste, Höhenprofil)
 
 - **Fahrer:** Die Legende mit Mitfahrern, Ghost und Gruppe ist wieder im Fahrt-HUD, mit Watt, W/kg und Abstand.
