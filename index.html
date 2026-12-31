@@ -14461,7 +14461,6 @@ function updSegHud172(){
  if(!nm||!R)return;var inf=curSegInfo172();
  if(lab)lab.textContent='Segment';nm.textContent=inf.name;if(sb)sb.textContent=inf.sub;
  var cad=document.getElementById('hCadSub');if(cad)cad.textContent='U/min';
- var lap=document.getElementById('hLap');if(lap){var rem=typeof rideRemainSec==='function'?rideRemainSec():null,showRem=R.timeMode==='remain'&&rem!=null;lap.textContent=showRem?(R.durDone||rem<=0?'Zeit erreicht':'noch'):'Zeit'}
 }
 function hideRideExtras172(){
  ['hBots','mini','hWo','woList','woListChip','hCue','hNext','hTz','hDur','climbHud','hSeg','hDraft','hSim','profTg','profTip','hudFocusBtn'].forEach(function(id){var e=document.getElementById(id);if(e){e.style.display='none';e.setAttribute('aria-hidden','true')}});
