@@ -29,9 +29,9 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(lv.kind === 'sea' && lv.wat > 0.1, 'Küste: Meeresrauschen');
   await b.shot(__dirname + '/../tests/shots/v162-ride-412x891.png');
   // Knopf verdeckt nichts
-  const bx = await J("(()=>{var r=e=>{var q=e.getBoundingClientRect();return [q.left,q.top,q.right,q.bottom]};var o=(a,c)=>!(a[2]<=c[0]||c[2]<=a[0]||a[3]<=c[1]||c[3]<=a[1]);var s=r(document.getElementById('sndBtn'));var ids=['demoBar','prof','hBots','hSim'];var hit=ids.filter(i=>{var e=document.getElementById(i);return e&&e.offsetParent!==null&&o(s,r(e))});var tb=r(document.querySelector('#ride .topbar'));return {s:s,hit:hit,belowTop:s[1]>tb[3],W:innerWidth}})()");
+  const bx = await J("(()=>{var r=e=>{var q=e.getBoundingClientRect();return [q.left,q.top,q.right,q.bottom]};var o=(a,c)=>!(a[2]<=c[0]||c[2]<=a[0]||a[3]<=c[1]||c[3]<=a[1]);var s=r(document.getElementById('sndBtn'));var ids=['demoBar','prof','hBots','hSim','woList','woListChip','tSeg'];var hit=ids.filter(i=>{var e=document.getElementById(i);return e&&e.offsetParent!==null&&getComputedStyle(e).display!=='none'&&o(s,r(e))});var tb=r(document.querySelector('#ride .topbar'));return {s:s,hit:hit,belowTop:s[1]>tb[3]+4,right:s[0]>innerWidth/2&&s[2]<=innerWidth,W:innerWidth}})()");
   console.log(JSON.stringify(bx));
-  ok(bx.hit.length === 0 && bx.s[0] >= 0 && bx.s[2] < bx.W / 2 && bx.belowTop, 'Stummschalt-Knopf frei platziert');
+  ok(bx.hit.length === 0 && bx.right && bx.belowTop, 'Stummschalt-Knopf frei platziert');
   // Stumm
   await b.ev("document.getElementById('sndBtn').click();true"); await sleep(2200); /* Master-Fade tau=.5: nach 1.5 s liegt mg knapp unter .05 und kann auf langsamen Runnern knapp darüber bleiben */
   s = await st(); ok(s.state === 'stumm' && s.mg < 0.05 && s.btn === '🔇', 'Stumm per Knopf');

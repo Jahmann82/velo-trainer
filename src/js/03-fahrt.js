@@ -11,7 +11,8 @@ function startRide(cfg){
  var lv=BOTW50[S.botlvl]||BOTW50[1];
  for(var i=0;i<S.bots;i++){var f=S.bots>1?lv[0]+(lv[1]-lv[0])*i/(S.bots-1):(lv[0]+lv[1])/2;
   R.bots.push({name:BOTN[i],col:BOTC[i],base:f,mass:62+hash(i+9)*26+8.5,bw:62+hash(i+9)*26,dist:-12+i*7,v:0,lane:LANES[i],phase:hash(i*31)*6.28,ph:0,p:0})}
- if(cfg.mode!=='free'){var def=findWo(cfg.mode,cfg.wo);R.wo={def:def,i:0,t:0,ok:0,n:0,done:false,beeped:0,el:0,blk:newWoBlk(),fb:null,log:[]}}
+ if(cfg.mode!=='free'&&cfg.mode!=='hr'){var def=findWo(cfg.mode,cfg.wo);R.wo={def:def,i:0,t:0,ok:0,n:0,done:false,beeped:0,el:0,blk:newWoBlk(),fb:null,log:[]}}
+ if(cfg.mode==='hr'&&typeof hrModeBegin176==='function')hrModeBegin176(cfg);
  tc={lastP:-1,lastG:-99,tP:0,tG:0};
  G1610.woI=-1;m2Init();m3Init();syncPwAvgUI();syncTzUI();updDurHUD();show('ride');if(typeof sync3dBtn==='function')sync3dBtn();resize();prepCanvases();
  toast(route.name,2000);

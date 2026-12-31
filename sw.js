@@ -1,5 +1,5 @@
 // IndoorWatt Service Worker – Offline-Cache mit Versionsnamen
-const VERSION = '0.17.4';
+const VERSION = '0.17.6';
 const BUILD = 'dev';
 const CACHE = 'indoorwatt-' + VERSION + '-' + BUILD;
 /* Kern muss per addAll klappen – sonst aktiviert der SW nie (CI: run-test-v14). */

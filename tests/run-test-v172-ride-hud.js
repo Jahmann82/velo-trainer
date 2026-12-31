@@ -43,11 +43,11 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
   await sleep(400);
   const a = await b.ev(visFn);
   ok(a.tPow && a.tCad && a.tSpd && a.tTime && a.tSeg, 'Desktop: die fünf HUD-Werte sind sichtbar', a);
-  ok(!a.tHr && !a.tDist && !a.tGrade && !a.tElev && a.hBots && !a.mini && !a.hWo && !a.climbHud && !a.profTg, 'Desktop: Fahrer sichtbar, übrige Zusatzkacheln ausgeblendet', a);
+  ok(!a.tHr && a.tDist && !a.tGrade && !a.tElev && a.hBots && !a.mini && !a.hWo && !a.climbHud && !a.profTg, 'Desktop: Fahrer und Distanz sichtbar, übrige Zusatzkacheln ausgeblendet', a);
   ok(a.prof && a.profH >= 52, 'Desktop: Höhenprofil ist höher als die schlanke Leiste aus 0.17.2', a.profH);
   ok(a.n === a.steps && a.n >= 8, 'Desktop: Profil markiert die geplanten Workout-Abschnitte', { n: a.n, steps: a.steps });
   ok(/Schwelle|Erholung|Sprint|Einfahren|Ausfahren/.test(a.seg) && /W/.test(a.segSub) && a.segSubVis, 'Desktop: aktuelles Segment mit Zielwatt und Rest', { seg: a.seg, sub: a.segSub });
-  ok(a.cadSub === 'U/min', 'Desktop: Kadenz zeigt nur den Wert, kein Extra-Ziel', a.cadSub);
+  ok(/U\/min/.test(a.cadSub), 'Desktop: Kadenz zeigt den Wert in U/min', a.cadSub);
   const tgt100 = a.tgt, hs100 = a.hs.slice(), ws100 = a.ws.slice();
 
   await b.ev("VT.adjEffort(-20);true"); await sleep(250);
@@ -63,14 +63,14 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
   await b.size(390, 844, 2, true);
   await sleep(250); await b.ev("updHUD();true"); await sleep(200);
   const p = await b.ev(visFn);
-  ok(p.tPow && p.tCad && p.tSpd && p.tTime && p.tSeg && !p.tHr && p.hBots && !p.mini, 'Handy hoch: fünf HUD-Werte und Fahrerliste', p);
+  ok(p.tPow && p.tCad && p.tSpd && p.tTime && p.tSeg && p.tDist && !p.tHr && p.hBots && !p.mini, 'Handy hoch: HUD-Werte, Distanz und Fahrerliste', p);
   ok(p.segSubVis && /W/.test(p.segSub), 'Handy hoch: Segment zeigt Zielwatt und Rest', { sub: p.segSub, vis: p.segSubVis });
   ok(p.profH >= 28 && p.n === p.steps, 'Handy hoch: höheres Höhenprofil', p);
 
   await b.size(844, 390, 2, true);
   await sleep(250); await b.ev("updHUD();true"); await sleep(200);
   const l = await b.ev(visFn);
-  ok(l.tPow && l.tCad && l.tSpd && l.tTime && l.tSeg && !l.tHr && !l.mini, 'Handy quer: nur die fünf HUD-Werte', l);
+  ok(l.tPow && l.tCad && l.tSpd && l.tTime && l.tSeg && l.tDist && !l.tHr && !l.mini, 'Handy quer: HUD-Werte und Distanz', l);
   ok(l.profH >= 36 && l.n === l.steps, 'Handy quer: höheres Höhenprofil', l);
 
   await b.size(1280, 720, 1, false);
