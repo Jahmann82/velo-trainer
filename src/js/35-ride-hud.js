@@ -149,7 +149,7 @@ var RNG176={p:[],c:[],h:[],ride:null};
 function resetRng176(){RNG176.p=[];RNG176.c=[];RNG176.h=[];RNG176.ride=R}
 function smooth176(buf,v,now){buf.push({t:now,v:+v||0});while(buf.length&&now-buf[0].t>3000)buf.shift();var s=0,n=0;for(var i=0;i<buf.length;i++){s+=buf[i].v;n++}return n?s/n:(+v||0)}
 function state176(v,lo,hi){if(!(hi>lo))return '';if(v<lo)return 'lo';if(v>hi)return 'hi';return 'ok'}
-function markTile176(id,st,sym){var el=document.getElementById(id);if(!el)return;el.classList.remove('rng-ok','rng-lo','rng-hi');if(st){el.classList.add('rng-'+st);el.dataset.rng=st}else{delete el.dataset.rng}var mk=el.querySelector('.rng-mark');if(!mk){mk=document.createElement('span');mk.className='rng-mark';el.appendChild(mk)}mk.textContent=st==='lo'?'↓':st==='hi'?'↑':st==='ok'?'✓':'';mk.setAttribute('aria-label',st==='lo'?'zu tief':st==='hi'?'zu hoch':st==='ok'?'im Ziel':'');if(sym)mk.title=sym}
+function markTile176(id,st,sym){var el=document.getElementById(id);if(!el)return;var mk=el.querySelector('.rng-mark');if(!mk){mk=document.createElement('span');mk.className='rng-mark';el.appendChild(mk)}var txt=st==='lo'?'↓':st==='hi'?'↑':st==='ok'?'✓':'';if((el.dataset.rng||'')===(st||'')&&mk.textContent===txt)return;el.classList.remove('rng-ok','rng-lo','rng-hi');if(st){el.classList.add('rng-'+st);el.dataset.rng=st}else{delete el.dataset.rng}mk.textContent=txt;mk.setAttribute('aria-label',st==='lo'?'zu tief':st==='hi'?'zu hoch':st==='ok'?'im Ziel':'');if(sym)mk.title=sym}
 function hrZoneBounds176(z){z=+z||0;if(z<1||z>5)return null;var b=typeof getHrBounds==='function'?getHrBounds(S.maxhr):[111,130,148,167];var lo=z===1?0:b[z-2],hi=z===5?(S.maxhr||185)+20:b[z-1]-1;return {lo:lo,hi:hi,z:z}}
 function hrTarget176(){
  if(!R)return null;
@@ -188,16 +188,16 @@ function updRangeHud176(now){
  if(hrT){markTile176('tPow','');markTile176('tHr',h>0?state176(hs,hrT.lo,hrT.hi):'','Puls')}
  else{markTile176('tPow',wB&&p>0?state176(ps,wB.lo,wB.hi):'','Watt');markTile176('tHr','')}
  markTile176('tCad',cB&&c>0?state176(cs,cB.lo,cB.hi):'','Kadenz');
- var cad=document.getElementById('hCadSub');if(cad){var st=document.getElementById('tCad').dataset.rng;cad.dataset.rng=st||'';cad.textContent=st==='lo'?'↓ U/min':st==='hi'?'↑ U/min':st==='ok'?'✓ U/min':'U/min'}
+ var cad=document.getElementById('hCadSub');if(cad&&cad.textContent!=='U/min'){cad.dataset.rng='';cad.textContent='U/min'}
 }
 function updDistHud176(){
  var tile=document.getElementById('tDist'),val=document.getElementById('hDist');if(!tile||!val||!R)return;
  tile.style.display='';tile.removeAttribute('aria-hidden');
- val.textContent=(R.dist/1000).toFixed(1);
+ var distTxt=(R.dist/1000).toFixed(1);if(val.textContent!==distTxt)val.textContent=distTxt;
  var sub=tile.querySelector('.sub');if(!sub)return;
  var r=R.route,left=null;
  if(r){var L=(typeof routeEffLen1638==='function'?routeEffLen1638(r):r.len)||r.len||0;if(L>0)left=r.loop?Math.max(0,L-(typeof mod==='function'?mod(R.s,L):R.s)):Math.max(0,L-R.s)}
- sub.textContent=left!=null?('km · noch '+(left/1000).toFixed(1)):'km';
+ var subTxt=left!=null?('km · noch '+(left/1000).toFixed(1)):'km';if(sub.textContent!==subTxt)sub.textContent=subTxt;
 }
 function hideRideExtras172(){
  ['mini','hWo','hCue','hNext','hTz','hDur','climbHud','hSeg','hDraft','hSim','profTg','profTip','hudFocusBtn'].forEach(function(id){var e=document.getElementById(id);if(e){e.style.display='none';e.setAttribute('aria-hidden','true')}});
@@ -216,7 +216,8 @@ function placeRideToast174(){
 }
 if(typeof toastPos1630==='function'){var _toastPos174=toastPos1630;toastPos1630=function(){if(curScreen==='ride'){placeRideToast174();return}return _toastPos174.apply(this,arguments)}}
 var _updHUD172=updHUD;
-updHUD=function(){var r=_updHUD172.apply(this,arguments);try{if(curScreen==='ride'){hideRideExtras172();updSegHud172();updRangeHud176();drawSegBar172();renderSegList174();placeRideToast174()}}catch(e){console.error(e)}return r};
+var HUDT176=0;
+updHUD=function(){var r=_updHUD172.apply(this,arguments);try{if(curScreen==='ride'){var now=performance.now();hideRideExtras172();updSegHud172();if(now-HUDT176>=250){HUDT176=now;updRangeHud176(now)}drawSegBar172();renderSegList174();placeRideToast174()}}catch(e){console.error(e)}return r};
 var _adjEffort172=adjEffort;
 adjEffort=function(delta){var ok=_adjEffort172.apply(this,arguments);if(ok&&R){SEL.int=R.int;try{save('vt.sel',SEL)}catch(e){}try{SEG174.sig='';drawSegBar172();updSegHud172();renderSegList174()}catch(x){}}return ok};
 function previewIntHtml172(){var pct=Math.round(rideInt172()*100);return '<div id="woPrevInt" role="group" aria-label="Anstrengung"><span class="wpi-lab">Anstrengung</span><button type="button" data-preint="-10" aria-label="Anstrengung minus 10 Prozent">−</button><span class="wpi-val" id="woPrevIntV">'+pct+' %</span><button type="button" data-preint="10" aria-label="Anstrengung plus 10 Prozent">+</button></div>'}

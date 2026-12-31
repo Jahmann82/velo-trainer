@@ -118,6 +118,32 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
   ok(noHr.fallback && /Pulssensor/.test(noHr.sub + ' ' + noHr.toast), 'Ohne Pulssensor: Hinweis und Fahrt ohne Pulsregelung', noHr);
   await b.ev("sim.on=true;true");
 
+  const overlapFn = `(function(){
+    var hit=function(a,b){if(!a||!b)return false;var A=a.getBoundingClientRect(),B=b.getBoundingClientRect();if(A.width<2||B.width<2||getComputedStyle(a).display==='none'||getComputedStyle(b).display==='none')return false;return A.left<B.right-1&&B.left<A.right-1&&A.top<B.bottom-1&&B.top<A.bottom-1};
+    var snd=document.getElementById('sndBtn'),list=document.getElementById('woList'),chip=document.getElementById('woListChip');
+    var cad=document.getElementById('hCadSub'),marks=document.querySelectorAll('#tCad .rng-mark');
+    var lr=list.getBoundingClientRect();
+    return {sndList:hit(snd,list),sndChip:hit(snd,chip),listW:Math.round(lr.width),cad:cad?cad.textContent:'',marks:marks.length,mark:marks[0]?marks[0].textContent:'',chip:chip?chip.textContent:'',chipCut:chip&&chip.scrollWidth>chip.clientWidth+1};
+  })()`;
+  await b.ev("VT.endRide(false);VT.startRide({mode:'erg',route:'coast',wo:'short'});R.cd=0;sim.cad=85;feed('cad','sim',85);R.wo.i=2;R.wo.t=10;updHUD();rideHud176.range();true");
+  await sleep(200);
+  const dsk = await b.ev(overlapFn);
+  ok(!dsk.sndList && !dsk.sndChip, 'Desktop: Tonknopf überdeckt weder Segmentliste noch Chip', dsk);
+  ok(dsk.cad === 'U/min' && dsk.marks === 1, 'Kadenz zeigt das Zielzeichen nur einmal', dsk);
+
+  await b.ev("R.paused=true;true");
+  await b.size(390, 844, 2, true);
+  await sleep(250); await b.ev("updHUD();true"); await sleep(200);
+  const por = await b.ev(overlapFn);
+  ok(!por.sndList && !por.sndChip && !por.chipCut && /Segmente/.test(por.chip), 'Hochformat: Tonknopf überdeckt Liste und Chip nicht, Chip bleibt lesbar', por);
+  ok(por.listW >= 170 && por.listW <= 190, 'Hochformat: Segmentliste ist etwa 180 px breit', por);
+
+  await b.size(844, 390, 2, true);
+  await sleep(250); await b.ev("updHUD();true"); await sleep(200);
+  const lan = await b.ev(overlapFn);
+  ok(!lan.sndList && !lan.sndChip, 'Querformat: Tonknopf überdeckt weder Segmentliste noch Chip', lan);
+
+  await b.size(1280, 720, 1, false);
   const layout = await b.ev(`(function(){
     var list=document.getElementById('woList'),pc=document.getElementById('prof');
     var lr=list.getBoundingClientRect(),pr=pc.getBoundingClientRect();

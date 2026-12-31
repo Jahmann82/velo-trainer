@@ -75,6 +75,9 @@ function hrModeBegin176(cfg){
 }
 function hrModeTick176(dt){
  if(!R||R.ended||!R.cfg||R.cfg.mode!=='hr'||R.paused)return;
+ HRCTL176.acc=(HRCTL176.acc||0)+(dt||0.1);
+ if(HRCTL176.acc<0.25)return;
+ dt=HRCTL176.acc;HRCTL176.acc=0;
  var hr=typeof cur==='function'?cur('hr'):{v:0,src:''};
  if(!(hr.v>0)||!hr.src){
   HRCTL176.miss=(HRCTL176.miss||0)+(dt||0.1);
@@ -93,13 +96,13 @@ function updHrModeHud176(){
  if(!R||!R.cfg||R.cfg.mode!=='hr')return;
  var band=hrModeTarget176(),sub=document.getElementById('hHrZ'),seg=document.getElementById('hSegNow');
  if(R.hrFallback){
-  if(sub)sub.textContent='Kein Pulssensor';
+  if(sub&&sub.textContent!=='Kein Pulssensor')sub.textContent='Kein Pulssensor';
   return;
  }
- if(band&&sub)sub.textContent=(band.z?('Z'+band.z+' · '):'')+Math.round(band.lo)+'–'+Math.round(band.hi)+' bpm';
+ if(band&&sub){var hrTxt=(band.z?('Z'+band.z+' · '):'')+Math.round(band.lo)+'–'+Math.round(band.hi)+' bpm';if(sub.textContent!==hrTxt)sub.textContent=hrTxt}
  if(!trainerErgReady176()&&band){
   var hr=cur('hr').v,hint=hrHint176(hr,band);
-  if(seg&&hint)seg.textContent=(seg.textContent||'')+' · '+hint+(R.hrW?(' · Ziel '+R.hrW+' W'):'');
+  if(seg&&hint){var base=(seg.textContent||'').replace(/ · (halten|kräftiger|lockerer).*$/,'');var next=base+' · '+hint+(R.hrW?(' · Ziel '+R.hrW+' W'):'');if(seg.textContent!==next)seg.textContent=next}
  }
 }
 function renderHrSetup176(){
