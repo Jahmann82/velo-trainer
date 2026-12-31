@@ -181,32 +181,65 @@ function geoLake(D,x,z,h){
 function geoRiv(D,x,z){if(!D.riv)return false;var L=D.riv.get(Math.floor(x/64)*65536+Math.floor(z/64));if(!L)return false;
  for(var k=0;k<L.length;k++){var s=L[k];if(distPtSeg(x,z,s[0],s[1],s[2],s[3]).d<s[4]+3)return true}return false}
 function geoIn(p,x,y){var inn=false;for(var i=0,j=p.length-1;i<p.length;j=i++){if((p[i][1]>y)!==(p[j][1]>y)&&x<(p[j][0]-p[i][0])*(y-p[i][1])/(p[j][1]-p[i][1])+p[i][0])inn=!inn}return inn?1:0}
-/* Gelände nahe der Strasse: DEM, an die Fahrbahn angeglichen */
-function geoRoadH(D,x,z){
- var r=D.r,dem=geoDem(D,x,z),F=geoFarAt(D,x,z);
+/* Fahrbahnhalbbreite und Korridor: Fahrbahnbreite + 1 m, plus weicher Übergang. */
+function geoHalfW(r,i){i=Math.max(0,Math.min(r.n-1,i|0));return r.roadHalf?r.roadHalf[i]:3.15}
+function geoCorrW(r,i){return geoHalfW(r,i)*2+1}
+/* Nächster Fahrbahnschenkel. In Kehren gewinnt der kleinere Grundrissabstand; bei gleichem Abstand der Schenkel, dessen Höhe zum DEM passt. */
+function geoRoadHit(D,x,z){
+ var r=D.r,dem=geoDem(D,x,z),F=geoFarAt(D,x,z),gx=Math.floor(x/32),gz=Math.floor(z/32);
+ var best=1e9,bi=-1,sw=0,so=0,RR=72*72,cands=[],a,b,q,k,dx,dz,d2;
  if(dem===null)dem=r.el[F?F[1]:nearestRoad1651(r,x,z).i]-20;
- if(!F||F[0]>130*130)return {y:geoWaterCut(D,x,z,dem),d:1e3,i:F?F[1]:-1,e:dem};
- var gx=Math.floor(x/32),gz=Math.floor(z/32),best=1e9,bi=-1,sw=0,so=0,RR=64*64;
- for(var a=-2;a<=2;a++)for(var b=-2;b<=2;b++){var arr=D.rh.get((gx+a)*65536+gz+b);if(!arr)continue;
-  for(var q=0;q<arr.length;q++){var k=arr[q],dx=x-r.mx[k],dz=z+r.my[k],d2=dx*dx+dz*dz;if(d2>RR)continue;if(d2<best){best=d2;bi=k}
-   var f=1-d2/RR,w=f*f/((d2+80)*(d2+80));sw+=w;so+=w*D.off[k]}}
- if(bi<0)return {y:geoWaterCut(D,x,z,dem),d:1e3,i:F[1],e:dem};
- var d=1e9,e=r.el[bi],ni=bi;
- for(var jj=Math.max(0,bi-2);jj<Math.min(r.n-1,bi+2);jj++){var ds=distPtSeg(x,z,r.mx[jj],-r.my[jj],r.mx[jj+1],-r.my[jj+1]);if(ds.d<d){d=ds.d;e=r.el[jj]+(r.el[jj+1]-r.el[jj])*ds.t;ni=jj}}
- var inf=clamp(1-(d-6)/52,0,1);inf=inf*inf*(3-2*inf);
- var base=dem+so/sw*inf,t=clamp((d-4.6)/9,0,1);t=t*t*(3-2*t);
- var y=(e-.06)*(1-t)+base*t,lim=Math.max(0,d-4.6)*.9;y=clamp(y,e-.06-lim,e-.06+lim);
- if(d>6&&D.lakes)y=geoWaterCut(D,x,z,y);
- return {y:y,d:d,i:ni,e:e}}
+ for(a=-3;a<=3;a++)for(b=-3;b<=3;b++){var arr=D.rh.get((gx+a)*65536+gz+b);if(!arr)continue;
+  for(q=0;q<arr.length;q++){k=arr[q];dx=x-r.mx[k];dz=z+r.my[k];d2=dx*dx+dz*dz;if(d2>RR)continue;
+   if(d2<best){best=d2;bi=k}
+   var f=1-d2/RR,w=f*f/((d2+80)*(d2+80));sw+=w;so+=w*D.off[k];
+   if(d2<40*40)cands.push(k)}}
+ if(bi<0)return {d:1e3,i:F?F[1]:-1,e:dem,dem:dem,sw:0,so:0};
+ var d=1e9,e=r.el[bi],ni=bi,tieD=1e9,tieE=e,tieI=bi;
+ function consider(j0,j1){for(var jj=j0;jj<j1;jj++){var ds=distPtSeg(x,z,r.mx[jj],-r.my[jj],r.mx[jj+1],-r.my[jj+1]);
+   var ee=r.el[jj]+(r.el[jj+1]-r.el[jj])*ds.t;
+   if(ds.d<d-0.35){d=ds.d;e=ee;ni=jj;tieD=ds.d;tieE=ee;tieI=jj}
+   else if(ds.d<d+1.2&&Math.abs(jj-ni)>8&&Math.abs(ee-dem)<Math.abs(e-dem)-0.4){d=ds.d;e=ee;ni=jj}}}
+ consider(Math.max(0,bi-8),Math.min(r.n-1,bi+8));
+ for(q=0;q<cands.length;q++){k=cands[q];if(Math.abs(k-bi)<10)continue;consider(Math.max(0,k-2),Math.min(r.n-1,k+3))}
+ return {d:d,i:ni,e:e,dem:dem,sw:sw,so:so}}
+/* Gelände im Strassenkorridor auf Fahrbahnhöhe, seitlich weich in den Hang. Anschnitt bergseits, Schüttung talseits. */
+function geoRoadH(D,x,z){
+ var hit=geoRoadHit(D,x,z),dem=hit.dem,d=hit.d,e=hit.e,r=D.r;
+ if(d>90)return {y:geoWaterCut(D,x,z,dem),d:d,i:hit.i,e:dem};
+ var base=dem+(hit.sw?hit.so/hit.sw:0),corr=geoCorrW(r,hit.i),blend=base>e?12:18;
+ var y;
+ if(d<=corr)y=e-.04;
+ else{var t=clamp((d-corr)/blend,0,1);t=t*t*(3-2*t);y=(e-.04)*(1-t)+base*t}
+ /* Zweiter Schenkel: ausserhalb des eigenen Korridors darf der tiefere Schenkel die Fläche deckeln, die Mittellinie bleibt. */
+ if(d>1.2){var gx=Math.floor(x/32),gz=Math.floor(z/32);
+  for(var a=-2;a<=2;a++)for(var b=-2;b<=2;b++){var arr=D.rh.get((gx+a)*65536+gz+b);if(!arr)continue;
+   for(var q=0;q<arr.length;q++){var k=arr[q];if(Math.abs(k-hit.i)<12)continue;
+    var ds=distPtSeg(x,z,r.mx[k],-r.my[k],r.mx[Math.min(r.n-1,k+1)],-r.my[Math.min(r.n-1,k+1)]);
+    var c2=geoCorrW(r,k);if(ds.d>c2+14)continue;
+    var ee=r.el[k],cap=ds.d<=c2?ee-.04:ee-.04+(ds.d-c2)*.08;
+    if(cap<y)y=cap}}}
+ if(d>corr&&D.lakes)y=geoWaterCut(D,x,z,y);
+ return {y:y,d:d,i:hit.i,e:e}}
 function geoWaterCut(D,x,z,y){if(!D.lakes)return y;var lv=geoLake(D,x,z,y);return lv?Math.min(y,lv-1.6):y}
 
 /* Nahfeld: festes Raster, an dem auch alle Modelle ausgerichtet werden */
 var _geoAlpH=gfxGpxAlpH;gfxGpxAlpH=function(r,x,z){return r._geo?geoRoadH(r._geo,x,z):_geoAlpH(r,x,z)};
+/* Jeder Schenkel deckelt die Fläche, deren Zelle seinen Korridor schneiden kann.
+   Sonst zieht der höhere Kehrenschenkel das Raster über die tiefere Fahrbahn. */
+function geoLegCap(D,x,z,y,margin){
+ var r=D.r,gx=Math.floor(x/32),gz=Math.floor(z/32),a,b,q,k,ds,corr;
+ for(a=-3;a<=3;a++)for(b=-3;b<=3;b++){var arr=D.rh.get((gx+a)*65536+gz+b);if(!arr)continue;
+  for(q=0;q<arr.length;q++){k=arr[q];
+   ds=k<r.n-1?distPtSeg(x,z,r.mx[k],-r.my[k],r.mx[k+1],-r.my[k+1]).d:Math.hypot(x-r.mx[k],z+r.my[k]);
+   corr=geoCorrW(r,k);if(ds<=corr+margin)y=Math.min(y,r.el[k]-.03)}}
+ return y}
 function geoVert(D,gx,gz){
  var key=gx*100000+gz,v=D.vc.get(key);if(v)return v;
- var S=GEO.cell,h=geoRoadH(D,gx*S,gz*S),y=h.y;
- /* unter Fahrbahn und Böschung absenken, damit das Raster nie durch die Strasse stösst */
- if(h.d<13){var f=clamp((13-h.d)/5,0,1);y=y+(Math.min(y,h.e-.9)-1.2*f-y)*f}
+ var S=GEO.cell,x=gx*S,z=gz*S,h=geoRoadH(D,x,z),y=h.y,corr=h.i>=0?geoCorrW(D.r,h.i):7.3;
+ /* Korridor bleibt auf Fahrbahnhöhe. Die 8-m-Zelle darf die Fahrbahn beim Interpolieren nicht überragen. */
+ if(h.d<corr+S*1.5)y=Math.min(y,h.e-.03);
+ y=geoLegCap(D,x,z,y,S*1.5);
  v={h:h.y,d:h.d,y:y};D.vc.set(key,v);return v}
 function geoNearY(D,x,z){
  var S=GEO.cell,gx=Math.floor(x/S),gz=Math.floor(z/S),u=x/S-gx,v=z/S-gz,p00=geoVert(D,gx,gz).y,p11=geoVert(D,gx+1,gz+1).y;
@@ -218,7 +251,7 @@ var _geoShoulder=gfxGpxAlpShoulder;
 gfxGpxAlpShoulder=function(r,i,sd,t){
  if(!r._geo)return _geoShoulder(r,i,sd,t);
  var D=r._geo,TL=terrLim1651(r),lim=sd<0?TL.L[i]:TL.R[i],out=Math.min(14,Math.max(5.2,lim*.95));
- var C=rpos(r,i),R0=rright(r,i),a=4.4+(out-4.4)*t,o=sd*a,x=C[0]+R0[0]*o,z=C[2]+R0[2]*o,s=t*t*(3-2*t);
+ var C=rpos(r,i),R0=rright(r,i),edge=4.4*gfxGpxAlpK(r,i,sd),a=edge+(Math.max(out,edge+.3)-edge)*t,o=sd*a,x=C[0]+R0[0]*o,z=C[2]+R0[2]*o,s=t*t*(3-2*t);
  var m=geoNearY(D,x,z),H=geoRoadH(D,x,z).y,y0=C[1]-.06;
  if(t>=1)return [x,m-.08,z,a,H];
  var y=y0+(H-y0)*s;var k2=clamp((t-.5)/.5,0,1);y=y+(m-.08-y)*k2*k2;
@@ -625,6 +658,23 @@ function geoTex(T){
  return T.tex=t}
 function geoUpload(t){try{if(t&&G.R.initTexture)G.R.initTexture(t)}catch(e){}}
 
+/* Fern-LOD: Korridor auf Fahrbahnhöhe, Rand so tief, dass die grobe Zelle die Fahrbahn nicht überragt. */
+function geoFarSurfH(D,x,z,st,drop){
+ var h=geoDem(D,x,z);if(h===null)h=D.r.el[0];
+ h=geoWaterCut(D,x,z,h)-(drop||0);
+ return geoFarCarve(D,x,z,h,st||32)}
+function geoFarY(D,x,z){
+ var st=32,gx=Math.floor(x/st),gz=Math.floor(z/st),u=x/st-gx,v=z/st-gz;
+ var h00=geoFarSurfH(D,gx*st,gz*st,st,1.5),h10=geoFarSurfH(D,(gx+1)*st,gz*st,st,1.5),h01=geoFarSurfH(D,gx*st,(gz+1)*st,st,1.5),h11=geoFarSurfH(D,(gx+1)*st,(gz+1)*st,st,1.5);
+ if(u>=v)return h00+u*(h10-h00)+v*(h11-h10);
+ return h00+v*(h01-h00)+u*(h11-h01)}
+function geoFarCarve(D,x,z,h,st){
+ var hit=geoRoadH(D,x,z),margin=(st||32)*1.6;
+ if(hit.d<=geoCorrW(D.r,Math.max(0,hit.i))+margin){
+  var corr=geoCorrW(D.r,hit.i),road=hit.e-.03;
+  if(hit.d<=corr)h=Math.min(h,road);
+  else{var t=clamp((hit.d-corr)/margin,0,1);t=t*t*(3-2*t);var cap=road+(hit.d-corr)*.04;h=Math.min(h,cap+(h-cap)*t)}}
+ return geoLegCap(D,x,z,h,margin)}
 /* Fernstufen der LOD-Kette. Unter dem Korridor tiefer gelegt. */
 var GEO_FARN=[32,48,64];
 function geoFarJob(D,T){
@@ -633,7 +683,7 @@ function geoFarJob(D,T){
  return function(){
   for(var c=0;c<16&&j<=N+1;c++,j++)for(var i=-1;i<=N+1;i++){var x=ox+i*st,z=oz+j*st,h=geoDem(D,x,z);if(h===null)h=geoTileH(T,x,z);
    h=geoWaterCut(D,x,z,h)-drop;
-   if(D.cor.m.has(Math.floor(x/B)*65536+Math.floor(z/B))){var F=geoFarAt(D,x,z);if(F&&F[0]<200*200)h=Math.min(h,D.r.el[F[1]]-sink*.5);h-=sink+st*.25}
+   h=geoFarCarve(D,x,z,h,st);
    H2[(j+1)*Q+i+1]=h}
   if(j<=N+1)return false;
   if(T.L<2)for(var v=0;v<=N;v+=4)for(var u=0;u<=N;u+=4){var vv=geoCast(D,ox+u*st,H2[(v+1)*Q+u+1]+2,oz+v*st,Math.max(32,st));
@@ -759,6 +809,27 @@ function geoPlantJob(W,b){
   for(var c=0;c<2;c++){var a0=P[k+7+c],a1=P[k+GEO_ST+7+c],a2=P[k+(N+1)*GEO_ST+7+c],a3=P[k+(N+2)*GEO_ST+7+c];b.mo[q*2+c]=(a0*(1-fu)+a1*fu)*(1-fv)+(a2*(1-fu)+a3*fu)*fv}}
  W.blocks.set(e.key,b);geoBorn(W,b,ox,oz,B);return true}}
 
+
+/* Kehre: Stützmauer und Steinkante auf der Aussenseite. */
+function geoHairpinTurn(r,i){
+ var i0=Math.max(0,i-3),i1=Math.min(r.n-1,i+3),a=rpos(r,i0),b=rpos(r,i),c=rpos(r,i1);
+ var ax=b[0]-a[0],az=b[2]-a[2],bx=c[0]-b[0],bz=c[2]-b[2],la=Math.hypot(ax,az)||1,lb=Math.hypot(bx,bz)||1;
+ var cross=(ax/la)*(bz/lb)-(az/la)*(bx/lb);
+ return {k:clamp(Math.abs(cross)/.42,0,1),out:cross>0?-1:1}}
+function geoHairpinWall(A,r,i,j,O){
+ var T=geoHairpinTurn(r,i);if(T.k<.28||j>=r.n)return;
+ var sd=T.out,R0=rright(r,i),R1=rright(r,j),C0=rpos(r,i),C1=rpos(r,j),D=r._geo;
+ /* Ausserhalb der Fahrbahnkante: niedrige Steinkante, darunter die Stützmauer bis zum Hang. */
+ var w0=4.4*gfxGpxAlpK(r,i,sd)+.22,w1=4.4*gfxGpxAlpK(r,j,sd)+.22;
+ function pt(C,R,w,dy){return [C[0]+R[0]*sd*w-O[0],C[1]+dy-O[1],C[2]+R[2]*sd*w-O[2]]}
+ function drop(C,R,w){if(!D)return 1.1;var y=geoNearY(D,C[0]+R[0]*sd*(w+1.4),C[2]+R[2]*sd*(w+1.4));return clamp(C[1]-y,.35,2.2)}
+ var h=.28,d0=drop(C0,R0,w0),d1=drop(C1,R1,w1);
+ var a=pt(C0,R0,w0,.02),b=pt(C1,R1,w1,.02),c=pt(C1,R1,w1,h),d=pt(C0,R0,w0,h);
+ qd(A,a,b,c,d,[.62,.58,.52],MAT_WALL);
+ var e=pt(C0,R0,w0+.28,h),f=pt(C1,R1,w1+.28,h);
+ qd(A,d,c,f,e,[.56,.53,.47],MAT_WALL);
+ var g=pt(C0,R0,w0+.28,-d0),k=pt(C1,R1,w1+.28,-d1);
+ qd(A,e,f,k,g,[.50,.47,.42],MAT_WALL)}
 /* ---------- Strassenabschnitte ---------- */
 function geoSecJob(W,s){
  var D=W.D,r=D.r,n=GEO.sec,i0=s*n,i1=Math.min(r.n-1,i0+n),O=rpos(r,i0),see=isGfxGpxSee(r),TA=geoAlp(r);
@@ -782,7 +853,8 @@ function geoSecJob(W,s){
       if(q<4)qd(A,a,b,c,d,q===0?rd:[1,1,1],q===0?MAT_ROAD:MAT_GRAVEL);
       else{var qa=sv(i,sd,q),qb=sv(i,sd,q+1),qc=sv(j,sd,q+1),qd2=sv(j,sd,q);if(sd<0)sec.sh.push(qa,qb,qc,qa,qc,qd2);else sec.sh.push(qa,qc,qb,qa,qd2,qc)}}
      qd(A,P(i,sd*2.86,.03),P(i,sd*3.04,.03),P(j,sd*3.04,.03),P(j,sd*2.86,.03),[1,1,1],.99)}
-    if(i%2===0&&!(r.roadHalf&&r.roadHalf[i]<2.3)){var c0=P(i,-.08,.03),c1=P(i,.08,.03),c2=P(j,.08,.03),c4=P(j,-.08,.03);qd(A,c0,c1,geoMix3(c1,c2,.6),geoMix3(c0,c4,.6),[1,1,1],.99)}}
+    if(i%2===0&&!(r.roadHalf&&r.roadHalf[i]<2.3)){var c0=P(i,-.08,.03),c1=P(i,.08,.03),c2=P(j,.08,.03),c4=P(j,-.08,.03);qd(A,c0,c1,geoMix3(c1,c2,.6),geoMix3(c0,c4,.6),[1,1,1],.99)}
+    if(isGfxGpxGotthard(r))geoHairpinWall(A,r,i,j,O)}
    if(k>=i1){stage=1;k=i0}return false}
   A=sec.ob||(sec.ob=[]);
   if(stage===1){

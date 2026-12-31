@@ -28,7 +28,7 @@ function trackRoute(def){var p=def.pts,lat0=p[0][0]*Math.PI/180,kx=Math.cos(lat0
  if(def.builtin&&!loop){
   /* v0.16.144: Strasse liegt genau auf der GPX-Linie (höchstens 1 m Ausrundung in Knicken), passend zum Geländemodell */
   var xs=smoothArr(x,1,false),ys=smoothArr(y,1,false);
-  for(i=1;i<NR-1;i++){var ox=xs[i]-x[i],oy=ys[i]-y[i],od=Math.hypot(ox,oy),of=od>1?1/od:1;xs[i]=x[i]+ox*of;ys[i]=y[i]+oy*of}
+  for(i=1;i<NR-1;i++){var ox=xs[i]-x[i],oy=ys[i]-y[i],od=Math.hypot(ox,oy),lim=def.id==='ch_gotthard'?.25:1,of=od>lim?lim/od:1;xs[i]=x[i]+ox*of;ys[i]=y[i]+oy*of}
   xs[0]=x[0];ys[0]=y[0];xs[NR-1]=x[NR-1];ys[NR-1]=y[NR-1];x=xs;y=ys}
  else{var xRaw=x,yRaw=y;x=smoothArr(smoothArr(x,3,loop),3,loop);y=smoothArr(smoothArr(y,3,loop),3,loop);
   /* Rüetschberg: Anzeige tastet alle SEG Meter ab. Glättung höchstens 1 m neben der GPX-Linie, sonst schneidet die Strasse die Kehre. */

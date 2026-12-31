@@ -20,7 +20,7 @@ jobs:
         # Wandzeit ≈ max(Shard) + Setup. Zeiten aus CI (m6 nach FPS-Kürzung ~3–4 Min).
         shard:
           - id: m6
-            tests: run-test-m6.js run-test-v16144-geo.js run-test-v170-geo-photo.js run-test-v171-geo-elev.js run-test-v173-strasse.js
+            tests: run-test-m6.js run-test-v16144-geo.js run-test-v170-geo-photo.js run-test-v171-geo-elev.js run-test-v173-strasse.js run-test-v175-korridor.js
           - id: a
             # ~385s (CI-Zeiten vor Parallelisierung)
             tests: >-

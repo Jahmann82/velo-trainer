@@ -9,12 +9,16 @@
 
 ## v0.17.5 – 31.12.2026 (Rüetschberg: Strasse auf der ganzen Runde)
 
+- **Kehren:** Die Tremola liegt auf der Veloland-Linie und damit auf der OSM-Fahrbahn (Abstand an den engen Bögen unter 0,05 m). Die Prüfung ≤ 1 m zur GPX bei gleicher Distanz bleibt. In den engen Bögen wird höchstens 0,25 m ausgerundet, damit der Radius nicht weggeglättet wird. Der Innenrand wird nur dort breiter, wo die Kante auf dem eigenen Schenkel bleibt (höchstens 4,48 m). Dazu Querneigung, aussen Stützmauer und Steinkante, Anschnitt innen und Schüttung aussen. Kamera und Fahrer gleiten weicher durch die Kehre.
+- **Korridor:** Auf Gotthard, Brienzersee und Rüetschberg liegt das Gelände in Fahrbahnbreite + 1 m auf Fahrbahnhöhe und geht seitlich in den Hang über (Anschnitt bergseits, Schüttung talseits). Nahmesh, Fern-LOD und Blockkanten nutzen dieselbe Höhe. `run-test-v175-korridor.js` prüft alle 5 m: kein Geländepunkt im Korridor höher als Fahrbahn + 0,05 m.
+
+
 - **Sprung:** Nach einem Seek (Test, Profil, Weiterfahren) blieb die Anzeige auf dem alten Physikstand. Geo plante die vorherige Stelle, und beim Nachziehen entstanden Objekte innerhalb 300 m. Liegt `R.dist` mehr als 25 m neben dem Physikstand, wird der Stand nachgezogen. Die 300-m-Prüfung in `run-test-v16144-geo.js` bleibt. Der Bichelsee-Uferschnitt wird bei km 5,8 gemessen, weil die neue OSM-Linie den See dort erreicht (vorher km 6,5 auf der längeren BRouter-Runde).
 - **Rüetschberg-Linie:** BRouter-Hin-und-zurück entfernt. Die Mittellinie folgt der OSM-Fahrbahn, inklusive Kreiseln in Bichelsee und Aadorf, statt Sehnen über die Kurven. Die Runde ist ~20,6 km. Samples alle 5 m, Ausrundung höchstens 1 m neben dieser Linie.
 - **Breite:** Halbbreite nach OSM-highway entlang der ganzen Runde (Radweg schmal, Hauptstrasse breit). Wechsel laufen über etwa 40 m aus. Auf schmalen Wegen keine Mittellinie. Wo zwei Fahrbahnen näher als die gezeichnete Breite liegen (Kreiselausfahrt Bichelsee), bleibt die Kante auf dem eigenen Schenkel.
 - **Höhe:** Fahrbahn weiter aus swissALTI3D, leicht geglättet (Median5 + Fenster 5 zweimal), damit keine Steigungssprünge > 3 %/10 m entstehen. Bei km 11,17 fällt das Roh-DEM unter der Fahrbahn um gut 4 m und kommt zurück; die Strasse überbrückt diese Senke (Abweichung lokal bis 3,2 m, Mittel 0,14 m).
 - **Test:** `run-test-v173-strasse.js` prüft die ganze Runde: Höhe gegen swissALTI3D, Höhensprünge, Knicke, Breite, See und Häuser.
-- **Handy-Leistung:** Auf dem Handy mit `devicePixelRatio > 1` zeichnet Auto höchstens mit 0,8× und ohne MSAA (bisher 1,25× mit MSAA). Mit der alten Einstellung blieb ein SwiftShader-Hänger von etwa 500 ms im 40-Bild-Mittel der phone3d-Messung und schob `renderMs` über 8 ms. Stufe 0, Sichtweite und Sprites bleiben. Die Prüfung `renderMs < 10` in `run-test-m6.js` bleibt unverändert. Hohe Qualität behält MSAA und bis zu 1,5×. Bei `devicePixelRatio` 1 ändert sich die Auflösung nicht.
+- **Handy-Leistung:** Auf dem Handy mit `devicePixelRatio > 1` zeichnet Auto mit 0,8× und ohne MSAA (bisher 1,25× mit MSAA). Die Zeichenfläche bleibt auf allen Auto-Stufen bei 0,8×, damit das Zurücksetzen auf Stufe 0 den SwiftShader-Puffer nicht neu anlegt. Sichtweite und Sprites folgen weiter der Stufe. Die Prüfung `renderMs < 10` in `run-test-m6.js` bleibt unverändert. Hohe Qualität behält MSAA und bis zu 1,5×. Bei `devicePixelRatio` 1 ändert sich die Auflösung nicht.
 - **Version:** Die Strassenarbeit war als 0.17.3 geplant. Main steht auf 0.17.4, und `run-test-v174-ride-hud.js` verlangt Version ≥ 0.17.4, deshalb trägt dieser Stand 0.17.5.
 
 

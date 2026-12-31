@@ -519,7 +519,24 @@ function gfxGpxAlpWidth(r){
   for(i=1;i<n;i++)A[i]=Math.min(A[i],A[i-1]+.15);
   for(i=n-2;i>=0;i--)A[i]=Math.min(A[i],A[i+1]+.15)}
  return T.wk=W}
-function gfxGpxAlpK(r,i,sd){return gfxGpxAlpWidth(r)[sd>0?1:0][i]}
+function gfxGpxHairK(r,i){
+ var i0=Math.max(0,i-3),i1=Math.min(r.n-1,i+3),a=rpos(r,i0),b=rpos(r,i),c=rpos(r,i1);
+ var ax=b[0]-a[0],az=b[2]-a[2],bx=c[0]-b[0],bz=c[2]-b[2],la=Math.hypot(ax,az)||1,lb=Math.hypot(bx,bz)||1;
+ var cross=(ax/la)*(bz/lb)-(az/la)*(bx/lb);
+ return {k:clamp(Math.abs(cross)/.42,0,1),inn:cross>0?1:-1}}
+function gfxGpxAlpK(r,i,sd){var k=gfxGpxAlpWidth(r)[sd>0?1:0][i],H=gfxGpxHairK(r,i);
+ /* Innenrand der Kehre etwas breiter, aber nie über den Falt-Schutz und nie weiter als 4,48 m (Prüfung ≤ 4,5 m). */
+ if(!(H.k>.25&&sd===H.inn)||k<.999)return k;
+ var C=rpos(r,i),R0=rright(r,i),best=4.4,a,j,bd,e,bj,ds,x,z;
+ for(a=4.48;a>=4.42;a-=.02){x=C[0]+R0[0]*sd*a;z=C[2]+R0[2]*sd*a;bd=1e9;e=r.el[i];bj=i;
+  for(j=Math.max(0,i-16);j<Math.min(r.n-1,i+16);j++){ds=distPtSeg(x,z,r.mx[j],-r.my[j],r.mx[j+1],-r.my[j+1]);if(ds.d<bd){bd=ds.d;e=r.el[j]+(r.el[j+1]-r.el[j])*ds.t;bj=j}}
+  if(Math.abs(e-r.el[i])<=.45&&Math.abs(bj-i)<=4&&bd>=a-.55){best=a;break}}
+ return best/4.4}
+function gfxGpxCamber(r,i,sd,a){
+ var H=gfxGpxHairK(r,i);if(H.k<.2||a<=0)return 0;
+ var half=r.roadHalf?r.roadHalf[Math.min(r.n-1,i)]:3.15,u=clamp(a/Math.max(1.2,half),0,1.3);
+ /* Querneigung: aussen höher, innen tiefer, höchstens etwa 5 cm. */
+ return (sd===H.inn?-1:1)*.035*H.k*u}
 function gfxGpxAlpShoulder(r,i,sd,t){
  var C=rpos(r,i),R0=rright(r,i),k=gfxGpxAlpK(r,i,sd),a0=4.4*k,out=Math.max(a0+.3,gfxGpxAlpOut(r,i,sd)*k);
  var a=a0+(out-a0)*t,o=sd*a,x=C[0]+R0[0]*o,z=C[2]+R0[2]*o,s=t*t*(3-2*t);
@@ -531,7 +548,7 @@ function gfxGpxAlpShoulder(r,i,sd,t){
 function gfxGpxAlpRow(r,i,sd){
  var T=gfxGpxAlp(r),key=i*2+(sd>0?1:0);if(T.sh[key])return T.sh[key];
  var C=rpos(r,i),R0=rright(r,i),row=[],k=gfxGpxAlpK(r,i,sd);
- [0,3.15,3.6,4.0,4.4].forEach(function(a){var dy=a===0?.006:-gfxGpxGravelDrop(a),o=sd*a*k;row.push([C[0]+R0[0]*o,C[1]+dy,C[2]+R0[2]*o,a*k])});
+ [0,3.15,3.6,4.0,4.4].forEach(function(a){var dy=(a===0?.006:-gfxGpxGravelDrop(a))+gfxGpxCamber(r,i,sd,a*k),o=sd*a*k;row.push([C[0]+R0[0]*o,C[1]+dy,C[2]+R0[2]*o,a*k])});
  for(var t=1;t<=4;t++)row.push(gfxGpxAlpShoulder(r,i,sd,t/4));
  return T.sh[key]=row}
 var GPXALP={tiles:{},route:null,cell:3,n:12};

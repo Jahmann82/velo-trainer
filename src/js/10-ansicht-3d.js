@@ -53,8 +53,9 @@ function t3Load(){if(T3.st)return;T3.st=1;try{import(THREE_URL).then(function(m)
 function glInit(){if(G.ok!==null)return G.ok;if(T3.st!==2){t3Load();if(T3.st===3){G.ok=false;return false}return undefined}
  G.ok=false;var c=null;try{var TH=window.THREE;TH.ColorManagement.enabled=false;
  c=document.createElement('canvas');c.id='gl';c.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:none';$('#cv').parentNode.insertBefore(c,$('#cv'));
- var ctx=c.getContext('webgl2',{antialias:S.q3d!==1,alpha:false,depth:true,stencil:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false});if(!ctx){c.parentNode.removeChild(c);dlog('3D: kein WebGL2');return false}
- var rd=new TH.WebGLRenderer({canvas:c,context:ctx,antialias:S.q3d!==1,alpha:false,depth:true,stencil:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false});
+ var aa=S.q3d===2||(S.q3d!==1&&!(portraitPhone()&&(window.devicePixelRatio||1)>1)); /* v0.17.5: Handy-Auto ohne MSAA, sonst stockt SwiftShader */
+ var ctx=c.getContext('webgl2',{antialias:aa,alpha:false,depth:true,stencil:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false});if(!ctx){c.parentNode.removeChild(c);dlog('3D: kein WebGL2');return false}
+ var rd=new TH.WebGLRenderer({canvas:c,context:ctx,antialias:aa,alpha:false,depth:true,stencil:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false});
  rd.outputColorSpace=TH.LinearSRGBColorSpace;rd.toneMapping=TH.NoToneMapping;rd.setPixelRatio(1);rd.autoClear=true;rd.sortObjects=true;
  G.R=rd;G.gl=rd.getContext();G.cv=c;G.scene=new TH.Scene();G.scene.matrixWorldAutoUpdate=false;G.cam3=new TH.Camera();T3.cc=new TH.Color();t3Mats();
  c.addEventListener('webglcontextlost',function(e){e.preventDefault();G.fail=true;dlog('3D: WebGL-Kontext verloren');glShow(false);if(!GLFAIL_MSG){GLFAIL_MSG=true;toast('3D-Ansicht unterbrochen – Meldung statt Landschaft',3500)}});
@@ -254,7 +255,9 @@ function ringMesh(th){var A=[],N=72,bg=th.bg,H={alps:[250,700],hills:[60,200],de
   var p0=[Math.cos(a0)*Rr,-40,Math.sin(a0)*Rr],p1=[Math.cos(a1)*Rr,-40,Math.sin(a1)*Rr],t0=[p0[0],h0,p0[2]],t1=[p1[0],h1,p1[2]],col=bg==='sea'&&Math.cos(a0)>0?cmix(far,[.1,.3,.5],.2):far;
   qd(A,p0,p1,t1,t0,col);if(bg==='alps'){var s0=[p0[0],h0*.82,p0[2]],s1=[p1[0],h1*.82,p1[2]];qd(A,s0,s1,t1,t0,[.93,.95,.98])}}return A}
 /* Qualität */
-function q3Apply(){var dpr=Math.min(window.devicePixelRatio||1,2);if(S.q3d===1){G.scale=.6;G.range=260;G.spr=false}else if(S.q3d===2){G.scale=Math.min(dpr,1.5);G.range=520;G.spr=true}else{var L=[[1,440,true],[.8,400,true],[.65,320,true],[.5,260,false]][G.lvl];G.scale=L[0]*Math.min(dpr,1.25);G.range=L[1];G.spr=L[2]}}
+function q3Apply(){var dpr=Math.min(window.devicePixelRatio||1,2);if(S.q3d===1){G.scale=.6;G.range=260;G.spr=false}else if(S.q3d===2){G.scale=Math.min(dpr,1.5);G.range=520;G.spr=true}else{var L=[[1,440,true],[.8,400,true],[.65,320,true],[.5,260,false]][G.lvl];
+ /* v0.17.5: Handy mit dpr>1 in Auto bleibt bei 0.8×. Die phone3d-Messung setzt Stufe 0 nach dem Aufwärmen zurück; eine kleinere Stufe würde die Zeichenfläche verkleinern und das Zurücksetzen auf 0 den SwiftShader-Puffer neu anlegen (oft >100 ms, Mittel dann über 8 ms). Sichtweite und Sprites folgen weiter der Stufe. dpr 1 bleibt unverändert. */
+ var phoneHi=portraitPhone()&&(window.devicePixelRatio||1)>1;var cap=phoneHi?.8:1.25;G.scale=(phoneHi?1:L[0])*Math.min(dpr,cap);G.range=L[1];G.spr=L[2]}}
 function q3Auto(dt){if(S.q3d!==0||R.cd>0||dt<=0||dt>250)return;G.ema+=(dt-G.ema)*.08;if(G.ema>21){G.slow+=dt;G.fast=0;if(G.slow>1500&&G.lvl<3){G.lvl++;G.slow=0;G.ema=16.7;dlog('3D-Qualität automatisch tiefer: Stufe '+G.lvl)}}else if(G.ema<14){G.fast+=dt;G.slow=0;if(G.fast>6000&&G.lvl>0){G.lvl--;G.fast=0}}else{G.slow=0;G.fast=0}}
 /* v0.16.76: Richtung/Rechtsvektor zwischen Nachbarsegmenten interpolieren – sonst springt der Yaw alle SEG Meter (abgehacktes Drehen in Kehren). Landscape-Mesh bleibt unverändert (nutzt rpos/rright direkt). */
 function sdist(r,d){var s=mod(d,r.len),f=s/SEG,i=Math.floor(f)%r.n,t=f-Math.floor(f),n=r.n,loop=isLoop(r),j=loop?(i+1)%n:Math.min(n-1,i+1),k=loop?(j+1)%n:Math.min(n-1,j+1),a=rpos(r,i),b=rpos(r,j),c=rpos(r,k);
@@ -380,7 +383,8 @@ function render3d(){var r=R.route,th=envTheme(r.theme),now=performance.now(),dt=
  }
  /* v0.16.124: Y mit-snappen/klemmen – Physik läuft weiter während Render-Stalls;
     XZ-only-Snap greift in geraden Anstiegen nicht → Kamera sonst unter der Fahrbahn. */
- if(!G.cam)G.cam=cam.slice();var ka=Math.min(1,dt/(phoneHp||deskHp?70:120));var yErr=Math.abs(G.cam[1]-cam[1]);for(var q=0;q<3;q++)G.cam[q]+=(cam[q]-G.cam[q])*(q===1?(yErr>0.6?1:ka*((phoneHp||deskHp)?.65:.9)):ka);if(Math.hypot(G.cam[0]-cam[0],G.cam[2]-cam[2])>((phoneHp||deskHp)?10:30)||yErr>0.85)G.cam=cam.slice();
+ if(!G.cam){G.cam=cam.slice();G.tgt=null}var ka=Math.min(1,dt/(phoneHp||deskHp?110:120));var yErr=Math.abs(G.cam[1]-cam[1]);for(var q=0;q<3;q++)G.cam[q]+=(cam[q]-G.cam[q])*(q===1?(yErr>0.6?1:ka*((phoneHp||deskHp)?.55:.9)):ka);if(Math.hypot(G.cam[0]-cam[0],G.cam[2]-cam[2])>((phoneHp||deskHp)?18:30)||yErr>1.1)G.cam=cam.slice();
+ if((phoneHp||deskHp)&&G.tgt){var kt=Math.min(1,dt/90);G.tgt[0]+=(tgt[0]-G.tgt[0])*kt;G.tgt[1]+=(tgt[1]-G.tgt[1])*kt;G.tgt[2]+=(tgt[2]-G.tgt[2])*kt;tgt=G.tgt}else G.tgt=tgt.slice();
  if(G.cam[1]<me.p[1]+1.35)G.cam[1]=me.p[1]+1.35;cam=G.cam;
  var _cdx=Math.hypot(tgt[0]-cam[0],tgt[2]-cam[2]);if(tgt[1]-cam[1]<-_cdx*.20)tgt[1]=cam[1]-_cdx*.20;
  var V=mLook([0,0,0],[tgt[0]-cam[0],tgt[1]-cam[1],tgt[2]-cam[2]],[0,1,0]),Pm=mPersp(fov,W/H,.7,3200);var VP=mMul(Pm,V);
