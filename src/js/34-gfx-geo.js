@@ -762,8 +762,13 @@ function geoPlantJob(W,b){
   var n0=A.length,px=h.x-ox,pz=h.z-oz,gy=geoGroundY(D,h.x,h.z);
   if(h.rb&&h.poly&&typeof rbFootprintHouse==='function'){
    var poly=h.poly.map(function(p){return [p[0]-ox,p[1]-oz]});
-   rbFootprintHouse(A,poly,gy,h.hh||h.fl*2.85,h.seed,Math.abs(h.off)<45?2:Math.abs(h.off)<75?1:0,h.kind||0);
+   var roadPt=null;if(rx.i>=0)roadPt=[r.mx[rx.i]-ox,-r.my[rx.i]-oz];
+   rbFootprintHouse(A,poly,gy,h.hh||h.fl*2.85,h.seed,Math.abs(h.off)<62?2:1,h.kind||0,roadPt);
    /* bodenSetz('haus'): höchste Ecke tragen, Füsse je Punkt 10 cm im Boden – robust bei grossen Grundrissen */
+   if(!bodenSetz(A,n0,BH,'house','haus'))return}
+  else if(tg&&typeof rbSpriteHouse==='function'){
+   var roadS=null;if(rx.i>=0)roadS=[r.mx[rx.i]-ox,-r.my[rx.i]-oz];
+   if(!rbSpriteHouse(A,h,r,ox,oz,gy,Math.abs(h.off)<45?2:1,roadS))return;
    if(!bodenSetz(A,n0,BH,'house','haus'))return}
   else{bzHouse(A,[px,gy,pz],h.a,h.w,h.fl,h.seed,Math.abs(h.off)<40?1:0);bzSeatHouse(A,n0,BH)}
   if(A.length===n0)return;
