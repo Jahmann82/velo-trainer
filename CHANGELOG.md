@@ -2,7 +2,8 @@
 
 - **Fahrer:** Die Legende mit Mitfahrern, Ghost und Gruppe ist wieder im Fahrt-HUD, mit Watt, W/kg und Abstand.
 - **Segmente:** Links steht die vertikale Liste aller geplanten Abschnitte mit Länge, Dauer, Zielwatt, % FTP und Zonenfarbe. Der aktuelle Abschnitt ist hervorgehoben, erledigte sind gedimmt, Restzeit und Restdistanz stehen in der Zeile. Die Anstrengung aktualisiert die Zielwatt sofort. Im Hochformat ist die Liste kompakt und einklappbar.
-- **Höhenprofil:** Unten wieder das Streckenprofil (DEM, neu nach `vt-elev-ready`) mit Position und farbigen Segmentflächen. Das Profil ist etwa 40 % höher als die schlanke Leiste aus 0.17.2. Oben bleiben Watt, Kadenz, Tempo, Zeit und Segment gross.
+- **Höhenprofil:** Unten wieder das Streckenprofil (DEM, neu nach `vt-elev-ready`) mit Position und farbigen Segmentflächen. Das Profil ist etwa 40 % höher als die schlanke Leiste aus 0.17.2. Oben bleiben Watt, Kadenz, Tempo, Zeit und Segment gross. Auf einer Route liegen Profil, Segmente und Positionsmarker auf derselben Distanzachse.
+- **Liste und Rampen:** Die Segmentliste scrollt den aktuellen Abschnitt in den sichtbaren Bereich. Rampen zeigen Watt- und Prozentbereich, zum Beispiel `100–140 W · 50–70 %`.
 - **Test:** `run-test-v174-ride-hud.js`. `run-test-v172-ride-hud.js` und `run-test-v1650-botwatt.js` prüfen die wieder sichtbare Fahrerliste und das höhere Profil.
 - **sw.js:** VERSION = App-Version.
 

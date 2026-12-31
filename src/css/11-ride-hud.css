@@ -45,6 +45,9 @@ html body:not(.tv)[data-scr=ride] #sndBtn{bottom:5.6rem!important}
 html body[data-scr=ride] #demoBar{bottom:5.4rem}
 html body[data-scr=ride] #sensWarn{bottom:5.6rem}
 body[data-scr=ride] #hBots{display:block;top:10.5rem;right:1.2rem;bottom:auto;z-index:5}
+html body[data-scr=ride] #toast,
+html body:not(.tv)[data-scr=ride] #toast,
+html body:not(.tv).wo166[data-scr=ride] #toast{top:auto!important;bottom:calc(5.4rem + env(safe-area-inset-bottom,0px))!important;font-size:1rem;max-width:min(22rem,72vw);padding:.28rem .7rem;height:auto}
 body[data-scr=ride] #woList.show{display:flex;left:1.2rem;top:10.5rem;width:16.5rem;max-height:min(16rem,calc(100vh - 16.5rem));z-index:5}
 body[data-scr=ride] #woList .wl-row{grid-template-columns:.32rem 1.2rem minmax(0,1fr);font-size:.95rem}
 body[data-scr=ride] #woList .wl-row .mt{white-space:normal}
@@ -89,6 +92,8 @@ body.tv[data-scr=ride] #woList .wl-row{font-size:1.15rem}
  html body:not(.tv)[data-scr=ride] #woList .wl-row{font-size:.82rem;padding:.22rem .3rem}
  html body:not(.tv)[data-scr=ride] #woList .wl-row .mt{font-size:.74rem}
  html body:not(.tv)[data-scr=ride] #woListChip.show{left:calc(.35rem + env(safe-area-inset-left,0px))!important;top:calc(12.1rem + env(safe-area-inset-top,0px))!important;bottom:auto!important}
+ html body:not(.tv)[data-scr=ride] #toast,
+ html body:not(.tv).wo166[data-scr=ride] #toast{top:auto!important;bottom:calc(4.5rem + env(safe-area-inset-bottom,0px))!important;font-size:.82rem;max-width:min(16rem,70vw);padding:.2rem .55rem;height:auto}
 }
 
 @media (orientation:landscape) and (max-height:500px){
@@ -101,7 +106,8 @@ body.tv[data-scr=ride] #woList .wl-row{font-size:1.15rem}
  html body:not(.tv)[data-scr=ride] #prof{left:calc(8px + env(safe-area-inset-left,0px))!important;right:calc(8px + env(safe-area-inset-right,0px))!important;width:calc(100% - 16px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))!important;height:40px!important;bottom:calc(6px + env(safe-area-inset-bottom,0px))!important}
  html body:not(.tv)[data-scr=ride] #sndBtn{bottom:calc(54px + env(safe-area-inset-bottom,0px))!important}
  html body:not(.tv)[data-scr=ride] #demoBar{bottom:calc(52px + env(safe-area-inset-bottom,0px))}
- html body:not(.tv)[data-scr=ride] #hBots{top:calc(76px + env(safe-area-inset-top,0px))!important;right:calc(8px + env(safe-area-inset-right,0px))!important;width:168px;font-size:11px}
+ html body:not(.tv)[data-scr=ride] #hBots{top:calc(76px + env(safe-area-inset-top,0px))!important;right:calc(8px + env(safe-area-inset-right,0px))!important;width:206px!important;font-size:11px}
+ html body:not(.tv)[data-scr=ride] #hBots .b{grid-template-columns:8px minmax(0,1fr) 52px 44px}
  html body:not(.tv)[data-scr=ride] #woList.show{left:calc(8px + env(safe-area-inset-left,0px))!important;top:calc(76px + env(safe-area-inset-top,0px))!important;bottom:auto!important;width:220px!important;max-height:calc(100vh - 176px)!important}
  html body:not(.tv)[data-scr=ride] #woList .wl-row{font-size:11px;padding:2px 4px}
  html body:not(.tv)[data-scr=ride] #woList .wl-row .mt{font-size:10px}
