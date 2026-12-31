@@ -40,28 +40,27 @@ function rbFootprintHouse(A,poly,y0,h,seed,lod,kind){
  var timber=[[.46,.29,.17],[.38,.23,.13],[.56,.37,.21],[.30,.20,.13]][Math.floor(h2*4)];
  var roof=kind===1?[[.33,.26,.20],[.36,.28,.22],[.27,.25,.24]][Math.floor(h3*3)]:[[.38,.30,.24],[.34,.28,.24],[.30,.29,.30],[.42,.32,.26]][Math.floor(h2*4)];
  var wall=kind===1?timber:sh(plaster,3.0),wallMat=kind===1?MAT_WOOD:MAT_WALL,roofMat=MAT_ROOF;
- var y1=y0+Math.max(2.8,Math.min(22,h)),rh=Math.min(3.2,Math.max(1.2,h*.22));
+ var y1=y0+Math.max(2.8,Math.min(22,h)),rh=Math.min(3.6,Math.max(1.6,h*.28));
+ /* OSM-Ringe sind gemischt gewunden; nach z=−Nord kehrt sich ein Teil. Normale nach aussen. */
+ var area=0;for(i=0;i<n;i++){j=(i+1)%n;area+=poly[i][0]*poly[j][1]-poly[j][0]*poly[i][1]}
+ var out=area>0?-1:1;
  /* Sockel wie bzHouse/bzSeatHouse: −0,65 … +0,15, damit der Fuss 10 cm im Gelände sitzt */
  for(i=0;i<n;i++){j=(i+1)%n;var a=poly[i],b=poly[j];
   qd(A,[a[0],y0-.65,a[1]],[b[0],y0-.65,b[1]],[b[0],y0+.15,b[1]],[a[0],y0+.15,a[1]],[.50,.48,.45],wallMat)}
  /* Wände */
  for(i=0;i<n;i++){j=(i+1)%n;a=poly[i];b=poly[j];
   qd(A,[a[0],y0,a[1]],[b[0],y0,b[1]],[b[0],y1,b[1]],[a[0],y1,a[1]],sh(wall,.92+.08*(i%2)),wallMat)}
- /* First entlang der längsten Kante */
- var best=0,bi=0;for(i=0;i<n;i++){j=(i+1)%n;var L=Math.hypot(poly[j][0]-poly[i][0],poly[j][1]-poly[i][1]);if(L>best){best=L;bi=i}}
- var a0=poly[bi],a1=poly[(bi+1)%n],dx=a1[0]-a0[0],dz=a1[1]-a0[1],ll=Math.hypot(dx,dz)||1;
- var tx=dx/ll,tz=dz/ll,px=-tz,pz=tx;
- /* Dachflächen: First in der Mitte, Traufe an den Seiten */
+ /* Satteldach: First über der Grundrissmitte, Traufe auf der Wand */
  var ridge=[];
- for(i=0;i<n;i++){var q=poly[i],sx=(q[0]-cx)*px+(q[1]-cz)*pz;ridge.push([cx+px*sx*.15,y1+rh,cz+pz*sx*.15])}
+ for(i=0;i<n;i++)ridge.push([cx+(poly[i][0]-cx)*.22,y1+rh,cz+(poly[i][1]-cz)*.22]);
  for(i=0;i<n;i++){j=(i+1)%n;
   qd(A,[poly[i][0],y1,poly[i][1]],[poly[j][0],y1,poly[j][1]],[ridge[j][0],ridge[j][1],ridge[j][2]],[ridge[i][0],ridge[i][1],ridge[i][2]],sh(roof,i%2?.9:1.05),roofMat)}
- /* Einfache Fenster nur nah */
+ /* Fenster auf der Aussenseite, sonst liegen sie in der Wand und die Fassade wirkt leer */
  if(lod>0){var glass=[[.19,.25,.33]],frame=[[.88,.87,.83]];
   for(i=0;i<n;i++){j=(i+1)%n;a=poly[i];b=poly[j];var elen=Math.hypot(b[0]-a[0],b[1]-a[1]);if(elen<4)continue;
-   var ux=(b[0]-a[0])/elen,uz=(b[1]-a[1])/elen,nx=-uz,nz=ux,floors=Math.max(1,Math.floor((y1-y0)/2.7));
+   var ux=(b[0]-a[0])/elen,uz=(b[1]-a[1])/elen,nx=out*-uz,nz=out*ux,floors=Math.max(1,Math.floor((y1-y0)/2.7));
    for(var f=0;f<floors;f++){var wy=y0+.9+f*2.7;if(wy+1.1>y1-.2)continue;
-    for(var u=1.4;u<elen-1.4;u+=2.6){var wx=a[0]+ux*u+nx*.04,wz=a[1]+uz*u+nz*.04;
+    for(var u=1.4;u<elen-1.4;u+=2.6){var wx=a[0]+ux*u+nx*.07,wz=a[1]+uz*u+nz*.07;
      qd(A,[wx-ux*.45,wy,wz-uz*.45],[wx+ux*.45,wy,wz+uz*.45],[wx+ux*.45,wy+1.1,wz+uz*.45],[wx-ux*.45,wy+1.1,wz-uz*.45],glass[0],0);
      if(lod>1)qd(A,[wx-ux*.52,wy-.05,wz-uz*.52],[wx+ux*.52,wy-.05,wz+uz*.52],[wx+ux*.52,wy+1.15,wz+uz*.52],[wx-ux*.52,wy+1.15,wz-uz*.52],frame[0],0)}}}}
 }
