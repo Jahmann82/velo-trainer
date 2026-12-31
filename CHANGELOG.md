@@ -1,3 +1,10 @@
+## v0.17.1 – 31.12.2026 (Rüetschberg: Höhenprofil aus swissALTI3D)
+
+- **Höhe/Steigung (Rüetschberg):** `r.el` / `r.gr` aus swissALTI3D entlang der Fahrbahn – leicht geglättet (Median5 + Fenster 5 zweimal), nicht aus GPX/BRouter. Trainer (`gradeAt` → FTMS) und HUD nutzen dieselben Werte. Nach dem DEM-Tausch: Profil/Hm/Routenliste neu (`prepCanvases`, `vt-elev-ready`).
+- **Gotthard / Brienzersee:** GPX-Höhe (Tunnel/Galerie/Felshang); DEM nur fürs Gelände-Mesh. Bei Steigungs-Sprüngen >3 %/10 m leichte Nachglättung (`geoPolishGrades`).
+- **Rüetschberg-Referenz:** ~22,3 km, ca. **314 Hm**, max. Steigung ca. **12–13 %** (wie geo.admin). Hm-Abweichung < 5 %, keine Steigungs-Sprünge > 3 % auf 10 m; alle Geo-Strecken: Gotthard maxG ≤ 12 %, Brienzersee ≤ 14 % (`run-test-v171-geo-elev.js`).
+- **Credits:** Routenbeschreibung behält `OSM/BRouter (ODbL) · © swisstopo` bzw. `Landschaft: © swisstopo, BAFU, BFS`.
+
 ## v0.17.0 – 29.12.2026 (3D-Grafik: swisstopo-Gelände, Streaming und Rüetschberg-Runde)
 
 - **Gelände:** swissALTI3D-DEM und SWISSIMAGE-Orthofoto für Gotthard, Brienzersee und die neue Rüetschberg-Runde (Eschlikon – Bichelsee – Aadorf); © swisstopo. Gebäude und Wald aus Orthofoto/OSM (ODbL), Bichelsee auf echter Seehöhe mit Reflexion und freiem Seeblick.
