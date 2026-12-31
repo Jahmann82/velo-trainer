@@ -65,7 +65,7 @@ jobs:
               run-test-v16116-invite-gate.js
               run-test-v16117-serverdaten.js
               run-test-v16118-pow-zones-custom.js
-              run-test-v172-ride-hud.js
+              run-test-v172-ride-hud.js run-test-v174-ride-hud.js
               run-test-v16119-hi-gfx.js
               run-test-v16121-gfx-fantasie.js
               run-test-v16122-gfx-gpx.js
