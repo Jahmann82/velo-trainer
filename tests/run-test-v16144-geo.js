@@ -114,23 +114,32 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     if (id === 'ch_brienzersee') ok(res.water > 300, 'Brienzersee: Seeflächen', res.water);
     if (id === 'ch_ruetschberg') {
       ok(res.water > 20, 'Rüetschberg: Bichelsee-Wasserfläche', res.water);
-      const lake = await b.ev(`(function(){var D=R.route._geo,L=D.lakes&&D.lakes[0],i=Math.round(6500/SEG),C=rpos(R.route,i),R0=rright(R.route,i);
+      const lake = await b.ev(`(function(){var D=R.route._geo,L=D.lakes&&D.lakes[0],i=Math.round(5800/SEG),C=rpos(R.route,i),R0=rright(R.route,i);
         var samples=[],okCut=0;[-1,1].forEach(function(side){for(var s=8;s<=80;s+=8){var x=C[0]+R0[0]*s*side,z=C[2]+R0[2]*s*side,lv=geoLake(D,x,z,L.lv+80),dem=geoDem(D,x,z);
           samples.push({side:side,s:s,lv:lv,dem:dem});if(lv&&dem!==null&&dem<=L.lv+1.2)okCut++}});
         return {lv:L&&L.lv,okCut:okCut,hits:samples.filter(function(s){return s.lv}).length,hi:!!GEO.hiImpPaint}})()`);
       ok(lake.lv >= 589 && lake.lv <= 592, 'Bichelsee auf echter Seehöhe (~590 m)', lake);
-      ok(lake.okCut >= 1, 'Bichelsee: Wasserfläche schneidet DEM am Ufer (km 6.5)', lake);
+      ok(lake.okCut >= 1, 'Bichelsee: Wasserfläche schneidet DEM am Ufer (km 5.8)', lake);
     }
     ok(res.shadow, id + ': Schattenkarte angelegt', res.shadow);
     ok(res.progs === 0 && res.inst === 0, id + ': Shader gültig, keine Ersatz-Instanzen', [res.progs, res.inst]);
 
-    /* Vorspulen um 1.2 km: Puffer bleibt, nichts Neues innerhalb von 300 m */
+    /* Vorspulen um 1.2 km: Puffer bleibt, nichts Neues innerhalb von 300 m.
+       Erst wenn die Voraus-Jobs (auch Fernkacheln) leer sind und der Fahrer steht.
+       Sonst misst der Sprung noch ladende Kacheln oder einen weiterfahrenden Fahrer. */
+    await b.ev('pause(true);R.v=0;true');
+    let prep = null;
+    for (let i = 0; i < 80; i++) {
+      prep = await b.ev('(function(){var W=GEO.W;if(!W)return {jobs:-1,ahead:0,ready:false};R.v=0;geoPlan(W,true);for(var k=0;k<40&&W.jobs.length;k++)geoWork(25);render3d();return {ahead:geoAheadM(),jobs:W.jobs.length,ready:W.ready}})()');
+      if (prep.ready && prep.ahead >= 2000 && prep.jobs === 0) break;
+      await sleep(100);
+    }
     const hop = await b.ev(`(function(){var W=GEO.W;W.log=[];W.minBorn=1e9;W.born=0;
-      R.dist+=1200;R.s=R.dist;R.prevS=R.dist;G.cam=null;render3d();return {ahead:geoAheadM(),ready:W.ready}})()`);
+      R.v=0;R.dist+=1200;R.s=R.dist;R.prevS=R.dist;G.cam=null;render3d();window.__hopD=R.dist;return {ahead:geoAheadM(),ready:W.ready,jobs:W.jobs.length,prepJobs:${prep && prep.jobs}}})()`);
     let after = hop;
     for (let i = 0; i < 40; i++) {
       await sleep(250);
-      after = await b.ev('(function(){var W=GEO.W;geoPlan(W,true);for(var k=0;k<30&&W.jobs.length;k++)geoWork(20);render3d();return {ahead:geoAheadM(),born:W.born,min:W.minBorn,ready:W.ready,jobs:W.jobs.length,log:W.log.filter(function(e){return e[1]<300}).slice(0,4)}})()');
+      after = await b.ev('(function(){var W=GEO.W;R.v=0;R.dist=window.__hopD;R.s=R.dist;R.prevS=R.dist;geoPlan(W,true);for(var k=0;k<30&&W.jobs.length;k++)geoWork(20);render3d();return {ahead:geoAheadM(),born:W.born,min:W.minBorn,ready:W.ready,jobs:W.jobs.length,log:W.log.filter(function(e){return e[1]<300}).slice(0,4)}})()');
       if (after.ahead >= 2000 && after.jobs === 0) break;
     }
     ok(after.ready && after.ahead >= 2000, id + ': nach dem Vorspulen mindestens 2 km voraus', after);

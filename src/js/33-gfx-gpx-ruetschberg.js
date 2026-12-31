@@ -25,9 +25,26 @@ function rbDecorate(r){
  r.desc+=' · OSM/BRouter (ODbL) · © swisstopo';
  var p0=decPts(BUILTIN_GPX.ruetschberg.d),lat0=p0[0][0],lon0=p0[0][1];
  var kx=Math.cos(lat0*Math.PI/180)*111320,ky=110540;
- /* Strassen-Halbbreite je Streckenindex (m), aus OSM-highway entlang der Rohpunkte */
- var rw=new Float32Array(r.n),hw=RB_GEO.rw,step=Math.max(1,(p0.length-1)/(r.n-1||1)),i;
- for(i=0;i<r.n;i++){var j=Math.min(hw.length-1,Math.round(i*step));rw[i]=(hw[j]||30)*.1}
+ /* Strassen-Halbbreite je Streckenindex (m), nach Streckenanteil der GPX-Rohpunkte.
+    Index-Schritt wäre 1, sobald die Route mehr Samples als Rohpunkte hat – dann bliebe
+    ab ~km 2 die letzte Breite stehen. Wechsel an Kreuzungen über ~40 m auslaufen. */
+ var rw=new Float32Array(r.n),hw=RB_GEO.rw,i,k=0;
+ var gcum=[0];
+ for(i=1;i<p0.length;i++){var gdx=(p0[i][1]-p0[i-1][1])*kx,gdy=(p0[i][0]-p0[i-1][0])*ky;gcum.push(gcum[i-1]+Math.hypot(gdx,gdy))}
+ var gL=gcum[gcum.length-1]||1,rL=r.real||gL;
+ for(i=0;i<r.n;i++){
+  var d=Math.min(gL,r.loop?((i*SEG)%(r.len||rL||1)):Math.min(rL,i*SEG));
+  if(d>gL)d=gL;
+  while(k<gcum.length-2&&gcum[k+1]<d)k++;
+  var gt=(d-gcum[k])/((gcum[k+1]-gcum[k])||1);
+  var wa=hw[Math.min(hw.length-1,k)]||30,wb=hw[Math.min(hw.length-1,k+1)]||30;
+  rw[i]=(wa+(wb-wa)*gt)*.1}
+ var lim=.05,pass,prev;
+ for(pass=0;pass<4;pass++){
+  for(i=1;i<r.n;i++){prev=rw[i-1];if(rw[i]>prev+lim)rw[i]=prev+lim;if(rw[i]<prev-lim)rw[i]=prev-lim}
+  for(i=r.n-2;i>=0;i--){prev=rw[i+1];if(rw[i]>prev+lim)rw[i]=prev+lim;if(rw[i]<prev-lim)rw[i]=prev-lim}
+  if(r.loop){prev=rw[r.n-1];if(rw[0]>prev+lim)rw[0]=prev+lim;if(rw[0]<prev-lim)rw[0]=prev-lim;
+   prev=rw[0];if(rw[r.n-1]>prev+lim)rw[r.n-1]=prev+lim;if(rw[r.n-1]<prev-lim)rw[r.n-1]=prev-lim}}
  r.roadHalf=rw;
  /* Gebäude: nächster Streckenpunkt, Querabstand ≥12 m */
  var bld=RB_GEO.bld||[];

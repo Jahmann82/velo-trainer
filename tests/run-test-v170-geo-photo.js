@@ -59,7 +59,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
   async function ride(id, dist) {
     await b.ev("S.v3d=1;S.q3d=2;SEL.tod='tag';SEL.wx='klar';sim.auto=0;VT.S.bots=1;VT.setTS(1);VT.startRide({mode:'free',route:'" + id + "'});R.cd=0;R.dist=" + dist + ";R.s=" + dist + ";R.prevS=" + dist + ";R.v=0;true");
     for (let i = 0; i < 160; i++) {
-      const st = await b.ev('(function(){try{var W=GEO.W;return !!(window.THREE&&G&&G.ok&&W&&W.ready&&geoActive(R.route)&&GEO.hiImpPaint&&GEO.pmat)}catch(e){return false}})()');
+      const st = await b.ev('(function(){try{var W=GEO.W;return !!(window.THREE&&G&&G.ok&&W&&W.ready&&geoActive(R.route)&&GEO.hiImpReady&&GEO.hiImpPaint&&GEO.pmat&&GEO.hiA&&GEO.hiB&&GEO.hiA.image&&GEO.hiB.image&&GEO.hiA.image.width>0&&GEO.hiB.image.width>0)}catch(e){return false}})()');
       if (st) break;
       if (i === 12) {
         const three = await b.ev('typeof THREE');
@@ -67,14 +67,29 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
       }
       await sleep(350);
     }
-    await b.ev('pause(true);R.dist=' + dist + ';R.s=' + dist + ';R.prevS=' + dist + ';R.v=0;G.cam=null;true');
-    for (let i = 0; i < 60; i++) {
-      await b.ev('R.v=0;R.dist=' + dist + ';R.s=' + dist + ';render3d();true');
-      const st = await b.ev('(function(){var W=GEO.W;return {ahead:W?geoAheadM():0,jobs:W?W.jobs.length:0,pc:GEO.photoG&&GEO.photoG.cnt||0,hi:!!GEO.hiImpPaint}})()');
-      if (st.ahead > 800 && st.jobs < 8 && st.pc > 15 && st.hi) break;
-      await sleep(120);
+    await b.ev('pause(true);R.dist=' + dist + ';R.s=' + dist + ';R.prevS=' + dist + ';R.v=0;G.cam=null;window.__photoCam=null;window.__photoTgt=null;window.__photoD=' + dist + ';true');
+    let prev = null, stable = 0;
+    for (let i = 0; i < 90; i++) {
+      await b.ev('R.v=0;R.dist=window.__photoD;R.s=R.dist;R.prevS=R.dist;if(GEO.W){geoPlan(GEO.W,true);for(var k=0;k<30&&GEO.W.jobs.length;k++)geoWork(20)}render3d();true');
+      const st = await b.ev(`(function(){
+        var W=GEO.W,now=performance.now()/1000,fade=!!W;
+        if(W){W.blocks.forEach(function(bl){if(bl.born>0&&now-bl.born<1.35)fade=false});W.secs.forEach(function(sc){if(sc.born>0&&now-sc.born<1.35)fade=false})}
+        var cam=G.cam;
+        return {ahead:W?geoAheadM():0,jobs:W?W.jobs.length:-1,pc:GEO.photoG&&GEO.photoG.cnt||0,
+          hi:!!(GEO.hiImpReady&&GEO.hiImpPaint&&GEO.pmat&&GEO.hiA&&GEO.hiB&&GEO.hiA.image&&GEO.hiB.image&&GEO.hiA.image.width>0&&GEO.hiB.image.width>0&&!GEO.hiA.needsUpdate&&!GEO.hiB.needsUpdate),
+          fade:fade,cam:cam&&cam.slice()};
+      })()`);
+      const ready = st.ahead > 800 && st.jobs === 0 && st.pc > 15 && st.hi && st.fade && st.cam;
+      if (ready && prev && Math.hypot(st.cam[0] - prev[0], st.cam[1] - prev[1], st.cam[2] - prev[2]) < 0.02) stable++;
+      else stable = 0;
+      prev = st.cam;
+      if (ready && stable >= 4) break;
+      await sleep(80);
     }
+    await b.ev('window.__photoCam=G.cam&&G.cam.slice();window.__photoTgt=G.tgt&&G.tgt.slice();true');
   }
+
+  const pinCam = 'R.v=0;R.dist=window.__photoD;R.s=R.dist;R.prevS=R.dist;if(window.__photoCam){G.cam=window.__photoCam.slice()}if(window.__photoTgt){G.tgt=window.__photoTgt.slice()}';
 
   const routes = [
     ['ch_gotthard', 2500],
@@ -97,7 +112,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
 
     const pix = await b.ev(`(function(){
       var gl=G&&G.gl,cv=G&&G.cv; if(!gl||!cv)return {n:0};
-      render3d();
+      ${pinCam};render3d();
       var w=cv.width,h=cv.height,buf=new Uint8Array(w*h*4);
       gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,buf);
       var sumS=0,sumV=0,n=0,pale=0;
@@ -118,7 +133,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
 
     const cards = await b.ev(`(function(){
       var gl=G&&G.gl,cv=G&&G.cv; if(!gl||!cv)return {n:0,cards:0};
-      render3d();
+      ${pinCam};render3d();
       var w=cv.width,h=cv.height,buf=new Uint8Array(w*h*4);
       gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,buf);
       var sw=Math.floor(w/2),sh=Math.floor(h/2),dark=new Uint8Array(sw*sh),x,y,i,xx,yy;
@@ -149,18 +164,18 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     })()`);
     ok(cards.cards === 0, id + ': keine dunklen rechteckigen Baumkarten', cards);
 
-    await b.ev('pause(true);R.v=0;R.prevS=R.s;G.cam=null;true');
-    for (let s = 0; s < 36; s++) { await b.ev('R.v=0;render3d();true'); await sleep(35); }
+    await b.ev('pause(true);' + pinCam + ';true');
+    for (let s = 0; s < 36; s++) { await b.ev(pinCam + ';render3d();true'); await sleep(35); }
     const boxes = await b.ev(`(function(){
-      pause(true);R.v=0;R.prevS=R.s;
-      for(var s=0;s<12;s++){R.v=0;render3d()}
-      function grab(){R.v=0;render3d();var gl=G.gl,cv=G.cv,w=cv.width,h=cv.height,buf=new Uint8Array(w*h*4);
+      pause(true);${pinCam};
+      for(var s=0;s<12;s++){${pinCam};render3d()}
+      function grab(){${pinCam};render3d();var gl=G.gl,cv=G.cv,w=cv.width,h=cv.height,buf=new Uint8Array(w*h*4);
         gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,buf);return {w:w,h:h,buf:buf}}
       var A=grab(),A2=grab(),cnt=GEO.photoG.cnt,geo=GEO.photoG.geo,prev=geo.instanceCount;
       /* Ausblenden darf den Instanz-Cache nicht neu aufbauen, sonst sind die Bäume wieder da */
       var draw=geoDrawInst;geoDrawInst=function(){};geo.instanceCount=0;
       var B=grab();
-      geoDrawInst=draw;geo.instanceCount=prev;GEO.photoG.cnt=cnt;render3d();
+      geoDrawInst=draw;geo.instanceCount=prev;GEO.photoG.cnt=cnt;${pinCam};render3d();
       var w=A.w,h=A.h,stable=0,diffN=0,i,k;
       var mask=new Uint8Array(w*h);
       for(i=0;i<w*h;i++){k=i*4;

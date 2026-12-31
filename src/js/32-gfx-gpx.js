@@ -508,16 +508,35 @@ function gfxGpxAlpWidth(r){
   for(var j=Math.max(0,i-16);j<Math.min(n-1,i+16);j++){var ds=distPtSeg(x,z,r.mx[j],-r.my[j],r.mx[j+1],-r.my[j+1]);if(ds.d<bd){bd=ds.d;e=r.el[j]+(r.el[j+1]-r.el[j])*ds.t}}
   return Math.abs(e-r.el[i])}
  for(var i=0;i<n;i++){var C=rpos(r,i),R0=rright(r,i);
+  /* Probe an der wirklich gezeichneten Kante. OSM-Breite skaliert 4,4 m mit roadHalf/3,15. */
+  var sc=r.roadHalf?r.roadHalf[Math.min(n-1,i)]/3.15:1,edge=4.4*sc,mid=3.15*sc;
   for(var s=0;s<2;s++){var sd=s?1:-1;
-   if(err(i,C[0]+R0[0]*sd*4.4,C[2]+R0[2]*sd*4.4)<=.4&&err(i,C[0]+R0[0]*sd*3.15,C[2]+R0[2]*sd*3.15)<=.4)continue;
-   var lo=0,hi=4.4;for(var it=0;it<8;it++){var m=(lo+hi)/2;if(err(i,C[0]+R0[0]*sd*m,C[2]+R0[2]*sd*m)>.35)hi=m;else lo=m}
-   W[s][i]=clamp(lo/4.4,.2,1)}}
+   if(err(i,C[0]+R0[0]*sd*edge,C[2]+R0[2]*sd*edge)<=.4&&err(i,C[0]+R0[0]*sd*mid,C[2]+R0[2]*sd*mid)<=.4)continue;
+   var lo=0,hi=edge;for(var it=0;it<8;it++){var m=(lo+hi)/2;if(err(i,C[0]+R0[0]*sd*m,C[2]+R0[2]*sd*m)>.35)hi=m;else lo=m}
+   W[s][i]=clamp(lo/edge,.2,1)}}
  /* weicher Übergang, ohne je breiter als erlaubt zu werden */
  for(s=0;s<2;s++){var A=W[s];
   for(i=1;i<n;i++)A[i]=Math.min(A[i],A[i-1]+.15);
   for(i=n-2;i>=0;i--)A[i]=Math.min(A[i],A[i+1]+.15)}
  return T.wk=W}
-function gfxGpxAlpK(r,i,sd){return gfxGpxAlpWidth(r)[sd>0?1:0][i]}
+function gfxGpxHairK(r,i){
+ var i0=Math.max(0,i-3),i1=Math.min(r.n-1,i+3),a=rpos(r,i0),b=rpos(r,i),c=rpos(r,i1);
+ var ax=b[0]-a[0],az=b[2]-a[2],bx=c[0]-b[0],bz=c[2]-b[2],la=Math.hypot(ax,az)||1,lb=Math.hypot(bx,bz)||1;
+ var cross=(ax/la)*(bz/lb)-(az/la)*(bx/lb);
+ return {k:clamp(Math.abs(cross)/.42,0,1),inn:cross>0?1:-1}}
+function gfxGpxAlpK(r,i,sd){var k=gfxGpxAlpWidth(r)[sd>0?1:0][i],H=gfxGpxHairK(r,i);
+ /* Innenrand der Kehre etwas breiter, aber nie über den Falt-Schutz und nie weiter als 4,48 m (Prüfung ≤ 4,5 m). */
+ if(!(H.k>.25&&sd===H.inn)||k<.999)return k;
+ var C=rpos(r,i),R0=rright(r,i),best=4.4,a,j,bd,e,bj,ds,x,z;
+ for(a=4.48;a>=4.42;a-=.02){x=C[0]+R0[0]*sd*a;z=C[2]+R0[2]*sd*a;bd=1e9;e=r.el[i];bj=i;
+  for(j=Math.max(0,i-16);j<Math.min(r.n-1,i+16);j++){ds=distPtSeg(x,z,r.mx[j],-r.my[j],r.mx[j+1],-r.my[j+1]);if(ds.d<bd){bd=ds.d;e=r.el[j]+(r.el[j+1]-r.el[j])*ds.t;bj=j}}
+  if(Math.abs(e-r.el[i])<=.45&&Math.abs(bj-i)<=4&&bd>=a-.55){best=a;break}}
+ return best/4.4}
+function gfxGpxCamber(r,i,sd,a){
+ var H=gfxGpxHairK(r,i);if(H.k<.2||a<=0)return 0;
+ var half=r.roadHalf?r.roadHalf[Math.min(r.n-1,i)]:3.15,u=clamp(a/Math.max(1.2,half),0,1.3);
+ /* Querneigung: aussen höher, innen tiefer, höchstens etwa 5 cm. */
+ return (sd===H.inn?-1:1)*.035*H.k*u}
 function gfxGpxAlpShoulder(r,i,sd,t){
  var C=rpos(r,i),R0=rright(r,i),k=gfxGpxAlpK(r,i,sd),a0=4.4*k,out=Math.max(a0+.3,gfxGpxAlpOut(r,i,sd)*k);
  var a=a0+(out-a0)*t,o=sd*a,x=C[0]+R0[0]*o,z=C[2]+R0[2]*o,s=t*t*(3-2*t);
@@ -529,7 +548,7 @@ function gfxGpxAlpShoulder(r,i,sd,t){
 function gfxGpxAlpRow(r,i,sd){
  var T=gfxGpxAlp(r),key=i*2+(sd>0?1:0);if(T.sh[key])return T.sh[key];
  var C=rpos(r,i),R0=rright(r,i),row=[],k=gfxGpxAlpK(r,i,sd);
- [0,3.15,3.6,4.0,4.4].forEach(function(a){var dy=a===0?.006:-gfxGpxGravelDrop(a),o=sd*a*k;row.push([C[0]+R0[0]*o,C[1]+dy,C[2]+R0[2]*o,a*k])});
+ [0,3.15,3.6,4.0,4.4].forEach(function(a){var dy=(a===0?.006:-gfxGpxGravelDrop(a))+gfxGpxCamber(r,i,sd,a*k),o=sd*a*k;row.push([C[0]+R0[0]*o,C[1]+dy,C[2]+R0[2]*o,a*k])});
  for(var t=1;t<=4;t++)row.push(gfxGpxAlpShoulder(r,i,sd,t/4));
  return T.sh[key]=row}
 var GPXALP={tiles:{},route:null,cell:3,n:12};
@@ -576,7 +595,7 @@ function gfxGpxAlpChunk(r,c){
     if(q<4)qd(A,L(R0[q]),L(R0[q+1]),L(R1[q+1]),L(R1[q]),q===0?rd:[1,1,1],q===0?MAT_ROAD:MAT_GRAVEL);
     else{var pp=[col(i,sd,q),col(i,sd,q+1),col(j,sd,q+1),col(j,sd,q)];for(var k=0;k<6;k++){var vv=pp[Q[k]];vtx(A,vv[0],vv[1],MAT_ALP)}}}
    qd(A,P(i,sd*2.86,.03),P(i,sd*3.04,.03),P(j,sd*3.04,.03),P(j,sd*2.86,.03),LN,.99)}
-  if(i%2===0){var c0=P(i,-.08,.03),c1=P(i,.08,.03),c2=P(j,.08,.03),c4=P(j,-.08,.03);
+  if(i%2===0&&!(r.roadHalf&&r.roadHalf[i]<2.3)){var c0=P(i,-.08,.03),c1=P(i,.08,.03),c2=P(j,.08,.03),c4=P(j,-.08,.03);
    qd(A,c0,c1,[c1[0]+(c2[0]-c1[0])*.6,c1[1]+(c2[1]-c1[1])*.6,c1[2]+(c2[2]-c1[2])*.6],[c0[0]+(c4[0]-c0[0])*.6,c0[1]+(c4[1]-c0[1])*.6,c0[2]+(c4[2]-c0[2])*.6],LN,.99)}}
  GPX_GROUND=B;
  function hgt(o,i){var C=rpos(r,i),R0=rright(r,i),y=bodenY(B,C[0]+R0[0]*o-O[0],C[2]+R0[2]*o-O[2]);return y===null?0:y+O[1]-C[1]}
