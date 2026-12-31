@@ -375,8 +375,10 @@ var GEO_SKY_FS=GEO_PREC+'varying vec3 vDir;uniform sampler2D uSky;uniform vec2 u
 +' gl_FragColor=vec4(srgb(aces(s)),1.0);}';
 
 function geoUni(){var z=[0,0,0];return [['uSun',[0,1,0]],['uSunC',z],['uAmb',z],['uHz',z],['uHaze',8000],['uExp',1]]}
-/* Detailtextur ohne anisotrope Filterung */
-function geoDetail(t,lin){if(!t)return null;var TH=window.THREE,c=t.clone();c.source=new TH.Source(t.image);if(lin)c.colorSpace=TH.NoColorSpace;c.anisotropy=1;c.minFilter=TH.LinearMipmapNearestFilter;c.needsUpdate=true;return c}
+/* v0.17.9: Detailtextur mit Anisotropie und trilinearer Mip-Filterung (wie GPX-Gfx) */
+function geoDetail(t,lin){if(!t)return null;var TH=window.THREE,c=t.clone();c.source=new TH.Source(t.image);if(lin)c.colorSpace=TH.NoColorSpace;
+ c.anisotropy=Math.min(8,(G.R&&G.R.capabilities&&G.R.capabilities.getMaxAnisotropy&&G.R.capabilities.getMaxAnisotropy())||4);
+ c.minFilter=TH.LinearMipmapLinearFilter;c.magFilter=TH.LinearFilter;c.generateMipmaps=true;c.needsUpdate=true;return c}
 function geoMats(){
  if(GEO.mats)return GEO.mats;if(!GFXGPX.ready||!GFXGPX.tex.grass||!GFXGPX.mats||!G.ok)return null;
  var TH=window.THREE,tx=GFXGPX.tex;
@@ -1083,7 +1085,8 @@ function geoDrawInst(W,cam,VP,fx,fz,now,fog){
 
 /* ---------- Weiche Schatten der Modelle (projizierte Maske) ---------- */
 function geoShadowUpdate(r,meI){
- var N=128,size=128,C=rpos(r,meI),F=rpos(r,Math.min(r.n-1,meI+12)),cx=(C[0]+F[0])/2,cz=(C[2]+F[2])/2,W=GEO.W;
+ /* v0.17.9: Schattenkarte 256² (vorher 128²) – schärfere Baumschatten, günstig */
+ var N=256,size=256,C=rpos(r,meI),F=rpos(r,Math.min(r.n-1,meI+12)),cx=(C[0]+F[0])/2,cz=(C[2]+F[2])/2,W=GEO.W;
  var bx=Math.floor((cx-size/2)/8)*8,bz=Math.floor((cz-size/2)/8)*8,S0=GEO.sh,key=r.id+bx+','+bz;
  if(S0&&S0.key===key)return;
  if(!S0){var TH=window.THREE;S0=GEO.sh={d:new Uint8Array(N*N*4),f:new Float32Array(N*N)};S0.t=new TH.DataTexture(S0.d,N,N);S0.t.magFilter=S0.t.minFilter=TH.LinearFilter}

@@ -54,7 +54,8 @@ const progress = (m) => { console.error('[m6] ' + m); };
   for (const [q, n] of [[1, 'niedrig'], [2, 'hoch']]) { await ev('VT.S.q3d=' + q + ';true'); await ev(START('alp', 'tag', 'klar', 5200)); await sleep(400); res.q[n] = await ev(SNAP); res.q[n].spr = await ev('VT.G.spr'); res.q[n].range = await ev('VT.G.range'); progress('q ' + n + ' fps=' + res.q[n].fps); await ev('VT.endRide(false);true'); await sleep(200); }
   // Auto-Absenkung über qAuto (live: slow>2500). Direktaufruf – gleiche Logik wie im Render-Pfad, ohne SwiftShader-Wartezeit.
   await ev('VT.S.q3d=0;true'); await ev(START('alp', 'tag', 'klar', 5200)); await sleep(400);
-  res.autoDown = await ev("(()=>{VT.G.lvl=0;VT.G.slow=0;VT.G.fast=0;VT.G.ema=30;VT.G.bad={};const t0=performance.now();for(let i=0;i<220;i++)qAuto(VT.G,24,t0+i*24,function(){});q3Apply();return {lvl:VT.G.lvl,scale:+VT.G.scale.toFixed(2),spr:VT.G.spr}})()");
+  /* qWarmUntil=0: Absenkung bewusst ausserhalb der Aufwärmsperre prüfen */
+  res.autoDown = await ev("(()=>{VT.G.lvl=0;VT.G.slow=0;VT.G.fast=0;VT.G.ema=30;VT.G.bad={};VT.G.qWarmUntil=0;const t0=performance.now();for(let i=0;i<220;i++)qAuto(VT.G,24,t0+i*24,function(){});q3Apply();return {lvl:VT.G.lvl,scale:+VT.G.scale.toFixed(2),spr:VT.G.spr}})()");
   progress('autoDown lvl=' + res.autoDown.lvl);
   // Kamera C; Taste V schaltet nicht mehr um
   await key('c'); await sleep(400); res.cam = await ev('VT.S.cam3d'); await shot('m6-3d-heli'); await key('c');

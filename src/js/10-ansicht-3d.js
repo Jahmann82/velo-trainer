@@ -53,9 +53,9 @@ function t3Load(){if(T3.st)return;T3.st=1;try{import(THREE_URL).then(function(m)
 function glInit(){if(G.ok!==null)return G.ok;if(T3.st!==2){t3Load();if(T3.st===3){G.ok=false;return false}return undefined}
  G.ok=false;var c=null;try{var TH=window.THREE;TH.ColorManagement.enabled=false;
  c=document.createElement('canvas');c.id='gl';c.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:none';$('#cv').parentNode.insertBefore(c,$('#cv'));
- var aa=S.q3d===2||(S.q3d!==1&&!(portraitPhone()&&(window.devicePixelRatio||1)>1)); /* v0.17.5: Handy-Auto ohne MSAA, sonst stockt SwiftShader */
- var ctx=c.getContext('webgl2',{antialias:aa,alpha:false,depth:true,stencil:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false});if(!ctx){c.parentNode.removeChild(c);dlog('3D: kein WebGL2');return false}
- var rd=new TH.WebGLRenderer({canvas:c,context:ctx,antialias:aa,alpha:false,depth:true,stencil:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false});
+ /* v0.17.9: MSAA wieder an (Auto+Hoch), Handy wie Desktop – Ladezeit darf länger sein als die 0.8×-Sparmassnahme aus 0.17.5/7 */
+ var ctx=c.getContext('webgl2',{antialias:S.q3d!==1,alpha:false,depth:true,stencil:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false});if(!ctx){c.parentNode.removeChild(c);dlog('3D: kein WebGL2');return false}
+ var rd=new TH.WebGLRenderer({canvas:c,context:ctx,antialias:S.q3d!==1,alpha:false,depth:true,stencil:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false});
  rd.outputColorSpace=TH.LinearSRGBColorSpace;rd.toneMapping=TH.NoToneMapping;rd.setPixelRatio(1);rd.autoClear=true;rd.sortObjects=true;
  G.R=rd;G.gl=rd.getContext();G.cv=c;G.scene=new TH.Scene();G.scene.matrixWorldAutoUpdate=false;G.cam3=new TH.Camera();T3.cc=new TH.Color();t3Mats();
  c.addEventListener('webglcontextlost',function(e){e.preventDefault();G.fail=true;dlog('3D: WebGL-Kontext verloren');glShow(false);if(!GLFAIL_MSG){GLFAIL_MSG=true;toast('3D-Ansicht unterbrochen – Meldung statt Landschaft',3500)}});
@@ -255,9 +255,9 @@ function ringMesh(th){var A=[],N=72,bg=th.bg,H={alps:[250,700],hills:[60,200],de
   var p0=[Math.cos(a0)*Rr,-40,Math.sin(a0)*Rr],p1=[Math.cos(a1)*Rr,-40,Math.sin(a1)*Rr],t0=[p0[0],h0,p0[2]],t1=[p1[0],h1,p1[2]],col=bg==='sea'&&Math.cos(a0)>0?cmix(far,[.1,.3,.5],.2):far;
   qd(A,p0,p1,t1,t0,col);if(bg==='alps'){var s0=[p0[0],h0*.82,p0[2]],s1=[p1[0],h1*.82,p1[2]];qd(A,s0,s1,t1,t0,[.93,.95,.98])}}return A}
 /* Qualität */
-function q3Apply(){var dpr=Math.min(window.devicePixelRatio||1,2);if(S.q3d===1){G.scale=.6;G.range=260;G.spr=false}else if(S.q3d===2){G.scale=Math.min(dpr,1.5);G.range=520;G.spr=true}else{var L=[[1,440,true],[.8,400,true],[.65,320,true],[.5,260,false]][G.lvl];
- /* v0.17.5: Handy mit dpr>1 in Auto bleibt bei 0.8×. Die phone3d-Messung setzt Stufe 0 nach dem Aufwärmen zurück; eine kleinere Stufe würde die Zeichenfläche verkleinern und das Zurücksetzen auf 0 den SwiftShader-Puffer neu anlegen (oft >100 ms, Mittel dann über 8 ms). Sichtweite und Sprites folgen weiter der Stufe. dpr 1 bleibt unverändert. */
- var phoneHi=portraitPhone()&&(window.devicePixelRatio||1)>1;var cap=phoneHi?.8:1.25;G.scale=(phoneHi?1:L[0])*Math.min(dpr,cap);G.range=L[1];G.spr=L[2]}}
+/* v0.17.9: Standard = volle Geräteauflösung bis 2×. Auto senkt erst bei anhaltend schlechten Frames;
+   auf Geräten mit dpr>1 nie unter 1.0× (CSS-Pixel). Sichtweite/Sprites folgen der Stufe. */
+function q3Apply(){var raw=window.devicePixelRatio||1,dpr=Math.min(raw,2);if(S.q3d===1){G.scale=.6;G.range=260;G.spr=false}else if(S.q3d===2){G.scale=dpr;G.range=560;G.spr=true}else{var L=[[1,520,true],[.9,440,true],[.8,360,true],[.7,280,false]][G.lvl]||[1,520,true];var floor=raw>1?1:.5;G.scale=Math.max(floor,L[0]*dpr);G.range=L[1];G.spr=L[2]}}
 function q3Auto(dt){if(S.q3d!==0||R.cd>0||dt<=0||dt>250)return;G.ema+=(dt-G.ema)*.08;if(G.ema>21){G.slow+=dt;G.fast=0;if(G.slow>1500&&G.lvl<3){G.lvl++;G.slow=0;G.ema=16.7;dlog('3D-Qualität automatisch tiefer: Stufe '+G.lvl)}}else if(G.ema<14){G.fast+=dt;G.slow=0;if(G.fast>6000&&G.lvl>0){G.lvl--;G.fast=0}}else{G.slow=0;G.fast=0}}
 /* v0.16.76: Richtung/Rechtsvektor zwischen Nachbarsegmenten interpolieren – sonst springt der Yaw alle SEG Meter (abgehacktes Drehen in Kehren). Landscape-Mesh bleibt unverändert (nutzt rpos/rright direkt). */
 function sdist(r,d){var s=mod(d,r.len),f=s/SEG,i=Math.floor(f)%r.n,t=f-Math.floor(f),n=r.n,loop=isLoop(r),j=loop?(i+1)%n:Math.min(n-1,i+1),k=loop?(j+1)%n:Math.min(n-1,j+1),a=rpos(r,i),b=rpos(r,j),c=rpos(r,k);
@@ -497,6 +497,6 @@ var WL={state:'–'};
 function wlGet(){if(!navigator.wakeLock){WL.state='nicht unterstützt';return}if(!R||R.ended||document.hidden)return;if(R.wl&&!R.wl.released){WL.state='aktiv';if(!R.wl._vt){var l0=R.wl,r0=R;l0._vt=1;l0.addEventListener('release',function(){if(R===r0&&r0.wl===l0){r0.wl=null;WL.state='freigegeben'}})}return}if(R.wlBusy)return;R.wlBusy=true;var rr=R;
  navigator.wakeLock.request('screen').then(function(l){rr.wlBusy=false;if(R!==rr||rr.ended){l.release();return}rr.wl=l;WL.state='aktiv';l.addEventListener('release',function(){if(R===rr&&rr.wl===l){rr.wl=null;WL.state='freigegeben'}})}).catch(function(e){rr.wlBusy=false;WL.state='abgelehnt ('+(e&&e.name)+')'})}
 document.addEventListener('visibilitychange',function(){if(!document.hidden)wlGet()});setInterval(wlGet,5000);
-var _startRide=startRide;startRide=function(cfg){_startRide(cfg);G.cam=null;G.lvl=0;yawSmReset176();setTimeout(wlGet,300)};
+var _startRide=startRide;startRide=function(cfg){_startRide(cfg);G.cam=null;G.lvl=0;G.slow=0;G.fast=0;G.ema=16.7;G.qWarmUntil=performance.now()+8000;yawSmReset176();setTimeout(wlGet,300)};
 var _endRide=endRide;endRide=function(keep){var rr=R;_endRide(keep);yawSmReset176();if(rr&&rr.wl&&!rr.wl.released){try{rr.wl.release()}catch(e){}}WL.state='–'};
 var M6API={toggle3d:toggle3d,G:G,dpadCover:dpadCover,WL:WL,glInit:glInit,wlGet:wlGet};
