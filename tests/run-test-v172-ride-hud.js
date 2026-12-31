@@ -43,9 +43,9 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
   await sleep(400);
   const a = await b.ev(visFn);
   ok(a.tPow && a.tCad && a.tSpd && a.tTime && a.tSeg, 'Desktop: die fünf HUD-Werte sind sichtbar', a);
-  ok(!a.tHr && !a.tDist && !a.tGrade && !a.tElev && !a.hBots && !a.mini && !a.hWo && !a.climbHud && !a.profTg, 'Desktop: übrige HUD-Elemente ausgeblendet', a);
-  ok(a.prof && a.profH > 8 && a.profH < 56, 'Desktop: untere Leiste ist schlank, kein Höhenprofil', a.profH);
-  ok(a.n === a.steps && a.n >= 8, 'Desktop: Segmentleiste zeigt die geplanten Workout-Abschnitte', { n: a.n, steps: a.steps });
+  ok(!a.tHr && !a.tDist && !a.tGrade && !a.tElev && a.hBots && !a.mini && !a.hWo && !a.climbHud && !a.profTg, 'Desktop: Fahrer sichtbar, übrige Zusatzkacheln ausgeblendet', a);
+  ok(a.prof && a.profH >= 52, 'Desktop: Höhenprofil ist höher als die schlanke Leiste aus 0.17.2', a.profH);
+  ok(a.n === a.steps && a.n >= 8, 'Desktop: Profil markiert die geplanten Workout-Abschnitte', { n: a.n, steps: a.steps });
   ok(/Schwelle|Erholung|Sprint|Einfahren|Ausfahren/.test(a.seg) && /W/.test(a.segSub) && a.segSubVis, 'Desktop: aktuelles Segment mit Zielwatt und Rest', { seg: a.seg, sub: a.segSub });
   ok(a.cadSub === 'U/min', 'Desktop: Kadenz zeigt nur den Wert, kein Extra-Ziel', a.cadSub);
   const tgt100 = a.tgt, hs100 = a.hs.slice(), ws100 = a.ws.slice();
@@ -63,15 +63,15 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
   await b.size(390, 844, 2, true);
   await sleep(250); await b.ev("updHUD();true"); await sleep(200);
   const p = await b.ev(visFn);
-  ok(p.tPow && p.tCad && p.tSpd && p.tTime && p.tSeg && !p.tHr && !p.hBots && !p.mini, 'Handy hoch: nur die fünf HUD-Werte', p);
+  ok(p.tPow && p.tCad && p.tSpd && p.tTime && p.tSeg && !p.tHr && p.hBots && !p.mini, 'Handy hoch: fünf HUD-Werte und Fahrerliste', p);
   ok(p.segSubVis && /W/.test(p.segSub), 'Handy hoch: Segment zeigt Zielwatt und Rest', { sub: p.segSub, vis: p.segSubVis });
-  ok(p.profH > 8 && p.profH < 50 && p.n === p.steps, 'Handy hoch: schlanke Segmentleiste', p);
+  ok(p.profH >= 28 && p.n === p.steps, 'Handy hoch: höheres Höhenprofil', p);
 
   await b.size(844, 390, 2, true);
   await sleep(250); await b.ev("updHUD();true"); await sleep(200);
   const l = await b.ev(visFn);
   ok(l.tPow && l.tCad && l.tSpd && l.tTime && l.tSeg && !l.tHr && !l.mini, 'Handy quer: nur die fünf HUD-Werte', l);
-  ok(l.profH > 8 && l.profH < 44 && l.n === l.steps, 'Handy quer: schlanke Segmentleiste', l);
+  ok(l.profH >= 36 && l.n === l.steps, 'Handy quer: höheres Höhenprofil', l);
 
   await b.size(1280, 720, 1, false);
   await b.ev("VT.endRide(false);SEL.mode='erg';SEL.wo.erg='short';SEL.int=1;show('setup');true"); await sleep(400);
@@ -87,9 +87,9 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
 
   await b.ev("VT.startRide({mode:'free',route:'coast'});R.cd=0;R.s=4200;R.dist=4200;updHUD();true"); await sleep(300);
   const fr = await b.ev(visFn);
-  ok(fr.n >= 2 && fr.profH < 56, 'Freie Fahrt: Segmentleiste zeigt geplante Streckenabschnitte', fr);
-  const elev = await b.ev("(function(){var pc=document.getElementById('prof');pc.dataset.n='0';document.dispatchEvent(new CustomEvent('vt-elev-ready',{detail:{id:R.route.id}}));return {n:+pc.dataset.n||0,h:pc.clientHeight}})()");
-  ok(elev.n >= 2 && elev.h < 56, 'vt-elev-ready zeichnet die Strecken-Segmentleiste neu', elev);
+  ok(fr.n >= 2 && fr.profH >= 52, 'Freie Fahrt: Höhenprofil zeigt geplante Streckenabschnitte', fr);
+  const elev = await b.ev("(function(){var pc=document.getElementById('prof');pc.dataset.n='0';document.dispatchEvent(new CustomEvent('vt-elev-ready',{detail:{id:R.route.id}}));return {n:+pc.dataset.n||0,h:pc.clientHeight,graph:pc.dataset.graph}})()");
+  ok(elev.n >= 2 && elev.h >= 52 && elev.graph === 'elev', 'vt-elev-ready zeichnet Höhenprofil und Segmente neu', elev);
   ok(/vt-elev-ready/.test(rd('src/js/35-ride-hud.js')), 'Segmentleiste hört auf vt-elev-ready');
 
   const errs = b.errors.filter(e => !/favicon|NetworkError|nicht erreichbar/.test(e));

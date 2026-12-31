@@ -1,3 +1,11 @@
+## v0.17.4 – 31.12.2026 (Fahrt-HUD: Fahrer, Segmentliste, Höhenprofil)
+
+- **Fahrer:** Die Legende mit Mitfahrern, Ghost und Gruppe ist wieder im Fahrt-HUD, mit Watt, W/kg und Abstand.
+- **Segmente:** Links steht die vertikale Liste aller geplanten Abschnitte mit Länge, Dauer, Zielwatt, % FTP und Zonenfarbe. Der aktuelle Abschnitt ist hervorgehoben, erledigte sind gedimmt, Restzeit und Restdistanz stehen in der Zeile. Die Anstrengung aktualisiert die Zielwatt sofort. Im Hochformat ist die Liste kompakt und einklappbar.
+- **Höhenprofil:** Unten wieder das Streckenprofil (DEM, neu nach `vt-elev-ready`) mit Position und farbigen Segmentflächen. Das Profil ist etwa 40 % höher als die schlanke Leiste aus 0.17.2. Oben bleiben Watt, Kadenz, Tempo, Zeit und Segment gross.
+- **Test:** `run-test-v174-ride-hud.js`. `run-test-v172-ride-hud.js` und `run-test-v1650-botwatt.js` prüfen die wieder sichtbare Fahrerliste und das höhere Profil.
+- **sw.js:** VERSION = App-Version.
+
 ## v0.17.2 – 31.12.2026 (Schlankes Fahrt-HUD und Segmentleiste)
 
 - **Fahrt-HUD:** Nur noch Watt, Kadenz, Tempo, Zeit und das aktuelle Segment (Name, Zielwatt, Rest). Puls, Distanz, Steigung, Höhe, Fahrerliste, Karte und Zusatzbanner sind ausgeblendet; Distanz, Höhe, Puls und Fahrer stehen in der Pause. Die Zeit-Kachel behält den Restzeit-Umschalter.

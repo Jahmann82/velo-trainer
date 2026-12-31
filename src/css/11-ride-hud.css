@@ -3,11 +3,8 @@ body[data-scr=ride] #tHr,
 body[data-scr=ride] #tDist,
 body[data-scr=ride] #tGrade,
 body[data-scr=ride] #tElev,
-body[data-scr=ride] #hBots,
 body[data-scr=ride] #mini,
 body[data-scr=ride] #hWo,
-body[data-scr=ride] #woList,
-body[data-scr=ride] #woListChip,
 body[data-scr=ride] #hCue,
 body[data-scr=ride] #hNext,
 body[data-scr=ride] #hTz,
@@ -42,17 +39,25 @@ body[data-scr=ride] #ride .topbar #tSpd .sub,
 body[data-scr=ride] #ride .topbar #tSeg .sub{display:block!important}
 
 html body[data-scr=ride] #prof,
-html body:not(.tv)[data-scr=ride] #prof{left:1.2rem;right:1.2rem;width:calc(100% - 2.4rem)!important;height:2.6rem!important;bottom:1rem;border-radius:.7rem;background:rgba(9,14,26,.78)}
+html body:not(.tv)[data-scr=ride] #prof{left:1.2rem;right:1.2rem;width:calc(100% - 2.4rem)!important;height:3.8rem!important;bottom:1rem;border-radius:.7rem;background:rgba(9,14,26,.78)}
 html body[data-scr=ride] #sndBtn,
-html body:not(.tv)[data-scr=ride] #sndBtn{bottom:4.4rem!important}
-html body[data-scr=ride] #demoBar{bottom:4.2rem}
-html body[data-scr=ride] #sensWarn{bottom:4.4rem}
+html body:not(.tv)[data-scr=ride] #sndBtn{bottom:5.6rem!important}
+html body[data-scr=ride] #demoBar{bottom:5.4rem}
+html body[data-scr=ride] #sensWarn{bottom:5.6rem}
+body[data-scr=ride] #hBots{display:block;top:10.5rem;right:1.2rem;bottom:auto;z-index:5}
+body[data-scr=ride] #woList.show{display:flex;left:1.2rem;top:10.5rem;width:16.5rem;max-height:min(16rem,calc(100vh - 16.5rem));z-index:5}
+body[data-scr=ride] #woList .wl-row{grid-template-columns:.32rem 1.2rem minmax(0,1fr);font-size:.95rem}
+body[data-scr=ride] #woList .wl-row .mt{white-space:normal}
+body[data-scr=ride] #woListChip.show{display:inline-flex}
 
 body.tv[data-scr=ride] #ride .topbar .tile .val,
 body.tv[data-scr=ride] #ride .topbar .tile.main .val,
 body.tv[data-scr=ride] #ride .topbar .tile.sm .val{font-size:4.2rem}
 body.tv[data-scr=ride] #tSeg .val{font-size:2rem}
-body.tv[data-scr=ride] #prof{height:3.2rem}
+body.tv[data-scr=ride] #prof{height:4.6rem}
+body.tv[data-scr=ride] #hBots{top:9.2rem;right:1.4rem;width:22rem;font-size:1.25rem}
+body.tv[data-scr=ride] #woList.show{top:9.2rem;width:20rem;max-height:min(22rem,calc(100vh - 16rem))}
+body.tv[data-scr=ride] #woList .wl-row{font-size:1.15rem}
 
 #woPrevInt{display:flex;align-items:center;gap:.45rem;margin:.45rem 0 .2rem;flex-wrap:wrap}
 #woPrevInt .wpi-lab{font-weight:700;color:#dfe6f3}
@@ -75,9 +80,15 @@ body.tv[data-scr=ride] #prof{height:3.2rem}
  html body:not(.tv)[data-scr=ride] #tSpd .sub,
  html body:not(.tv)[data-scr=ride] #tTime .sub,
  html body:not(.tv)[data-scr=ride] #tCad .sub{display:block!important;font-size:.82rem}
- html body:not(.tv)[data-scr=ride] #prof{left:calc(.35rem + env(safe-area-inset-left,0px));right:calc(.35rem + env(safe-area-inset-right,0px));width:calc(100% - .7rem - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))!important;height:2.15rem!important;bottom:calc(.4rem + env(safe-area-inset-bottom,0px))}
- html body:not(.tv)[data-scr=ride] #sndBtn{bottom:calc(3.3rem + env(safe-area-inset-bottom,0px))!important}
- html body:not(.tv)[data-scr=ride] #demoBar{bottom:calc(3.2rem + env(safe-area-inset-bottom,0px))}
+ html body:not(.tv)[data-scr=ride] #prof{left:calc(.35rem + env(safe-area-inset-left,0px));right:calc(.35rem + env(safe-area-inset-right,0px));width:calc(100% - .7rem - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))!important;height:3.1rem!important;bottom:calc(.4rem + env(safe-area-inset-bottom,0px))}
+ html body:not(.tv)[data-scr=ride] #sndBtn{bottom:calc(4.3rem + env(safe-area-inset-bottom,0px))!important}
+ html body:not(.tv)[data-scr=ride] #demoBar{bottom:calc(4.2rem + env(safe-area-inset-bottom,0px))}
+ html body:not(.tv)[data-scr=ride] #hBots{top:auto;bottom:calc(8.6rem + env(safe-area-inset-bottom,0px));right:calc(.35rem + env(safe-area-inset-right,0px));left:auto;max-width:calc(100vw - 1rem)}
+ html body:not(.tv)[data-scr=ride] #woList.show{left:calc(.35rem + env(safe-area-inset-left,0px))!important;top:calc(15.6rem + env(safe-area-inset-top,0px))!important;bottom:auto!important;width:min(18.4rem,calc(100vw - 1.1rem))!important;max-height:16.4rem!important;height:auto!important}
+ html body:not(.tv)[data-scr=ride] #woList.collapsed .wl-body{display:none}
+ html body:not(.tv)[data-scr=ride] #woList .wl-row{font-size:.82rem;padding:.22rem .3rem}
+ html body:not(.tv)[data-scr=ride] #woList .wl-row .mt{font-size:.74rem}
+ html body:not(.tv)[data-scr=ride] #woListChip.show{left:calc(.35rem + env(safe-area-inset-left,0px))!important;top:calc(12.1rem + env(safe-area-inset-top,0px))!important;bottom:auto!important}
 }
 
 @media (orientation:landscape) and (max-height:500px){
@@ -87,7 +98,11 @@ body.tv[data-scr=ride] #prof{height:3.2rem}
  html body:not(.tv)[data-scr=ride] #ride .topbar .tile.sm .val{font-size:26px}
  html body:not(.tv)[data-scr=ride] #tSeg .seg-name{font-size:15px}
  html body:not(.tv)[data-scr=ride] #tSeg .sub{font-size:11px}
- html body:not(.tv)[data-scr=ride] #prof{left:calc(8px + env(safe-area-inset-left,0px))!important;right:calc(8px + env(safe-area-inset-right,0px))!important;width:calc(100% - 16px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))!important;height:28px!important;bottom:calc(6px + env(safe-area-inset-bottom,0px))!important}
- html body:not(.tv)[data-scr=ride] #sndBtn{bottom:calc(42px + env(safe-area-inset-bottom,0px))!important}
- html body:not(.tv)[data-scr=ride] #demoBar{bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+ html body:not(.tv)[data-scr=ride] #prof{left:calc(8px + env(safe-area-inset-left,0px))!important;right:calc(8px + env(safe-area-inset-right,0px))!important;width:calc(100% - 16px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))!important;height:40px!important;bottom:calc(6px + env(safe-area-inset-bottom,0px))!important}
+ html body:not(.tv)[data-scr=ride] #sndBtn{bottom:calc(54px + env(safe-area-inset-bottom,0px))!important}
+ html body:not(.tv)[data-scr=ride] #demoBar{bottom:calc(52px + env(safe-area-inset-bottom,0px))}
+ html body:not(.tv)[data-scr=ride] #hBots{top:calc(76px + env(safe-area-inset-top,0px))!important;right:calc(8px + env(safe-area-inset-right,0px))!important;width:168px;font-size:11px}
+ html body:not(.tv)[data-scr=ride] #woList.show{left:calc(8px + env(safe-area-inset-left,0px))!important;top:calc(76px + env(safe-area-inset-top,0px))!important;bottom:auto!important;width:220px!important;max-height:calc(100vh - 176px)!important}
+ html body:not(.tv)[data-scr=ride] #woList .wl-row{font-size:11px;padding:2px 4px}
+ html body:not(.tv)[data-scr=ride] #woList .wl-row .mt{font-size:10px}
 }
