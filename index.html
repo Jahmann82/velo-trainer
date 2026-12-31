@@ -1427,7 +1427,7 @@ body.tv[data-scr=ride] #woList .wl-row{font-size:1.15rem}
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.17.7</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.17.9</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -2581,7 +2581,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.17.7';
+var VERSION='v0.17.9';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -3648,9 +3648,9 @@ function t3Load(){if(T3.st)return;T3.st=1;try{import(THREE_URL).then(function(m)
 function glInit(){if(G.ok!==null)return G.ok;if(T3.st!==2){t3Load();if(T3.st===3){G.ok=false;return false}return undefined}
  G.ok=false;var c=null;try{var TH=window.THREE;TH.ColorManagement.enabled=false;
  c=document.createElement('canvas');c.id='gl';c.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:none';$('#cv').parentNode.insertBefore(c,$('#cv'));
- var aa=S.q3d===2||(S.q3d!==1&&!(portraitPhone()&&(window.devicePixelRatio||1)>1)); /* v0.17.5: Handy-Auto ohne MSAA, sonst stockt SwiftShader */
- var ctx=c.getContext('webgl2',{antialias:aa,alpha:false,depth:true,stencil:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false});if(!ctx){c.parentNode.removeChild(c);dlog('3D: kein WebGL2');return false}
- var rd=new TH.WebGLRenderer({canvas:c,context:ctx,antialias:aa,alpha:false,depth:true,stencil:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false});
+ /* v0.17.9: MSAA wieder an (Auto+Hoch), Handy wie Desktop – Ladezeit darf länger sein als die 0.8×-Sparmassnahme aus 0.17.5/7 */
+ var ctx=c.getContext('webgl2',{antialias:S.q3d!==1,alpha:false,depth:true,stencil:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false});if(!ctx){c.parentNode.removeChild(c);dlog('3D: kein WebGL2');return false}
+ var rd=new TH.WebGLRenderer({canvas:c,context:ctx,antialias:S.q3d!==1,alpha:false,depth:true,stencil:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false});
  rd.outputColorSpace=TH.LinearSRGBColorSpace;rd.toneMapping=TH.NoToneMapping;rd.setPixelRatio(1);rd.autoClear=true;rd.sortObjects=true;
  G.R=rd;G.gl=rd.getContext();G.cv=c;G.scene=new TH.Scene();G.scene.matrixWorldAutoUpdate=false;G.cam3=new TH.Camera();T3.cc=new TH.Color();t3Mats();
  c.addEventListener('webglcontextlost',function(e){e.preventDefault();G.fail=true;dlog('3D: WebGL-Kontext verloren');glShow(false);if(!GLFAIL_MSG){GLFAIL_MSG=true;toast('3D-Ansicht unterbrochen – Meldung statt Landschaft',3500)}});
@@ -3850,9 +3850,9 @@ function ringMesh(th){var A=[],N=72,bg=th.bg,H={alps:[250,700],hills:[60,200],de
   var p0=[Math.cos(a0)*Rr,-40,Math.sin(a0)*Rr],p1=[Math.cos(a1)*Rr,-40,Math.sin(a1)*Rr],t0=[p0[0],h0,p0[2]],t1=[p1[0],h1,p1[2]],col=bg==='sea'&&Math.cos(a0)>0?cmix(far,[.1,.3,.5],.2):far;
   qd(A,p0,p1,t1,t0,col);if(bg==='alps'){var s0=[p0[0],h0*.82,p0[2]],s1=[p1[0],h1*.82,p1[2]];qd(A,s0,s1,t1,t0,[.93,.95,.98])}}return A}
 /* Qualität */
-function q3Apply(){var dpr=Math.min(window.devicePixelRatio||1,2);if(S.q3d===1){G.scale=.6;G.range=260;G.spr=false}else if(S.q3d===2){G.scale=Math.min(dpr,1.5);G.range=520;G.spr=true}else{var L=[[1,440,true],[.8,400,true],[.65,320,true],[.5,260,false]][G.lvl];
- /* v0.17.5: Handy mit dpr>1 in Auto bleibt bei 0.8×. Die phone3d-Messung setzt Stufe 0 nach dem Aufwärmen zurück; eine kleinere Stufe würde die Zeichenfläche verkleinern und das Zurücksetzen auf 0 den SwiftShader-Puffer neu anlegen (oft >100 ms, Mittel dann über 8 ms). Sichtweite und Sprites folgen weiter der Stufe. dpr 1 bleibt unverändert. */
- var phoneHi=portraitPhone()&&(window.devicePixelRatio||1)>1;var cap=phoneHi?.8:1.25;G.scale=(phoneHi?1:L[0])*Math.min(dpr,cap);G.range=L[1];G.spr=L[2]}}
+/* v0.17.9: Standard = volle Geräteauflösung bis 2×. Auto senkt erst bei anhaltend schlechten Frames;
+   auf Geräten mit dpr>1 nie unter 1.0× (CSS-Pixel). Sichtweite/Sprites folgen der Stufe. */
+function q3Apply(){var raw=window.devicePixelRatio||1,dpr=Math.min(raw,2);if(S.q3d===1){G.scale=.6;G.range=260;G.spr=false}else if(S.q3d===2){G.scale=dpr;G.range=560;G.spr=true}else{var L=[[1,520,true],[.9,440,true],[.8,360,true],[.7,280,false]][G.lvl]||[1,520,true];var floor=raw>1?1:.5;G.scale=Math.max(floor,L[0]*dpr);G.range=L[1];G.spr=L[2]}}
 function q3Auto(dt){if(S.q3d!==0||R.cd>0||dt<=0||dt>250)return;G.ema+=(dt-G.ema)*.08;if(G.ema>21){G.slow+=dt;G.fast=0;if(G.slow>1500&&G.lvl<3){G.lvl++;G.slow=0;G.ema=16.7;dlog('3D-Qualität automatisch tiefer: Stufe '+G.lvl)}}else if(G.ema<14){G.fast+=dt;G.slow=0;if(G.fast>6000&&G.lvl>0){G.lvl--;G.fast=0}}else{G.slow=0;G.fast=0}}
 /* v0.16.76: Richtung/Rechtsvektor zwischen Nachbarsegmenten interpolieren – sonst springt der Yaw alle SEG Meter (abgehacktes Drehen in Kehren). Landscape-Mesh bleibt unverändert (nutzt rpos/rright direkt). */
 function sdist(r,d){var s=mod(d,r.len),f=s/SEG,i=Math.floor(f)%r.n,t=f-Math.floor(f),n=r.n,loop=isLoop(r),j=loop?(i+1)%n:Math.min(n-1,i+1),k=loop?(j+1)%n:Math.min(n-1,j+1),a=rpos(r,i),b=rpos(r,j),c=rpos(r,k);
@@ -4092,23 +4092,27 @@ var WL={state:'–'};
 function wlGet(){if(!navigator.wakeLock){WL.state='nicht unterstützt';return}if(!R||R.ended||document.hidden)return;if(R.wl&&!R.wl.released){WL.state='aktiv';if(!R.wl._vt){var l0=R.wl,r0=R;l0._vt=1;l0.addEventListener('release',function(){if(R===r0&&r0.wl===l0){r0.wl=null;WL.state='freigegeben'}})}return}if(R.wlBusy)return;R.wlBusy=true;var rr=R;
  navigator.wakeLock.request('screen').then(function(l){rr.wlBusy=false;if(R!==rr||rr.ended){l.release();return}rr.wl=l;WL.state='aktiv';l.addEventListener('release',function(){if(R===rr&&rr.wl===l){rr.wl=null;WL.state='freigegeben'}})}).catch(function(e){rr.wlBusy=false;WL.state='abgelehnt ('+(e&&e.name)+')'})}
 document.addEventListener('visibilitychange',function(){if(!document.hidden)wlGet()});setInterval(wlGet,5000);
-var _startRide=startRide;startRide=function(cfg){_startRide(cfg);G.cam=null;G.lvl=0;yawSmReset176();setTimeout(wlGet,300)};
+var _startRide=startRide;startRide=function(cfg){_startRide(cfg);G.cam=null;G.lvl=0;G.slow=0;G.fast=0;G.ema=16.7;G.qWarmUntil=performance.now()+8000;yawSmReset176();setTimeout(wlGet,300)};
 var _endRide=endRide;endRide=function(keep){var rr=R;_endRide(keep);yawSmReset176();if(rr&&rr.wl&&!rr.wl.released){try{rr.wl.release()}catch(e){}}WL.state='–'};
 var M6API={toggle3d:toggle3d,G:G,dpadCover:dpadCover,WL:WL,glInit:glInit,wlGet:wlGet};
 /* ========== v0.7: Härtung – Datensicherheit, Erste Fahrt; Canvas-Skalierung für Fail-Meldung ========== */
 function amax(a){var m=-Infinity;for(var i=0;i<a.length;i++)if(a[i]>m)m=a[i];return m}
 function amin(a){var m=Infinity;for(var i=0;i<a.length;i++)if(a[i]<m)m=a[i];return m}
 var BDC={c:null,key:'',h0:0,n:0}; /* Stub: 2D-Hintergrund-Cache entfernt, V7API behält BDC */
-/* --- Auto-Qualität (3D): Auflösung stufenweise, mit Gedächtnis gegen Pendeln --- */
-function qAuto(o,dt,now,apply){if(S.q3d!==0||!R||R.cd>0||R.paused||dt<=0||dt>250)return;o.ema+=(dt-o.ema)*.08;var max=o.L.length-1;
- if(o.ema>21){o.slow+=dt;o.fast=0;if(o.slow>2500&&o.lvl<max){o.bad[o.lvl]=now;o.lvl++;o.slow=0;o.ema=16.7;apply(true)}}
+/* --- Auto-Qualität (3D): Auflösung stufenweise, mit Gedächtnis gegen Pendeln ---
+   v0.17.9: keine Absenkung in den ersten Sekunden (Shader/Upload); nur bei anhaltend schlechten Frames. */
+function qAuto(o,dt,now,apply){if(S.q3d!==0||!R||R.cd>0||R.paused||dt<=0||dt>250)return;
+ if(o.qWarmUntil&&now<o.qWarmUntil){o.ema=16.7;o.slow=0;o.fast=0;return}
+ o.ema+=(dt-o.ema)*.08;var max=o.L.length-1;
+ /* ema>28 ≈ unter ~35 fps nachhaltig; 4 s halten, bevor die Stufe sinkt */
+ if(o.ema>28){o.slow+=dt;o.fast=0;if(o.slow>4000&&o.lvl<max){o.bad[o.lvl]=now;o.lvl++;o.slow=0;o.ema=16.7;apply(true)}}
  else if(o.ema<18){o.fast+=dt;o.slow=0;if(o.fast>15000&&o.lvl>0&&!(o.bad[o.lvl-1]>now-600000)){o.lvl--;o.fast=0;o.ema=16.7;apply(false)}}else{o.slow=0;o.fast=0}}
 var Q2={lvl:0,ema:16.7,slow:0,fast:0,last:0,bad:{},L:[1,.9,.8,.72]};
 function q2Scale(){var b=Math.min(DPR,1.5);if(S.q3d===1)return Math.min(DPR,1)*.6;if(S.q3d===2)return b;return b*Q2.L[Q2.lvl]}
 function q2Resize(){var d=q2Scale(),w=Math.max(2,Math.round(innerWidth*d)),h=Math.max(2,Math.round(innerHeight*d));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}}
 resize=function(){q2Resize();if(R)prepCanvases()};addEventListener('resize',function(){q2Resize()});
 var _rFail=_renderFail;_renderFail=function(){q2Resize();_rFail()};
-G.L=[0,1,2,3];G.bad={};q3Auto=function(dt){qAuto(G,dt,performance.now(),function(d){dlog('3D-Qualität automatisch '+(d?'tiefer':'höher')+': Stufe '+G.lvl)})};
+G.L=[0,1,2,3];G.bad={};G.qWarmUntil=0;q3Auto=function(dt){qAuto(G,dt,performance.now(),function(d){dlog('3D-Qualität automatisch '+(d?'tiefer':'höher')+': Stufe '+G.lvl)})};
 for(var si=0;si<SETS.length;si++)if(SETS[si].k==='q3d')SETS[si].l='Grafik-Qualität (3D)';
 /* --- Speicher: nie still scheitern, bei Platzmangel alte Sekundendaten opfern statt Verlauf --- */
 var STORE={full:false,persist:null,LIMIT:5000000};
@@ -13768,8 +13772,10 @@ var GEO_SKY_FS=GEO_PREC+'varying vec3 vDir;uniform sampler2D uSky;uniform vec2 u
 +' gl_FragColor=vec4(srgb(aces(s)),1.0);}';
 
 function geoUni(){var z=[0,0,0];return [['uSun',[0,1,0]],['uSunC',z],['uAmb',z],['uHz',z],['uHaze',8000],['uExp',1]]}
-/* Detailtextur ohne anisotrope Filterung */
-function geoDetail(t,lin){if(!t)return null;var TH=window.THREE,c=t.clone();c.source=new TH.Source(t.image);if(lin)c.colorSpace=TH.NoColorSpace;c.anisotropy=1;c.minFilter=TH.LinearMipmapNearestFilter;c.needsUpdate=true;return c}
+/* v0.17.9: Detailtextur mit Anisotropie und trilinearer Mip-Filterung (wie GPX-Gfx) */
+function geoDetail(t,lin){if(!t)return null;var TH=window.THREE,c=t.clone();c.source=new TH.Source(t.image);if(lin)c.colorSpace=TH.NoColorSpace;
+ c.anisotropy=Math.min(8,(G.R&&G.R.capabilities&&G.R.capabilities.getMaxAnisotropy&&G.R.capabilities.getMaxAnisotropy())||4);
+ c.minFilter=TH.LinearMipmapLinearFilter;c.magFilter=TH.LinearFilter;c.generateMipmaps=true;c.needsUpdate=true;return c}
 function geoMats(){
  if(GEO.mats)return GEO.mats;if(!GFXGPX.ready||!GFXGPX.tex.grass||!GFXGPX.mats||!G.ok)return null;
  var TH=window.THREE,tx=GFXGPX.tex;
@@ -14476,7 +14482,8 @@ function geoDrawInst(W,cam,VP,fx,fz,now,fog){
 
 /* ---------- Weiche Schatten der Modelle (projizierte Maske) ---------- */
 function geoShadowUpdate(r,meI){
- var N=128,size=128,C=rpos(r,meI),F=rpos(r,Math.min(r.n-1,meI+12)),cx=(C[0]+F[0])/2,cz=(C[2]+F[2])/2,W=GEO.W;
+ /* v0.17.9: Schattenkarte 256² (vorher 128²) – schärfere Baumschatten, günstig */
+ var N=256,size=256,C=rpos(r,meI),F=rpos(r,Math.min(r.n-1,meI+12)),cx=(C[0]+F[0])/2,cz=(C[2]+F[2])/2,W=GEO.W;
  var bx=Math.floor((cx-size/2)/8)*8,bz=Math.floor((cz-size/2)/8)*8,S0=GEO.sh,key=r.id+bx+','+bz;
  if(S0&&S0.key===key)return;
  if(!S0){var TH=window.THREE;S0=GEO.sh={d:new Uint8Array(N*N*4),f:new Float32Array(N*N)};S0.t=new TH.DataTexture(S0.d,N,N);S0.t.magFilter=S0.t.minFilter=TH.LinearFilter}

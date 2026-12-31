@@ -1,3 +1,11 @@
+## v0.17.9 – 31.12.2026 (Grafik: volle Auflösung und MSAA zurück)
+
+- **Handy/Desktop Auto:** Standard wieder volle Geräteauflösung bis `min(devicePixelRatio, 2)` mit MSAA. Die 0.8×-Kappe und das Abschalten von MSAA auf dem Handy (0.17.5/0.17.7) sind weg. Bei dpr>1 sinkt die Auflösung adaptiv nie unter 1.0×.
+- **Aufwärmen:** In den ersten ~8 s nach Fahrtstart keine Auto-Absenkung (Shader-Compile und Texture-Upload dürfen länger brauchen). Danach nur bei anhaltend schlechten Frames (ema>28 für 4 s).
+- **Schärfe:** Geo-Detailtexturen mit Anisotropie und trilinearer Mip-Filterung; Schattenkarte 256² (vorher 128²). Hoch-Qualität nutzt ebenfalls bis 2×.
+- **Test:** `run-test-v179-quality.js` prüft auf einem dpr-2-Handy-Viewport Canvas ≥ 1.0×, MSAA und `renderMs < 10`. Die phone3d-Grenze in m6 bleibt.
+- **Version:** 0.17.8 bleibt für den HUD-Agenten reserviert. Gebäude (Rüetschberg) folgen als 0.17.11.
+
 ## v0.17.7 – 31.12.2026 (Rüetschberg: Strasse auf der ganzen Runde)
 
 - **Kehren:** Die Tremola liegt auf der Veloland-Linie und damit auf der OSM-Fahrbahn (Abstand an den engen Bögen unter 0,05 m). Die Prüfung ≤ 1 m zur GPX bei gleicher Distanz bleibt. In den engen Bögen wird höchstens 0,25 m ausgerundet, damit der Radius nicht weggeglättet wird. Der Innenrand wird nur dort breiter, wo die Kante auf dem eigenen Schenkel bleibt (höchstens 4,48 m). Dazu Querneigung, aussen Stützmauer und Steinkante, Anschnitt innen und Schüttung aussen. Kamera und Fahrer gleiten weicher durch die Kehre.

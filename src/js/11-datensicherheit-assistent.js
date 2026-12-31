@@ -2,16 +2,20 @@
 function amax(a){var m=-Infinity;for(var i=0;i<a.length;i++)if(a[i]>m)m=a[i];return m}
 function amin(a){var m=Infinity;for(var i=0;i<a.length;i++)if(a[i]<m)m=a[i];return m}
 var BDC={c:null,key:'',h0:0,n:0}; /* Stub: 2D-Hintergrund-Cache entfernt, V7API behält BDC */
-/* --- Auto-Qualität (3D): Auflösung stufenweise, mit Gedächtnis gegen Pendeln --- */
-function qAuto(o,dt,now,apply){if(S.q3d!==0||!R||R.cd>0||R.paused||dt<=0||dt>250)return;o.ema+=(dt-o.ema)*.08;var max=o.L.length-1;
- if(o.ema>21){o.slow+=dt;o.fast=0;if(o.slow>2500&&o.lvl<max){o.bad[o.lvl]=now;o.lvl++;o.slow=0;o.ema=16.7;apply(true)}}
+/* --- Auto-Qualität (3D): Auflösung stufenweise, mit Gedächtnis gegen Pendeln ---
+   v0.17.9: keine Absenkung in den ersten Sekunden (Shader/Upload); nur bei anhaltend schlechten Frames. */
+function qAuto(o,dt,now,apply){if(S.q3d!==0||!R||R.cd>0||R.paused||dt<=0||dt>250)return;
+ if(o.qWarmUntil&&now<o.qWarmUntil){o.ema=16.7;o.slow=0;o.fast=0;return}
+ o.ema+=(dt-o.ema)*.08;var max=o.L.length-1;
+ /* ema>28 ≈ unter ~35 fps nachhaltig; 4 s halten, bevor die Stufe sinkt */
+ if(o.ema>28){o.slow+=dt;o.fast=0;if(o.slow>4000&&o.lvl<max){o.bad[o.lvl]=now;o.lvl++;o.slow=0;o.ema=16.7;apply(true)}}
  else if(o.ema<18){o.fast+=dt;o.slow=0;if(o.fast>15000&&o.lvl>0&&!(o.bad[o.lvl-1]>now-600000)){o.lvl--;o.fast=0;o.ema=16.7;apply(false)}}else{o.slow=0;o.fast=0}}
 var Q2={lvl:0,ema:16.7,slow:0,fast:0,last:0,bad:{},L:[1,.9,.8,.72]};
 function q2Scale(){var b=Math.min(DPR,1.5);if(S.q3d===1)return Math.min(DPR,1)*.6;if(S.q3d===2)return b;return b*Q2.L[Q2.lvl]}
 function q2Resize(){var d=q2Scale(),w=Math.max(2,Math.round(innerWidth*d)),h=Math.max(2,Math.round(innerHeight*d));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}}
 resize=function(){q2Resize();if(R)prepCanvases()};addEventListener('resize',function(){q2Resize()});
 var _rFail=_renderFail;_renderFail=function(){q2Resize();_rFail()};
-G.L=[0,1,2,3];G.bad={};q3Auto=function(dt){qAuto(G,dt,performance.now(),function(d){dlog('3D-Qualität automatisch '+(d?'tiefer':'höher')+': Stufe '+G.lvl)})};
+G.L=[0,1,2,3];G.bad={};G.qWarmUntil=0;q3Auto=function(dt){qAuto(G,dt,performance.now(),function(d){dlog('3D-Qualität automatisch '+(d?'tiefer':'höher')+': Stufe '+G.lvl)})};
 for(var si=0;si<SETS.length;si++)if(SETS[si].k==='q3d')SETS[si].l='Grafik-Qualität (3D)';
 /* --- Speicher: nie still scheitern, bei Platzmangel alte Sekundendaten opfern statt Verlauf --- */
 var STORE={full:false,persist:null,LIMIT:5000000};
