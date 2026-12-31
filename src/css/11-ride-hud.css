@@ -1,0 +1,93 @@
+/* v0.17.2: schlankes Fahrt-HUD – Watt, Kadenz, Tempo, Zeit, Segment + Segmentleiste */
+body[data-scr=ride] #tHr,
+body[data-scr=ride] #tDist,
+body[data-scr=ride] #tGrade,
+body[data-scr=ride] #tElev,
+body[data-scr=ride] #hBots,
+body[data-scr=ride] #mini,
+body[data-scr=ride] #hWo,
+body[data-scr=ride] #woList,
+body[data-scr=ride] #woListChip,
+body[data-scr=ride] #hCue,
+body[data-scr=ride] #hNext,
+body[data-scr=ride] #hTz,
+body[data-scr=ride] #hDur,
+body[data-scr=ride] #climbHud,
+body[data-scr=ride] #hSeg,
+body[data-scr=ride] #hDraft,
+body[data-scr=ride] #hSim,
+body[data-scr=ride] #profTg,
+body[data-scr=ride] #profTip,
+body[data-scr=ride] #hudFocusBtn,
+body[data-scr=ride] #hPowZ,
+body[data-scr=ride] #powZBar,
+body[data-scr=ride] #hPowAvg{display:none!important}
+
+body[data-scr=ride] #ride .topbar{display:flex;justify-content:center;align-items:stretch;gap:.7rem;flex-wrap:nowrap}
+body[data-scr=ride] #ride .topbar .grp{display:contents}
+body[data-scr=ride] #ride .topbar .tile,
+body[data-scr=ride] #ride .topbar .tile.sm,
+body[data-scr=ride] #ride .topbar .tile.main{min-width:0;flex:1 1 0;max-width:16rem;padding:.45rem .7rem .5rem;background:rgba(9,14,26,.78)}
+body[data-scr=ride] #tSeg{flex:1.35 1 0;max-width:20rem}
+body[data-scr=ride] #ride .topbar .tile .lab{font-size:1.05rem}
+body[data-scr=ride] #ride .topbar .tile .val,
+body[data-scr=ride] #ride .topbar .tile.main .val,
+body[data-scr=ride] #ride .topbar .tile.sm .val{font-size:3.4rem;line-height:1.02}
+body[data-scr=ride] #tSeg .seg-name{font-size:1.35rem;font-weight:800;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+body[data-scr=ride] #tSeg .sub{font-size:1.15rem;color:#eef3ff;font-weight:700}
+body[data-scr=ride] #hLap{font-size:1.05rem}
+body[data-scr=ride] #ride .topbar #tCad .sub,
+body[data-scr=ride] #ride .topbar #tTime .sub,
+body[data-scr=ride] #ride .topbar #tSpd .sub,
+body[data-scr=ride] #ride .topbar #tSeg .sub{display:block!important}
+
+html body[data-scr=ride] #prof,
+html body:not(.tv)[data-scr=ride] #prof{left:1.2rem;right:1.2rem;width:calc(100% - 2.4rem)!important;height:2.6rem!important;bottom:1rem;border-radius:.7rem;background:rgba(9,14,26,.78)}
+html body[data-scr=ride] #sndBtn,
+html body:not(.tv)[data-scr=ride] #sndBtn{bottom:4.4rem!important}
+html body[data-scr=ride] #demoBar{bottom:4.2rem}
+html body[data-scr=ride] #sensWarn{bottom:4.4rem}
+
+body.tv[data-scr=ride] #ride .topbar .tile .val,
+body.tv[data-scr=ride] #ride .topbar .tile.main .val,
+body.tv[data-scr=ride] #ride .topbar .tile.sm .val{font-size:4.2rem}
+body.tv[data-scr=ride] #tSeg .val{font-size:2rem}
+body.tv[data-scr=ride] #prof{height:3.2rem}
+
+#woPrevInt{display:flex;align-items:center;gap:.45rem;margin:.45rem 0 .2rem;flex-wrap:wrap}
+#woPrevInt .wpi-lab{font-weight:700;color:#dfe6f3}
+#woPrevInt button{min-width:44px;min-height:40px;padding:.25rem .7rem;border-radius:999px}
+#woPrevInt .wpi-val{min-width:4.2rem;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
+
+@media (orientation:portrait) and (max-width:500px){
+ html body:not(.tv)[data-scr=ride] #ride .topbar{display:grid;grid-template-columns:repeat(6,1fr);gap:.28rem;top:calc(.35rem + env(safe-area-inset-top,0px));left:calc(.35rem + env(safe-area-inset-left,0px));right:calc(.35rem + env(safe-area-inset-right,0px))}
+ html body:not(.tv)[data-scr=ride] #tPow{grid-column:span 3}
+ html body:not(.tv)[data-scr=ride] #tCad{grid-column:span 3}
+ html body:not(.tv)[data-scr=ride] #tSpd{grid-column:span 2}
+ html body:not(.tv)[data-scr=ride] #tTime{grid-column:span 2}
+ html body:not(.tv)[data-scr=ride] #tSeg{grid-column:span 2}
+ html body:not(.tv)[data-scr=ride] #ride .topbar .tile .lab{font-size:.78rem}
+ html body:not(.tv)[data-scr=ride] #ride .topbar .tile .val,
+ html body:not(.tv)[data-scr=ride] #ride .topbar .tile.main .val,
+ html body:not(.tv)[data-scr=ride] #ride .topbar .tile.sm .val{font-size:2.35rem}
+ html body:not(.tv)[data-scr=ride] #tSeg .seg-name{font-size:1.05rem}
+ html body:not(.tv)[data-scr=ride] #tSeg .sub,
+ html body:not(.tv)[data-scr=ride] #tSpd .sub,
+ html body:not(.tv)[data-scr=ride] #tTime .sub,
+ html body:not(.tv)[data-scr=ride] #tCad .sub{display:block!important;font-size:.82rem}
+ html body:not(.tv)[data-scr=ride] #prof{left:calc(.35rem + env(safe-area-inset-left,0px));right:calc(.35rem + env(safe-area-inset-right,0px));width:calc(100% - .7rem - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))!important;height:2.15rem!important;bottom:calc(.4rem + env(safe-area-inset-bottom,0px))}
+ html body:not(.tv)[data-scr=ride] #sndBtn{bottom:calc(3.3rem + env(safe-area-inset-bottom,0px))!important}
+ html body:not(.tv)[data-scr=ride] #demoBar{bottom:calc(3.2rem + env(safe-area-inset-bottom,0px))}
+}
+
+@media (orientation:landscape) and (max-height:500px){
+ html body:not(.tv)[data-scr=ride] #ride .topbar{gap:6px;top:calc(4px + env(safe-area-inset-top,0px));left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px))}
+ html body:not(.tv)[data-scr=ride] #ride .topbar .tile .val,
+ html body:not(.tv)[data-scr=ride] #ride .topbar .tile.main .val,
+ html body:not(.tv)[data-scr=ride] #ride .topbar .tile.sm .val{font-size:26px}
+ html body:not(.tv)[data-scr=ride] #tSeg .seg-name{font-size:15px}
+ html body:not(.tv)[data-scr=ride] #tSeg .sub{font-size:11px}
+ html body:not(.tv)[data-scr=ride] #prof{left:calc(8px + env(safe-area-inset-left,0px))!important;right:calc(8px + env(safe-area-inset-right,0px))!important;width:calc(100% - 16px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))!important;height:28px!important;bottom:calc(6px + env(safe-area-inset-bottom,0px))!important}
+ html body:not(.tv)[data-scr=ride] #sndBtn{bottom:calc(42px + env(safe-area-inset-bottom,0px))!important}
+ html body:not(.tv)[data-scr=ride] #demoBar{bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+}

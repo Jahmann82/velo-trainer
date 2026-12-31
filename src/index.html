@@ -27,6 +27,7 @@
 @@include css/08-workout-baukasten.css
 @@include css/09-startseite.css
 @@include css/10-details-strava.css
+@@include css/11-ride-hud.css
 </style>
 </head>
 <body>
@@ -36,7 +37,7 @@
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.17.1</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.17.2</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -206,16 +207,17 @@
   <div class="grp">
    <div class="tile main" id="tPow" role="button" tabindex="0" title="Antippen: Watt-Glättung wechseln (3 s / 10 s / 1 s)" aria-label="Watt-Glättung umschalten"><div class="lab">Watt <span class="pw-avg" id="hPowAvg">3s</span></div><div class="val" id="hPow">0</div><div class="sub" id="hPowZ">Z1</div><div class="pow-zbar" id="powZBar" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div></div>
    <div class="tile" id="tCad"><div class="lab">Kadenz</div><div class="val" id="hCad">0</div><div class="sub" id="hCadSub">U/min</div></div>
-   <div class="tile" id="tHr"><div class="lab">Puls</div><div class="val" id="hHr">–</div><div class="sub" id="hHrZ">bpm</div></div>
+   <div class="tile hud-extra" id="tHr"><div class="lab">Puls</div><div class="val" id="hHr">–</div><div class="sub" id="hHrZ">bpm</div></div>
   </div>
   <div class="grp">
    <div class="tile sm" id="tTime" role="button" tabindex="0" title="Tippen: vergangene / Restzeit (L)" aria-label="Zeitansicht umschalten"><div class="lab">Zeit</div><div class="val" id="hTime">0:00</div><div class="sub" id="hLap">Zeit</div></div>
-   <div class="tile sm"><div class="lab">Distanz</div><div class="val" id="hDist">0.0</div><div class="sub">km</div></div>
-   <div class="tile sm"><div class="lab">Tempo</div><div class="val" id="hSpd">0</div><div class="sub">km/h</div></div>
+   <div class="tile sm hud-extra" id="tDist"><div class="lab">Distanz</div><div class="val" id="hDist">0.0</div><div class="sub">km</div></div>
+   <div class="tile sm" id="tSpd"><div class="lab">Tempo</div><div class="val" id="hSpd">0</div><div class="sub">km/h</div></div>
   </div>
   <div class="grp">
-   <div class="tile sm"><div class="lab">Steigung</div><div class="val" id="hGrade">0.0</div><div class="sub">%</div></div>
-   <div class="tile sm"><div class="lab">Höhe</div><div class="val" id="hElev">0</div><div class="sub" id="hElevS">Hm</div></div>
+   <div class="tile sm hud-extra" id="tGrade"><div class="lab">Steigung</div><div class="val" id="hGrade">0.0</div><div class="sub">%</div></div>
+   <div class="tile sm hud-extra" id="tElev"><div class="lab">Höhe</div><div class="val" id="hElev">0</div><div class="sub" id="hElevS">Hm</div></div>
+   <div class="tile" id="tSeg"><div class="lab" id="hSegLab">Segment</div><div class="seg-name" id="hSegName">–</div><div class="sub" id="hSegNow">–</div></div>
   </div>
  </div>
  <div class="hud" id="hWo">
@@ -415,6 +417,7 @@
 @@include js/33-gfx-gpx-ruetschberg-daten.js
 @@include js/33-gfx-gpx-ruetschberg.js
 @@include js/34-gfx-geo.js
+@@include js/35-ride-hud.js
 </script>
 </body>
 </html>
