@@ -14431,13 +14431,21 @@ function woIntScale172(mode){return (mode|| (R&&R.cfg&&R.cfg.mode) || (SEL&&SEL.
 function stepPct172(st,frac){if(typeof stepP1629==='function')return stepP1629(st,frac==null?.5:frac);if(!st)return .5;if(st.p!=null)return Array.isArray(st.p)?(frac==null?(st.p[0]+st.p[1])/2:st.p[0]+(st.p[1]-st.p[0])*frac):st.p;if(st.c){var v=(st.c[0]+st.c[1])/2;return v>105?.85:v<65?.7:.6}return .5}
 function stepWatt172(st,frac,mode){if(!st||st.p==null)return 0;return Math.round(stepPct172(st,frac)*S.ftp*woIntScale172(mode))}
 function barH172(p){return clamp((+p||0)/1.5,.12,1)}
+var PLANC={key:'',segs:null,tot:1,unit:'s',elev:0},SPDC={};
+function planKey172(){return [R&&R.route&&R.route.id,R&&R.wo&&R.wo.def&&(R.wo.def.id||R.wo.def.name),R&&R.cfg&&R.cfg.mode,Math.round(rideInt172()*100),typeof S!=='undefined'?S.ftp:0,R&&R.wo&&R.wo.def&&R.wo.def.steps?R.wo.def.steps.length:0,PLANC.elev].join('|')}
 function plannedSegs172(){
- var out=[],intn=rideInt172();
+ var out=[],intn=rideInt172(),key=planKey172();
+ if(PLANC.key===key&&PLANC.segs){
+  if(PLANC.unit==='t')return {segs:PLANC.segs,tot:PLANC.tot,pos:R.wo.done?PLANC.tot:((typeof woStartT==='function'?woStartT(R.wo.i):0)+(R.wo.t||0)),cur:R.wo.done?-1:R.wo.i,unit:'t'};
+  var rc=R.route,Lc=PLANC.tot,posc=rc.loop?mod(R.s,Lc):clamp(R.s,0,Lc),curc=-1;for(var qc=0;qc<PLANC.segs.length;qc++)if(posc>=PLANC.segs[qc].a&&posc<=PLANC.segs[qc].b){curc=qc;break}
+  return {segs:PLANC.segs,tot:Lc,pos:posc,cur:curc,unit:'s'}
+ }
  if(R&&R.wo&&R.wo.def&&R.wo.def.steps&&R.wo.def.steps.length){
   var steps=R.wo.def.steps,t0=0,mode=R.cfg&&R.cfg.mode;
   for(var i=0;i<steps.length;i++){var st=steps[i],p0=stepPct172(st,0)*woIntScale172(mode),p1=stepPct172(st,1)*woIntScale172(mode),w=Math.max(stepWatt172(st,0,mode),stepWatt172(st,1,mode));
    var dur=st.d,len=estSpeed174(w,0)*dur,w0=stepWatt172(st,0,mode),w1=stepWatt172(st,1,mode);
    out.push({i:i,n:st.l||('Abschnitt '+(i+1)),a:t0,b:t0+st.d,p0:p0,p1:p1,w:w,w0:w0,w1:w1,len:len,dur:dur,col:pZone(Math.max(w,1))[1],kind:'wo'});t0+=st.d}
+  PLANC.key=key;PLANC.segs=out;PLANC.tot=t0||1;PLANC.unit='t';
   return {segs:out,tot:t0||1,pos:R.wo.done?t0:((typeof woStartT==='function'?woStartT(R.wo.i):0)+(R.wo.t||0)),cur:R.wo.done?-1:R.wo.i,unit:'t'}
  }
  var r=R&&R.route;if(!r)return {segs:[],tot:1,pos:0,cur:-1,unit:'s'};
@@ -14445,16 +14453,17 @@ function plannedSegs172(){
  (typeof SEGS!=='undefined'&&SEGS[r.id]||[]).forEach(function(g){raw.push({n:g.n,a:g.a,b:g.b,k:g.k||'Seg'})});
  if(typeof detectClimbs1638==='function')detectClimbs1638(r).forEach(function(c){raw.push({n:c.name||c.n||('Anstieg '+Math.round(c.gain||0)+' Hm'),a:c.startS,b:c.endS,k:'Berg'})});
  raw.sort(function(a,b){return a.a-b.a});
- raw.forEach(function(g,i){var key=Math.round(g.a)+':'+Math.round(g.b);if(seen[key])return;seen[key]=1;
+ raw.forEach(function(g,i){var key2=Math.round(g.a)+':'+Math.round(g.b);if(seen[key2])return;seen[key2]=1;
   var mid=(g.a+g.b)/2,gr=Math.abs(gradeAt(r,mid))*100*intn,pct=clamp(.45+gr/18,.35,1.35);
   var w=Math.round(pct*S.ftp),len=Math.max(0,g.b-g.a),dur=len/estSpeed174(w,gradeAt(r,mid)*intn);
   out.push({i:out.length,n:g.n,a:g.a,b:g.b,p0:pct,p1:pct,w:w,len:len,dur:dur,col:typeof routeGradeCol1637==='function'?routeGradeCol1637(gr):pZone(pct*S.ftp)[1],kind:g.k||'rt'})});
  if(!out.length){var n=8,ds=L/n;for(var k=0;k<n;k++){var a=k*ds,b=(k+1)*ds,g2=Math.abs(gradeAt(r,(a+b)/2))*100*intn,pct2=clamp(.45+g2/18,.35,1.35),w2=Math.round(pct2*S.ftp),len2=b-a;out.push({i:k,n:'Abschnitt '+(k+1),a:a,b:b,p0:pct2,p1:pct2,w:w2,len:len2,dur:len2/estSpeed174(w2,gradeAt(r,(a+b)/2)*intn),col:typeof routeGradeCol1637==='function'?routeGradeCol1637(g2):'#3ea6ff',kind:'rt'})}}
  var pos=r.loop?mod(R.s,L):clamp(R.s,0,L),cur=-1;for(var q=0;q<out.length;q++)if(pos>=out[q].a&&pos<=out[q].b){cur=q;break}
+ PLANC.key=key;PLANC.segs=out;PLANC.tot=L;PLANC.unit='s';
  return {segs:out,tot:L,pos:pos,cur:cur,unit:'s'}
 }
 function fmtSegLen174(m){m=Math.max(0,+m||0);return m>=1000?(m/1000).toFixed(m>=10000?1:2)+' km':Math.round(m)+' m'}
-function estSpeed174(P,grade){var m=((typeof S!=='undefined'&&S.weight)||75)+((typeof S!=='undefined'&&S.bike)||8),v=7,i,g=isFinite(grade)?grade:0;P=Math.max(+P||0,25);if(typeof physStep!=='function')return 7;for(i=0;i<36;i++)v=physStep(v,P,m,g,1,.3);return Math.max(v,1.2)}
+function estSpeed174(P,grade){var m=((typeof S!=='undefined'&&S.weight)||75)+((typeof S!=='undefined'&&S.bike)||8),v=7,i,g=isFinite(grade)?grade:0;P=Math.max(+P||0,25);var ck=Math.round(P*2)+'|'+Math.round(g*2000)+'|'+Math.round(m);if(SPDC[ck]!=null)return SPDC[ck];if(typeof physStep!=='function')return 7;for(i=0;i<36;i++)v=physStep(v,P,m,g,1,.3);SPDC[ck]=Math.max(v,1.2);return SPDC[ck]}
 function segMeta174(s,unit){var len=s.len,dur=s.dur;if(unit==='t'){dur=s.b-s.a;if(!(len>0))len=estSpeed174(s.w,0)*dur}else{len=s.b-s.a;if(!(dur>0))dur=len/estSpeed174(s.w,0)}return {len:len,dur:dur,lenTxt:fmtSegLen174(len),durTxt:fmtT(dur)}}
 function segIntTxt174(s){var w0=s.w0!=null?s.w0:s.w,w1=s.w1!=null?s.w1:s.w,p0=Math.round((s.p0||0)*100),p1=Math.round((s.p1||0)*100);if(w0!==w1||p0!==p1)return (w0===w1?w0:Math.min(w0,w1)+'–'+Math.max(w0,w1))+' W · '+(p0===p1?p0:Math.min(p0,p1)+'–'+Math.max(p0,p1))+' %';return s.w+' W · '+p0+' %'}
 function noteWoSegS174(){if(!R||!R.wo||!R.wo.def)return;var ss=R.wo.segS||(R.wo.segS=[]);var i=R.wo.done?R.wo.def.steps.length:R.wo.i;if(ss[i]==null)ss[i]=+(R.s||0)}
@@ -14609,12 +14618,12 @@ if(_pauseStats172){updPauseStats1634=function(){_pauseStats172();try{var el=docu
  el.insertAdjacentHTML('beforeend','<div class="ps-row2" id="psHudExtra">'+extra+'</div>');
  if(R.bots&&R.bots.length){var rows=R.bots.map(function(b){return escHtml(b.name)+' '+Math.round(b.p)+' W'}).join(' · ');el.insertAdjacentHTML('beforeend','<div class="ps-row2" id="psBots">Fahrer: '+rows+'</div>')}
 }catch(e){}}}
-var _startRide172=startRide;startRide=function(cfg){var r=_startRide172.apply(this,arguments);try{SEG174.sig='';SEG174.portraitOpen=true;SEG174.scrollI=-2;if(R&&R.wo)R.wo.segS=[+(R.s||0)];hideRideExtras172();updSegHud172();drawSegBar172();renderSegList174()}catch(e){}return r};
+var _startRide172=startRide;startRide=function(cfg){var r=_startRide172.apply(this,arguments);try{PLANC.key='';PLANC.segs=null;SEG174.sig='';SEG174.portraitOpen=true;SEG174.scrollI=-2;if(R&&R.wo)R.wo.segS=[+(R.s||0)];hideRideExtras172();updSegHud172();drawSegBar172();renderSegList174()}catch(e){}return r};
 document.addEventListener('vt-elev-ready',function(ev){
  if(!R||R.ended||curScreen!=='ride')return;
  var id=ev&&ev.detail&&ev.detail.id;
  if(id&&R.route&&R.route.id!==id)return;
- try{if(typeof prepCanvases==='function')prepCanvases();SEG174.sig='';drawSegBar172();updSegHud172();renderSegList174()}catch(e){console.error(e)}
+ try{PLANC.elev=(PLANC.elev||0)+1;PLANC.key='';PLANC.segs=null;SPDC={};if(typeof prepCanvases==='function')prepCanvases();SEG174.sig='';drawSegBar172();updSegHud172();renderSegList174()}catch(e){console.error(e)}
 });
 if(typeof updZw1627==='function'){var _updZw174=updZw1627;updZw1627=function(){var r=_updZw174.apply(this,arguments);try{if(curScreen==='ride'&&R)renderSegList174()}catch(e){console.error(e)}return r}}
 document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('#woListChip,#woListX');if(!t||curScreen!=='ride')return;e.preventDefault();e.stopPropagation();if(typeof e.stopImmediatePropagation==='function')e.stopImmediatePropagation();if(typeof portraitPhone==='function'&&portraitPhone())SEG174.portraitOpen=!SEG174.portraitOpen;SEG174.sig='';renderSegList174()},true);
