@@ -87,7 +87,7 @@ function geoColor(T,x,z){var p=T&&T.col;if(!p)return null;var b=geoBox(T),u=clam
 /* Rüetschberg: swissALTI3D → r.el / r.gr (Trainer, HUD, Profil). Gotthard/Brienzersee behalten
    die GPX-Höhe (Tunnel/Galerie/Felshang würden Roh-DEM verfälschen). */
 function geoElevCredit(r){
- if(isGfxGpxRuetschberg(r))return ' · OSM/BRouter (ODbL) · © swisstopo';
+ if(isGfxGpxRuetschberg(r))return ' · OSM/BRouter (ODbL) · © swisstopo · swissBUILDINGS3D';
  if(isGfxGpxSee(r))return ' · Landschaft: © swisstopo, BAFU, BFS';
  return ''}
 /* Profil, Hm-Anzeige, Routenliste und Segmentleiste nach dem Höhen-Tausch neu zeichnen */
@@ -285,6 +285,11 @@ function geoHouses(D){
  var r=D.r,see=isGfxGpxSee(r),SP=see?bzProps(r):r.sp,B=geoBSize();D.hs=new Map();
  for(var i=0;i<r.n;i++){var sp=SP[i];if(!sp)continue;
   for(var q=0;q<sp.length;q++){var s=sp[q];if(s.t!=='bzhaus'&&s.t!=='chalet'&&s.t!=='house')continue;
+   /* Rüetschberg: echte OSM-Grundrisse an Weltkoordinaten */
+   if(s.rb&&s.poly&&s.poly.length>=3){
+    var wx=s.wx,wz=s.wz,key=Math.floor(wx/B)*65536+Math.floor(wz/B),L=D.hs.get(key);if(!L)D.hs.set(key,L=[]);
+    L.push({i:i,x:wx,z:wz,w:s.w||10,fl:s.fl||2,off:s.x,a:0,seed:s.seed||i*13,poly:s.poly,hh:s.hh||s.fl*2.85,kind:s.kind||0,rb:1});
+    continue}
    var x=s.x;if(Math.abs(x)<13)x=(x<0?-1:1)*13;
    var w=s.w||(8+hash(i*3.1+x)*4),fl=s.fl||2;
    var C=rpos(r,i),R0=rright(r,i),wx=C[0]+R0[0]*x,wz=C[2]+R0[2]*x;
@@ -747,15 +752,24 @@ function geoSlope(D,x,z){var s=4;return Math.hypot(geoNearY(D,x+s,z)-geoNearY(D,
 function geoPlantJob(W,b){
  var D=W.D,r=D.r,e=b.e,B=geoBSize(),see=isGfxGpxSee(r),wet=see||!!D.lakes,T=b.T,O=[],H=[],A=[],ox=e.x0,oz=e.z0;
  /* Häuser */
- var hs=D.hs.get(e.key)||[],BH=null;
+ var hs=D.hs.get(e.key)||[],BH=null,tg=isGfxGpxRuetschberg(r);
  hs.forEach(function(h){var rx=geoRoadH(D,h.x,h.z);if(rx.d<Math.max(9,h.w*.45))return;if(wet&&(geoLake(D,h.x,h.z,rx.y-1)||geoRiv(D,h.x,h.z)))return;
+  if(tg&&r.roadHalf){var corr=(r.roadHalf[Math.min(r.n-1,Math.max(0,h.i))]||3.5)+1;if(rx.d<corr)return;
+   if(h.poly){for(var qi=0;qi<h.poly.length;qi++){var pr=geoRoadH(D,h.poly[qi][0],h.poly[qi][1]);if(pr.d<corr)return}}}
   var hr=h.w*.4,ys=[[1,1],[1,-1],[-1,1],[-1,-1]].map(function(c){return geoGroundY(D,h.x+c[0]*hr,h.z+c[1]*hr)});if(Math.max.apply(null,ys)-Math.min.apply(null,ys)>2.6)return;
   if(!BH){BH=bodenRaster([ox,0,oz]);BH.extra=function(x,z){return geoGroundY(D,x+ox,z+oz)}}
-  var n0=A.length,px=h.x-ox,pz=h.z-oz;bzHouse(A,[px,geoGroundY(D,h.x,h.z),pz],h.a,h.w,h.fl,h.seed,Math.abs(h.off)<40?1:0);
-  bzSeatHouse(A,n0,BH);if(A.length===n0)return;
+  var n0=A.length,px=h.x-ox,pz=h.z-oz,gy=geoGroundY(D,h.x,h.z);
+  if(h.rb&&h.poly&&typeof rbFootprintHouse==='function'){
+   var poly=h.poly.map(function(p){return [p[0]-ox,p[1]-oz]});
+   rbFootprintHouse(A,poly,gy,h.hh||h.fl*2.85,h.seed,Math.abs(h.off)<45?2:Math.abs(h.off)<75?1:0,h.kind||0);
+   /* bodenSetz('haus'): höchste Ecke tragen, Füsse je Punkt 10 cm im Boden – robust bei grossen Grundrissen */
+   if(!bodenSetz(A,n0,BH,'house','haus'))return}
+  else{bzHouse(A,[px,gy,pz],h.a,h.w,h.fl,h.seed,Math.abs(h.off)<40?1:0);bzSeatHouse(A,n0,BH)}
+  if(A.length===n0)return;
   var lo=1e9,hi=-1e9,x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(var v=n0;v<A.length;v+=7){lo=Math.min(lo,A[v+1]);hi=Math.max(hi,A[v+1]);x0=Math.min(x0,A[v]);x1=Math.max(x1,A[v]);z0=Math.min(z0,A[v+2]);z1=Math.max(z1,A[v+2])}
   H.push(h);O.push(h.x,lo,h.z,h.a,Math.max(x1-x0,z1-z0)*.95,hi-lo,.95+hash(h.seed)*.1,5)});
- b.H=H;if(A.length)b.houses=geoPropBuf(A,see);
+ /* Rüetschberg-Fassaden wie die See-Häuser belichten; sonst bleiben die Wände so dunkel, dass sie als Karten gelesen werden */
+ b.H=H;if(A.length)b.houses=geoPropBuf(A,see||tg);
  function nearHouse(x,z,m){for(var k=0;k<H.length;k++){var h=H[k],rr=h.w*.7+m;if((h.x-x)*(h.x-x)+(h.z-z)*(h.z-z)<rr*rr)return true}
   /* Nachbarblöcke */
   if((x-ox>20&&x-ox<B-20&&z-oz>20&&z-oz<B-20))return false;
@@ -769,6 +783,28 @@ function geoPlantJob(W,b){
   var sl=geoSlope(D,x,z);if(sl>(kind===4?1.3:.95))return 0;
   var yaw=hash(seed*1.3+.7)*6.283,sx=sc*(.9+hash(seed*2.9)*.2),sy=sc*(.9+hash(seed*3.7)*.25);
   /* Fuss = tiefster Punkt des Modells, 10 cm im Gelände */
+  O.push(x,y-BODEN_SINK,z,yaw,sx,sy,.85+hash(seed*4.1)*.3,kind);return 1}
+ /* Strassenbäume vor den Häusern: Grundriss statt Radius, sonst bleibt die Silhouette hinter den Fassaden */
+ function rbPolyHit(x,z,pad){
+  function one(h){
+   if(!h.poly||h.poly.length<3)return Math.hypot(h.x-x,h.z-z)<(h.w||10)*.55+pad;
+   var poly=h.poly,n=poly.length,inside=false,j=n-1,i,xi,zi,xj,zj,dx,dz,L2,t;
+   for(i=0;i<n;j=i++){xi=poly[i][0];zi=poly[i][1];xj=poly[j][0];zj=poly[j][1];
+    if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/((zj-zi)||1e-12)+xi))inside=!inside;
+    dx=xj-xi;dz=zj-zi;L2=dx*dx+dz*dz;t=L2<1e-9?0:clamp(((x-xi)*dx+(z-zi)*dz)/L2,0,1);
+    if(Math.hypot(x-(xi+t*dx),z-(zi+t*dz))<pad)return true}
+   return inside}
+  for(var a=-1;a<=1;a++)for(var c=-1;c<=1;c++){var L=D.hs.get((e.tx+a)*65536+(e.tz+c));if(!L)continue;
+   for(var k=0;k<L.length;k++)if(one(L[k]))return true}
+  return false}
+ function putVerge(kind,x,z,sc,seed,minD){
+  var F=geoFarAt(D,x,z);if(!F)return 0;
+  var hd=geoRoadH(D,x,z);if(hd.d<minD)return 0;
+  if(rbPolyHit(x,z,1.6))return 0;
+  var y=geoGroundY(D,x,z);
+  if(wet&&(geoLake(D,x,z,y-1)||geoRiv(D,x,z)))return 0;
+  if(geoSlope(D,x,z)>.95)return 0;
+  var yaw=hash(seed*1.3+.7)*6.283,sx=sc*(.92+hash(seed*2.9)*.16),sy=sc*(.95+hash(seed*3.7)*.2);
   O.push(x,y-BODEN_SINK,z,yaw,sx,sy,.85+hash(seed*4.1)*.3,kind);return 1}
  function forestAt(x,z,F,d,off){
   var c=geoColor(T,x,z);if(!c)return 0;var l=(c[0]+c[1]+c[2])/3,gr=c[1]-c[0];
@@ -804,6 +840,13 @@ function geoPlantJob(W,b){
  if(gz<B)return false;
  /* Obstbäume bei Häusern und am Ufer – nur Foto-Laub (kind 2), keine Mesh-Kegel */
  if(wet)H.forEach(function(h,k){var q=hash(h.seed*1.7);if(q<.45){var a=q*40;put(2,h.x+Math.cos(a)*(h.w*.8+5),h.z+Math.sin(a)*(h.w*.8+5),.7+q,h.seed+k,9)}});
+ /* Rüetschberg: einzelne Laubbäume in den Lücken vor den Fassaden, damit die Fotosilhouette sichtbar bleibt */
+ if(tg){for(var ri=2;ri<r.n;ri+=7){var C=rpos(r,ri);if(C[0]<ox-6||C[0]>ox+B+6||C[2]<oz-6||C[2]>oz+B+6)continue;
+  var R0=rright(r,ri),half=(r.roadHalf&&r.roadHalf[ri])||3.5,sd=hash(ri*3.7+ox*.01)<.5?-1:1;
+  var seed=ri*17.3+sd*9.1+ox*.013+oz*.007;if(hash(seed)<.22)continue;
+  var off=half+3.1+hash(seed+2)*1.2,x=C[0]+R0[0]*sd*off,z=C[2]+R0[2]*sd*off;
+  if(x<ox||x>=ox+B||z<oz||z>=oz+B)continue;
+  putVerge(2,x,z,.78+hash(seed+4)*.22,seed,half+1.6)}}
  if(wet)for(var s=0;s<120;s++){var px=ox+hash(ox+s*3.3)*B,pz=oz+hash(oz+s*7.1+1)*B,yy=geoNearY(D,px,pz),lv0=(D.lakes&&D.lakes[0]&&D.lakes[0].lv)||560;
   if(yy<lv0+20&&(geoLake(D,px+10,pz,lv0-10)||geoLake(D,px-10,pz,lv0-10)||geoLake(D,px,pz+10,lv0-10)||geoLake(D,px,pz-10,lv0-10))){
    if(hash(s*1.9)>(tg?.62:.45))put(2,px,pz,.5+hash(s)*.45,ox+s,10)}}
