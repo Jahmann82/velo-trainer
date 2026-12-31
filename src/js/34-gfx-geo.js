@@ -83,7 +83,24 @@ function geoColors(D,T){
 function geoColor(T,x,z){var p=T&&T.col;if(!p)return null;var b=geoBox(T),u=clamp(Math.floor((x-b[0])/b[2]*GEO_CPX),0,GEO_CPX-1),v=clamp(Math.floor((z-b[1])/b[2]*GEO_CPX),0,GEO_CPX-1),o=(v*GEO_CPX+u)*4;
  return [p[o],p[o+1],p[o+2]]}
 
-/* ---------- Vorbereitung: Strassenabstand und Angleichung an die GPX-Höhe ---------- */
+/* ---------- Vorbereitung: DEM-Höhenprofil + Strassenabstand ---------- */
+/* swissALTI3D entlang der Fahrbahn → r.el / r.gr (Trainer-Widerstand, HUD, Profil).
+   Leicht geglättet (Median5 + Fenster 5 zweimal): DEM-Rauschen weg, echte Rampen bleiben.
+   Nicht GPX/BRouter-Höhe. Restliches D.off nur noch die Glättungsdifferenz DEM↔Profil. */
+function geoApplyDemElev(D){
+ var r=D.r,n=r.n,loop=!!r.loop,NR=loop?n:Math.max(2,Math.floor(r.fin/SEG)+1),i,h,miss=0;
+ var dem=new Float32Array(n);
+ for(i=0;i<n;i++){h=geoDem(D,r.mx[i],-r.my[i]);if(h===null){dem[i]=r.el[i];miss++}else dem[i]=h}
+ dem=median5(dem,loop);dem=smoothArr(smoothArr(dem,5,loop),5,loop);
+ for(i=0;i<n;i++)r.el[i]=dem[i];
+ for(i=0;i<n;i++){var s=0,q,A;for(q=-4;q<=4;q++){A=i+q;if(loop)A=(A+n)%n;else A=Math.max(0,Math.min(n-2,A));s+=(r.el[loop?(A+1)%n:A+1]-r.el[A])/SEG}r.gr[i]=clamp(s/9,-.25,.25)}
+ var mn=1e9,mxE=-1e9,up=0,mg=0,lim=Math.min(n,NR);
+ for(i=0;i<lim;i++){mn=Math.min(mn,r.el[i]);mxE=Math.max(mxE,r.el[i]);mg=Math.max(mg,r.gr[i]);if(i>0&&r.el[i]>r.el[i-1])up+=r.el[i]-r.el[i-1]}
+ r.minE=mn;r.maxE=mxE;r.climb=up;r.maxG=mg;delete r._climbs1638;
+ r.desc=(r.real/1000).toFixed(1)+' km · '+Math.round(up)+' Hm · bis '+Math.round(mg*100)+' % · '+(loop?'Rundkurs':'A→B mit Ziel')+(r.builtin?' · echte Strecke (Veloland, swisstopo)':' · GPX');
+ if(typeof SEGS!=='undefined'&&r.id)SEGS[r.id]=autoSegs(r.el,lim,loop,r.name);
+ D.elevDem=1;D.elevMiss=miss;D.elevRef=up;
+}
 function geoPrepare(D){
  var r=D.r,M=D.rh=new Map(),i;
  for(i=0;i<r.n;i+=2){var k=Math.floor(r.mx[i]/32)*65536+Math.floor(-r.my[i]/32),a=M.get(k);if(!a)M.set(k,a=[]);a.push(i)}
@@ -92,9 +109,10 @@ function geoPrepare(D){
  for(i=0;i<r.n;i+=6){var gx=Math.floor(r.mx[i]/64),gz=Math.floor(-r.my[i]/64);
   for(var p=-8;p<=8;p++)for(var q=-8;q<=8;q++){var key=(gx+p)*65536+gz+q,dx=(gx+p+.5)*64-r.mx[i],dz=(gz+q+.5)*64+r.my[i],d=dx*dx+dz*dz,o=C.get(key);
    if(!o)C.set(key,[d,i]);else if(d<o[0]){o[0]=d;o[1]=i}}}
+ geoApplyDemElev(D);
  D.off=new Float32Array(r.n);
- for(i=0;i<r.n;i++){var h=geoDem(D,r.mx[i],-r.my[i]);D.off[i]=h===null?0:clamp(r.el[i]-h,-25,25)}
- D.off=smoothArr(smoothArr(D.off,6,false),6,false);
+ for(i=0;i<r.n;i++){var h=geoDem(D,r.mx[i],-r.my[i]);D.off[i]=h===null?0:clamp(r.el[i]-h,-4,4)}
+ D.off=smoothArr(smoothArr(D.off,2,false),2,false);
  if(isGfxGpxSee(r)){var B=bzData();
   D.lakes=B.lakes.map(function(L){var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;L.p.forEach(function(p){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])});return {lv:BZ_LAKE[L.t],c:new Map(),p:L.p,x0:x0,x1:x1,y0:y0,y1:y1}});
   D.riv=new Map();B.riv.forEach(function(V){for(var k=1;k<V.p.length;k++){var a0=V.p[k-1],a1=V.p[k],s=[a0[0],-a0[1],a1[0],-a1[1],V.hw];

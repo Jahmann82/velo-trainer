@@ -48,7 +48,7 @@ Je Strecke liegt ein Ordner unter `assets/geo/<strecke>/`. `index.json` beschrei
 
 `src/js/34-gfx-geo.js` lädt die Kacheln beim Start einer Fahrt. Bis sie bereitstehen oder wenn sie fehlen, zeigt die App die bisherige GPX-Grafik.
 
-- Das Gelände folgt dem Höhenmodell und wird nahe der Fahrbahn sanft an die GPX-Höhe angeglichen.
+- Das Höhenprofil und die Steigung (`r.el` / `r.gr`, Trainer-Widerstand, HUD) kommen aus swissALTI3D entlang der Fahrbahn, leicht geglättet (Median5 + Fenster 5 zweimal) – nicht aus der GPX-/BRouter-Höhe. Das Gelände-Mesh folgt demselben DEM; nahe der Fahrbahn bleibt nur noch die kleine Glättungsdifferenz.
 - In der Ferne dient das Luftbild als Grundfarbe, in der Nähe übernehmen PBR-Detailtexturen für Gras, Fels und Schnee.
 - Alle Modelle stehen 10 cm im Gelände-Mesh.
 - ACES-Tonkurve, weiche Schatten von Gelände und Modellen sowie Höhendunst gelten für Gelände, Strasse und Himmel.
