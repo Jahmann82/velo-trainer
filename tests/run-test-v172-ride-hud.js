@@ -88,6 +88,9 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
   await b.ev("VT.startRide({mode:'free',route:'coast'});R.cd=0;R.s=4200;R.dist=4200;updHUD();true"); await sleep(300);
   const fr = await b.ev(visFn);
   ok(fr.n >= 2 && fr.profH < 56, 'Freie Fahrt: Segmentleiste zeigt geplante Streckenabschnitte', fr);
+  const elev = await b.ev("(function(){var pc=document.getElementById('prof');pc.dataset.n='0';document.dispatchEvent(new CustomEvent('vt-elev-ready',{detail:{id:R.route.id}}));return {n:+pc.dataset.n||0,h:pc.clientHeight}})()");
+  ok(elev.n >= 2 && elev.h < 56, 'vt-elev-ready zeichnet die Strecken-Segmentleiste neu', elev);
+  ok(/vt-elev-ready/.test(rd('src/js/35-ride-hud.js')), 'Segmentleiste hört auf vt-elev-ready');
 
   const errs = b.errors.filter(e => !/favicon|NetworkError|nicht erreichbar/.test(e));
   ok(errs.length === 0, 'keine JS-Fehler', errs);

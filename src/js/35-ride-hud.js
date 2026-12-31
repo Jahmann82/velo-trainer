@@ -99,4 +99,10 @@ if(_pauseStats172){updPauseStats1634=function(){_pauseStats172();try{var el=docu
  if(R.bots&&R.bots.length){var rows=R.bots.map(function(b){return escHtml(b.name)+' '+Math.round(b.p)+' W'}).join(' · ');el.insertAdjacentHTML('beforeend','<div class="ps-row2" id="psBots">Fahrer: '+rows+'</div>')}
 }catch(e){}}}
 var _startRide172=startRide;startRide=function(cfg){var r=_startRide172.apply(this,arguments);try{hideRideExtras172();updSegHud172();drawSegBar172()}catch(e){}return r};
+document.addEventListener('vt-elev-ready',function(ev){
+ if(!R||R.ended||curScreen!=='ride')return;
+ var id=ev&&ev.detail&&ev.detail.id;
+ if(id&&R.route&&R.route.id!==id)return;
+ try{drawSegBar172();updSegHud172()}catch(e){console.error(e)}
+});
 window.rideHud172={plannedSegs:plannedSegs172,draw:drawSegBar172,info:curSegInfo172,int:rideInt172,setInt:setRideInt172};
