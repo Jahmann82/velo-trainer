@@ -1,7 +1,7 @@
-/* ========== v0.17.9: GPX-Gfx Rüetschberg-Runde ==========
+/* ========== v0.17.13: GPX-Gfx Rüetschberg-Runde ==========
    ch_ruetschberg. Gelände/Orthofoto über 34-gfx-geo.js (swissALTI3D/SWISSIMAGE © swisstopo).
    Bichelsee aus OSM (ODbL). Gebäude-Grundrisse OSM building=* (ODbL), Höhen swissBUILDINGS3D © swisstopo.
-   Strassenbreite nach OSM-highway. */
+   Strassenbreite nach OSM-highway. Fassaden: Etagen/Fenster/Türen/Balkone, Scheunen eigen, Thurgauer Materialien. */
 function isGfxGpxRuetschberg(r){return !!(r&&r.id==='ch_ruetschberg'&&typeof RB_GEO!=='undefined')}
 function rbLakePts(){
  if(RB_GEO._lp)return RB_GEO._lp;
@@ -31,44 +31,96 @@ function rbTheme(r){
  /* Vegetation nur als Geo-Fotobillboards – keine Sprite-Pines/Büsche */
  th.sprites=['house','grass','rock','house','grass','rock','house','grass'];
 }
-/* Extrudierter Grundriss mit Satteldach (Swiss-plausible Farben, LOD ohne Fenster in der Ferne) */
+/* Extrudierter Grundriss: Höhen swissBUILDINGS3D/OSM, Sattel-/Walmdach, Thurgauer Fassaden, LOD */
 function rbFootprintHouse(A,poly,y0,h,seed,lod,kind){
  var n=poly.length;if(n<3)return;
- var i,j,cx=0,cz=0;for(i=0;i<n;i++){cx+=poly[i][0];cz+=poly[i][1]}cx/=n;cz/=n;
- var hsh=hash(seed*7.3+1),h2=hash(seed*3.1+9),h3=hash(seed*5.7+4);
- var plaster=[[.93,.90,.83],[.91,.84,.70],[.95,.93,.89],[.87,.79,.68],[.84,.86,.84],[.93,.82,.68]][Math.floor(hsh*6)];
- var timber=[[.46,.29,.17],[.38,.23,.13],[.56,.37,.21],[.30,.20,.13]][Math.floor(h2*4)];
- var roof=kind===1?[[.33,.26,.20],[.36,.28,.22],[.27,.25,.24]][Math.floor(h3*3)]:[[.38,.30,.24],[.34,.28,.24],[.30,.29,.30],[.42,.32,.26]][Math.floor(h2*4)];
- var wall=kind===1?timber:sh(plaster,3.0),wallMat=kind===1?MAT_WOOD:MAT_WALL,roofMat=MAT_ROOF;
- var y1=y0+Math.max(2.8,Math.min(22,h)),rh=Math.min(3.6,Math.max(1.6,h*.28));
- /* OSM-Ringe sind gemischt gewunden; nach z=−Nord kehrt sich ein Teil. Normale nach aussen. */
+ var i,j,cx=0,cz=0,minX=1e9,maxX=-1e9,minZ=1e9,maxZ=-1e9;
+ for(i=0;i<n;i++){cx+=poly[i][0];cz+=poly[i][1];minX=Math.min(minX,poly[i][0]);maxX=Math.max(maxX,poly[i][0]);minZ=Math.min(minZ,poly[i][1]);maxZ=Math.max(maxZ,poly[i][1])}
+ cx/=n;cz/=n;
+ var hsh=hash(seed*7.3+1),h2=hash(seed*3.1+9),h3=hash(seed*5.7+4),barn=kind===1,apt=kind===2,ind=kind===3;
+ var plaster=[[.93,.90,.83],[.91,.84,.70],[.95,.93,.89],[.87,.79,.68],[.84,.86,.84],[.93,.82,.68],[.89,.86,.78],[.96,.91,.84]][Math.floor(hsh*8)];
+ var timber=[[.46,.29,.17],[.38,.23,.13],[.56,.37,.21],[.30,.20,.13],[.42,.27,.16]][Math.floor(h2*5)];
+ /* Thurgau: rote/braune Ziegel; Scheunen dunkler */
+ var roof=barn?[[.42,.22,.16],[.36,.20,.14],[.30,.18,.12]][Math.floor(h3*3)]:[[.52,.24,.16],[.46,.22,.15],[.40,.20,.14],[.34,.26,.18],[.48,.26,.17]][Math.floor(h2*5)];
+ var wall=barn?timber:sh(plaster,3.0),wallMat=barn?MAT_WOOD:MAT_WALL,roofMat=MAT_ROOF,woodMat=MAT_WOOD;
+ var hh=Math.max(2.8,Math.min(barn?9:22,h)),y1=y0+hh,fh=barn?3.1:2.7;
+ var floors=barn?1:Math.max(1,Math.min(apt?6:4,Math.round(hh/fh)));
+ var rh=barn?Math.min(2.8,Math.max(1.4,hh*.22)):ind?Math.min(2.2,Math.max(1.2,hh*.18)):Math.min(3.8,Math.max(1.5,hh*.26+(maxX-minX+maxZ-minZ)*.02));
  var area=0;for(i=0;i<n;i++){j=(i+1)%n;area+=poly[i][0]*poly[j][1]-poly[j][0]*poly[i][1]}
  var out=area>0?-1:1;
- /* Sockel wie bzHouse/bzSeatHouse: −0,65 … +0,15, damit der Fuss 10 cm im Gelände sitzt */
+ /* First entlang der langen Achse des Grundrisses (Sattel), bei grossen Wohnblocks eher Walm */
+ var spanX=maxX-minX,spanZ=maxZ-minZ,ridgeAlongX=spanX>=spanZ,hip=apt&&Math.max(spanX,spanZ)>16;
+ var inset=hip?.42:barn?.18:.22,ov=barn?.85:ind?.35:.55;
+ /* Sockel */
  for(i=0;i<n;i++){j=(i+1)%n;var a=poly[i],b=poly[j];
   qd(A,[a[0],y0-.65,a[1]],[b[0],y0-.65,b[1]],[b[0],y0+.15,b[1]],[a[0],y0+.15,a[1]],[.50,.48,.45],wallMat)}
- /* Wände */
- for(i=0;i<n;i++){j=(i+1)%n;a=poly[i];b=poly[j];
-  qd(A,[a[0],y0,a[1]],[b[0],y0,b[1]],[b[0],y1,b[1]],[a[0],y1,a[1]],sh(wall,.92+.08*(i%2)),wallMat)}
- /* Satteldach: First über der Grundrissmitte, Traufe auf der Wand */
- var ridge=[];
- for(i=0;i<n;i++)ridge.push([cx+(poly[i][0]-cx)*.22,y1+rh,cz+(poly[i][1]-cz)*.22]);
+ /* Wände: lange Fassaden in Felder teilen (Pilaster / Farbwechsel) */
+ var longI=-1,longL=0;
+ for(i=0;i<n;i++){j=(i+1)%n;a=poly[i];b=poly[j];var el=Math.hypot(b[0]-a[0],b[1]-a[1]);if(el>longL){longL=el;longI=i}
+  var ux=(b[0]-a[0])/(el||1),uz=(b[1]-a[1])/(el||1),nx=out*-uz,nz=out*ux;
+  var bay=barn?4.2:3.6,woodBand=!barn&&!ind&&h3>.55&&floors>=2;
+  if(el<0.4)continue;
+  for(var u0=0;u0<el-0.05;u0+=bay){var u1=Math.min(el,u0+bay),shade=.88+.12*((Math.floor(u0/bay)+i)&1);
+   var wa=wall;if(barn)wa=sh(timber,.9+.15*((Math.floor(u0/bay))&1));else if((Math.floor(u0/bay)+i)%3===0)wa=sh(plaster,2.7+hsh*.6);
+   var p0=[a[0]+ux*u0,a[1]+uz*u0],p1=[a[0]+ux*u1,a[1]+uz*u1];
+   if(woodBand){qd(A,[p0[0],y0,p0[1]],[p1[0],y0,p1[1]],[p1[0],y0+fh,p1[1]],[p0[0],y0+fh,p0[1]],sh(wa,shade),wallMat);
+    qd(A,[p0[0],y0+fh,p0[1]],[p1[0],y0+fh,p1[1]],[p1[0],y1,p1[1]],[p0[0],y1,p0[1]],sh(timber,shade),woodMat)}
+   else qd(A,[p0[0],y0,p0[1]],[p1[0],y0,p1[1]],[p1[0],y1,p1[1]],[p0[0],y1,p0[1]],sh(wa,shade),wallMat);
+   /* Pilaster an Feldgrenzen bei langen Wänden */
+   if(lod>0&&el>10&&u0>0.1){var px=a[0]+ux*u0+nx*.04,pz=a[1]+uz*u0+nz*.04;
+    qd(A,[px-ux*.12,y0,pz-uz*.12],[px+ux*.12,y0,pz+uz*.12],[px+ux*.12,y1,pz+uz*.12],[px-ux*.12,y1,pz-uz*.12],sh(barn?timber:plaster,.78),barn?woodMat:wallMat)}}
+  /* Scheune: senkrechte Bretter-Andeutung */
+  if(barn&&lod>0){for(var bu=1.1;bu<el-1.1;bu+=1.15){var bx=a[0]+ux*bu+nx*.03,bz=a[1]+uz*bu+nz*.03;
+   qd(A,[bx-ux*.04,y0+.2,bz-uz*.04],[bx+ux*.04,y0+.2,bz+uz*.04],[bx+ux*.04,y1-.15,bz+uz*.04],[bx-ux*.04,y1-.15,bz-uz*.04],sh(timber,.72),woodMat)}}
+ }
+ /* Dach: Traufe mit Überstand, First/Walm, Untersicht */
+ var eave=[],ridge=[];
+ for(i=0;i<n;i++){j=(i+1)%n;a=poly[i];b=poly[j];var el2=Math.hypot(b[0]-a[0],b[1]-a[1])||1;
+  var nx2=out*-(b[1]-a[1])/el2,nz2=out*(b[0]-a[0])/el2;
+  eave.push([a[0]+nx2*ov,y1-rh*(ov/(Math.max(spanX,spanZ)*.35+2.2)),a[1]+nz2*ov])}
+ for(i=0;i<n;i++){
+  var rx=cx+(poly[i][0]-cx)*inset,rz=cz+(poly[i][1]-cz)*inset;
+  if(!hip){if(ridgeAlongX)rz=cz+(poly[i][1]-cz)*.08;else rx=cx+(poly[i][0]-cx)*.08}
+  ridge.push([rx,y1+rh,rz])}
  for(i=0;i<n;i++){j=(i+1)%n;
-  qd(A,[poly[i][0],y1,poly[i][1]],[poly[j][0],y1,poly[j][1]],[ridge[j][0],ridge[j][1],ridge[j][2]],[ridge[i][0],ridge[i][1],ridge[i][2]],sh(roof,i%2?.9:1.05),roofMat)}
- /* Fenster auf der Aussenseite, sonst liegen sie in der Wand und die Fassade wirkt leer */
- if(lod>0){var glass=[[.19,.25,.33]],frame=[[.88,.87,.83]];
-  for(i=0;i<n;i++){j=(i+1)%n;a=poly[i];b=poly[j];var elen=Math.hypot(b[0]-a[0],b[1]-a[1]);if(elen<4)continue;
-   var ux=(b[0]-a[0])/elen,uz=(b[1]-a[1])/elen,nx=out*-uz,nz=out*ux,floors=Math.max(1,Math.floor((y1-y0)/2.7));
-   for(var f=0;f<floors;f++){var wy=y0+.9+f*2.7;if(wy+1.1>y1-.2)continue;
-    for(var u=1.4;u<elen-1.4;u+=2.6){var wx=a[0]+ux*u+nx*.07,wz=a[1]+uz*u+nz*.07;
-     qd(A,[wx-ux*.45,wy,wz-uz*.45],[wx+ux*.45,wy,wz+uz*.45],[wx+ux*.45,wy+1.1,wz+uz*.45],[wx-ux*.45,wy+1.1,wz-uz*.45],glass[0],0);
-     if(lod>1)qd(A,[wx-ux*.52,wy-.05,wz-uz*.52],[wx+ux*.52,wy-.05,wz+uz*.52],[wx+ux*.52,wy+1.15,wz+uz*.52],[wx-ux*.52,wy+1.15,wz-uz*.52],frame[0],0)}}}}
+  qd(A,[eave[i][0],eave[i][1],eave[i][2]],[eave[j][0],eave[j][1],eave[j][2]],[ridge[j][0],ridge[j][1],ridge[j][2]],[ridge[i][0],ridge[i][1],ridge[i][2]],sh(roof,i%2?.92:1.06),roofMat);
+  if(lod>0)qd(A,[eave[i][0],eave[i][1]-.12,eave[i][2]],[eave[j][0],eave[j][1]-.12,eave[j][2]],[poly[j][0],y1-.05,poly[j][1]],[poly[i][0],y1-.05,poly[i][1]],sh(timber,1.15),woodMat)}
+ /* Fenster / Türen / Balkone – aussen, Etagen nach Höhe */
+ if(lod>0){var glass=[.19,.25,.33],frame=[.88,.87,.83],shut=[[.14,.30,.20],[.22,.34,.18],[.33,.28,.20],[.40,.22,.14]][Math.floor(hsh*4)],doorCol=[.34,.21,.13];
+  for(i=0;i<n;i++){j=(i+1)%n;a=poly[i];b=poly[j];var elen=Math.hypot(b[0]-a[0],b[1]-a[1]);if(elen<3.2)continue;
+   var ux=(b[0]-a[0])/elen,uz=(b[1]-a[1])/elen,nx=out*-uz,nz=out*ux,isLong=i===longI;
+   if(barn){
+    var du=isLong?Math.min(elen*.45,3.2):0;
+    if(isLong){var uu=elen*.5,wx=a[0]+ux*uu+nx*.08,wz=a[1]+uz*uu+nz*.08;
+     qd(A,[wx-ux*du,y0,wz-uz*du],[wx+ux*du,y0,wz+uz*du],[wx+ux*du,y0+Math.min(3.4,hh*.72),wz+uz*du],[wx-ux*du,y0+Math.min(3.4,hh*.72),wz-uz*du],sh(timber,.55),woodMat);
+     if(lod>1){qd(A,[wx-ux*.06,y0+.2,wz-uz*.06],[wx+ux*.06,y0+.2,wz+uz*.06],[wx+ux*.06,y0+Math.min(3.2,hh*.7),wz+uz*.06],[wx-ux*.06,y0+Math.min(3.2,hh*.7),wz-uz*.06],sh(timber,.4),woodMat)}}
+    for(var bu2=1.6;bu2<elen-1.6;bu2+=3.4){if(isLong&&Math.abs(bu2-elen*.5)<du+0.8)continue;var wy=y0+hh*.55;if(wy+0.9>y1-.15)continue;
+     var bx=a[0]+ux*bu2+nx*.07,bz=a[1]+uz*bu2+nz*.07;
+     qd(A,[bx-ux*.35,wy,bz-uz*.35],[bx+ux*.35,wy,bz+uz*.35],[bx+ux*.35,wy+.85,bz+uz*.35],[bx-ux*.35,wy+.85,bz-uz*.35],glass,0)}
+    continue}
+   var step=apt?2.4:2.8,doorU=isLong?1.6+h2*(elen-3.2): -1;
+   for(var f=0;f<floors;f++){var wy=y0+.85+f*fh;if(wy+1.15>y1-.15)continue;
+    for(var u=1.3;u<elen-1.3;u+=step){
+     var wx=a[0]+ux*u+nx*.07,wz=a[1]+uz*u+nz*.07;
+     if(f===0&&doorU>0&&Math.abs(u-doorU)<step*.55){
+      qd(A,[wx-ux*.55,y0,wz-uz*.55],[wx+ux*.55,y0,wz+uz*.55],[wx+ux*.55,y0+2.1,wz+uz*.55],[wx-ux*.55,y0+2.1,wz-uz*.55],doorCol,woodMat);
+      if(lod>1)qd(A,[wx-ux*.62,y0-.02,wz-uz*.62],[wx+ux*.62,y0-.02,wz+uz*.62],[wx+ux*.62,y0+2.18,wz+uz*.62],[wx-ux*.62,y0+2.18,wz-uz*.62],frame,0);
+      continue}
+     qd(A,[wx-ux*.42,wy,wz-uz*.42],[wx+ux*.42,wy,wz+uz*.42],[wx+ux*.42,wy+1.05,wz+uz*.42],[wx-ux*.42,wy+1.05,wz-uz*.42],glass,0);
+     if(lod>1){qd(A,[wx-ux*.5,wy-.06,wz-uz*.5],[wx+ux*.5,wy-.06,wz+uz*.5],[wx+ux*.5,wy+1.12,wz+uz*.5],[wx-ux*.5,wy+1.12,wz-uz*.5],frame,0);
+      if(!ind&&h3<.75){[-.72,.72].forEach(function(s){var sx=wx+ux*s*.9+nx*.02,sz=wz+uz*s*.9+nz*.02;
+       qd(A,[sx-ux*.16,wy,sz-uz*.16],[sx+ux*.16,wy,sz+uz*.16],[sx+ux*.16,wy+1.05,sz+uz*.16],[sx-ux*.16,wy+1.05,sz-uz*.16],shut,0)})}}
+     /* Balkon: nur Wohnbauten, oberes Geschoss, lange Fassade */
+     if(lod>1&&!ind&&f===floors-1&&floors>=2&&isLong&&elen>8&&(Math.floor(u/step)&1)===0){
+      var by=wy-.2,bx0=wx-ux*.9,bz0=wz-uz*.9,bx1=wx+ux*.9,bz1=wz+uz*.9;
+      qd(A,[bx0+nx*.15,by,bz0+nz*.15],[bx1+nx*.15,by,bz1+nz*.15],[bx1+nx*1.05,by,bz1+nz*1.05],[bx0+nx*1.05,by,bz0+nz*1.05],sh(timber,1.1),woodMat);
+      qd(A,[bx0+nx*1.0,by,bz0+nz*1.0],[bx1+nx*1.0,by,bz1+nz*1.0],[bx1+nx*1.0,by+.85,bz1+nz*1.0],[bx0+nx*1.0,by+.85,bz0+nz*1.0],sh(timber,.95),woodMat)}}}}}
 }
 /* Gebäude und Strassenbreiten an GPX-Index nach dem Resampling mappen */
 function rbDecorate(r){
  if(!isGfxGpxRuetschberg(r)||r._rbDecor)return;r._rbDecor=1;r.gfxGpx=1;
  rbTheme(r);
- r.desc+=' · OSM/BRouter (ODbL) · © swisstopo · swissBUILDINGS3D';
+ if(r.desc.indexOf('swissBUILDINGS3D')<0)r.desc+=' · OSM/BRouter (ODbL) · © swisstopo · swissBUILDINGS3D';
  var p0=decPts(BUILTIN_GPX.ruetschberg.d),lat0=p0[0][0],lon0=p0[0][1];
  var kx=Math.cos(lat0*Math.PI/180)*111320,ky=110540;
  /* Strassen-Halbbreite je Streckenindex (m), nach Streckenanteil der GPX-Rohpunkte.

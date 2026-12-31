@@ -87,6 +87,7 @@ function geoColor(T,x,z){var p=T&&T.col;if(!p)return null;var b=geoBox(T),u=clam
 /* Rüetschberg: swissALTI3D → r.el / r.gr (Trainer, HUD, Profil). Gotthard/Brienzersee behalten
    die GPX-Höhe (Tunnel/Galerie/Felshang würden Roh-DEM verfälschen). */
 function geoElevCredit(r){
+ /* Einmalige Credit-Zeile – rbDecorate/bzDecorate hängen denselben Text nur an, wenn er fehlt. */
  if(isGfxGpxRuetschberg(r))return ' · OSM/BRouter (ODbL) · © swisstopo · swissBUILDINGS3D';
  if(isGfxGpxSee(r))return ' · Landschaft: © swisstopo, BAFU, BFS';
  return ''}
@@ -858,26 +859,36 @@ function geoPlantJob(W,b){
  W.blocks.set(e.key,b);geoBorn(W,b,ox,oz,B);return true}}
 
 
-/* Kehre: Stützmauer und Steinkante auf der Aussenseite. */
+/* Kehre: Stützmauer und Steinkante aussen, Anschnitt/Bordstein innen (Tremola). */
 function geoHairpinTurn(r,i){
  var i0=Math.max(0,i-3),i1=Math.min(r.n-1,i+3),a=rpos(r,i0),b=rpos(r,i),c=rpos(r,i1);
  var ax=b[0]-a[0],az=b[2]-a[2],bx=c[0]-b[0],bz=c[2]-b[2],la=Math.hypot(ax,az)||1,lb=Math.hypot(bx,bz)||1;
  var cross=(ax/la)*(bz/lb)-(az/la)*(bx/lb);
  return {k:clamp(Math.abs(cross)/.42,0,1),out:cross>0?-1:1}}
 function geoHairpinWall(A,r,i,j,O){
- var T=geoHairpinTurn(r,i);if(T.k<.28||j>=r.n)return;
+ var T=geoHairpinTurn(r,i);if(T.k<.18||j>=r.n)return;
  var sd=T.out,R0=rright(r,i),R1=rright(r,j),C0=rpos(r,i),C1=rpos(r,j),D=r._geo;
- /* Ausserhalb der Fahrbahnkante: niedrige Steinkante, darunter die Stützmauer bis zum Hang. */
+ /* Ausserhalb der Fahrbahnkante: Bordstein, darunter Stützmauer bis zum Hang. */
  var w0=4.4*gfxGpxAlpK(r,i,sd)+.22,w1=4.4*gfxGpxAlpK(r,j,sd)+.22;
- function pt(C,R,w,dy){return [C[0]+R[0]*sd*w-O[0],C[1]+dy-O[1],C[2]+R[2]*sd*w-O[2]]}
- function drop(C,R,w){if(!D)return 1.1;var y=geoNearY(D,C[0]+R[0]*sd*(w+1.4),C[2]+R[2]*sd*(w+1.4));return clamp(C[1]-y,.35,2.2)}
- var h=.28,d0=drop(C0,R0,w0),d1=drop(C1,R1,w1);
+ function pt(C,R,w,dy,side){side=side||sd;return [C[0]+R[0]*side*w-O[0],C[1]+dy-O[1],C[2]+R[2]*side*w-O[2]]}
+ function drop(C,R,w,side){side=side||sd;if(!D)return 1.4;var y=geoNearY(D,C[0]+R[0]*side*(w+1.6),C[2]+R[2]*side*(w+1.6));return clamp(C[1]-y,.4,3.6)}
+ var h=.42+T.k*.18,d0=drop(C0,R0,w0),d1=drop(C1,R1,w1);
+ var stone=[.58+T.k*.04,.54,.48],stone2=[.50,.47,.42],cop=[.66,.62,.56];
  var a=pt(C0,R0,w0,.02),b=pt(C1,R1,w1,.02),c=pt(C1,R1,w1,h),d=pt(C0,R0,w0,h);
- qd(A,a,b,c,d,[.62,.58,.52],MAT_WALL);
- var e=pt(C0,R0,w0+.28,h),f=pt(C1,R1,w1+.28,h);
- qd(A,d,c,f,e,[.56,.53,.47],MAT_WALL);
- var g=pt(C0,R0,w0+.28,-d0),k=pt(C1,R1,w1+.28,-d1);
- qd(A,e,f,k,g,[.50,.47,.42],MAT_WALL)}
+ qd(A,a,b,c,d,cop,MAT_WALL);
+ var e=pt(C0,R0,w0+.34,h),f=pt(C1,R1,w1+.34,h);
+ qd(A,d,c,f,e,stone,MAT_WALL);
+ var g=pt(C0,R0,w0+.34,-d0),k=pt(C1,R1,w1+.34,-d1);
+ qd(A,e,f,k,g,stone2,MAT_WALL);
+ /* Zweite Mauerstufe bei starken Kehren */
+ if(T.k>.45){var e2=pt(C0,R0,w0+.62,h*.35-d0*.35),f2=pt(C1,R1,w1+.62,h*.35-d1*.35),g2=pt(C0,R0,w0+.62,-d0),k2=pt(C1,R1,w1+.62,-d1);
+  qd(A,e,f,f2,e2,stone,MAT_WALL);qd(A,e2,f2,k2,g2,[.46,.43,.39],MAT_WALL)}
+ /* Innenseite: niedriger Bordstein und leichter Anschnitt, damit der Hang nicht auf die Fahrbahn zieht */
+ var si=-sd,wi0=4.4*gfxGpxAlpK(r,i,si)+.08,wi1=4.4*gfxGpxAlpK(r,j,si)+.08;
+ var ia=pt(C0,R0,wi0,.01,si),ib=pt(C1,R1,wi1,.01,si),ic=pt(C1,R1,wi1,.22,si),id=pt(C0,R0,wi0,.22,si);
+ qd(A,ia,ib,ic,id,[.60,.58,.54],MAT_WALL);
+ if(T.k>.32){var cut=.55+T.k*.4,ie=pt(C0,R0,wi0+cut,-.08,si),iff=pt(C1,R1,wi1+cut,-.08,si);
+  qd(A,id,ic,iff,ie,[.55,.58,.42],MAT_GRASS)}}
 /* ---------- Strassenabschnitte ---------- */
 function geoSecJob(W,s){
  var D=W.D,r=D.r,n=GEO.sec,i0=s*n,i1=Math.min(r.n-1,i0+n),O=rpos(r,i0),see=isGfxGpxSee(r),TA=geoAlp(r);

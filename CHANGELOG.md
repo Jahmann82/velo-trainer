@@ -7,6 +7,13 @@
 - **Test:** `run-test-v1714-tv-cast.js` (zwei Browser, Distanz/Watt unter 1 s, Layout 1920×1080 und 3840×2160).
 - **Version:** 0.17.12 bleibt für HUD reserviert, 0.17.13 für die Grafikrunde.
 
+## v0.17.13 – 31.12.2026 (Fassaden, Credits, Korridor alle Routen)
+
+- **Fassaden (Rüetschberg):** Gebäude nutzen weiter Höhen aus swissBUILDINGS3D/`building:levels` und OSM-Grundrisse. Lange Fassaden sind in Felder geteilt (Pilaster, Farbwechsel), mit Fensterreihen je Etage, Türen, Läden und Balkonen. Thurgauer Materialien: Putz, Holz an Bauernhäusern, rote/braune Ziegel, Dachüberstand. Scheunen (kind=1) haben eigenes Holzbild, grosse Tore und hohe Luken. LOD ohne Detail in der Ferne; Instancing unverändert.
+- **Credits:** Jede Quelle nur einmal (Einstellungen + Routenbeschreibung), inkl. swissBUILDINGS3D und OSM.
+- **Korridor:** Gelände bleibt auf allen eingebauten Routen im Korridor (Fahrbahnbreite + 1 m) auf Fahrbahnhöhe. Fantasie-Routen nutzen denselben Flachkorridor. `run-test-v175-korridor.js` prüft Geo- und Fantasie-Routen. Gotthard-Kehren: höhere Stützmauer, Bordstein aussen und Anschnitt innen.
+- **Basis:** 0.17.11. 0.17.12 bleibt für HUD reserviert. Volle Auflösung/MSAA und bestehende Schwellen unverändert.
+
 ## v0.17.11 – 31.12.2026 (Rüetschberg: echte OSM-Gebäude)
 
 - **Gebäude:** Entlang der Rüetschberg-Runde stehen OSM-Gebäudegrundrisse (`building=*`, ODbL) an ihren echten Positionen: Dorfkerne, Streuhöfe und Scheunen. Höhen aus swissBUILDINGS3D `measuredHeight` (© swisstopo, CC-BY), sonst OSM `building:levels`. Low-Poly-Extrusion mit Satteldach und schweiztypischen Materialien, LOD ohne Fenster in der Ferne. Kein Gebäude im Fahrbahnkorridor. Fassaden sind belichtet und haben Fenster auf der Aussenseite; einzelne Laubbäume stehen in den Lücken davor, damit die Foto-Silhouette sichtbar bleibt.

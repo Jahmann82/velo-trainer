@@ -53,7 +53,8 @@ function houseOnOtherRoad1651(r,i,x,minD){
 }
 /* v0.16.51: gemeinsame Geländehöhe für Stücke und Instanzen, bei engen Kehren sanft gegen 0 auslaufend */
 function terrHgt1651(r,o,i){var bg=r.theme.bg,T=TERR[bg]||TERR.hills,water=(bg==='sea'||bg==='lake'),s=o<0?-1:1,a=Math.abs(o),ii=((i%r.n)+r.n)%r.n;
- if(water&&s>0&&a>=14)return -1.4;if(a<=6)return 0;
+ /* Korridor: Fahrbahnbreite + 1 m bleibt flach (keine Berge auf der Strasse). */
+ if(water&&s>0&&a>=14)return -1.4;if(a<=7.3)return 0;
  var nz=.65+.35*Math.sin(ii*.021+s*1.7)+.25*Math.sin(ii*.093+s*4.1);
  var Ta=bg==='alps'?[0,.6,6,28,0]:T,h=0;
  if(a>=OUT[OUT.length-1])h=Ta[Ta.length-1]*nz;

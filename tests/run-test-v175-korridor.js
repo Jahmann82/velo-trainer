@@ -1,6 +1,7 @@
-// v0.17.5: Gelände im Strassenkorridor bleibt auf Fahrbahnhöhe.
-// Alle Geo-Strecken, alle 5 m, Abstand zur Mittellinie bis Fahrbahnbreite + 1 m.
-// Nahmesh und Fern-LOD (Zelle 32 m) innerhalb der Strecke. Keine gelockerte Grenze.
+// v0.17.13: Gelände im Strassenkorridor bleibt auf Fahrbahnhöhe – alle eingebauten Routen.
+// Geo-Strecken: Nahmesh + Fern-LOD alle 5 m, Abstand bis Fahrbahnbreite + 1 m.
+// Fantasie-Strecken: terrHgt1651 im gleichen Korridor ≤ 0,05 m.
+// Keine gelockerte Grenze.
 const { launch, sleep, verGte } = require('./lib-cdp');
 const fs = require('fs'), path = require('path'), http = require('http');
 const REPO = path.resolve(__dirname, '..');
@@ -27,10 +28,12 @@ const ok = (c, m, i) => { n++; if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL
   await b.nav(U, 1200);
   await b.ev("localStorage.clear();localStorage.setItem('vt.wiz','1');localStorage.setItem('vt.guide',JSON.stringify({done:true}));true");
   await b.nav(U, 1500);
-  for (let i = 0; i < 40 && !(await b.ev("document.readyState==='complete'&&typeof geoNearY==='function'&&typeof geoFarY==='function'")); i++) await sleep(250);
+  for (let i = 0; i < 40 && !(await b.ev("document.readyState==='complete'&&typeof ROUTES!=='undefined'&&typeof terrHgt1651==='function'")); i++) await sleep(250);
 
-  const routes = ['ch_gotthard', 'ch_brienzersee', 'ch_ruetschberg'];
-  for (const id of routes) {
+  const geoRoutes = ['ch_gotthard', 'ch_brienzersee', 'ch_ruetschberg'];
+  const fanRoutes = ['coast', 'alp', 'wald', 'see', 'canyon'];
+
+  for (const id of geoRoutes) {
     await b.ev(`S.v3d=1;S.q3d=2;SEL.tod='tag';SEL.wx='klar';VT.S.bots=0;VT.setTS(1);VT.startRide({mode:'free',route:'${id}'});R.cd=0;R.dist=0;R.s=0;R.prevS=0;R.v=0;rideStep=function(){};true`);
     let st = null;
     for (let i = 0; i < 80; i++) {
@@ -67,6 +70,28 @@ const ok = (c, m, i) => { n++; if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL
     ok(res && res.farBad === 0, id + ': Fern-LOD im Korridor höchstens Fahrbahnhöhe + 0,05 m', res && res.farWorst);
     ok(res && res.seamBad === 0, id + ': Blockkanten ohne Höhensprung', res);
   }
+
+  for (const id of fanRoutes) {
+    await b.ev(`S.v3d=1;S.q3d=2;SEL.tod='tag';SEL.wx='klar';VT.S.bots=0;VT.setTS(1);VT.startRide({mode:'free',route:'${id}'});R.cd=0;R.dist=0;R.s=0;R.prevS=0;R.v=0;rideStep=function(){};true`);
+    await sleep(400);
+    const res = await b.ev(`(function(){
+      var r=ROUTES['${id}']||R.route; if(!r)return {bad:-1};
+      var n=r.n,bad=0,worst=null,checked=0;
+      var fin=Math.min(n-1, Math.round((r.fin||r.len||r.real||10000)/SEG));
+      for(var i=0;i<=fin;i+=1){
+        var lim=7.3;
+        for(var off=-lim; off<=lim+1e-6; off+=1){
+          var h=terrHgt1651(r,off,i);
+          checked++;
+          if(h>0.05){bad++; if(!worst||h>worst.h)worst={i:i,km:+(i*SEG/1000).toFixed(2),off:+off.toFixed(2),h:+h.toFixed(3)}}
+        }
+      }
+      return {checked:checked,bad:bad,worst:worst,n:fin};
+    })()`);
+    console.log(id, JSON.stringify(res));
+    ok(res && res.bad === 0, id + ': Fantasie-Gelände im Korridor ≤ 0,05 m', res && res.worst);
+  }
+
   ok(!b.errors.length, 'keine JS-Fehler', b.errors.slice(0, 3));
   b.close(); web.close();
   console.log(fails ? ('FAIL ' + fails + '/' + n) : ('OK ' + n + '/' + n));
