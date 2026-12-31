@@ -782,7 +782,7 @@ function geoSecJob(W,s){
       if(q<4)qd(A,a,b,c,d,q===0?rd:[1,1,1],q===0?MAT_ROAD:MAT_GRAVEL);
       else{var qa=sv(i,sd,q),qb=sv(i,sd,q+1),qc=sv(j,sd,q+1),qd2=sv(j,sd,q);if(sd<0)sec.sh.push(qa,qb,qc,qa,qc,qd2);else sec.sh.push(qa,qc,qb,qa,qd2,qc)}}
      qd(A,P(i,sd*2.86,.03),P(i,sd*3.04,.03),P(j,sd*3.04,.03),P(j,sd*2.86,.03),[1,1,1],.99)}
-    if(i%2===0){var c0=P(i,-.08,.03),c1=P(i,.08,.03),c2=P(j,.08,.03),c4=P(j,-.08,.03);qd(A,c0,c1,geoMix3(c1,c2,.6),geoMix3(c0,c4,.6),[1,1,1],.99)}}
+    if(i%2===0&&!(r.roadHalf&&r.roadHalf[i]<2.3)){var c0=P(i,-.08,.03),c1=P(i,.08,.03),c2=P(j,.08,.03),c4=P(j,-.08,.03);qd(A,c0,c1,geoMix3(c1,c2,.6),geoMix3(c0,c4,.6),[1,1,1],.99)}}
    if(k>=i1){stage=1;k=i0}return false}
   A=sec.ob||(sec.ob=[]);
   if(stage===1){
@@ -801,7 +801,7 @@ function geoSecJob(W,s){
   W.secs.set(s,sec);geoBorn(W,sec,C0[0]-sec.rad,C0[2]-sec.rad,sec.rad*2);return true}}
 /* Vereinfachte Strasse für entfernte Abschnitte */
 function geoRoadLo(r,i0,i1,O,rd){var A=[];
- function P(i,o){var C=rpos(r,i),R0=rright(r,i);return [C[0]+R0[0]*o-O[0],C[1]-O[1]+.02,C[2]+R0[2]*o-O[2]]}
+ function P(i,o){var C=rpos(r,i),R0=rright(r,i);o*=gfxGpxAlpK(r,i,o);return [C[0]+R0[0]*o-O[0],C[1]-O[1]+.02,C[2]+R0[2]*o-O[2]]}
  for(var i=i0;i<i1;i+=4){var j=Math.min(i1,i+4);
   qd(A,P(i,-3.1),P(i,3.1),P(j,3.1),P(j,-3.1),rd,MAT_ROAD);
   qd(A,P(i,-4.4),P(i,-3.1),P(j,-3.1),P(j,-4.4),[1,1,1],MAT_GRAVEL);qd(A,P(i,3.1),P(i,4.4),P(j,4.4),P(j,3.1),[1,1,1],MAT_GRAVEL)}

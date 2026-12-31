@@ -467,6 +467,8 @@ function phys163(){if(!R||!R.route){PH163.init=false;return}PH163.d=R.dist;PH163
  PH163.b=R.bots.map(function(b){return [b.dist,b.ph,b.v]});PH163.init=true}
 function visStep15(){if(!R||!R.route||R.paused||R.autoPaused||R.ended||R.cd>0){SIM15.t=0;PH163.init=false;return null}if(!SIM15.t)return null;
  if(!PH163.init)phys163();
+ /* Sprung (Test, Seek): sonst setzt die Anzeige R.dist auf den alten Physikstand zurück und Geo plant die vorherige Stelle */
+ if(Math.abs((R.dist||0)-(PH163.d||0))>25)phys163();
  var now=performance.now(),ft=FTS163>0?FTS163:now;
  if(ft<PH163.ft)ft=PH163.ft;PH163.ft=ft; /* Bildschirmzeit läuft nie rückwärts */
  var el=(ft-PH163.t)/1000;if(!isFinite(el))return null;el=clamp(el,-.05,.3);

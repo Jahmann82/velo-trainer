@@ -508,10 +508,12 @@ function gfxGpxAlpWidth(r){
   for(var j=Math.max(0,i-16);j<Math.min(n-1,i+16);j++){var ds=distPtSeg(x,z,r.mx[j],-r.my[j],r.mx[j+1],-r.my[j+1]);if(ds.d<bd){bd=ds.d;e=r.el[j]+(r.el[j+1]-r.el[j])*ds.t}}
   return Math.abs(e-r.el[i])}
  for(var i=0;i<n;i++){var C=rpos(r,i),R0=rright(r,i);
+  /* Probe an der wirklich gezeichneten Kante. OSM-Breite skaliert 4,4 m mit roadHalf/3,15. */
+  var sc=r.roadHalf?r.roadHalf[Math.min(n-1,i)]/3.15:1,edge=4.4*sc,mid=3.15*sc;
   for(var s=0;s<2;s++){var sd=s?1:-1;
-   if(err(i,C[0]+R0[0]*sd*4.4,C[2]+R0[2]*sd*4.4)<=.4&&err(i,C[0]+R0[0]*sd*3.15,C[2]+R0[2]*sd*3.15)<=.4)continue;
-   var lo=0,hi=4.4;for(var it=0;it<8;it++){var m=(lo+hi)/2;if(err(i,C[0]+R0[0]*sd*m,C[2]+R0[2]*sd*m)>.35)hi=m;else lo=m}
-   W[s][i]=clamp(lo/4.4,.2,1)}}
+   if(err(i,C[0]+R0[0]*sd*edge,C[2]+R0[2]*sd*edge)<=.4&&err(i,C[0]+R0[0]*sd*mid,C[2]+R0[2]*sd*mid)<=.4)continue;
+   var lo=0,hi=edge;for(var it=0;it<8;it++){var m=(lo+hi)/2;if(err(i,C[0]+R0[0]*sd*m,C[2]+R0[2]*sd*m)>.35)hi=m;else lo=m}
+   W[s][i]=clamp(lo/edge,.2,1)}}
  /* weicher Übergang, ohne je breiter als erlaubt zu werden */
  for(s=0;s<2;s++){var A=W[s];
   for(i=1;i<n;i++)A[i]=Math.min(A[i],A[i-1]+.15);
@@ -576,7 +578,7 @@ function gfxGpxAlpChunk(r,c){
     if(q<4)qd(A,L(R0[q]),L(R0[q+1]),L(R1[q+1]),L(R1[q]),q===0?rd:[1,1,1],q===0?MAT_ROAD:MAT_GRAVEL);
     else{var pp=[col(i,sd,q),col(i,sd,q+1),col(j,sd,q+1),col(j,sd,q)];for(var k=0;k<6;k++){var vv=pp[Q[k]];vtx(A,vv[0],vv[1],MAT_ALP)}}}
    qd(A,P(i,sd*2.86,.03),P(i,sd*3.04,.03),P(j,sd*3.04,.03),P(j,sd*2.86,.03),LN,.99)}
-  if(i%2===0){var c0=P(i,-.08,.03),c1=P(i,.08,.03),c2=P(j,.08,.03),c4=P(j,-.08,.03);
+  if(i%2===0&&!(r.roadHalf&&r.roadHalf[i]<2.3)){var c0=P(i,-.08,.03),c1=P(i,.08,.03),c2=P(j,.08,.03),c4=P(j,-.08,.03);
    qd(A,c0,c1,[c1[0]+(c2[0]-c1[0])*.6,c1[1]+(c2[1]-c1[1])*.6,c1[2]+(c2[2]-c1[2])*.6],[c0[0]+(c4[0]-c0[0])*.6,c0[1]+(c4[1]-c0[1])*.6,c0[2]+(c4[2]-c0[2])*.6],LN,.99)}}
  GPX_GROUND=B;
  function hgt(o,i){var C=rpos(r,i),R0=rright(r,i),y=bodenY(B,C[0]+R0[0]*o-O[0],C[2]+R0[2]*o-O[2]);return y===null?0:y+O[1]-C[1]}

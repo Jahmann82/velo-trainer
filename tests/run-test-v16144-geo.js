@@ -114,12 +114,12 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     if (id === 'ch_brienzersee') ok(res.water > 300, 'Brienzersee: Seeflächen', res.water);
     if (id === 'ch_ruetschberg') {
       ok(res.water > 20, 'Rüetschberg: Bichelsee-Wasserfläche', res.water);
-      const lake = await b.ev(`(function(){var D=R.route._geo,L=D.lakes&&D.lakes[0],i=Math.round(6500/SEG),C=rpos(R.route,i),R0=rright(R.route,i);
+      const lake = await b.ev(`(function(){var D=R.route._geo,L=D.lakes&&D.lakes[0],i=Math.round(5800/SEG),C=rpos(R.route,i),R0=rright(R.route,i);
         var samples=[],okCut=0;[-1,1].forEach(function(side){for(var s=8;s<=80;s+=8){var x=C[0]+R0[0]*s*side,z=C[2]+R0[2]*s*side,lv=geoLake(D,x,z,L.lv+80),dem=geoDem(D,x,z);
           samples.push({side:side,s:s,lv:lv,dem:dem});if(lv&&dem!==null&&dem<=L.lv+1.2)okCut++}});
         return {lv:L&&L.lv,okCut:okCut,hits:samples.filter(function(s){return s.lv}).length,hi:!!GEO.hiImpPaint}})()`);
       ok(lake.lv >= 589 && lake.lv <= 592, 'Bichelsee auf echter Seehöhe (~590 m)', lake);
-      ok(lake.okCut >= 1, 'Bichelsee: Wasserfläche schneidet DEM am Ufer (km 6.5)', lake);
+      ok(lake.okCut >= 1, 'Bichelsee: Wasserfläche schneidet DEM am Ufer (km 5.8)', lake);
     }
     ok(res.shadow, id + ': Schattenkarte angelegt', res.shadow);
     ok(res.progs === 0 && res.inst === 0, id + ': Shader gültig, keine Ersatz-Instanzen', [res.progs, res.inst]);

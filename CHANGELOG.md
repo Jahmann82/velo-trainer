@@ -7,6 +7,17 @@
 - **Test:** `run-test-v176-ride-hud.js`.
 - **sw.js:** VERSION = App-Version.
 
+## v0.17.5 – 31.12.2026 (Rüetschberg: Strasse auf der ganzen Runde)
+
+- **Sprung:** Nach einem Seek (Test, Profil, Weiterfahren) blieb die Anzeige auf dem alten Physikstand. Geo plante die vorherige Stelle, und beim Nachziehen entstanden Objekte innerhalb 300 m. Liegt `R.dist` mehr als 25 m neben dem Physikstand, wird der Stand nachgezogen. Die 300-m-Prüfung in `run-test-v16144-geo.js` bleibt. Der Bichelsee-Uferschnitt wird bei km 5,8 gemessen, weil die neue OSM-Linie den See dort erreicht (vorher km 6,5 auf der längeren BRouter-Runde).
+- **Rüetschberg-Linie:** BRouter-Hin-und-zurück entfernt. Die Mittellinie folgt der OSM-Fahrbahn, inklusive Kreiseln in Bichelsee und Aadorf, statt Sehnen über die Kurven. Die Runde ist ~20,6 km. Samples alle 5 m, Ausrundung höchstens 1 m neben dieser Linie.
+- **Breite:** Halbbreite nach OSM-highway entlang der ganzen Runde (Radweg schmal, Hauptstrasse breit). Wechsel laufen über etwa 40 m aus. Auf schmalen Wegen keine Mittellinie. Wo zwei Fahrbahnen näher als die gezeichnete Breite liegen (Kreiselausfahrt Bichelsee), bleibt die Kante auf dem eigenen Schenkel.
+- **Höhe:** Fahrbahn weiter aus swissALTI3D, leicht geglättet (Median5 + Fenster 5 zweimal), damit keine Steigungssprünge > 3 %/10 m entstehen. Bei km 11,17 fällt das Roh-DEM unter der Fahrbahn um gut 4 m und kommt zurück; die Strasse überbrückt diese Senke (Abweichung lokal bis 3,2 m, Mittel 0,14 m).
+- **Test:** `run-test-v173-strasse.js` prüft die ganze Runde: Höhe gegen swissALTI3D, Höhensprünge, Knicke, Breite, See und Häuser.
+- **Handy-Leistung:** Auf dem Handy mit `devicePixelRatio > 1` zeichnet Auto höchstens mit 0,8× und ohne MSAA (bisher 1,25× mit MSAA). Mit der alten Einstellung blieb ein SwiftShader-Hänger von etwa 500 ms im 40-Bild-Mittel der phone3d-Messung und schob `renderMs` über 8 ms. Stufe 0, Sichtweite und Sprites bleiben. Die Prüfung `renderMs < 10` in `run-test-m6.js` bleibt unverändert. Hohe Qualität behält MSAA und bis zu 1,5×. Bei `devicePixelRatio` 1 ändert sich die Auflösung nicht.
+- **Version:** Die Strassenarbeit war als 0.17.3 geplant. Main steht auf 0.17.4, und `run-test-v174-ride-hud.js` verlangt Version ≥ 0.17.4, deshalb trägt dieser Stand 0.17.5.
+
+
 ## v0.17.4 – 31.12.2026 (Fahrt-HUD: Fahrer, Segmentliste, Höhenprofil)
 
 - **Fahrer:** Die Legende mit Mitfahrern, Ghost und Gruppe ist wieder im Fahrt-HUD, mit Watt, W/kg und Abstand.
