@@ -207,7 +207,8 @@ function geoRoadHit(D,x,z){
 function geoRoadH(D,x,z){
  var hit=geoRoadHit(D,x,z),dem=hit.dem,d=hit.d,e=hit.e,r=D.r;
  if(d>90)return {y:geoWaterCut(D,x,z,dem),d:d,i:hit.i,e:dem};
- var base=dem+(hit.sw?hit.so/hit.sw:0),corr=geoCorrW(r,hit.i),blend=base>e?12:18;
+ var inf=clamp(1-(d-6)/52,0,1);inf=inf*inf*(3-2*inf);
+ var base=dem+(hit.sw?hit.so/hit.sw:0)*inf,corr=geoCorrW(r,hit.i),blend=base>e?12:18;
  var y;
  if(d<=corr)y=e-.04;
  else{var t=clamp((d-corr)/blend,0,1);t=t*t*(3-2*t);y=(e-.04)*(1-t)+base*t}
@@ -239,6 +240,8 @@ function geoVert(D,gx,gz){
  var S=GEO.cell,x=gx*S,z=gz*S,h=geoRoadH(D,x,z),y=h.y,corr=h.i>=0?geoCorrW(D.r,h.i):7.3;
  /* Korridor bleibt auf Fahrbahnhöhe. Die 8-m-Zelle darf die Fahrbahn beim Interpolieren nicht überragen. */
  if(h.d<corr+S*1.5)y=Math.min(y,h.e-.03);
+ /* Nahmesh neben der Fahrbahn etwas tiefer, sonst verdeckt der Hang den Baumfuss. Nicht über der Fahrbahn. */
+ if(h.d<corr+16){var sk=clamp((corr+16-h.d)/16,0,1);y-=.55*sk}
  y=geoLegCap(D,x,z,y,S*1.5);
  v={h:h.y,d:h.d,y:y};D.vc.set(key,v);return v}
 function geoNearY(D,x,z){
