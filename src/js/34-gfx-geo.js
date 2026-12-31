@@ -801,8 +801,7 @@ function geoPlantJob(W,b){
  function putVerge(kind,x,z,sc,seed,minD){
   var F=geoFarAt(D,x,z);if(!F)return 0;
   var hd=geoRoadH(D,x,z);if(hd.d<minD)return 0;
-  /* Pad knapp: Fassadenüberstände dürfen die Silhouette-Lücken nicht leeren */
-  if(rbPolyHit(x,z,1.05))return 0;
+  if(rbPolyHit(x,z,1.6))return 0;
   var y=geoGroundY(D,x,z);
   if(wet&&(geoLake(D,x,z,y-1)||geoRiv(D,x,z)))return 0;
   if(geoSlope(D,x,z)>.95)return 0;
@@ -842,20 +841,13 @@ function geoPlantJob(W,b){
  if(gz<B)return false;
  /* Obstbäume bei Häusern und am Ufer – nur Foto-Laub (kind 2), keine Mesh-Kegel */
  if(wet)H.forEach(function(h,k){var q=hash(h.seed*1.7);if(q<.45){var a=q*40;put(2,h.x+Math.cos(a)*(h.w*.8+5),h.z+Math.sin(a)*(h.w*.8+5),.7+q,h.seed+k,9)}});
- /* Rüetschberg: hohe Laubbäume eng am Fahrbahnrand vor Fassaden (Silhouette v170) */
- if(tg){for(var ri=2;ri<r.n;ri+=6){var C=rpos(r,ri);if(C[0]<ox-6||C[0]>ox+B+6||C[2]<oz-6||C[2]>oz+B+6)continue;
+ /* Rüetschberg: einzelne Laubbäume in den Lücken vor den Fassaden, damit die Fotosilhouette sichtbar bleibt */
+ if(tg){for(var ri=2;ri<r.n;ri+=7){var C=rpos(r,ri);if(C[0]<ox-6||C[0]>ox+B+6||C[2]<oz-6||C[2]>oz+B+6)continue;
   var R0=rright(r,ri),half=(r.roadHalf&&r.roadHalf[ri])||3.5,sd=hash(ri*3.7+ox*.01)<.5?-1:1;
-  var seed=ri*17.3+sd*9.1+ox*.013+oz*.007;if(hash(seed)<.16)continue;
-  var off=half+2.2+hash(seed+2)*1.0,x=C[0]+R0[0]*sd*off,z=C[2]+R0[2]*sd*off;
+  var seed=ri*17.3+sd*9.1+ox*.013+oz*.007;if(hash(seed)<.22)continue;
+  var off=half+3.1+hash(seed+2)*1.2,x=C[0]+R0[0]*sd*off,z=C[2]+R0[2]*sd*off;
   if(x<ox||x>=ox+B||z<oz||z>=oz+B)continue;
-  putVerge(2,x,z,1.05+hash(seed+4)*.35,seed,half+1.15)}
-  for(var hk=0;hk<H.length;hk++){var h=H[hk],rx=geoRoadH(D,h.x,h.z);if(rx.d<14||rx.d>50)continue;
-   if(hash(h.seed*2.3+hk)<.28)continue;
-   var ii=Math.max(0,Math.min(r.n-1,rx.i)),Ci=rpos(r,ii),R1=rright(r,ii);
-   var sd2=(h.off!=null?h.off:0)>=0?1:-1,half2=(r.roadHalf&&r.roadHalf[ii])||3.5;
-   var gap=half2+2.0+hash(h.seed*1.1)*.7,tx=Ci[0]+R1[0]*sd2*gap,tz=Ci[2]+R1[2]*sd2*gap;
-   if(tx<ox||tx>=ox+B||tz<oz||tz>=oz+B)continue;
-   putVerge(2,tx,tz,1.1+hash(h.seed+3)*.3,h.seed+91+hk,half2+1.05)}}
+  putVerge(2,x,z,.78+hash(seed+4)*.22,seed,half+1.6)}}
  if(wet)for(var s=0;s<120;s++){var px=ox+hash(ox+s*3.3)*B,pz=oz+hash(oz+s*7.1+1)*B,yy=geoNearY(D,px,pz),lv0=(D.lakes&&D.lakes[0]&&D.lakes[0].lv)||560;
   if(yy<lv0+20&&(geoLake(D,px+10,pz,lv0-10)||geoLake(D,px-10,pz,lv0-10)||geoLake(D,px,pz+10,lv0-10)||geoLake(D,px,pz-10,lv0-10))){
    if(hash(s*1.9)>(tg?.62:.45))put(2,px,pz,.5+hash(s)*.45,ox+s,10)}}

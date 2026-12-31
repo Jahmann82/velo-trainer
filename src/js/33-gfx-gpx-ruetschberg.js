@@ -43,8 +43,8 @@ function rbFootprintHouse(A,poly,y0,h,seed,lod,kind){
  /* Thurgau: rote/braune Ziegel; Scheunen dunkler */
  var roof=barn?[[.42,.22,.16],[.36,.20,.14],[.30,.18,.12]][Math.floor(h3*3)]:[[.52,.24,.16],[.46,.22,.15],[.40,.20,.14],[.34,.26,.18],[.48,.26,.17]][Math.floor(h2*5)];
  var wall=barn?timber:sh(plaster,3.0),wallMat=barn?MAT_WOOD:MAT_WALL,roofMat=MAT_ROOF,woodMat=MAT_WOOD;
- /* Anzeigehöhe deckeln: swissBUILDINGS3D-Werte wirken in der Dorfansicht oft zu hoch und verdecken Fotobäume */
- var hh=Math.max(2.8,Math.min(barn?7:apt?12:9.5,h)),y1=y0+hh,fh=barn?3.1:2.75;
+ /* Höhe aus swissBUILDINGS3D/OSM, leicht gedeckelt damit Dorfhäuser nicht die Silhouette zudecken */
+ var hh=Math.max(2.8,Math.min(barn?8:apt?14:11,h)),y1=y0+hh,fh=barn?3.1:2.75;
  var floors=barn?1:Math.max(1,Math.min(apt?4:3,Math.round(hh/fh)));
  var spanX=maxX-minX,spanZ=maxZ-minZ,short=Math.min(spanX,spanZ),long=Math.max(spanX,spanZ);
  /* Satteldach: First parallel zur langen Achse, Neigung aus kurzer Seite (sichtbare Ziegel) */
@@ -52,7 +52,8 @@ function rbFootprintHouse(A,poly,y0,h,seed,lod,kind){
  var area=0;for(i=0;i<n;i++){j=(i+1)%n;area+=poly[i][0]*poly[j][1]-poly[j][0]*poly[i][1]}
  var out=area>0?-1:1;
  var ridgeAlongX=spanX>=spanZ,hip=apt&&long>18;
- var inset=hip?.38:barn?.14:.12,ov=barn?.95:ind?.35:.55;
+ /* Überstand klein halten – grosse Traufen/Balkone verdecken die Fotosilhouette am Fahrbahnrand */
+ var inset=hip?.38:barn?.16:.18,ov=barn?.35:ind?.2:.28;
  /* Sockel */
  for(i=0;i<n;i++){j=(i+1)%n;var a=poly[i],b=poly[j];
   qd(A,[a[0],y0-.65,a[1]],[b[0],y0-.65,b[1]],[b[0],y0+.15,b[1]],[a[0],y0+.15,a[1]],[.50,.48,.45],wallMat)}
@@ -119,10 +120,11 @@ function rbFootprintHouse(A,poly,y0,h,seed,lod,kind){
       if(!ind&&h3<.75){[-.72,.72].forEach(function(s){var sx=wx+ux*s*.9+nx*.02,sz=wz+uz*s*.9+nz*.02;
        qd(A,[sx-ux*.16,wy,sz-uz*.16],[sx+ux*.16,wy,sz+uz*.16],[sx+ux*.16,wy+1.05,sz+uz*.16],[sx-ux*.16,wy+1.05,sz-uz*.16],shut,0)})}}
      /* Balkon: nur Wohnbauten, oberes Geschoss, lange Fassade */
+     /* Flacher Balkon-Hinweis an der Wand (kein Vorsprung in den Strassenraum) */
      if(lod>1&&!ind&&f===floors-1&&floors>=2&&isLong&&elen>9&&(Math.floor(u/step)%3)===0){
-      var by=wy-.2,bx0=wx-ux*.75,bz0=wz-uz*.75,bx1=wx+ux*.75,bz1=wz+uz*.75;
-      qd(A,[bx0+nx*.12,by,bz0+nz*.12],[bx1+nx*.12,by,bz1+nz*.12],[bx1+nx*.72,by,bz1+nz*.72],[bx0+nx*.72,by,bz0+nz*.72],sh(timber,1.1),woodMat);
-      qd(A,[bx0+nx*.68,by,bz0+nz*.68],[bx1+nx*.68,by,bz1+nz*.68],[bx1+nx*.68,by+.8,bz1+nz*.68],[bx0+nx*.68,by+.8,bz0+nz*.68],sh(timber,.95),woodMat)}}}}}
+      var by=wy-.15,bx0=wx-ux*.7,bz0=wz-uz*.7,bx1=wx+ux*.7,bz1=wz+uz*.7;
+      qd(A,[bx0+nx*.08,by,bz0+nz*.08],[bx1+nx*.08,by,bz1+nz*.08],[bx1+nx*.08,by+.08,bz1+nz*.08],[bx0+nx*.08,by+.08,bz0+nz*.08],sh(timber,1.05),woodMat);
+      qd(A,[bx0+nx*.1,by,bz0+nz*.1],[bx1+nx*.1,by,bz1+nz*.1],[bx1+nx*.1,by+.7,bz1+nz*.1],[bx0+nx*.1,by+.7,bz0+nz*.1],sh(timber,.9),woodMat)}}}}}
 }
 /* Gebäude und Strassenbreiten an GPX-Index nach dem Resampling mappen */
 function rbDecorate(r){
