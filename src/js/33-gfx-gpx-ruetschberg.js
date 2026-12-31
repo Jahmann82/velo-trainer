@@ -43,8 +43,9 @@ function rbFootprintHouse(A,poly,y0,h,seed,lod,kind){
  /* Thurgau: rote/braune Ziegel; Scheunen dunkler */
  var roof=barn?[[.42,.22,.16],[.36,.20,.14],[.30,.18,.12]][Math.floor(h3*3)]:[[.52,.24,.16],[.46,.22,.15],[.40,.20,.14],[.34,.26,.18],[.48,.26,.17]][Math.floor(h2*5)];
  var wall=barn?timber:sh(plaster,3.0),wallMat=barn?MAT_WOOD:MAT_WALL,roofMat=MAT_ROOF,woodMat=MAT_WOOD;
- var hh=Math.max(2.8,Math.min(barn?8:16,h)),y1=y0+hh,fh=barn?3.1:2.75;
- var floors=barn?1:Math.max(1,Math.min(apt?5:3,Math.round(hh/fh)));
+ /* Anzeigehöhe deckeln: swissBUILDINGS3D-Werte wirken in der Dorfansicht oft zu hoch und verdecken Fotobäume */
+ var hh=Math.max(2.8,Math.min(barn?7:apt?12:9.5,h)),y1=y0+hh,fh=barn?3.1:2.75;
+ var floors=barn?1:Math.max(1,Math.min(apt?4:3,Math.round(hh/fh)));
  var spanX=maxX-minX,spanZ=maxZ-minZ,short=Math.min(spanX,spanZ),long=Math.max(spanX,spanZ);
  /* Satteldach: First parallel zur langen Achse, Neigung aus kurzer Seite (sichtbare Ziegel) */
  var rh=barn?Math.min(3.2,Math.max(1.8,short*.38)):ind?Math.min(2.4,Math.max(1.3,short*.22)):Math.min(4.2,Math.max(2.0,short*.42));
