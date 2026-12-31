@@ -138,9 +138,21 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
   const por = await b.ev(overlapFn);
   ok(!por.sndList && !por.sndChip && !por.chipCut && /Segmente/.test(por.chip), 'Hochformat: Tonknopf überdeckt Liste und Chip nicht, Chip bleibt lesbar', por);
   ok(por.listW >= 170 && por.listW <= 190 && por.mtPx >= 10, 'Hochformat: Segmentliste etwa 180 px breit, Detailtext mindestens 10 px', por);
-  await b.ev("document.body.classList.add('demo');var d=document.getElementById('demoBar');if(d)d.style.display='flex';true");
-  const porDemo = await b.ev(overlapFn);
-  ok(!porDemo.demoChip, 'Hochformat: Demo-Leiste überdeckt den Segment-Chip nicht', porDemo);
+  const demoCloseFn = `(function(){
+    document.body.classList.add('demo');
+    var bar=document.getElementById('demoBar'),btn=document.getElementById('demoEnd'),chip=document.getElementById('woListChip');
+    if(bar)bar.style.display='flex';
+    var r=btn.getBoundingClientRect(),c=chip.getBoundingClientRect();
+    var cx=r.left+r.width/2,cy=r.top+r.height/2,hit=document.elementFromPoint(cx,cy);
+    var overlap=!(r.right<=c.left||c.right<=r.left||r.bottom<=c.top||c.bottom<=r.top);
+    return {w:innerWidth,left:r.left,right:r.right,top:r.top,bottom:r.bottom,inside:r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,hit:!!(hit&&(hit===btn||btn.contains(hit))),overlap:overlap,chip:chip.textContent};
+  })()`;
+  for (const w of [360, 390, 412]) {
+    await b.size(w, w === 412 ? 891 : 844, 2, true);
+    await sleep(200); await b.ev("updHUD();true"); await sleep(150);
+    const dc = await b.ev(demoCloseFn);
+    ok(dc.inside && dc.hit && !dc.overlap, 'Hochformat ' + w + ' px: Demo-Ende liegt im Bild, ist klickbar und überdeckt den Chip nicht', dc);
+  }
   await b.ev("document.body.classList.remove('demo');var d=document.getElementById('demoBar');if(d)d.style.display='';true");
 
   await b.size(844, 390, 2, true);
