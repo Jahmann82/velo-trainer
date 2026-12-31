@@ -1,8 +1,9 @@
 ## v0.17.1 – 31.12.2026 (Rüetschberg: Höhenprofil aus swissALTI3D)
 
-- **Höhe/Steigung:** Für Geo-Strecken (Rüetschberg, Gotthard, Brienzersee) kommen `r.el` und `r.gr` aus swissALTI3D entlang der Fahrbahn – leicht geglättet (Median5 + Fenster 5 zweimal), nicht aus GPX/BRouter. Trainer-Widerstand (`gradeAt` → FTMS) und HUD nutzen dieselben Werte.
-- **Rüetschberg-Referenz:** ~22,3 km, ca. **314 Hm**, max. Steigung ca. **12–13 %** (DEM-Profil; zuvor GPX-geglättet ~286 Hm). Abweichung zur DEM-Referenz < 5 %, keine Steigungs-Sprünge > 3 % auf 10 m (`run-test-v171-geo-elev.js`).
-- **Gelände:** Restliches DEM↔Profil-Offset nur noch die Glättungsdifferenz (kein grosser GPX-Blend mehr). © swisstopo / OSM ODbL.
+- **Höhe/Steigung (Rüetschberg):** `r.el` / `r.gr` aus swissALTI3D entlang der Fahrbahn – leicht geglättet (Median5 + Fenster 5 zweimal), nicht aus GPX/BRouter. Trainer (`gradeAt` → FTMS) und HUD nutzen dieselben Werte. Nach dem DEM-Tausch: Profil/Hm/Routenliste neu (`prepCanvases`, `vt-elev-ready`).
+- **Gotthard / Brienzersee:** GPX-Höhe (Tunnel/Galerie/Felshang); DEM nur fürs Gelände-Mesh. Bei Steigungs-Sprüngen >3 %/10 m leichte Nachglättung (`geoPolishGrades`).
+- **Rüetschberg-Referenz:** ~22,3 km, ca. **314 Hm**, max. Steigung ca. **12–13 %** (wie geo.admin). Hm-Abweichung < 5 %, keine Steigungs-Sprünge > 3 % auf 10 m; alle Geo-Strecken: Gotthard maxG ≤ 12 %, Brienzersee ≤ 14 % (`run-test-v171-geo-elev.js`).
+- **Credits:** Routenbeschreibung behält `OSM/BRouter (ODbL) · © swisstopo` bzw. `Landschaft: © swisstopo, BAFU, BFS`.
 
 ## v0.17.0 – 29.12.2026 (3D-Grafik: swisstopo-Gelände, Streaming und Rüetschberg-Runde)
 

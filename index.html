@@ -13294,23 +13294,60 @@ function geoColors(D,T){
 function geoColor(T,x,z){var p=T&&T.col;if(!p)return null;var b=geoBox(T),u=clamp(Math.floor((x-b[0])/b[2]*GEO_CPX),0,GEO_CPX-1),v=clamp(Math.floor((z-b[1])/b[2]*GEO_CPX),0,GEO_CPX-1),o=(v*GEO_CPX+u)*4;
  return [p[o],p[o+1],p[o+2]]}
 
-/* ---------- Vorbereitung: DEM-Höhenprofil + Strassenabstand ---------- */
-/* swissALTI3D entlang der Fahrbahn → r.el / r.gr (Trainer-Widerstand, HUD, Profil).
-   Leicht geglättet (Median5 + Fenster 5 zweimal): DEM-Rauschen weg, echte Rampen bleiben.
-   Nicht GPX/BRouter-Höhe. Restliches D.off nur noch die Glättungsdifferenz DEM↔Profil. */
+/* ---------- Vorbereitung: DEM-Höhenprofil (Rüetschberg) + Strassenabstand ---------- */
+/* Rüetschberg: swissALTI3D → r.el / r.gr (Trainer, HUD, Profil). Gotthard/Brienzersee behalten
+   die GPX-Höhe (Tunnel/Galerie/Felshang würden Roh-DEM verfälschen). */
+function geoElevCredit(r){
+ if(isGfxGpxRuetschberg(r))return ' · OSM/BRouter (ODbL) · © swisstopo';
+ if(isGfxGpxSee(r))return ' · Landschaft: © swisstopo, BAFU, BFS';
+ return ''}
+/* Profil, Hm-Anzeige, Routenliste und Segmentleiste nach dem Höhen-Tausch neu zeichnen */
+function geoElevRefresh(r){
+ if(!r||!r.el)return;
+ try{
+  delete r._climbs1638;
+  if(typeof R!=='undefined'&&R&&R.route===r&&!R.ended){
+   if(typeof prepCanvases==='function')prepCanvases();
+   if(typeof mapsDraw==='function'&&R.prof)mapsDraw();
+   if(typeof drawWoBar==='function'&&R.wo)drawWoBar(R.wo);
+  }
+  if(typeof document!=='undefined'&&r.id){
+   var sm=document.querySelector('#routeRow [data-route="'+r.id+'"] small');if(sm)sm.textContent=r.desc;
+   var demos=document.querySelectorAll('[data-demo-route="'+r.id+'"] small');
+   for(var di=0;di<demos.length;di++)demos[di].textContent=r.desc;
+   if(typeof CustomEvent==='function')document.dispatchEvent(new CustomEvent('vt-elev-ready',{detail:{id:r.id,climb:r.climb,maxG:r.maxG,minE:r.minE,maxE:r.maxE}}));
+  }
+ }catch(e){}}
+function geoRecomputeGr(r){
+ var n=r.n,loop=!!r.loop,NR=loop?n:Math.max(2,Math.floor(r.fin/SEG)+1),i,s,q,A;
+ for(i=0;i<n;i++){s=0;for(q=-4;q<=4;q++){A=i+q;if(loop)A=(A+n)%n;else A=Math.max(0,Math.min(n-2,A));s+=(r.el[loop?(A+1)%n:A+1]-r.el[A])/SEG}r.gr[i]=clamp(s/9,-.25,.25)}
+ var mn=1e9,mxE=-1e9,up=0,mg=0,lim=Math.min(n,NR);
+ for(i=0;i<lim;i++){mn=Math.min(mn,r.el[i]);mxE=Math.max(mxE,r.el[i]);mg=Math.max(mg,r.gr[i]);if(i>0&&r.el[i]>r.el[i-1])up+=r.el[i]-r.el[i-1]}
+ r.minE=mn;r.maxE=mxE;r.climb=up;r.maxG=mg;delete r._climbs1638;
+ r.desc=(r.real/1000).toFixed(1)+' km · '+Math.round(up)+' Hm · bis '+Math.round(mg*100)+' % · '+(loop?'Rundkurs':'A→B mit Ziel')+(r.builtin?' · echte Strecke (Veloland, swisstopo)':' · GPX')+geoElevCredit(r);
+ if(typeof SEGS!=='undefined'&&r.id)SEGS[r.id]=autoSegs(r.el,lim,loop,r.name);
+}
+/* Gotthard/Brienzersee: GPX-Höhe behalten, aber Steigungs-Sprünge >3 %/10 m leicht glätten */
+function geoPolishGrades(r){
+ if(!r||isGfxGpxRuetschberg(r))return;
+ var n=r.n,loop=!!r.loop,NR=loop?n:Math.max(2,Math.floor(r.fin/SEG)+1),steps=Math.max(1,Math.round(10/SEG)),i,bad=0;
+ for(i=0;i+steps<NR;i++)if(Math.abs(r.gr[i+steps]-r.gr[i])>0.03)bad++;
+ if(!bad)return;
+ var head=new Float32Array(NR);for(i=0;i<NR;i++)head[i]=r.el[i];
+ head=smoothArr(head,3,loop);for(i=0;i<NR;i++)r.el[i]=head[i];
+ if(!loop)for(i=NR;i<n;i++)r.el[i]=r.el[NR-1];
+ geoRecomputeGr(r);
+}
 function geoApplyDemElev(D){
- var r=D.r,n=r.n,loop=!!r.loop,NR=loop?n:Math.max(2,Math.floor(r.fin/SEG)+1),i,h,miss=0;
+ var r=D.r;if(!isGfxGpxRuetschberg(r))return;
+ var n=r.n,loop=!!r.loop,i,h,miss=0;
  var dem=new Float32Array(n);
  for(i=0;i<n;i++){h=geoDem(D,r.mx[i],-r.my[i]);if(h===null){dem[i]=r.el[i];miss++}else dem[i]=h}
  dem=median5(dem,loop);dem=smoothArr(smoothArr(dem,5,loop),5,loop);
  for(i=0;i<n;i++)r.el[i]=dem[i];
- for(i=0;i<n;i++){var s=0,q,A;for(q=-4;q<=4;q++){A=i+q;if(loop)A=(A+n)%n;else A=Math.max(0,Math.min(n-2,A));s+=(r.el[loop?(A+1)%n:A+1]-r.el[A])/SEG}r.gr[i]=clamp(s/9,-.25,.25)}
- var mn=1e9,mxE=-1e9,up=0,mg=0,lim=Math.min(n,NR);
- for(i=0;i<lim;i++){mn=Math.min(mn,r.el[i]);mxE=Math.max(mxE,r.el[i]);mg=Math.max(mg,r.gr[i]);if(i>0&&r.el[i]>r.el[i-1])up+=r.el[i]-r.el[i-1]}
- r.minE=mn;r.maxE=mxE;r.climb=up;r.maxG=mg;delete r._climbs1638;
- r.desc=(r.real/1000).toFixed(1)+' km · '+Math.round(up)+' Hm · bis '+Math.round(mg*100)+' % · '+(loop?'Rundkurs':'A→B mit Ziel')+(r.builtin?' · echte Strecke (Veloland, swisstopo)':' · GPX');
- if(typeof SEGS!=='undefined'&&r.id)SEGS[r.id]=autoSegs(r.el,lim,loop,r.name);
- D.elevDem=1;D.elevMiss=miss;D.elevRef=up;
+ geoRecomputeGr(r);
+ r.elevDem=1;D.elevDem=1;D.elevMiss=miss;D.elevRef=r.climb;
+ geoElevRefresh(r);
 }
 function geoPrepare(D){
  var r=D.r,M=D.rh=new Map(),i;
@@ -13320,10 +13357,16 @@ function geoPrepare(D){
  for(i=0;i<r.n;i+=6){var gx=Math.floor(r.mx[i]/64),gz=Math.floor(-r.my[i]/64);
   for(var p=-8;p<=8;p++)for(var q=-8;q<=8;q++){var key=(gx+p)*65536+gz+q,dx=(gx+p+.5)*64-r.mx[i],dz=(gz+q+.5)*64+r.my[i],d=dx*dx+dz*dz,o=C.get(key);
    if(!o)C.set(key,[d,i]);else if(d<o[0]){o[0]=d;o[1]=i}}}
- geoApplyDemElev(D);
  D.off=new Float32Array(r.n);
- for(i=0;i<r.n;i++){var h=geoDem(D,r.mx[i],-r.my[i]);D.off[i]=h===null?0:clamp(r.el[i]-h,-4,4)}
- D.off=smoothArr(smoothArr(D.off,2,false),2,false);
+ if(isGfxGpxRuetschberg(r)){
+  geoApplyDemElev(D);
+  for(i=0;i<r.n;i++){var h=geoDem(D,r.mx[i],-r.my[i]);D.off[i]=h===null?0:clamp(r.el[i]-h,-4,4)}
+  D.off=smoothArr(smoothArr(D.off,2,false),2,false);
+ }else{
+  geoPolishGrades(r);
+  for(i=0;i<r.n;i++){var h2=geoDem(D,r.mx[i],-r.my[i]);D.off[i]=h2===null?0:clamp(r.el[i]-h2,-25,25)}
+  D.off=smoothArr(smoothArr(D.off,6,false),6,false);
+ }
  if(isGfxGpxSee(r)){var B=bzData();
   D.lakes=B.lakes.map(function(L){var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;L.p.forEach(function(p){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])});return {lv:BZ_LAKE[L.t],c:new Map(),p:L.p,x0:x0,x1:x1,y0:y0,y1:y1}});
   D.riv=new Map();B.riv.forEach(function(V){for(var k=1;k<V.p.length;k++){var a0=V.p[k-1],a1=V.p[k],s=[a0[0],-a0[1],a1[0],-a1[1],V.hw];
@@ -13981,7 +14024,7 @@ function geoNewWorld(D){return {D:D,blocks:new Map(),secs:new Map(),jobs:[],read
 function geoClearWorld(){var W=GEO.W;if(!W)return;W.blocks.forEach(geoFreeBlock);W.secs.forEach(geoFreeSec);GEO.W=null;if(GEO.tpl){GEO.tpl.concat([GEO.impM]).forEach(function(m){if(m.geo)m.geo.dispose();m.geo=null;m.cnt=0})}}
 function geoFreeBlock(b){geoFreeMesh(b.m);if(b.houses)t3Free(b.houses)}
 function geoFreeSec(s){t3Free(s.buf);t3Free(s.lo);t3Free(s.obj);if(s.shm)t3Free(s.shm)}
-function geoMeI(r){return clamp(Math.floor((R.dist||0)/SEG),0,r.n-1)}
+function geoMeI(r){if(!r||!r.n)return 0;return clamp(Math.floor(((R&&R.dist)||0)/SEG),0,r.n-1)}
 function geoRectD(x,z,x0,z0,s){return Math.hypot(Math.max(x0-x,0,x-x0-s),Math.max(z0-z,0,z-z0-s))}
 /* Neue Inhalte: Abstand zum Fahrer festhalten und weich einblenden */
 function geoBorn(W,o,x0,z0,s){
@@ -14076,7 +14119,7 @@ function geoSync(r,want){
  r._geo=want?D:null;r._gpxAlp=null;GPX3.lastI=-999;GPX3._proxyKey=null;gpx3Clear();
  for(var o in GPXALP.tiles)t3Free(GPXALP.tiles[o]);GPXALP.tiles={};
  if(G&&G.chunks){Object.keys(G.chunks).forEach(function(k){t3Free(G.chunks[k].buf)});G.chunks={}}
- if(want){geoAlp(r);terrLim1651(r)}
+ if(want){geoAlp(r);terrLim1651(r);if(D&&D.elevDem)geoElevRefresh(r)}
  return want}
 /* Wie weit voraus ist alles fertig? */
 function geoAheadM(W){
