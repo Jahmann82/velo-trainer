@@ -349,7 +349,7 @@ function rbDecorate(r){
 var _addTrack_rb=addTrack;
 addTrack=function(def){var r=_addTrack_rb(def);if(r&&isGfxGpxRuetschberg(r))rbDecorate(r);return r};
 if(typeof ROUTES!=='undefined'&&ROUTES.ch_ruetschberg){ROUTES.ch_ruetschberg._rbDecor=0;rbDecorate(ROUTES.ch_ruetschberg)}
-/* Strassenbreite nach Typ: Skalierung roadHalf/3.15 liegt in gfxGpxAlpK (v0.17.19). */
+/* Strassenbreite nach Typ: Skalierung roadHalf/3.15 liegt in gfxGpxAlpK (v0.17.21). */
 /* Texturen + Geodaten-Vegetation (wie Gotthard/Brienzersee) */
 var _rbTextured=gfxGpxTextured;
 gfxGpxTextured=function(r){return _rbTextured(r)||isGfxGpxRuetschberg(r)};

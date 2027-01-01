@@ -180,7 +180,7 @@ function gfxGpxBuildMats(){
   ['uRock',tex.rock||dummy],['uRockN',tex.rockN||dummy],['uSnow',tex.snow||dummy],
   ['uRoof',tex.roof||dummy],['uPlas',tex.plas||dummy],['uWood',tex.wood||dummy],
   ['uLeaf',GFXGPX.leaf||dummy],['uCob',(typeof roadCobTex==='function'&&roadCobTex())||dummy],
-  ['uCobAvg',(typeof ROAD_COB_AVG!=='undefined'&&ROAD_COB_AVG)||[0.50,0.47,0.43]]
+  ['uCobAvg',(typeof ROAD_COB_AVG!=='undefined'&&ROAD_COB_AVG)||[0.35,0.34,0.30]]
  ]);
  GFXGPX.mats={main:t3ToGlsl3(t3Mat(VS_R,FS_R,uni)),ghost:t3ToGlsl3(t3Mat(VS_R,FS_R,uni,{blend:1}))};
 }
@@ -308,8 +308,7 @@ function gfxGpxDecorateGotthard(r){
   var arr=r.sp[i],val=gfxGpxValley(r,i),hi=gfxGpxHigh(r,i),e=r.el[i]||0;
   var cv=Math.abs(r.cv[i]||0),grAbs=Math.abs(r.gr[i]||0);
   var alpine=e>=1550&&e<1920,scrub=e>=1750&&e<1920;
-  /* Stahl-Leitplanke talseitig auf Bankett (auch Over-Kehrern – Sockel auf Geröllhöhe) */
-  if(!val&&(cv>.005||grAbs>.025||e>1650))arr.push({t:'guard',x:3.9});
+  /* Leitplanken: gtApplyGuards (OSM guard_rail oder Heuristik) nach dem Decorate */
   if(!(typeof GT_BLD!=='undefined'&&GT_BLD.fp)&&val&&i%18===0&&hash(i*7.3)<.45)arr.push({t:'chalet',x:(hash(i*2.1)<.55?-1:1)*(15+hash(i*4)*5)});
   if(!(typeof GT_BLD!=='undefined'&&GT_BLD.fp)&&val&&i%29===4&&hash(i*8.8)<.32)arr.push({t:'chalet',x:(hash(i*3.2)<.5?-1:1)*(17+hash(i*5)*5)});
   /* Mehr Gras/Wiese; Büsche nur als weiche Laub-Cluster (keine Kasten) */
@@ -544,24 +543,36 @@ function gfxGpxAlpK(r,i,sd){var k=gfxGpxAlpWidth(r)[sd>0?1:0][i],H=gfxGpxHairK(r
   if(Math.abs(e-r.el[i])<=.45&&Math.abs(bj-i)<=4&&bd>=a-.55){best=a;break}}
  return best/4.4}
 function gfxGpxCamber(r,i,sd,a){
- var H=gfxGpxHairK(r,i);if(H.k<.2||a<=0)return 0;
- var half=r.roadHalf?r.roadHalf[Math.min(r.n-1,i)]:3.15,u=clamp(a/Math.max(1.2,half),0,1.3);
- /* Querneigung: aussen höher, innen tiefer, höchstens etwa 5 cm. */
- return (sd===H.inn?-1:1)*.035*H.k*u}
+ if(a<=0)return .006;
+ var half=r.roadHalf?r.roadHalf[Math.min(r.n-1,i)]:3.15,u=clamp(a/Math.max(1.2,half),0,1.35);
+ /* Leichte Dachquerneigung (~2.5 cm am Rand) plus Kehren-Querneigung. */
+ var crown=-.025*u*u,H=gfxGpxHairK(r,i);
+ var hair=H.k>.2?(sd===H.inn?-1:1)*.035*H.k*u:0;
+ return crown+hair}
 function gfxGpxAlpShoulder(r,i,sd,t){
- var C=rpos(r,i),R0=rright(r,i),k=gfxGpxAlpK(r,i,sd),a0=4.4*k,out=Math.max(a0+.3,gfxGpxAlpOut(r,i,sd)*k);
+ var C=rpos(r,i),R0=rright(r,i),k=gfxGpxAlpK(r,i,sd),half=(r.roadHalf?r.roadHalf[Math.min(r.n-1,i)]:3.15)*k;
+ var a0=Math.max(half+.85,4.2*k),out=Math.max(a0+.35,gfxGpxAlpOut(r,i,sd)*k);
  var a=a0+(out-a0)*t,o=sd*a,x=C[0]+R0[0]*o,z=C[2]+R0[2]*o,s=t*t*(3-2*t);
  var H=gfxGpxAlpH(r,x,z).y,y0=C[1]-.06;
  var y=y0+(H-y0)*s+(t<1?.10*Math.sin(Math.PI*t):-.12);
  return [x,y,z,a,H];
 }
-/* Bankett- und Böschungsreihen je Streckenpunkt in Weltkoordinaten */
+/* Bankett: Fahrbahn → Kies → Gras, dann Böschung (weicher Übergang statt harter Schnitt). */
 function gfxGpxAlpRow(r,i,sd){
  var T=gfxGpxAlp(r),key=i*2+(sd>0?1:0);if(T.sh[key])return T.sh[key];
  var C=rpos(r,i),R0=rright(r,i),row=[],k=gfxGpxAlpK(r,i,sd);
- [0,3.15,3.6,4.0,4.4].forEach(function(a){var dy=(a===0?.006:-gfxGpxGravelDrop(a))+gfxGpxCamber(r,i,sd,a*k),o=sd*a*k;row.push([C[0]+R0[0]*o,C[1]+dy,C[2]+R0[2]*o,a*k])});
+ var half=(r.roadHalf?r.roadHalf[Math.min(r.n-1,i)]:3.15);
+ [0,Math.min(half*.55,half-.05),half,half+.42,half+.88].forEach(function(a){
+  var dy=(a<=half*.02?.006:-gfxGpxGravelDrop(Math.max(a,3.15)))+gfxGpxCamber(r,i,sd,a*k),o=sd*a*k;
+  row.push([C[0]+R0[0]*o,C[1]+dy,C[2]+R0[2]*o,a*k])});
  for(var t=1;t<=4;t++)row.push(gfxGpxAlpShoulder(r,i,sd,t/4));
  return T.sh[key]=row}
+function gfxGpxShoulderCol(r,i,q,a0,a1){
+ /* q0–1 Fahrbahn, q2 Kiesbankett, q3 Grasübergang */
+ if(q<=1)return null;
+ var mid=(Math.abs(a0)+Math.abs(a1))*.5,half=r.roadHalf?r.roadHalf[Math.min(r.n-1,i)]:3.15;
+ if(q===2||mid<half+.55)return sh([.50,.46,.40],.92+hash(i*2.1+q)*.12);
+ return sh([.34,.40,.22],.88+hash(i*3.3+q)*.16)}
 var GPXALP={tiles:{},route:null,cell:3,n:12};
 function gfxGpxAlpVert(r,gx,gz){
  var T=r._gpxAlp,key=gx*32768+gz,v=T.vc[key];if(v)return v;
@@ -601,12 +612,13 @@ function gfxGpxAlpChunk(r,c){
   return cols[key]=[L(w),gfxGpxAlpColAt(r,w[0],w[1],w[2],w[3],w[4]==null?w[1]:w[4])]}
  var LN=[1,1,1];
  for(i=i0;i<i1;i++){var j=i+1,mk=typeof roadMarkAt==='function'?roadMarkAt(r,i):((r.roadHalf&&r.roadHalf[i]<2.5)?1:2);
-  var matR=typeof roadMatAt==='function'?roadMatAt(r,i):MAT_ROAD,rdI=typeof roadTintAt==='function'?roadTintAt(r,i,rd):rd;
+  var matR=typeof roadMatAt==='function'?roadMatAt(r,i):MAT_ROAD,rdBase=typeof roadTintAt==='function'?roadTintAt(r,i,rd):rd;
   for(var sd=-1;sd<=1;sd+=2){var R0=gfxGpxAlpRow(r,i,sd),R1=gfxGpxAlpRow(r,j,sd);
    for(var q=0;q<R0.length-1;q++){
-    if(q<4)qd(A,L(R0[q]),L(R0[q+1]),L(R1[q+1]),L(R1[q]),q===0?rdI:[1,1,1],q===0?matR:MAT_GRAVEL);
+    if(q<4){var sc=q<=1?(typeof roadStripTint==='function'?roadStripTint(r,i,rdBase,R0[q][3],R0[q+1][3]):rdBase):(gfxGpxShoulderCol(r,i,q,R0[q][3],R0[q+1][3])||[1,1,1]);
+     qd(A,L(R0[q]),L(R0[q+1]),L(R1[q+1]),L(R1[q]),sc,q<=1?matR:(q===2?MAT_GRAVEL:MAT_GRASS))}
     else{var pp=[col(i,sd,q),col(i,sd,q+1),col(j,sd,q+1),col(j,sd,q)];for(var k=0;k<6;k++){var vv=pp[Q[k]];vtx(A,vv[0],vv[1],MAT_ALP)}}}
-   if(mk>=1)qd(A,P(i,sd*2.86,.03),P(i,sd*3.04,.03),P(j,sd*3.04,.03),P(j,sd*2.86,.03),LN,.99)}
+   if(mk>=1){var he=(r.roadHalf&&r.roadHalf[i])||3.15;qd(A,P(i,sd*(he-.28),.03),P(i,sd*(he-.08),.03),P(j,sd*(he-.08),.03),P(j,sd*(he-.28),.03),LN,.99)}}
   if(mk>=2&&i%2===0){var c0=P(i,-.08,.03),c1=P(i,.08,.03),c2=P(j,.08,.03),c4=P(j,-.08,.03);
    qd(A,c0,c1,[c1[0]+(c2[0]-c1[0])*.6,c1[1]+(c2[1]-c1[1])*.6,c1[2]+(c2[2]-c1[2])*.6],[c0[0]+(c4[0]-c0[0])*.6,c0[1]+(c4[1]-c0[1])*.6,c0[2]+(c4[2]-c0[2])*.6],LN,.99)}}
  GPX_GROUND=B;
@@ -614,8 +626,8 @@ function gfxGpxAlpChunk(r,c){
  for(i=i0;i<i1;i++){var sp=r.sp[i]||[];
   for(var q2=0;q2<sp.length;q2++){var s=sp[q2],ty=s.t,sx=s.x;
    if(sx==null){spr3(A,r,i,s,O,false,hgt);continue}
-   /* Leitplanke talseitig (side[i]<0 → links), Schild bergseitig */
-   if(ty==='guard'){if(i+1<r.n&&T.side[i+1]!==T.side[i])continue;spr3(A,r,i,{t:'guard',x:T.side[i]*3.9},O,false,hgt);continue}
+   /* Leitplanke: OSM-Seite oder talseitig; Schild bergseitig */
+   if(ty==='guard'){if(i+1<r.n&&T.side[i+1]!==T.side[i]&&!s.osm)continue;var gx=s.osm?sx:T.side[i]*3.9;spr3(A,r,i,{t:'guard',x:gx,osm:s.osm},O,false,hgt);continue}
    if(ty==='sign'){spr3(A,r,i,{t:'sign',x:-T.side[i]*5.0},O,false,hgt);continue}
    if(ty!=='start'&&houseOnOtherRoad1651(r,i,sx,ty==='chalet'||ty==='house'?12:4.8))continue;
    spr3(A,r,i,s,O,false,hgt)}}

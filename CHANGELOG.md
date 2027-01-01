@@ -1,3 +1,11 @@
+## v0.17.21 – 01.01.2027 (Pflaster-Albedo, Bankette, OSM-Barrieren)
+
+- **Tremola-Pflaster:** Verwittertes Granitgrau mit Braun-/Dunkelvariation, dunkleren Moos-/Schmutzfugen und reifenpolierten Spuren. Albedo an Wikimedia-Fotos `Tremola_Süd_links_A8381.jpg` / `Tremola_Süd_rechts_A_8380.jpg` / `Tremola-san-gottardo.jpg` und IVS TI 6.2.2 (dadi di granito 1937–1941); mittlere Luminanz ~0.36–0.42. Anti-Moire-Fade (`fwidth`/Distanz) blendet auf den neuen Mittelwert.
+- **Bankette:** Auf Gotthard, Rüetschberg und Brienzersee weicher Kies→Gras-Übergang statt harter Schnitt, leichte Dachquerneigung. Tremola: Granitbordsteine auf sett; niedrige Stein-/Stützmauern bei OSM `barrier=wall|retaining_wall` und in bekannten Kehren (IVS).
+- **Leitplanken:** OSM `barrier=guard_rail` (`GT_BAR`) wo vorhanden, sonst bisherige Heuristik. Auf Rüetschberg-Bauern-/Track-/unclassified-Abschnitten (`roadHw≥4`) keine Leitplanken ohne OSM-Treffer.
+- **Test:** `run-test-v1721-road-edges.js` (Pflaster-Luminanzband, Rüetschberg-Farm ohne Guard, Bankett/Camber). Bestehende Schwellen, volle Auflösung/MSAA und HUD unverändert ausser Version.
+- **Basis:** 0.17.19. 0.17.20 bleibt für die UI-Runde reserviert.
+
 ## v0.17.19 – 01.01.2027 (Fahrbahnbelag und Markierungen)
 
 - **Tremola / Gotthard-Pflaster:** Abschnitte mit OSM `surface=sett`/`cobblestone` werden als Granit-Pflaster gezeichnet; sonst Asphalt. `GT_ROAD` wird nach GPX-Distanz gelesen, der 2-km-Auslauf bleibt Asphalt. Pflaster nutzt eine mipmapped, anisotrop gefilterte Textur und blendet das Muster per `fwidth`/Distanz in eine ruhige Granitfarbe. Die Ersatzgrafik kompiliert denselben Shader als GLSL ES 3.00. Quelle: Overpass entlang der ganzen GPX (ODbL), gepackt in `GT_ROAD` (`tools/gen-gotthard-road.js`).

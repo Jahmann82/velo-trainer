@@ -12,6 +12,7 @@ Seit v0.16.144 nutzt die 3D-Ansicht der eingebauten Strecken `ch_gotthard` und `
 | Himmel | Poly Haven HDRI `kloofendal_48d_partly_cloudy_puresky` | CC0 |
 | Rüetschberg-Routing / Gebäude / Bichelsee | OpenStreetMap + BRouter | ODbL |
 | Gotthard-Fahrbahnbelag (Nordrampe und Tremola) | OpenStreetMap `surface=sett`/`cobblestone` (Overpass entlang der ganzen GPX, nicht nur Südrampe) | ODbL |
+| Gotthard-Barrieren (Leitplanke, Mauer, Bord) | OpenStreetMap `barrier=guard_rail`/`wall`/`retaining_wall`/`kerb` (Overpass entlang der GPX) | ODbL |
 | Strassenbreite / Markierung | OpenStreetMap `width`/`lanes`/`highway` | ODbL |
 
 Die Quellenangabe steht in den Einstellungen der App unter «Quellen und Credits».
@@ -57,3 +58,5 @@ Je Strecke liegt ein Ordner unter `assets/geo/<strecke>/`. `index.json` beschrei
 - ACES-Tonkurve, weiche Schatten von Gelände und Modellen sowie Höhendunst gelten für Gelände, Strasse und Himmel.
 
 `deploy.sh` und `Dockerfile` liefern `assets/geo/` mit aus. Der Service Worker speichert die Kacheln erst beim ersten Abruf.
+
+Pflaster-Albedo (v0.17.21): Wikimedia Commons `File:Tremola_Süd_links_A8381.jpg`, `File:Tremola_Süd_rechts_A_8380.jpg`, `File:Tremola-san-gottardo.jpg` (grau verwitterter Granit, mittlere Luminanz der Fahrbahn ~0.40–0.43); Bauweise IVS TI 6.2.2.
