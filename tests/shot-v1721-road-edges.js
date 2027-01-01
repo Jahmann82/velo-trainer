@@ -74,8 +74,12 @@ async function runViewport(label, w, h, dpr, mobile, views) {
     await b.ev("pause(false);S.v3d=1;S.q3d=2;SEL.tod='tag';SEL.wx='klar';sim.auto=0;VT.S.bots=0;VT.setTS(1);VT.startRide({mode:'free',route:'" + v.route + "'});R.cd=0;R.v=0;true");
     await waitGeo(b);
     await settle(b, v.dist);
-    if (v.look) await b.ev(v.look);
+    if (v.look) {
+      await b.ev(v.look);
+      for (let s = 0; s < 12; s++) await b.ev('R.v=0;R.dist=' + v.dist + ';R.s=' + v.dist + ';render3d();true');
+    }
     out.push(await shotPng(b, 'v1721-' + v.id + '-' + label + '.png'));
+    if (v.after) await b.ev(v.after);
   }
   await b.close(); web.close();
   return out;
@@ -86,7 +90,8 @@ async function runViewport(label, w, h, dpr, mobile, views) {
     { id: 'tremola-near', route: 'ch_gotthard', dist: 15000 },
     { id: 'tremola-far', route: 'ch_gotthard', dist: 17000 },
     { id: 'rb-farm', route: 'ch_ruetschberg', dist: 4100 },
-    { id: 'road-edge', route: 'ch_gotthard', dist: 15200, look: "G.camLook=1;if(G.cam){G.cam.fov=48;G.cam.position.y-=0.4};true" }
+    /* Seitlicher Versatz, Blick auf Bankett/Bord (CAMSIDE163 steuert Spurversatz der Verfolgerkamera). */
+    { id: 'road-edge', route: 'ch_gotthard', dist: 15200, look: "window.__camSidePrev=typeof CAMSIDE163!=='undefined'?CAMSIDE163:0;CAMSIDE163=2.6;G.cam=null;true", after: "if(typeof window.__camSidePrev==='number')CAMSIDE163=window.__camSidePrev;true" }
   ];
   const desk = await runViewport('desktop', 1600, 900, 1, false, views);
   const phone = await runViewport('phone', 390, 844, 2, true, views);
