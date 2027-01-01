@@ -3,7 +3,8 @@
 - **Tremola-Pflaster:** Verwittertes Granitgrau mit Braun-/Dunkelvariation, dunkleren Moos-/Schmutzfugen und reifenpolierten Spuren. Albedo an Wikimedia-Fotos `Tremola_Süd_links_A8381.jpg` / `Tremola_Süd_rechts_A_8380.jpg` / `Tremola-san-gottardo.jpg` und IVS TI 6.2.2 (dadi di granito 1937–1941); mittlere Luminanz ~0.36–0.42. Anti-Moire-Fade (`fwidth`/Distanz) blendet auf den neuen Mittelwert.
 - **Bankette:** Auf Gotthard, Rüetschberg und Brienzersee weicher Kies→Gras-Übergang statt harter Schnitt, leichte Dachquerneigung. Tremola: Granitbordsteine auf sett; niedrige Stein-/Stützmauern bei OSM `barrier=wall|retaining_wall` und in bekannten Kehren (IVS).
 - **Leitplanken:** OSM `barrier=guard_rail` (`GT_BAR`) wo vorhanden, sonst bisherige Heuristik. Auf Rüetschberg-Bauern-/Track-/unclassified-Abschnitten (`roadHw≥4`) keine Leitplanken ohne OSM-Treffer.
-- **Test:** `run-test-v1721-road-edges.js` (Pflaster-Luminanzband, Rüetschberg-Farm ohne Guard, Bankett/Camber). Bestehende Schwellen, volle Auflösung/MSAA und HUD unverändert ausser Version.
+- **Randlinien:** Weisse Kantenlinien sitzen ~0.25 m innerhalb der Asphaltkante auf jeder Strassenbreite. Der Querabstand wird nicht mehr doppelt mit `roadHalf` skaliert.
+- **Test:** `run-test-v1721-road-edges.js` (Pflaster-Luminanzband, Rüetschberg-Farm ohne Guard, Bankett/Camber, Randlinien innerhalb des Asphalts auf allen Geo-Strecken). Bestehende Schwellen, volle Auflösung/MSAA und HUD unverändert ausser Version.
 - **Basis:** 0.17.19. 0.17.20 bleibt für die UI-Runde reserviert.
 
 ## v0.17.19 – 01.01.2027 (Fahrbahnbelag und Markierungen)

@@ -87,11 +87,9 @@ async function runViewport(label, w, h, dpr, mobile, views) {
 
 (async () => {
   const views = [
-    { id: 'tremola-near', route: 'ch_gotthard', dist: 15000 },
-    { id: 'tremola-far', route: 'ch_gotthard', dist: 17000 },
     { id: 'rb-farm', route: 'ch_ruetschberg', dist: 4100 },
-    /* Seitlicher Versatz, Blick auf Bankett/Bord (CAMSIDE163 steuert Spurversatz der Verfolgerkamera). */
-    { id: 'road-edge', route: 'ch_gotthard', dist: 15200, look: "window.__camSidePrev=typeof CAMSIDE163!=='undefined'?CAMSIDE163:0;CAMSIDE163=2.6;G.cam=null;true", after: "if(typeof window.__camSidePrev==='number')CAMSIDE163=window.__camSidePrev;true" }
+    /* Hauptstrasse: seitlicher Versatz auf die Fahrbahnkante (CAMSIDE163). */
+    { id: 'road-edge', route: 'ch_ruetschberg', dist: 200, look: "window.__camSidePrev=typeof CAMSIDE163!=='undefined'?CAMSIDE163:0;CAMSIDE163=2.4;G.cam=null;true", after: "if(typeof window.__camSidePrev==='number')CAMSIDE163=window.__camSidePrev;true" }
   ];
   const desk = await runViewport('desktop', 1600, 900, 1, false, views);
   const phone = await runViewport('phone', 390, 844, 2, true, views);

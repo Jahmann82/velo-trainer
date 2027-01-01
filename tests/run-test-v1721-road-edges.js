@@ -36,7 +36,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     localStorage.clear();localStorage.setItem('vt.wiz','1');localStorage.setItem('vt.guide',JSON.stringify({done:true}));
     return true})()`);
   await b.nav(U + '&_=' + Date.now(), 1800);
-  for (let i = 0; i < 40 && !(await b.ev("typeof ROUTES!=='undefined'&&ROUTES.ch_gotthard&&ROUTES.ch_ruetschberg&&typeof roadCobTex==='function'")); i++) await sleep(250);
+  for (let i = 0; i < 40 && !(await b.ev("typeof ROUTES!=='undefined'&&ROUTES.ch_gotthard&&ROUTES.ch_ruetschberg&&typeof roadCobTex==='function'&&typeof hash==='function'&&typeof gfxGpxEdgeMarkO==='function'")); i++) await sleep(250);
 
   /* Textur-Albedo ohne THREE: dieselbe Prozedur wie roadCobTex, Mittelwert messen. */
   const cob = await b.ev(`(function(){
@@ -103,6 +103,50 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
   ok(rb.farm > 100 && rb.farmGuard === 0, 'keine Leitplanke auf Rüetschberg-Farmsegmenten', rb);
   ok(rb.left === 0, 'rbApplyRoadMarks entfernt Heuristik-Guards auf hw≥4', rb);
   ok(rb.shoulder && rb.cam < 0, 'Rüetschberg-Bankett und Camber', rb);
+
+  const marks = await b.ev(`(function(){
+    var ids=['ch_gotthard','ch_ruetschberg','ch_brienzersee'], out={routes:{},outside:0,checked:0,badInset:0,narrow:null,wide:null};
+    ids.forEach(function(id){
+      var r=ROUTES[id]; if(!r)return;
+      if(id==='ch_gotthard'){if(!r.roadSurf)gtApplyRoad(r)}
+      if(id==='ch_ruetschberg'&&!r.roadMark)rbApplyRoadMarks(r);
+      var n=0, outN=0, bad=0, minIn=9, maxIn=0, minHalf=9, maxHalf=0, i, sd, mk, half, inn, outr, inset;
+      for(i=0;i<r.n-1;i++){
+        mk=typeof roadMarkAt==='function'?roadMarkAt(r,i):((r.roadHalf&&r.roadHalf[i]<2.5)?1:2);
+        if(mk<1)continue;
+        for(sd=-1;sd<=1;sd+=2){
+          var row=gfxGpxAlpRow(r,i,sd);
+          half=row&&row[2]?Math.abs(row[2][3]):gfxGpxRoadHalfAt(r,i,sd);
+          inn=gfxGpxEdgeMarkWorld(r,i,sd,0);
+          outr=gfxGpxEdgeMarkWorld(r,i,sd,1);
+          inset=half-outr;
+          n++;
+          if(!(inn>0&&outr>inn&&outr<=half+1e-6&&inn<=half+1e-6)) outN++;
+          if(half>=0.7){ if(inset<0.20||inset>0.30) bad++; }
+          else { if(inset<0.08||inset>0.30) bad++; }
+          if(inset<minIn)minIn=inset; if(inset>maxIn)maxIn=inset;
+          if(half<minHalf)minHalf=half; if(half>maxHalf)maxHalf=half;
+          var k=gfxGpxAlpK(r,i,sd), oOut=Math.abs(gfxGpxEdgeMarkO(r,i,sd,1))*k;
+          if(Math.abs(oOut-outr)>1e-4) bad++;
+        }
+      }
+      out.routes[id]={n:n,outside:outN,badInset:bad,minIn:+minIn.toFixed(3),maxIn:+maxIn.toFixed(3),minHalf:+minHalf.toFixed(2),maxHalf:+maxHalf.toFixed(2)};
+      out.checked+=n; out.outside+=outN; out.badInset+=bad;
+    });
+    var rb=ROUTES.ch_ruetschberg, iN=-1,iW=-1,i;
+    for(i=0;i<rb.n;i++){
+      if(iN<0&&rb.roadHalf&&rb.roadHalf[i]<2.9&&roadMarkAt(rb,i)>=1)iN=i;
+      if(iW<0&&rb.roadHalf&&rb.roadHalf[i]>3.4&&roadMarkAt(rb,i)>=1)iW=i;
+    }
+    function snap(r,i){if(i<0)return null;var sd=1,row=gfxGpxAlpRow(r,i,sd),half=row&&row[2]?Math.abs(row[2][3]):gfxGpxRoadHalfAt(r,i,sd);return {i:i,half:+half.toFixed(2),inner:+gfxGpxEdgeMarkWorld(r,i,sd,0).toFixed(2),outer:+gfxGpxEdgeMarkWorld(r,i,sd,1).toFixed(2),inset:+(half-gfxGpxEdgeMarkWorld(r,i,sd,1)).toFixed(2)}}
+    out.narrow=snap(rb,iN); out.wide=snap(rb,iW);
+    return out;
+  })()`);
+  console.log('marks', JSON.stringify(marks));
+  ok(marks.checked > 1000 && marks.outside === 0, 'Randlinien auf allen Geo-Strecken innerhalb des Asphalts (0 aussen)', marks);
+  ok(marks.badInset === 0, 'Randlinien mit plausiblem Abstand zur Asphaltkante', marks);
+  ok(marks.narrow && marks.narrow.outer <= marks.narrow.half && marks.narrow.inset >= 0.20 && marks.narrow.inset <= 0.30, 'schmale Strasse: Randlinie innen mit ~0.2–0.3 m Abstand', marks.narrow);
+  ok(marks.wide && marks.wide.outer <= marks.wide.half && marks.wide.inset >= 0.20 && marks.wide.inset <= 0.30, 'breite Strasse: Randlinie innen mit ~0.2–0.3 m Abstand', marks.wide);
 
   ok(!b.errors.length, 'keine JS-Fehler', b.errors.slice(0, 3));
   b.close(); web.close();

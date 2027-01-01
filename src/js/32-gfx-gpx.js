@@ -542,6 +542,20 @@ function gfxGpxAlpK(r,i,sd){var k=gfxGpxAlpWidth(r)[sd>0?1:0][i],H=gfxGpxHairK(r
   for(j=Math.max(0,i-16);j<Math.min(r.n-1,i+16);j++){ds=distPtSeg(x,z,r.mx[j],-r.my[j],r.mx[j+1],-r.my[j+1]);if(ds.d<bd){bd=ds.d;e=r.el[j]+(r.el[j+1]-r.el[j])*ds.t;bj=j}}
   if(Math.abs(e-r.el[i])<=.45&&Math.abs(bj-i)<=4&&bd>=a-.55){best=a;break}}
  return best/4.4}
+/* Randlinie in Weltmetern: Aussenkante ~0.25 m innerhalb der Asphaltkante (3.15*k).
+   P() multipliziert o erneut mit gfxGpxAlpK, deshalb Weltabstand durch k teilen; i und j getrennt. */
+var ROAD_EDGE_INSET=.25,ROAD_EDGE_W=.20;
+function gfxGpxRoadHalfAt(r,i,sd){return 3.15*gfxGpxAlpK(r,i,sd)}
+function gfxGpxEdgeMarkWorld(r,i,sd,outer){
+ var half=gfxGpxRoadHalfAt(r,i,sd);
+ /* ~0.25 m innerhalb der Asphaltkante; nur auf extrem schmaler Spur etwas knapper. */
+ var inset=Math.min(ROAD_EDGE_INSET,Math.max(.20,half-ROAD_EDGE_W-.12));
+ if(half<.55)inset=Math.max(.08,half*.22);
+ var w=Math.min(ROAD_EDGE_W,Math.max(.08,half-inset-.06));
+ return outer?Math.max(.05,half-inset):Math.max(.03,half-inset-w)}
+function gfxGpxEdgeMarkO(r,i,sd,outer){
+ var k=gfxGpxAlpK(r,i,sd);if(!(k>.04))k=1;
+ return sd*gfxGpxEdgeMarkWorld(r,i,sd,outer)/k}
 function gfxGpxCamber(r,i,sd,a){
  if(a<=0)return .006;
  var half=r.roadHalf?r.roadHalf[Math.min(r.n-1,i)]:3.15,u=clamp(a/Math.max(1.2,half),0,1.35);
@@ -616,7 +630,7 @@ function gfxGpxAlpChunk(r,c){
     if(q<4){var sc=q<=1?(typeof roadStripTint==='function'?roadStripTint(r,i,rdBase,R0[q][3],R0[q+1][3]):rdBase):(gfxGpxShoulderCol(r,i,q,R0[q][3],R0[q+1][3])||[1,1,1]);
      qd(A,L(R0[q]),L(R0[q+1]),L(R1[q+1]),L(R1[q]),sc,q<=1?matR:(q===2?MAT_GRAVEL:MAT_ALP))}
     else{var pp=[col(i,sd,q),col(i,sd,q+1),col(j,sd,q+1),col(j,sd,q)];for(var k=0;k<6;k++){var vv=pp[Q[k]];vtx(A,vv[0],vv[1],MAT_ALP)}}}
-   if(mk>=1){var he=(r.roadHalf&&r.roadHalf[i])||3.15;qd(A,P(i,sd*(he-.28),.03),P(i,sd*(he-.08),.03),P(j,sd*(he-.08),.03),P(j,sd*(he-.28),.03),LN,.99)}}
+   if(mk>=1)qd(A,P(i,gfxGpxEdgeMarkO(r,i,sd,0),.03),P(i,gfxGpxEdgeMarkO(r,i,sd,1),.03),P(j,gfxGpxEdgeMarkO(r,j,sd,1),.03),P(j,gfxGpxEdgeMarkO(r,j,sd,0),.03),LN,.99)}
   if(mk>=2&&i%2===0){var c0=P(i,-.08,.03),c1=P(i,.08,.03),c2=P(j,.08,.03),c4=P(j,-.08,.03);
    qd(A,c0,c1,[c1[0]+(c2[0]-c1[0])*.6,c1[1]+(c2[1]-c1[1])*.6,c1[2]+(c2[2]-c1[2])*.6],[c0[0]+(c4[0]-c0[0])*.6,c0[1]+(c4[1]-c0[1])*.6,c0[2]+(c4[2]-c0[2])*.6],LN,.99)}}
  GPX_GROUND=B;

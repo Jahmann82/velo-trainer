@@ -314,7 +314,7 @@ buildChunk=function(r,c){
   qd(Rd,XP(i,-3.5,.004),XP(i,3.5,.004),XP(j,3.5,.004),XP(j,-3.5,.004),sh(rd[alt],1+grain),MAT_ROAD);
   var edgeLn=bzCol([.96,.96,.94]),grav=cmix(rb[alt],[.50,.46,.40],.55),gras=cmix([.36,.42,.24],rb[alt],.25);
   [[-4.15,-3.85,gras,.002,MAT_GRASS],[-3.85,-3.5,grav,.003,MAT_GRAVEL],[3.5,3.85,grav,.003,MAT_GRAVEL],[3.85,4.15,gras,.002,MAT_GRASS],
-   [-3.32,-3.12,edgeLn,.024,BZ_FLAT],[3.12,3.32,edgeLn,.024,BZ_FLAT]].concat(i%3===0?[[-.10,.10,edgeLn,.024,BZ_FLAT]]:[]).forEach(function(q){
+   [-3.25,-3.05,edgeLn,.024,BZ_FLAT],[3.05,3.25,edgeLn,.024,BZ_FLAT]].concat(i%3===0?[[-.10,.10,edgeLn,.024,BZ_FLAT]]:[]).forEach(function(q){
    qd(A,XP(i,q[0],q[3]),XP(i,q[1],q[3]),XP(j,q[1],q[3]),XP(j,q[0],q[3]),q[2],q[4])});
   var cut=[0,0];
   [-1,1].forEach(function(s,si){

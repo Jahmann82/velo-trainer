@@ -961,7 +961,7 @@ function geoSecJob(W,s){
       if(q<4){var sc=q<=1?(typeof roadStripTint==='function'?roadStripTint(r,i,rdBase,R0[q][3],R0[q+1][3]):rdBase):(typeof gfxGpxShoulderCol==='function'&&gfxGpxShoulderCol(r,i,q,R0[q][3],R0[q+1][3]))||[1,1,1];
        qd(A,a,b,c,d,sc,q<=1?matR:(q===2?MAT_GRAVEL:MAT_ALP))}
       else{var qa=sv(i,sd,q),qb=sv(i,sd,q+1),qc=sv(j,sd,q+1),qd2=sv(j,sd,q);if(sd<0)sec.sh.push(qa,qb,qc,qa,qc,qd2);else sec.sh.push(qa,qc,qb,qa,qd2,qc)}}
-     if(mk>=1){var he=(r.roadHalf&&r.roadHalf[i])||3.15;qd(A,P(i,sd*(he-.28),.03),P(i,sd*(he-.08),.03),P(j,sd*(he-.08),.03),P(j,sd*(he-.28),.03),[1,1,1],.99)}}
+     if(mk>=1)qd(A,P(i,gfxGpxEdgeMarkO(r,i,sd,0),.03),P(i,gfxGpxEdgeMarkO(r,i,sd,1),.03),P(j,gfxGpxEdgeMarkO(r,j,sd,1),.03),P(j,gfxGpxEdgeMarkO(r,j,sd,0),.03),[1,1,1],.99)}
     if(mk>=2&&i%2===0){var c0=P(i,-.08,.03),c1=P(i,.08,.03),c2=P(j,.08,.03),c4=P(j,-.08,.03);qd(A,c0,c1,geoMix3(c1,c2,.6),geoMix3(c0,c4,.6),[1,1,1],.99)}
     if(isGfxGpxGotthard(r))geoTremolaEdges(A,r,i,j,O)}
    if(k>=i1){stage=1;k=i0}return false}
