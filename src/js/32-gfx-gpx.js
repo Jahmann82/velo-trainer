@@ -128,9 +128,9 @@ function gfxGpxBuildMats(){
  +'  rough=mix(0.88,0.58,det*df);}'
  +' else if(mat>0.08&&mat<0.18){vec3 td=texture2D(uAsp,uv*3.4).rgb;vec3 tn=texture2D(uAspN,uv*3.4).rgb*2.0-1.0;'
  +'  rough=texture2D(uAspR,uv*3.4).r;N=normalize(N+vec3(tn.x,tn.y,tn.z)*0.72);'
- +'  float crack=step(0.965,n15(uv*22.0))*0.10;float patch=smoothstep(0.78,0.92,n15(uv*3.1+1.7))*0.14;'
+ +'  float crack=step(0.965,n15(uv*22.0))*0.10;float aspWear=smoothstep(0.78,0.92,n15(uv*3.1+1.7))*0.14;'
  +'  c=mix(vec3(0.38,0.39,0.40),td*vec3(1.25,1.25,1.22),0.72)*mix(0.92,1.12,lum)*(1.0-crack);'
- +'  c=mix(c,c*vec3(0.86,0.84,0.80),patch);c*=1.05+0.1*n15(uv*40.0);'
+ +'  c=mix(c,c*vec3(0.86,0.84,0.80),aspWear);c*=1.05+0.1*n15(uv*40.0);'
  /* Brienzersee: hellerer Asphalt */
  +'  if(uSee>0.5)c=mix(vec3(0.52,0.53,0.54),td*vec3(1.55,1.55,1.5),0.78)*mix(1.05,1.32,lum)*(1.0-crack)*(1.12+0.12*n15(uv*40.0));}'
  /* Gras / Alpweide */

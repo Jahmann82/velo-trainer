@@ -428,8 +428,7 @@ function geoDetTex(){
  for(var i=0;i<S*S;i++){var X=i%S,Y=i/S|0,n=hash(X*1.7+Y*313.1),peb=hash((X>>2)*7.1+(Y>>2)*91.3);
   out[i*4]=clamp((.5+a[i]*.14+(n-.5)*.12)*255,0,255);
   out[i*4+1]=clamp((.5+r[i]*.12+(n-.5)*.22+(peb>.75?.16:peb<.2?-.12:0))*255,0,255);out[i*4+3]=255}
- var TH=window.THREE,t=new TH.DataTexture(out,S,S);t.wrapS=t.wrapT=TH.RepeatWrapping;t.generateMipmaps=true;t.minFilter=TH.LinearMipmapLinearFilter;t.magFilter=TH.LinearFilter;
- t.anisotropy=Math.min(8,(G.R&&G.R.capabilities&&G.R.capabilities.getMaxAnisotropy&&G.R.capabilities.getMaxAnisotropy())||4);t.needsUpdate=true;return t}
+ var TH=window.THREE,t=new TH.DataTexture(out,S,S);t.wrapS=t.wrapT=TH.RepeatWrapping;t.generateMipmaps=true;t.minFilter=TH.LinearMipmapNearestFilter;t.magFilter=TH.LinearFilter;t.needsUpdate=true;return t}
 /* Nachbildung der Materialfarben des bisherigen Shaders */
 function geoPropBuf(A,see){
  var n=A.length/7,O=new Float32Array(n*10),cache={};

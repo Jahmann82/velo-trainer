@@ -161,16 +161,15 @@ const ok = (c, m, i) => { n++; if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL
 
   /* Fernfeld: Pflaster auf der Tremola darf nicht körniger sein als Asphalt (Phone dpr 2). */
   await b.size(390, 844, 2, true);
-  await sleep(250);
+  await sleep(200);
   async function settleRoad(dist) {
     await b.ev('R.dist=' + dist + ';R.s=' + dist + ';R.prevS=' + dist + ';R.v=0;G.cam=null;if(GEO.W){GEO.W.at=-1e9;GEO.W.ready=true;geoPlan(GEO.W,true)}true');
-    for (let i = 0; i < 40; i++) {
-      await b.ev('R.v=0;R.dist=' + dist + ';R.s=' + dist + ';if(typeof geoWork==="function")geoWork(40);render3d();true');
-      const st = await b.ev('(function(){var W=GEO.W;return {ahead:W?geoAheadM():0,jobs:W?W.jobs.length:0}})()');
-      if (st.ahead > 280 && st.jobs < 6) break;
-      await sleep(40);
+    for (let i = 0; i < 24; i++) {
+      const st = await b.ev('(function(){var W=GEO.W;R.v=0;if(typeof geoWork==="function")geoWork(80);render3d();return {ahead:W?geoAheadM():0,jobs:W?W.jobs.length:0}})()');
+      if (st.ahead > 280 && st.jobs < 4) break;
+      await sleep(20);
     }
-    for (let s = 0; s < 8; s++) await b.ev('R.v=0;R.dist=' + dist + ';R.s=' + dist + ';render3d();true');
+    await b.ev('R.v=0;R.dist=' + dist + ';R.s=' + dist + ';render3d();true');
   }
   const bandJs = `(function(){
     render3d();
@@ -193,10 +192,10 @@ const ok = (c, m, i) => { n++; if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL
   })()`;
   await settleRoad(17000);
   const cobFar = await b.ev(bandJs);
-  await settleRoad(2000);
+  await settleRoad(19000);
   const aspFar = await b.ev(bandJs);
   console.log('cobble far-field', JSON.stringify({ cobFar, aspFar }));
-  ok(cobFar.surf === 1 && aspFar.surf === 0, 'Fernfeld-Proben: km 17 Pflaster, km 2 Asphalt', { cob: cobFar.surf, asp: aspFar.surf });
+  ok(cobFar.surf === 1 && aspFar.surf === 0, 'Fernfeld-Proben: km 17 Pflaster, km 19 Asphalt', { cob: cobFar.surf, asp: aspFar.surf });
   ok(cobFar.dpr >= 2 && cobFar.w >= 780 && cobFar.cob, 'Phone dpr 2, Pflastertextur mit Mipmaps', cobFar);
   ok(cobFar.n > 80 && aspFar.n > 80, 'genug Fahrbahnpixel im Fernfeld', { cob: cobFar.n, asp: aspFar.n });
   ok(cobFar.hf <= aspFar.hf * 1.45 + 0.006, 'Tremola-Fernfeld nicht körniger als Asphalt', { cob: cobFar.hf, asp: aspFar.hf });
