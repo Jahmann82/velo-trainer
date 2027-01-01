@@ -79,7 +79,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
 
     const flags = await b.ev(`(function(){
       function countT(r,t){var n=0;if(!r||!r.sp)return 0;for(var i=0;i<r.sp.length;i++){var a=r.sp[i]||[];for(var q=0;q<a.length;q++)if(a[q].t===t)n++}return n}
-      function minHouse(r){var m=1e9;if(!r||!r.sp)return m;for(var i=0;i<r.sp.length;i++){var a=r.sp[i]||[];for(var q=0;q<a.length;q++)if(a[q].t==='house'||a[q].t==='chalet')m=Math.min(m,Math.abs(a[q].x||0))}return m}
+      function minHouse(r){var m=1e9;if(!r||!r.sp)return m;for(var i=0;i<r.sp.length;i++){var a=r.sp[i]||[];for(var q=0;q<a.length;q++)if((a[q].t==='house'||a[q].t==='chalet')&&a[q].source!=='osm')m=Math.min(m,Math.abs(a[q].x||0))}return m}
       function fenceNear(r){var n=0;if(!r||!r.sp)return 0;for(var i=0;i<r.sp.length;i++){var a=r.sp[i]||[];for(var q=0;q<a.length;q++)if((a[q].t==='fence'||a[q].t==='rail')&&Math.abs(a[q].x||0)<8)n++}return n}
       var ids=['ch_gotthard','ch_brienzersee','see','coast','alp','wald'];
       var out={};

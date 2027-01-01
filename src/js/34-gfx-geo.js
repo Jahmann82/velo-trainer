@@ -283,10 +283,12 @@ function geoCorridor(D){
  return {m:M,per:per,step:STEP}}
 /* Häuser je Block */
 function geoHouses(D){
- var r=D.r,see=isGfxGpxSee(r),SP=see?bzProps(r):r.sp,B=geoBSize();D.hs=new Map();
+ var r=D.r,see=isGfxGpxSee(r),fp=geoFootprintsOn(r),SP=see&&!fp?bzProps(r):r.sp,B=geoBSize();D.hs=new Map();
  for(var i=0;i<r.n;i++){var sp=SP[i];if(!sp)continue;
   for(var q=0;q<sp.length;q++){var s=sp[q];if(s.t!=='bzhaus'&&s.t!=='chalet'&&s.t!=='house')continue;
-   /* Rüetschberg: echte OSM-Grundrisse an Weltkoordinaten */
+   /* Auf Grundriss-Routen nur die OSM-Gebäude, keine Sprite-Häuser der Basisroute. */
+   if(fp&&!(s.rb&&s.poly&&s.poly.length>=3))continue;
+   /* Echte OSM-Grundrisse an Weltkoordinaten */
    if(s.rb&&s.poly&&s.poly.length>=3){
     var wx=s.wx,wz=s.wz,key=Math.floor(wx/B)*65536+Math.floor(wz/B),L=D.hs.get(key);if(!L)D.hs.set(key,L=[]);
     L.push({i:i,x:wx,z:wz,w:s.w||10,fl:s.fl||2,off:s.x,a:0,seed:s.seed||i*13,poly:s.poly,hh:s.hh||s.fl*2.85,kind:s.kind||0,rb:1});
@@ -753,17 +755,17 @@ function geoSlope(D,x,z){var s=4;return Math.hypot(geoNearY(D,x+s,z)-geoNearY(D,
 function geoPlantJob(W,b){
  var D=W.D,r=D.r,e=b.e,B=geoBSize(),see=isGfxGpxSee(r),wet=see||!!D.lakes,T=b.T,O=[],H=[],A=[],ox=e.x0,oz=e.z0;
  /* Häuser */
- var hs=D.hs.get(e.key)||[],BH=null,tg=isGfxGpxRuetschberg(r),Det=tg?[]:null;
+ var hs=D.hs.get(e.key)||[],BH=null,tg=isGfxGpxRuetschberg(r),fp=geoFootprintsOn(r),Det=fp?[]:null;
  hs.forEach(function(h){var rx=geoRoadH(D,h.x,h.z);if(rx.d<Math.max(9,h.w*.45))return;if(wet&&(geoLake(D,h.x,h.z,rx.y-1)||geoRiv(D,h.x,h.z)))return;
-  if(tg&&r.roadHalf){var corr=(r.roadHalf[Math.min(r.n-1,Math.max(0,h.i))]||3.5)+1;if(rx.d<corr)return;
+  if(fp){var corr=((r.roadHalf&&r.roadHalf[Math.min(r.n-1,Math.max(0,h.i))])||3.15)+1;if(rx.d<corr)return;
    if(h.poly){for(var qi=0;qi<h.poly.length;qi++){var pr=geoRoadH(D,h.poly[qi][0],h.poly[qi][1]);if(pr.d<corr)return}}}
-  var hr=h.w*.4,ys=[[1,1],[1,-1],[-1,1],[-1,-1]].map(function(c){return geoGroundY(D,h.x+c[0]*hr,h.z+c[1]*hr)});if(Math.max.apply(null,ys)-Math.min.apply(null,ys)>2.6)return;
+  var hr=h.w*.4,ys=[[1,1],[1,-1],[-1,1],[-1,-1]].map(function(c){return geoGroundY(D,h.x+c[0]*hr,h.z+c[1]*hr)});if(Math.max.apply(null,ys)-Math.min.apply(null,ys)>(fp&&h.rb?4.4:2.6))return;
   if(!BH){BH=bodenRaster([ox,0,oz]);BH.extra=function(x,z){return geoGroundY(D,x+ox,z+oz)}}
   var n0=A.length,nDet=Det?Det.length:0,px=h.x-ox,pz=h.z-oz,gy=geoGroundY(D,h.x,h.z);
   if(h.rb&&h.poly&&typeof rbFootprintHouse==='function'){
    var poly=h.poly.map(function(p){return [p[0]-ox,p[1]-oz]});
    var roadPt=null;if(rx.i>=0)roadPt=[r.mx[rx.i]-ox,-r.my[rx.i]-oz];
-   rbFootprintHouse(A,poly,gy,h.hh||h.fl*2.85,h.seed,Math.abs(h.off)<45?2:Math.abs(h.off)<75?1:0,h.kind||0,roadPt,Det);
+   rbFootprintHouse(A,poly,gy,h.hh||h.fl*2.85,h.seed,Math.abs(h.off)<45?2:Math.abs(h.off)<75?1:0,h.kind||0,roadPt,Det,geoHouseStyle(r,h));
    /* Fenster, Läden und Schalung sitzen mit der Schale und blenden mit dem Prop-LOD aus. */
    var nShell=A.length;if(Det){for(var di=nDet;di<Det.length;di++)A.push(Det[di]);Det.length=nDet}
    /* bodenSetz('haus'): höchste Ecke tragen, Füsse je Punkt 10 cm im Boden – robust bei grossen Grundrissen */
@@ -784,7 +786,7 @@ function geoPlantJob(W,b){
   if(A.length>n0){for(v=n0;v<A.length;v+=7){lo=Math.min(lo,A[v+1]);hi=Math.max(hi,A[v+1]);x0=Math.min(x0,A[v]);x1=Math.max(x1,A[v]);z0=Math.min(z0,A[v+2]);z1=Math.max(z1,A[v+2])}}
   H.push(h);O.push(h.x,lo,h.z,h.a,Math.max(x1-x0,z1-z0)*.95,hi-lo,.95+hash(h.seed)*.1,5)});
  /* Rüetschberg-Fassaden wie die See-Häuser belichten; sonst bleiben die Wände so dunkel, dass sie als Karten gelesen werden */
- b.H=H;if(A.length)b.houses=geoPropBuf(A,see||tg);if(Det&&Det.length)b.houseDet=geoPropBuf(Det,see||tg);
+  b.H=H;if(A.length)b.houses=geoPropBuf(A,see||fp);if(Det&&Det.length)b.houseDet=geoPropBuf(Det,see||fp);
  function nearHouse(x,z,m){for(var k=0;k<H.length;k++){var h=H[k],rr=h.w*.7+m;if((h.x-x)*(h.x-x)+(h.z-z)*(h.z-z)<rr*rr)return true}
   /* Nachbarblöcke */
   if((x-ox>20&&x-ox<B-20&&z-oz>20&&z-oz<B-20))return false;
@@ -827,7 +829,7 @@ function geoPlantJob(W,b){
   var dark=clamp((92-l)/40,0,1),veg=clamp((gr+8)/16,0,1);
   return see?dark*veg*.75:dark*veg}
  /* Jitter-Raster 8 m, mit kleinerer Dichte abseits der Strasse */
- var G8=8,cnt=0,tg=isGfxGpxRuetschberg(r),lim=see||tg?150:110;
+ var G8=8,cnt=0,tg=isGfxGpxRuetschberg(r),fp=geoFootprintsOn(r),lim=see||fp?150:110;
  var gz=G8/2;return function(){var stop=Math.min(B,gz+64);
  for(;gz<stop;gz+=G8)for(var gx=G8/2;gx<B;gx+=G8){
   var seed=e.tx*977.3+e.tz*131.7+gx*.37+gz*1.91,hs0=hash(ox+gx+(oz+gz)*.113);

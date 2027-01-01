@@ -301,8 +301,8 @@ function gfxGpxDecorateGotthard(r){
   var alpine=e>=1550&&e<1920,scrub=e>=1750&&e<1920;
   /* Stahl-Leitplanke talseitig auf Bankett (auch Over-Kehrern – Sockel auf Geröllhöhe) */
   if(!val&&(cv>.005||grAbs>.025||e>1650))arr.push({t:'guard',x:3.9});
-  if(val&&i%18===0&&hash(i*7.3)<.45)arr.push({t:'chalet',x:(hash(i*2.1)<.55?-1:1)*(15+hash(i*4)*5)});
-  if(val&&i%29===4&&hash(i*8.8)<.32)arr.push({t:'chalet',x:(hash(i*3.2)<.5?-1:1)*(17+hash(i*5)*5)});
+  if(!(typeof GT_BLD!=='undefined'&&GT_BLD.fp)&&val&&i%18===0&&hash(i*7.3)<.45)arr.push({t:'chalet',x:(hash(i*2.1)<.55?-1:1)*(15+hash(i*4)*5)});
+  if(!(typeof GT_BLD!=='undefined'&&GT_BLD.fp)&&val&&i%29===4&&hash(i*8.8)<.32)arr.push({t:'chalet',x:(hash(i*3.2)<.5?-1:1)*(17+hash(i*5)*5)});
   /* Mehr Gras/Wiese; Büsche nur als weiche Laub-Cluster (keine Kasten) */
   if(!hi&&i%3===1&&hash(i*10.2)<.55)arr.push({t:'bush',x:(hash(i)<.5?-1:1)*(7+hash(i*2)*8),sc:.4+hash(i)*.45});
   if(scrub&&i%2===1&&hash(i*10.8)<.95)arr.push({t:'grass',x:(hash(i)<.5?-1:1)*(5.5+hash(i*2)*8),sc:.5+hash(i)*.65});

@@ -74,11 +74,16 @@ function bzProps(r){
   for(k=0;k<=N;k++){if(k<N&&m[k]){if(start<0)start=k}else if(start>=0){if(k-start>=5)for(var q=start;q<k;q++)P[q].push({t:'guard',x:sd*4.75});start=-1}}
  });
  /* Gebäude an ihren echten Standorten; Mindestabstand: Mitte ≥12 m, Fassade ≥8.5 m */
- for(var b=0;b<D.bld.length;b++){var B=D.bld[b];if(B.i>=N)continue;
+ for(var b=0;b<D.bld.length;b++){if(typeof BZ_BLD!=='undefined'&&BZ_BLD.fp)break;var B=D.bld[b];if(B.i>=N)continue;
   s=B.d<0?-1:1;var w0=clamp(B.w,7,19),hz=w0*.34,x=Math.max(Math.abs(B.d),12,8.5+Math.max(hz,w0/2*.72));
   var wa=bzWaterAt(B.i,s);if(wa&&x+hz+1>wa.a&&x-hz<wa.b)continue;
   if(houseOnOtherRoad1651(r,B.i,s*x,Math.max(10,w0*.75)))continue;
   P[B.i].push({t:'bzhaus',x:s*x,w:w0,fl:clamp(B.fl||2,1,6)})}
+ /* Ersatzgrafik ohne Geo: dieselben OSM-Häuser wie die Grundriss-Runde. */
+ if(typeof BZ_BLD!=='undefined'&&BZ_BLD.fp){
+  for(i=0;i<N;i++)(r.sp[i]||[]).forEach(function(hs){
+   if(hs.t!=='house'||!hs.rb)return;
+   P[i].push({t:'bzhaus',x:hs.x,w:hs.w||10,fl:hs.fl||2,source:hs.source||'osm'})})}
  return r._bzSp=P}
 
 /* 0.065 liegt ausserhalb aller Textur-Bereiche des Shaders aus 32: reine Vertexfarbe */
