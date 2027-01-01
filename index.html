@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0f17">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https: wss: http:; font-src 'self' data:; media-src 'self' blob: data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https: wss: http:; font-src 'self' data:; media-src 'self' blob: data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.json">
@@ -1418,6 +1418,68 @@ body.tv[data-scr=ride] #woList .wl-row{font-size:1.15rem}
  html body:not(.tv)[data-scr=ride] #woList .wl-row{font-size:11px;padding:2px 4px}
  html body:not(.tv)[data-scr=ride] #woList .wl-row .mt{font-size:10px}
 }
+/* v0.17.14: Cast-Dialog auf dem Handy und TV-Empfänger (16:9, 2–3 m) */
+#castBtn{position:absolute;display:none;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border-radius:50%;font-size:1.35rem;background:rgba(14,22,40,.72);z-index:6}
+body[data-scr=ride] #castBtn{display:flex}
+html body[data-scr=ride] #castBtn{top:calc(10.8rem + env(safe-area-inset-top,0px));right:calc(1.2rem + max(3rem,44px) + 8px + env(safe-area-inset-right,0px));left:auto;bottom:auto}
+#tvCastDlg{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(4,8,16,.72);padding:1rem}
+#tvCastDlg[hidden]{display:none!important}
+.tv-cast-box{width:min(26rem,94vw);max-height:92vh;overflow:auto;background:#121a2c;border:1px solid #2a3a58;border-radius:1rem;padding:1rem 1.1rem 1.1rem;color:#eef3ff}
+.tv-cast-box h2{margin:0 0 .4rem;font-size:1.45rem}
+.tv-cast-box p{margin:.35rem 0;line-height:1.4;font-size:.98rem}
+.tv-cast-code{font-size:2.4rem;letter-spacing:.28em;font-weight:800;text-align:center;margin:.5rem 0;font-variant-numeric:tabular-nums}
+#tvCastQr{display:block;margin:.4rem auto;background:#fff;border-radius:.4rem;width:11rem;height:11rem}
+.tv-cast-url{font-size:.85rem;color:#9fb0cc;word-break:break-all;text-align:center}
+.tv-cast-note{font-size:.88rem;color:#c9d4ea}
+.tv-cast-acts{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.7rem}
+.tv-cast-acts button{flex:1 1 8rem;min-height:44px}
+
+#tvRx{position:fixed;inset:0;z-index:35;display:flex;align-items:center;justify-content:center;background:#070b14}
+#tvRx[hidden]{display:none!important}
+.tv-rx-card{width:min(36rem,86vw);text-align:center;color:#eef3ff}
+.tv-rx-card h1{font-size:3.2rem;margin:0 0 .6rem}
+.tv-rx-card p{font-size:1.45rem;margin:.4rem 0}
+#tvRxForm{display:flex;gap:.6rem;justify-content:center;margin:1.2rem 0}
+#tvRxCode{font-size:2.4rem;letter-spacing:.3em;text-align:center;width:14rem;padding:.4rem .6rem;border-radius:.6rem;border:2px solid #ff8a1f;background:#0d1424;color:#fff;text-transform:uppercase}
+#tvRxForm button{font-size:1.5rem;min-height:3.4rem;padding:.4rem 1.2rem}
+#tvRxBanner{position:fixed;left:50%;bottom:6.2rem;transform:translateX(-50%);z-index:20;background:rgba(9,14,26,.86);color:#fff;padding:.45rem 1rem;border-radius:.6rem;font-size:1.35rem}
+#tvRxBanner[hidden]{display:none!important}
+
+body.tvcast #home,body.tvcast #setup,body.tvcast #community,body.tvcast #wizard{display:none!important}
+body.tvcast #castBtn,body.tvcast #sndBtn,body.tvcast #touchbar,body.tvcast #demoBar,body.tvcast #hudFocusBtn,body.tvcast #pause,body.tvcast #woListChip,body.tvcast #woListX{display:none!important}
+body.tvcast #ride{inset:0!important;overflow:hidden;background:#000}
+body.tvcast #ride #cv,body.tvcast #ride #gl{inset:0!important;left:0!important;top:0!important;width:100%!important;height:100%!important}
+body.tvcast[data-scr=ride] #ride .topbar{top:1.4rem;left:1.6rem;right:1.6rem;gap:.8rem}
+body.tvcast[data-scr=ride] #ride .topbar .tile .val,
+body.tvcast[data-scr=ride] #ride .topbar .tile.main .val,
+body.tvcast[data-scr=ride] #ride .topbar .tile.sm .val{font-size:4.6rem}
+body.tvcast[data-scr=ride] #ride .topbar .tile .lab{font-size:1.25rem}
+body.tvcast[data-scr=ride] #tSeg .seg-name{font-size:1.7rem}
+body.tvcast[data-scr=ride] #prof{left:1.6rem;right:1.6rem;width:calc(100% - 3.2rem)!important;height:5.2rem!important;bottom:1.2rem}
+body.tvcast[data-scr=ride] #hBots{top:12.2rem;right:1.6rem;width:24rem;font-size:1.35rem}
+body.tvcast[data-scr=ride] #woList.show{left:1.6rem;bottom:7.2rem;width:22rem;max-height:min(24rem,calc(100vh - 18rem))}
+body.tvcast[data-scr=ride] #woList .wl-row{font-size:1.2rem}
+
+@media (min-width:3000px){
+ body.tvcast[data-scr=ride] #ride .topbar .tile .val,
+ body.tvcast[data-scr=ride] #ride .topbar .tile.main .val,
+ body.tvcast[data-scr=ride] #ride .topbar .tile.sm .val{font-size:6.4rem}
+ body.tvcast[data-scr=ride] #ride .topbar .tile .lab{font-size:1.7rem}
+ body.tvcast[data-scr=ride] #prof{height:7rem!important}
+ body.tvcast[data-scr=ride] #hBots{width:32rem;font-size:1.8rem;top:16rem}
+ body.tvcast[data-scr=ride] #woList.show{width:30rem}
+ body.tvcast[data-scr=ride] #woList .wl-row{font-size:1.6rem}
+ .tv-rx-card h1{font-size:4.4rem}
+ #tvRxCode{font-size:3.2rem;width:18rem}
+}
+
+@media (orientation:portrait) and (max-width:500px){
+ html body:not(.tv)[data-scr=ride] #castBtn{top:calc(16.4rem + env(safe-area-inset-top,0px));right:calc(.35rem + 44px + 8px + env(safe-area-inset-right,0px));width:44px;height:44px;min-width:44px;min-height:44px;font-size:1.2rem}
+}
+@media (orientation:landscape) and (max-height:500px){
+ /* Gleiche Zeile wie der Ton-Knopf, 8 px Abstand. 44 px Ziel, Unterkante bleibt über der Fahrerliste. */
+ html body:not(.tv)[data-scr=ride] #castBtn{top:calc(75px + env(safe-area-inset-top,0px));right:calc(8px + 34px + 8px + env(safe-area-inset-right,0px));width:44px;height:44px;min-width:44px;min-height:44px;font-size:18px}
+}
 </style>
 </head>
 <body>
@@ -1427,7 +1489,7 @@ body.tv[data-scr=ride] #woList .wl-row{font-size:1.15rem}
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.17.11</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.17.14</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -1662,10 +1724,12 @@ body.tv[data-scr=ride] #woList .wl-row{font-size:1.15rem}
  <div id="demoBar" role="group" aria-label="Demo-Steuerung"><span class="dl">DEMO</span><input type="range" id="demoSpd" min="10" max="50" step="1" value="25" aria-label="Tempo"><span class="dk" id="demoKmh">25 km/h</span><button id="demoPause" aria-label="Pause">⏸</button><button id="demoEnd" aria-label="Demo beenden">✕</button></div>
 <button id="hudFocusBtn" type="button" aria-label="Fokus-HUD" title="Fokus-HUD (H)" aria-pressed="false">👁</button>
 <button id="sndBtn" type="button" aria-label="Ton stumm/an" title="Ton stumm/an">🔊</button>
+<button id="castBtn" type="button" aria-label="Auf TV anzeigen" title="Auf TV anzeigen">📺</button>
  <div class="overlay" id="pause"><div class="card">
   <h1 style="font-size:2.4rem">Pause</h1>
   <div id="pauseStats" class="ps-card" aria-live="polite"></div>
   <button data-act="resume">▶ Weiter fahren</button>
+  <button type="button" data-act="tvcast" id="pauseCast">📺 Auf TV anzeigen</button>
   <button type="button" data-act="freetz" id="pauseTz">🎯 Zielzone: Aus</button>
   <button type="button" data-act="cam3d" id="pauseCam">📷 Kamera: Verfolger</button>
   <button data-act="woskip" id="woSkip">⏭ Intervall überspringen</button>
@@ -1760,6 +1824,37 @@ body.tv[data-scr=ride] #woList .wl-row{font-size:1.15rem}
  </div>
 </div>
 
+<div id="tvCastDlg" role="dialog" aria-modal="true" aria-labelledby="tvCastTitle" hidden>
+ <div class="tv-cast-box">
+  <h2 id="tvCastTitle">Auf TV anzeigen</h2>
+  <p>Das Handy bleibt Steuerung und Sensor. Der Fernseher zeichnet die 3D-Fahrt selbst.</p>
+  <div class="tv-cast-code" id="tvCastCode">······</div>
+  <canvas id="tvCastQr" width="220" height="220" aria-label="QR-Code zur TV-Seite"></canvas>
+  <p class="tv-cast-url" id="tvCastUrl">https://indoorwatt.jahmann.ch/tv</p>
+  <p>Am TV im Browser <b>indoorwatt.jahmann.ch/tv</b> öffnen und den Code eingeben oder den QR scannen.</p>
+  <p class="tv-cast-note">Android-Bildschirmspiegelung (Google Home «Bildschirm streamen») geht auch, dann aber mit geringerer Schärfe.</p>
+  <p class="mut" id="tvCastStat">Warte auf den Fernseher …</p>
+  <div class="tv-cast-acts">
+   <button type="button" id="tvCastPresent">Chromecast / Präsentation</button>
+   <button type="button" id="tvCastEnd">TV-Sitzung beenden</button>
+   <button type="button" class="go" id="tvCastClose">Schliessen</button>
+  </div>
+ </div>
+</div>
+
+<div id="tvRx" hidden>
+ <div class="tv-rx-card">
+  <h1>IndoorWatt TV</h1>
+  <p id="tvRxLead">Code vom Handy eingeben oder QR scannen.</p>
+  <form id="tvRxForm">
+   <input id="tvRxCode" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Kopplungscode">
+   <button type="submit" class="go">Verbinden</button>
+  </form>
+  <p class="mut" id="tvRxStat"></p>
+ </div>
+</div>
+<div id="tvRxBanner" hidden></div>
+
 <div id="toast"></div>
 <div id="updBar"><span>Neue Version verfügbar</span><button id="updBtn" class="go">Neu laden</button></div>
 
@@ -1777,6 +1872,8 @@ var $=function(s){return document.querySelector(s)}, $$=function(s){return Array
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function mod(a,n){return ((a%n)+n)%n}
 var Q=new URLSearchParams(location.search);
+/* v0.17.14: TV-Empfänger (/tv oder ?view=tv). ?tv=1 bleibt der bestehende grosse Anzeigemodus. */
+function tvCastIsRx(){try{var path=String(location.pathname||'').replace(/\/+$/,'');if(/\/tv$/i.test(path)||/\/tv\/index\.html$/i.test(path))return true;if(Q.get('view')==='tv')return true}catch(e){}return false}
 var DPR=Math.min(2,window.devicePixelRatio||1);
 var TS=parseFloat(Q.get('ts')||'1')||1; // Zeitraffer (nur Tests)
 
@@ -1929,8 +2026,8 @@ function findWo(mode,id){if(id==='ramp')return RAMP();var l=woList(mode);for(var
 
 /* ---------- Datenquellen ---------- */
 var SRC={power:{},cad:{},hr:{}};
-var PRIO={power:['cp','ftms','sim'],cad:['cp','csc','ftms','sim'],hr:['hrm','ftms','sim']};
-var SRCNAME={cp:'Powermeter',ftms:'Trainer',sim:'Simulator',csc:'Kadenzsensor',hrm:'Pulsgurt'};
+var PRIO={power:['tv','cp','ftms','sim'],cad:['tv','cp','csc','ftms','sim'],hr:['tv','hrm','ftms','sim']};
+var SRCNAME={cp:'Powermeter',ftms:'Trainer',sim:'Simulator',csc:'Kadenzsensor',hrm:'Pulsgurt',tv:'TV'};
 function feed(kind,src,v){SRC[kind][src]={v:v,t:performance.now()}}
 function cur(kind){var now=performance.now(),l=PRIO[kind];for(var i=0;i<l.length;i++){var e=SRC[kind][l[i]];if(e&&now-e.t<3000)return{v:e.v,src:l[i]}}return{v:0,src:''}}
 
@@ -2583,7 +2680,7 @@ function renderSummary(r,pw){$('#sumTitle').textContent=r.woDone?'Workout gescha
 function botKg50(b){var k=b.bw!=null?b.bw:(b.mass!=null?b.mass-8.5:75);return k>0?k:75}
 function wkg50(p,kg){p=+p;kg=+kg;if(!isFinite(p)||!(kg>0))return '– W/kg';return (Math.max(0,p)/kg).toFixed(1)+' W/kg'}
 /* ========== M2: Workouts, Import, Runden, Segmente, Zonen, FTP-Test, FIT ========== */
-var VERSION='v0.17.11';
+var VERSION='v0.17.14';
 SRC.bal={};PRIO.bal=['cp','sim'];
 function feedBal(raw,leftRef){var pct=raw/2;if(pct<=0||pct>=100)return;feed('bal','cp',Math.round(leftRef?pct:100-pct))}
 function curBal(){var c=cur('bal');return c.src?Math.round(c.v):null}
@@ -3152,7 +3249,7 @@ SENS.spd={label:'Speedsensor (Hinterrad)',hint:'CSC · Radumdrehungen → Tempo'
 SENS.csc.hint='CSC · Kurbelumdrehungen';
 SENS={cp:SENS.cp,hrm:SENS.hrm,csc:SENS.csc,spd:SENS.spd,ftms:SENS.ftms};
 SRCNAME.spd='Speedsensor';SRCNAME.ant='ANT+';SRCNAME.vpow='Tempo (geschätzt)';
-SRC.spd={};PRIO.power=['cp','ant','ftms','vpow','sim'];PRIO.cad=['cp','ant','csc','spd','ftms','sim'];PRIO.hr=['hrm','ant','ftms','sim'];PRIO.spd=['spd','csc','ftms'];PRIO.bal=['cp','ant','sim'];
+SRC.spd={};PRIO.power=['tv','cp','ant','ftms','vpow','sim'];PRIO.cad=['tv','cp','ant','csc','spd','ftms','sim'];PRIO.hr=['tv','hrm','ant','ftms','sim'];PRIO.spd=['spd','csc','ftms'];PRIO.bal=['cp','ant','sim'];
 SETS.push({k:'wheel',l:'Radumfang (Speedsensor)',u:'mm',min:1200,max:2400,st:5},{k:'vpow',l:'Leistung aus Tempo schätzen',opts:['aus','ein']},{k:'tmode',l:'Smart-Trainer-Modus',opts:['Steigung (Sim)','Widerstand fix']},{k:'res',l:'Trainer-Widerstand (fix)',u:'%',min:0,max:100,st:5});
 var OPTSVC=[0x1826,0x1818,0x1816,0x180d,0x180a,0x180f];
 var DG={},DLOG=[],wheel={};
@@ -3599,7 +3696,7 @@ var M5API={importGpx:importGpx,delGpx:delGpx,PLANS:PLANS,planRun:planRun,planGet
 /* v0.16.61: nur noch 3D. Alte gespeicherte Einstellung «2D» (v3d=0) öffnet in 3D. */
 if(S.q3d==null)S.q3d=0;if(S.tv==null)S.tv=0;if(S.cam3d==null)S.cam3d=0;
 if(S.v3d!==1){S.v3d=1;try{saveS()}catch(e){}}
-if(Q.get('tv')==='1')S.tv=1;
+if(Q.get('tv')==='1'||(typeof tvCastIsRx==='function'&&tvCastIsRx()))S.tv=1;
 SETS.push({k:'q3d',l:'3D-Qualität',opts:['Auto','Niedrig','Hoch']},{k:'cam3d',l:'3D-Kamera',opts:['Verfolger','Hoch hinten']},{k:'tv',l:'TV-Modus (grosse Anzeige, Rand)',opts:['aus','ein']});
 var G={ok:null,gl:null,cv:null,chunks:{},rid:null,key:'',scale:1,range:400,spr:true,ema:16.7,slow:0,fast:0,last:0,fps:0,fpsN:0,fpsT:0,fail:false,lvl:0};
 var CH=8;
@@ -4259,7 +4356,7 @@ setInterval(function(){if(curScreen==='wizard'&&WZ.step===2){var he=document.get
  if(curScreen==='wizard'&&WZ.step===1){var e=document.getElementById('wzLive'),p=cur('power'),c=document.getElementById('wzCp');if(e)e.innerHTML=p.src&&p.src!=='sim'?'Leistung: <b>'+Math.round(p.v)+' W</b> ('+p.src+') ✔':'Noch kein Leistungssignal.';if(c)c.textContent='🚲 '+(BT.cp?'Garmin-Pedale: '+BT.cp.status:'Garmin-Pedale verbinden');wzNav143()}},500);
 var _show7=show;show=function(id){if(id==='wizard')renderWizard();_show7(id)};
 var _goBack7=goBack;goBack=function(){if(curScreen==='wizard'){if(WZ.step>0){WZ.step--;renderWizard();focusFirst($('#wizard'))}else{save('vt.wiz',{done:Date.now(),step:0});show('home')}return}_goBack7()};
-function wzMaybeOpen(){if(curScreen==='wizard'||curScreen==='ride')return;if(typeof comNeedsGate==='function'&&comNeedsGate())return;if(typeof comMaybeGate==='function'&&comMaybeGate())return;if(Q.get('wiz')==='1'||(!load('vt.wiz',null)&&!load('vt.rides',[]).length&&!Q.get('sim')&&Q.get('wiz')!=='0'&&curScreen==='home')){WZ.step=0;show('wizard')}}
+function wzMaybeOpen(){if(typeof tvCastIsRx==='function'&&tvCastIsRx())return;if(curScreen==='wizard'||curScreen==='ride')return;if(typeof comNeedsGate==='function'&&comNeedsGate())return;if(typeof comMaybeGate==='function'&&comMaybeGate())return;if(Q.get('wiz')==='1'||(!load('vt.wiz',null)&&!load('vt.rides',[]).length&&!Q.get('sim')&&Q.get('wiz')!=='0'&&curScreen==='home')){WZ.step=0;show('wizard')}}
 setTimeout(wzMaybeOpen,50);
 var V7API={amax:amax,exportText:exportText,importData:importData,storeUse:storeUse,STORE:STORE,Q2:Q2,BDC:BDC,WZ:WZ,freeSpace:freeSpace,save:function(k,v){return save(k,v)}};
 
@@ -4503,7 +4600,7 @@ function rideEmptyTap1680(e){
  if(curScreen!=='ride'||!R||R.ended)return;
  if($('#pause')&&$('#pause').classList.contains('show'))return;
  var t=e.target;if(!t)return;
- if(t.closest&&t.closest('button,a,input,select,textarea,label,.tile,#touchbar,#hWo,#woList,#woListChip,#hBots,#demoBar,#sensWarn,#hudFocusBtn,#sndBtn,#profTg,#pause,#climbHud,#hTz,#hDur,#hNext,#prof,#mini'))return;
+ if(t.closest&&t.closest('button,a,input,select,textarea,label,.tile,#touchbar,#hWo,#woList,#woListChip,#hBots,#demoBar,#sensWarn,#hudFocusBtn,#sndBtn,#castBtn,#tvCastDlg,#tvRx,#profTg,#pause,#climbHud,#hTz,#hDur,#hNext,#prof,#mini'))return;
  /* Leere Mitte: Menü zeigen, Fahrt NICHT anhalten */
  if(t.id==='cv'||t.id==='ride'||(t.classList&&t.classList.contains('hud')&&!t.closest('.tile'))){
   var tb=$('#touchbar');
@@ -4547,7 +4644,8 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
 var last=performance.now(),uiN=0;
 setInterval(function(){var now=performance.now(),gap=(now-last)/1000,dt=Math.min(TS>1?.5:120,gap)*TS;last=now;if(R&&!R.ended&&(R.paused||R.cd>0)&&R.samples.length)R.gapAcc+=gap;if(gap>120&&R&&!R.ended&&!R.paused&&R.cd<=0){if(R.samples.length)R.gapAcc+=gap;pause(true);dt=0;toast('Pause – die App war länger im Hintergrund',3500)}simFeed(Math.min(dt,.5));
  if(R&&!R.ended){
-  if(R.cd>0&&!R.paused){var c0=Math.ceil(R.cd);R.cd-=dt;var c1=Math.ceil(R.cd);if(c1!==c0)beep(c1>0?660:990,c1>0?.12:.35);cdShow()}else if(!R.paused){var n=Math.ceil(dt/.1-1e-9)||1,h=dt/n;for(var i=0;i<n;i++)rideStep(h);trainerCtl();SIM15.t=performance.now();phys163()}}
+  if(typeof TVCAST!=='undefined'&&TVCAST.rx){if(typeof tvCastApplyLatest==='function')tvCastApplyLatest()}
+  else if(R.cd>0&&!R.paused){var c0=Math.ceil(R.cd);R.cd-=dt;var c1=Math.ceil(R.cd);if(c1!==c0)beep(c1>0?660:990,c1>0?.12:.35);cdShow()}else if(!R.paused){var n=Math.ceil(dt/.1-1e-9)||1,h=dt/n;for(var i=0;i<n;i++)rideStep(h);trainerCtl();SIM15.t=performance.now();phys163()}}
  if(++uiN%3===0){if(curScreen==='ride')updHUD();if(curScreen==='sensors')updSensorVals();if(uiN%15===0&&curScreen==='home')$('#homeChips').innerHTML=chips()}},100);
 var lastF=0,emaF=16.7;function frame(ts){FTS163=ts;var d=ts-lastF;lastF=ts;if(d>0&&d<200)emaF+=(d-emaF)*.05;if(curScreen==='ride'&&R){try{render()}catch(e){console.error(e)}}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
@@ -5074,9 +5172,9 @@ function comMixed(u){return location.protocol==='https:'&&/^http:\/\//i.test(u)&
 function comCanSelfHost(){try{return (location.protocol==='http:'||location.protocol==='https:')&&!!location.origin&&location.origin!=='null'}catch(e){return false}}
 /* v0.16.116: Einladungspflicht, wenn die App vom Community-Server kommt (SERVE_APP) */
 function comServeApp(){if(COM.serveApp)return true;var c=comCfg();if(c.serveApp){COM.serveApp=true;return true}return false}
-function comNeedsGate(){return comServeApp()&&!comOn()}
+function comNeedsGate(){if(typeof tvCastIsRx==='function'&&tvCastIsRx())return false;return comServeApp()&&!comOn()}
 /* Bis Health-Probe: spekulativ sperren, wenn Origin Community sein könnte (kein kurzer Home-Flash) */
-function comMaybeGate(){if(comOn())return false;if(comNeedsGate())return true;var c=comCfg();return !!(!c.token&&!c.noSelf&&comCanSelfHost()&&!COM.selfChecked)}
+function comMaybeGate(){if(typeof tvCastIsRx==='function'&&tvCastIsRx())return false;if(comOn())return false;if(comNeedsGate())return true;var c=comCfg();return !!(!c.token&&!c.noSelf&&comCanSelfHost()&&!COM.selfChecked)}
 function comGateBackBtn(){var b=document.querySelector('#community [data-act="back"]');if(b)b.style.display=(comNeedsGate()||comMaybeGate())?'none':''}
 function comEnsureSelfUrl(){
  var c=comCfg();
@@ -15087,6 +15185,187 @@ trainerCtl=function(){
 var _updHudHr176=updHUD;
 updHUD=function(){var r=_updHudHr176.apply(this,arguments);try{if(curScreen==='ride')updHrModeHud176()}catch(e){console.error(e)}return r};
 window.hrMode176={bounds:hrModeBounds176,zone:hrZoneRange176,target:hrModeTarget176,step:hrCtrlStep176,reset:hrCtrlReset176,ctl:HRCTL176,hint:hrHint176,cfg:rideCfgFromSel176};
+/* v0.17.14: TV-Cast – Handy sendet Fahrtzustand, TV zeichnet 3D lokal */
+var CAST_RECEIVER_APP_ID=''; /* leer bis zur Cast-Console-Registrierung; siehe docs/CAST.md */
+var TVCAST={rx:typeof tvCastIsRx==='function'&&tvCastIsRx(),hostTok:'',viewTok:'',code:'',seq:0,timer:null,pollT:null,last:null,base:'',present:null,alive:0,viewers:0};
+function tvCastBaseGuess(){
+ var c=typeof comCfg==='function'?comCfg():{};
+ if(c&&c.url)return String(c.url).replace(/\/+$/,'');
+ try{if(location.origin&&location.origin!=='null')return location.origin}catch(e){}
+ return 'https://indoorwatt.jahmann.ch';
+}
+function tvCastPageUrl(code){
+ var origin='https://indoorwatt.jahmann.ch';
+ try{if(location.origin&&location.origin!=='null'&&/^https?:/.test(location.origin))origin=location.origin}catch(e){}
+ var u=origin.replace(/\/+$/,'')+'/tv';
+ if(code)u+='?code='+encodeURIComponent(code);
+ return u;
+}
+function tvCastApi(path,opt){
+ opt=opt||{};var h={'Content-Type':'application/json'};
+ if(opt.token)h.Authorization='Bearer '+opt.token;
+ var ctl=typeof AbortController!=='undefined'?new AbortController():null,to=ctl?setTimeout(function(){ctl.abort()},opt.timeout||8000):null;
+ return fetch(tvCastBaseGuess()+path,{method:opt.method||(opt.body?'POST':'GET'),headers:h,body:opt.body?JSON.stringify(opt.body):undefined,signal:ctl?ctl.signal:undefined,cache:'no-store'}).then(function(r){
+  if(to)clearTimeout(to);
+  return r.json().catch(function(){return {}}).then(function(j){if(!r.ok){var e=new Error(j.error||('Fehler '+r.status));e.status=r.status;throw e}return j});
+ },function(e){if(to)clearTimeout(to);throw e});
+}
+function tvCastState(){
+ if(!R)return null;
+ var tg=typeof curTarget==='function'?curTarget():{};
+ var bots=(R.bots||[]).map(function(b){return {n:b.name,c:b.col,dist:b.dist,p:b.p,v:b.v}});
+ return {route:(R.route&&R.route.id)||'coast',mode:(R.cfg&&R.cfg.mode)||'free',wo:(R.wo&&R.wo.def&&(R.wo.def.id||R.wo.def.name))||'',
+  s:R.s,dist:R.dist,t:R.t,v:R.v,power:cur('power').v,cad:cur('cad').v,hr:cur('hr').v,paused:!!R.paused,ended:!!R.ended,
+  seg:($('#hSegName')&&$('#hSegName').textContent)||'',target:tg.p||0,woI:R.wo?R.wo.i:0,woT:R.wo?R.wo.t:0,
+  tod:SEL&&SEL.tod||'',wx:SEL&&SEL.wx||'',bots:bots};
+}
+function tvCastWake(){try{if(typeof wlGet==='function')wlGet()}catch(e){}}
+function tvCastStopTimers(){if(TVCAST.timer){clearInterval(TVCAST.timer);TVCAST.timer=null}if(TVCAST.pollT){clearInterval(TVCAST.pollT);TVCAST.pollT=null}}
+function tvCastHostPush(){
+ if(!TVCAST.hostTok)return;
+ var st=tvCastState();
+ if(!st){tvCastApi('/api/tv/beat',{method:'POST',token:TVCAST.hostTok,body:{}}).then(function(j){TVCAST.viewers=j.viewers||0;tvCastStat()}).catch(function(){tvCastStat('Verbindung unterbrochen – neuer Versuch')});return}
+ tvCastApi('/api/tv/push',{method:'POST',token:TVCAST.hostTok,body:{state:st}}).then(function(j){TVCAST.viewers=j.viewers||0;TVCAST.alive=Date.now();tvCastStat()}).catch(function(){tvCastStat('Verbindung unterbrochen – neuer Versuch')});
+}
+function tvCastStat(msg){
+ var el=$('#tvCastStat');if(!el)return;
+ if(msg){el.textContent=msg;return}
+ el.textContent=TVCAST.viewers?'Fernseher verbunden.':'Warte auf den Fernseher …';
+}
+function tvCastShowDlg(){
+ var d=$('#tvCastDlg');if(!d)return;d.hidden=false;
+ $('#tvCastCode').textContent=TVCAST.code||'······';
+ var url=tvCastPageUrl(TVCAST.code);$('#tvCastUrl').textContent=url;
+ try{if(typeof QRC!=='undefined'&&QRC.draw)$('#tvCastQr')&&QRC.draw($('#tvCastQr'),url,220)}catch(e){}
+ tvCastStat();
+}
+function tvCastHideDlg(){var d=$('#tvCastDlg');if(d)d.hidden=true}
+function tvCastEnsureHost(){
+ if(TVCAST.hostTok&&TVCAST.code)return Promise.resolve(TVCAST);
+ return tvCastApi('/api/tv/create',{method:'POST',body:{}}).then(function(j){
+  TVCAST.hostTok=j.hostToken;TVCAST.code=j.code;TVCAST.seq=0;
+  try{sessionStorage.setItem('iw.tv.host',JSON.stringify({tok:TVCAST.hostTok,code:TVCAST.code}))}catch(e){}
+  if(!TVCAST.timer)TVCAST.timer=setInterval(tvCastHostPush,250);
+  tvCastHostPush();tvCastWake();return TVCAST;
+ });
+}
+function tvCastEndHost(){
+ var tok=TVCAST.hostTok;tvCastStopTimers();TVCAST.hostTok='';TVCAST.code='';TVCAST.viewers=0;
+ try{sessionStorage.removeItem('iw.tv.host')}catch(e){}
+ if(tok)tvCastApi('/api/tv/end',{method:'POST',token:tok,body:{}}).catch(function(){});
+ tvCastHideDlg();
+}
+function tvCastTryPresent(){
+ var url=tvCastPageUrl(TVCAST.code);
+ var tryCast=function(){
+  if(CAST_RECEIVER_APP_ID&&window.cast&&cast.framework){
+   try{
+    cast.framework.CastContext.getInstance().setOptions({receiverApplicationId:CAST_RECEIVER_APP_ID,autoJoinPolicy:chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED});
+    return cast.framework.CastContext.getInstance().requestSession().then(function(){return true},function(){return false});
+   }catch(e){return Promise.resolve(false)}
+  }
+  return Promise.resolve(false);
+ };
+ var tryPres=function(){
+  if(!window.PresentationRequest||!navigator.presentation)return Promise.resolve(false);
+  var urls=[url];if(CAST_RECEIVER_APP_ID)urls.unshift('cast:'+CAST_RECEIVER_APP_ID);
+  try{var req=new PresentationRequest(urls);return req.start().then(function(conn){TVCAST.present=conn;return true},function(){return false})}catch(e){return Promise.resolve(false)}
+ };
+ return tryCast().then(function(ok){return ok?true:tryPres()});
+}
+function tvCastLoadSdk(){
+ if(!CAST_RECEIVER_APP_ID||window.__onGCastApiAvailable)return;
+ window.__onGCastApiAvailable=function(ok){if(!ok)return};
+ var s=document.createElement('script');s.src='https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';s.async=true;document.head.appendChild(s);
+}
+function tvCastOpen(){
+ if(TVCAST.rx)return;
+ tvCastEnsureHost().then(function(){
+  tvCastShowDlg();
+  tvCastTryPresent().then(function(ok){if(ok)tvCastStat('Präsentation gestartet. Falls der TV den Code braucht, steht er oben.')});
+ }).catch(function(e){toast((e&&e.message)||'TV-Server nicht erreichbar',3500)});
+}
+function tvCastApplyLatest(){
+ var st=TVCAST.last;if(!st)return;
+ if(!R||R.ended||(R.route&&R.route.id)!==st.route){
+  var cfg={mode:st.mode||'free',route:ROUTES[st.route]?st.route:'coast',demo:true};
+  if(st.wo)cfg.wo=st.wo;
+  startRide(cfg);if(R){R.cd=0;R.paused=!!st.paused}
+ }
+ if(!R)return;
+ R.s=st.s;R.dist=st.dist;R.t=st.t;R.v=st.v;R.paused=!!st.paused;
+ if(st.tod&&SEL)SEL.tod=st.tod;if(st.wx&&SEL)SEL.wx=st.wx;
+ feed('power','tv',st.power);feed('cad','tv',st.cad);if(st.hr>0)feed('hr','tv',st.hr);
+ R.pw=R.pw||[];R.pw.push(st.power);if(R.pw.length>30)R.pw.shift();
+ if(R.wo&&st.woI!=null){R.wo.i=st.woI;R.wo.t=st.woT||0}
+ if(st.bots&&st.bots.length){
+  if(!R.bots||R.bots.length!==st.bots.length){
+   R.bots=st.bots.map(function(b,i){return {name:b.n||('Fahrer '+(i+1)),col:b.c||'#fff',base:b.p||100,mass:75,bw:70,dist:b.dist,v:b.v||0,lane:0,phase:0,ph:0,p:b.p||0}});
+  }else st.bots.forEach(function(b,i){var o=R.bots[i];if(!o)return;o.dist=b.dist;o.p=b.p;o.v=b.v;if(b.n)o.name=b.n;if(b.c)o.col=b.c});
+ }
+ if(st.ended){TVCAST.last=null;tvCastRxIdle('Fahrt beendet. Neuen Code eingeben.');}
+}
+function tvCastRxIdle(msg){
+ TVCAST.last=null;if(R){try{endRide(false)}catch(e){R=null}}
+ var rx=$('#tvRx');if(rx)rx.hidden=false;
+ var lead=$('#tvRxLead');if(lead)lead.textContent=msg||'Code vom Handy eingeben oder QR scannen.';
+ document.body.classList.add('tvcast');
+}
+function tvCastRxBanner(msg){var b=$('#tvRxBanner');if(!b)return;if(!msg){b.hidden=true;return}b.hidden=false;b.textContent=msg}
+function tvCastPoll(){
+ if(!TVCAST.viewTok)return;
+ tvCastApi('/api/tv/poll?since='+TVCAST.seq,{token:TVCAST.viewTok,timeout:6000}).then(function(j){
+  TVCAST.alive=Date.now();
+  if(j.ended){tvCastRxIdle('Sitzung beendet. Neuen Code eingeben.');TVCAST.viewTok='';try{sessionStorage.removeItem('iw.tv.view')}catch(e){}return}
+  if(!j.hostAlive)tvCastRxBanner('Handy kurz nicht erreichbar – warte auf Verbindung …');
+  else tvCastRxBanner('');
+  if(j.state){TVCAST.seq=j.seq;TVCAST.last=j.state;var rx=$('#tvRx');if(rx)rx.hidden=true;tvCastApplyLatest();if(typeof updHUD==='function')updHUD()}
+ }).catch(function(e){
+  if(e&&e.status===401){TVCAST.viewTok='';tvCastRxIdle('Kopplung abgelaufen. Code erneut eingeben.');return}
+  tvCastRxBanner('Verbindung unterbrochen – neuer Versuch …');
+ });
+}
+function tvCastJoin(code){
+ code=String(code||'').toUpperCase().replace(/[^A-Z2-9]/g,'').slice(0,8);
+ if(code.length<4){$('#tvRxStat').textContent='Bitte den Code vom Handy eingeben.';return}
+ $('#tvRxStat').textContent='Verbinde …';
+ tvCastApi('/api/tv/join',{method:'POST',body:{code:code}}).then(function(j){
+  TVCAST.viewTok=j.viewToken;TVCAST.seq=0;TVCAST.code=code;
+  try{sessionStorage.setItem('iw.tv.view',JSON.stringify({tok:TVCAST.viewTok,code:code}))}catch(e){}
+  $('#tvRxStat').textContent='Verbunden. Warte auf die Fahrt …';
+  if(TVCAST.pollT)clearInterval(TVCAST.pollT);
+  TVCAST.pollT=setInterval(tvCastPoll,250);tvCastPoll();tvCastWake();
+ }).catch(function(e){$('#tvRxStat').textContent=(e&&e.message)||'Code ungültig'});
+}
+function tvCastBootRx(){
+ document.body.classList.add('tvcast');document.documentElement.classList.add('tv');document.body.classList.add('tv');
+ S.tv=1;if(typeof tvApply==='function')tvApply();
+ var rx=$('#tvRx');if(rx)rx.hidden=false;
+ show('home');
+ var kept=null;try{kept=JSON.parse(sessionStorage.getItem('iw.tv.view')||'null')}catch(e){}
+ var code=Q.get('code')||Q.get('tvcode')||'';
+ if(kept&&kept.tok){TVCAST.viewTok=kept.tok;TVCAST.code=kept.code||'';if(!TVCAST.pollT)TVCAST.pollT=setInterval(tvCastPoll,250);tvCastPoll()}
+ else if(code)tvCastJoin(code);
+ var form=$('#tvRxForm');if(form)form.addEventListener('submit',function(e){e.preventDefault();tvCastJoin($('#tvRxCode').value)});
+ document.addEventListener('visibilitychange',function(){if(!document.hidden){tvCastWake();if(TVCAST.viewTok)tvCastPoll()}});
+}
+function tvCastBootHost(){
+ tvCastLoadSdk();
+ try{var kept=JSON.parse(sessionStorage.getItem('iw.tv.host')||'null');if(kept&&kept.tok){TVCAST.hostTok=kept.tok;TVCAST.code=kept.code||'';if(!TVCAST.timer)TVCAST.timer=setInterval(tvCastHostPush,250)}}catch(e){}
+ var btn=$('#castBtn');if(btn)btn.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();tvCastOpen()});
+ var pc=$('#pauseCast');if(pc)pc.addEventListener('click',function(e){e.preventDefault();tvCastOpen()});
+ var cl=$('#tvCastClose');if(cl)cl.addEventListener('click',tvCastHideDlg);
+ var en=$('#tvCastEnd');if(en)en.addEventListener('click',tvCastEndHost);
+ var pr=$('#tvCastPresent');if(pr)pr.addEventListener('click',function(){tvCastTryPresent().then(function(ok){if(!ok)tvCastStat('Präsentation hier nicht verfügbar. Code oder QR nutzen.')})});
+ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act="tvcast"]');if(!b)return;e.preventDefault();tvCastOpen()});
+ document.addEventListener('visibilitychange',function(){if(!document.hidden&&TVCAST.hostTok){tvCastWake();tvCastHostPush()}});
+}
+var _pauseTv=pause;pause=function(on){if(TVCAST.rx)return;_pauseTv(on)};
+var _endRideTv=endRide;endRide=function(keep){if(!TVCAST.rx&&TVCAST.hostTok)tvCastEndHost();_endRideTv(keep)};
+var _startRideTv=startRide;startRide=function(cfg){var r=_startRideTv(cfg);if(!TVCAST.rx&&TVCAST.hostTok){tvCastWake();tvCastHostPush()}return r};
+
+if(TVCAST.rx)tvCastBootRx();else tvCastBootHost();
+window.VT.tvCast={open:tvCastOpen,join:tvCastJoin,end:tvCastEndHost,state:function(){return TVCAST},apply:tvCastApplyLatest,isRx:function(){return TVCAST.rx}};
 </script>
 </body>
 </html>

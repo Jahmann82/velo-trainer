@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0f17">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https: wss: http:; font-src 'self' data:; media-src 'self' blob: data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https: wss: http:; font-src 'self' data:; media-src 'self' blob: data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.json">
@@ -28,6 +28,7 @@
 @@include css/09-startseite.css
 @@include css/10-details-strava.css
 @@include css/11-ride-hud.css
+@@include css/12-tv-cast.css
 </style>
 </head>
 <body>
@@ -37,7 +38,7 @@
  <div class="home">
   <div class="left">
    <h1>Indoor<span class="acc">Watt</span></h1>
-   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.17.11</b></p>
+   <p>Indoor-Training mit virtuellen Routen · <b style="color:#ff8a1f">v0.17.14</b></p>
    <div id="rideRecover" class="note" style="display:none" aria-live="polite"></div>
    <button class="big go" data-act="setup">▶ Fahrt starten</button>
    <button class="big" id="homeRepeat" style="display:none"></button>
@@ -272,10 +273,12 @@
  <div id="demoBar" role="group" aria-label="Demo-Steuerung"><span class="dl">DEMO</span><input type="range" id="demoSpd" min="10" max="50" step="1" value="25" aria-label="Tempo"><span class="dk" id="demoKmh">25 km/h</span><button id="demoPause" aria-label="Pause">⏸</button><button id="demoEnd" aria-label="Demo beenden">✕</button></div>
 <button id="hudFocusBtn" type="button" aria-label="Fokus-HUD" title="Fokus-HUD (H)" aria-pressed="false">👁</button>
 <button id="sndBtn" type="button" aria-label="Ton stumm/an" title="Ton stumm/an">🔊</button>
+<button id="castBtn" type="button" aria-label="Auf TV anzeigen" title="Auf TV anzeigen">📺</button>
  <div class="overlay" id="pause"><div class="card">
   <h1 style="font-size:2.4rem">Pause</h1>
   <div id="pauseStats" class="ps-card" aria-live="polite"></div>
   <button data-act="resume">▶ Weiter fahren</button>
+  <button type="button" data-act="tvcast" id="pauseCast">📺 Auf TV anzeigen</button>
   <button type="button" data-act="freetz" id="pauseTz">🎯 Zielzone: Aus</button>
   <button type="button" data-act="cam3d" id="pauseCam">📷 Kamera: Verfolger</button>
   <button data-act="woskip" id="woSkip">⏭ Intervall überspringen</button>
@@ -370,6 +373,37 @@
  </div>
 </div>
 
+<div id="tvCastDlg" role="dialog" aria-modal="true" aria-labelledby="tvCastTitle" hidden>
+ <div class="tv-cast-box">
+  <h2 id="tvCastTitle">Auf TV anzeigen</h2>
+  <p>Das Handy bleibt Steuerung und Sensor. Der Fernseher zeichnet die 3D-Fahrt selbst.</p>
+  <div class="tv-cast-code" id="tvCastCode">······</div>
+  <canvas id="tvCastQr" width="220" height="220" aria-label="QR-Code zur TV-Seite"></canvas>
+  <p class="tv-cast-url" id="tvCastUrl">https://indoorwatt.jahmann.ch/tv</p>
+  <p>Am TV im Browser <b>indoorwatt.jahmann.ch/tv</b> öffnen und den Code eingeben oder den QR scannen.</p>
+  <p class="tv-cast-note">Android-Bildschirmspiegelung (Google Home «Bildschirm streamen») geht auch, dann aber mit geringerer Schärfe.</p>
+  <p class="mut" id="tvCastStat">Warte auf den Fernseher …</p>
+  <div class="tv-cast-acts">
+   <button type="button" id="tvCastPresent">Chromecast / Präsentation</button>
+   <button type="button" id="tvCastEnd">TV-Sitzung beenden</button>
+   <button type="button" class="go" id="tvCastClose">Schliessen</button>
+  </div>
+ </div>
+</div>
+
+<div id="tvRx" hidden>
+ <div class="tv-rx-card">
+  <h1>IndoorWatt TV</h1>
+  <p id="tvRxLead">Code vom Handy eingeben oder QR scannen.</p>
+  <form id="tvRxForm">
+   <input id="tvRxCode" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Kopplungscode">
+   <button type="submit" class="go">Verbinden</button>
+  </form>
+  <p class="mut" id="tvRxStat"></p>
+ </div>
+</div>
+<div id="tvRxBanner" hidden></div>
+
 <div id="toast"></div>
 <div id="updBar"><span>Neue Version verfügbar</span><button id="updBtn" class="go">Neu laden</button></div>
 
@@ -421,6 +455,7 @@
 @@include js/34-gfx-geo.js
 @@include js/35-ride-hud.js
 @@include js/36-hr-mode.js
+@@include js/37-tv-cast.js
 </script>
 </body>
 </html>

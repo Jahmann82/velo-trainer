@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IndoorWatt TV</title>
+<script>
+(function(){
+  var q = location.search || '';
+  var path = location.pathname.replace(/\/tv\/?(index\.html)?$/i, '/');
+  location.replace(path + 'index.html?view=tv' + (q ? '&' + q.slice(1) : ''));
+})();
+</script>
+</head>
+<body>
+<p><a href="../index.html?view=tv">IndoorWatt TV öffnen</a></p>
+</body>
+</html>

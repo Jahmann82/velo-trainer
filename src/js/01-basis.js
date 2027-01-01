@@ -8,6 +8,8 @@ var $=function(s){return document.querySelector(s)}, $$=function(s){return Array
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function mod(a,n){return ((a%n)+n)%n}
 var Q=new URLSearchParams(location.search);
+/* v0.17.14: TV-Empfänger (/tv oder ?view=tv). ?tv=1 bleibt der bestehende grosse Anzeigemodus. */
+function tvCastIsRx(){try{var path=String(location.pathname||'').replace(/\/+$/,'');if(/\/tv$/i.test(path)||/\/tv\/index\.html$/i.test(path))return true;if(Q.get('view')==='tv')return true}catch(e){}return false}
 var DPR=Math.min(2,window.devicePixelRatio||1);
 var TS=parseFloat(Q.get('ts')||'1')||1; // Zeitraffer (nur Tests)
 

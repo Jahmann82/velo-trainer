@@ -2,7 +2,7 @@
 /* v0.16.61: nur noch 3D. Alte gespeicherte Einstellung «2D» (v3d=0) öffnet in 3D. */
 if(S.q3d==null)S.q3d=0;if(S.tv==null)S.tv=0;if(S.cam3d==null)S.cam3d=0;
 if(S.v3d!==1){S.v3d=1;try{saveS()}catch(e){}}
-if(Q.get('tv')==='1')S.tv=1;
+if(Q.get('tv')==='1'||(typeof tvCastIsRx==='function'&&tvCastIsRx()))S.tv=1;
 SETS.push({k:'q3d',l:'3D-Qualität',opts:['Auto','Niedrig','Hoch']},{k:'cam3d',l:'3D-Kamera',opts:['Verfolger','Hoch hinten']},{k:'tv',l:'TV-Modus (grosse Anzeige, Rand)',opts:['aus','ein']});
 var G={ok:null,gl:null,cv:null,chunks:{},rid:null,key:'',scale:1,range:400,spr:true,ema:16.7,slow:0,fast:0,last:0,fps:0,fpsN:0,fpsT:0,fail:false,lvl:0};
 var CH=8;

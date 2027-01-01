@@ -87,7 +87,7 @@ function rideEmptyTap1680(e){
  if(curScreen!=='ride'||!R||R.ended)return;
  if($('#pause')&&$('#pause').classList.contains('show'))return;
  var t=e.target;if(!t)return;
- if(t.closest&&t.closest('button,a,input,select,textarea,label,.tile,#touchbar,#hWo,#woList,#woListChip,#hBots,#demoBar,#sensWarn,#hudFocusBtn,#sndBtn,#profTg,#pause,#climbHud,#hTz,#hDur,#hNext,#prof,#mini'))return;
+ if(t.closest&&t.closest('button,a,input,select,textarea,label,.tile,#touchbar,#hWo,#woList,#woListChip,#hBots,#demoBar,#sensWarn,#hudFocusBtn,#sndBtn,#castBtn,#tvCastDlg,#tvRx,#profTg,#pause,#climbHud,#hTz,#hDur,#hNext,#prof,#mini'))return;
  /* Leere Mitte: Menü zeigen, Fahrt NICHT anhalten */
  if(t.id==='cv'||t.id==='ride'||(t.classList&&t.classList.contains('hud')&&!t.closest('.tile'))){
   var tb=$('#touchbar');
@@ -131,7 +131,8 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
 var last=performance.now(),uiN=0;
 setInterval(function(){var now=performance.now(),gap=(now-last)/1000,dt=Math.min(TS>1?.5:120,gap)*TS;last=now;if(R&&!R.ended&&(R.paused||R.cd>0)&&R.samples.length)R.gapAcc+=gap;if(gap>120&&R&&!R.ended&&!R.paused&&R.cd<=0){if(R.samples.length)R.gapAcc+=gap;pause(true);dt=0;toast('Pause – die App war länger im Hintergrund',3500)}simFeed(Math.min(dt,.5));
  if(R&&!R.ended){
-  if(R.cd>0&&!R.paused){var c0=Math.ceil(R.cd);R.cd-=dt;var c1=Math.ceil(R.cd);if(c1!==c0)beep(c1>0?660:990,c1>0?.12:.35);cdShow()}else if(!R.paused){var n=Math.ceil(dt/.1-1e-9)||1,h=dt/n;for(var i=0;i<n;i++)rideStep(h);trainerCtl();SIM15.t=performance.now();phys163()}}
+  if(typeof TVCAST!=='undefined'&&TVCAST.rx){if(typeof tvCastApplyLatest==='function')tvCastApplyLatest()}
+  else if(R.cd>0&&!R.paused){var c0=Math.ceil(R.cd);R.cd-=dt;var c1=Math.ceil(R.cd);if(c1!==c0)beep(c1>0?660:990,c1>0?.12:.35);cdShow()}else if(!R.paused){var n=Math.ceil(dt/.1-1e-9)||1,h=dt/n;for(var i=0;i<n;i++)rideStep(h);trainerCtl();SIM15.t=performance.now();phys163()}}
  if(++uiN%3===0){if(curScreen==='ride')updHUD();if(curScreen==='sensors')updSensorVals();if(uiN%15===0&&curScreen==='home')$('#homeChips').innerHTML=chips()}},100);
 var lastF=0,emaF=16.7;function frame(ts){FTS163=ts;var d=ts-lastF;lastF=ts;if(d>0&&d<200)emaF+=(d-emaF)*.05;if(curScreen==='ride'&&R){try{render()}catch(e){console.error(e)}}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);

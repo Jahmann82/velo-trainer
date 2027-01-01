@@ -10,9 +10,9 @@ function comMixed(u){return location.protocol==='https:'&&/^http:\/\//i.test(u)&
 function comCanSelfHost(){try{return (location.protocol==='http:'||location.protocol==='https:')&&!!location.origin&&location.origin!=='null'}catch(e){return false}}
 /* v0.16.116: Einladungspflicht, wenn die App vom Community-Server kommt (SERVE_APP) */
 function comServeApp(){if(COM.serveApp)return true;var c=comCfg();if(c.serveApp){COM.serveApp=true;return true}return false}
-function comNeedsGate(){return comServeApp()&&!comOn()}
+function comNeedsGate(){if(typeof tvCastIsRx==='function'&&tvCastIsRx())return false;return comServeApp()&&!comOn()}
 /* Bis Health-Probe: spekulativ sperren, wenn Origin Community sein könnte (kein kurzer Home-Flash) */
-function comMaybeGate(){if(comOn())return false;if(comNeedsGate())return true;var c=comCfg();return !!(!c.token&&!c.noSelf&&comCanSelfHost()&&!COM.selfChecked)}
+function comMaybeGate(){if(typeof tvCastIsRx==='function'&&tvCastIsRx())return false;if(comOn())return false;if(comNeedsGate())return true;var c=comCfg();return !!(!c.token&&!c.noSelf&&comCanSelfHost()&&!COM.selfChecked)}
 function comGateBackBtn(){var b=document.querySelector('#community [data-act="back"]');if(b)b.style.display=(comNeedsGate()||comMaybeGate())?'none':''}
 function comEnsureSelfUrl(){
  var c=comCfg();

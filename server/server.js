@@ -242,18 +242,66 @@ function main() {
 const fresh = adminToken();
 const RL = new Map();
 function limited(ip, key, max, win, peek) { const k = ip + '|' + key, t = now(); let a = (RL.get(k) || []).filter(x => t - x < win); if (a.length >= max) { RL.set(k, a); return true; } if (!peek) a.push(t); RL.set(k, a); return false; }
+/* v0.17.14: TV-Sitzungen nur im RAM – kein Schema, keine Fahrten anderer Nutzer */
+const TV_TTL = 8 * 3600e3, TV_IDLE = 30 * 60e3, TV_STALE = 8e3, TV_MAX = 80;
+const tvByHost = new Map(), tvCodes = new Map();
+function tvCode6() { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (const b of crypto.randomBytes(6)) s += a[b % a.length]; return s; }
+function tvNum(v, lo, hi) { v = +v; if (!Number.isFinite(v)) return lo; return Math.min(hi, Math.max(lo, v)); }
+function tvCleanState(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const bots = [];
+  if (Array.isArray(raw.bots)) for (const b of raw.bots.slice(0, 12)) {
+    if (!b || typeof b !== 'object') continue;
+    bots.push({ n: clean(b.n, 16), c: clean(b.c, 16), dist: tvNum(b.dist, -1e6, 1e6), p: tvNum(b.p, 0, 2500), v: tvNum(b.v, 0, 40) });
+  }
+  return {
+    route: clean(raw.route, 40) || 'coast',
+    mode: clean(raw.mode, 16) || 'free',
+    wo: clean(raw.wo, 40),
+    s: tvNum(raw.s, 0, 1e6), dist: tvNum(raw.dist, 0, 1e6), t: tvNum(raw.t, 0, 86400),
+    v: tvNum(raw.v, 0, 40), power: tvNum(raw.power, 0, 2500), cad: tvNum(raw.cad, 0, 250),
+    hr: tvNum(raw.hr, 0, 250), paused: !!raw.paused, ended: !!raw.ended,
+    seg: clean(raw.seg, 48), target: tvNum(raw.target, 0, 2500),
+    woI: Math.round(tvNum(raw.woI, 0, 80)), woT: tvNum(raw.woT, 0, 86400),
+    tod: clean(raw.tod, 16), wx: clean(raw.wx, 16), bots
+  };
+}
+function tvSweep(t) {
+  for (const [h, s] of tvByHost) {
+    if (!s || s.exp < t || (s.ended && t - s.hostSeen > 60e3) || t - s.hostSeen > TV_IDLE) {
+      tvByHost.delete(h); if (s && s.code) tvCodes.delete(s.code);
+    }
+  }
+}
+function tvCreate() {
+  tvSweep(now());
+  if (tvByHost.size >= TV_MAX) { const first = tvByHost.keys().next().value; const old = tvByHost.get(first); tvByHost.delete(first); if (old) tvCodes.delete(old.code); }
+  let code = tvCode6(); for (let i = 0; i < 8 && tvCodes.has(code); i++) code = tvCode6();
+  const hostTok = rnd(32), sess = { code, hostHash: sha(hostTok), viewHash: '', state: null, seq: 0, created: now(), exp: now() + TV_TTL, hostSeen: now(), viewSeen: 0, ended: false, hostTok };
+  tvByHost.set(sess.hostHash, sess); tvCodes.set(code, sess.hostHash);
+  return sess;
+}
+function tvByCode(code) { const h = tvCodes.get(code); return h ? tvByHost.get(h) : null; }
+function tvHost(req) { const t = bearer(req); if (!t || t.length < 16 || t.length > 200) return null; const s = tvByHost.get(sha(t)); if (!s || s.exp < now()) return null; return s; }
+function tvView(req) {
+  const t = bearer(req); if (!t || t.length < 16 || t.length > 200) return null;
+  const h = sha(t);
+  for (const s of tvByHost.values()) if (s.viewHash && eqHash(s.viewHash, h) && s.exp >= now()) return s;
+  return null;
+}
 setInterval(() => {
   const t = now();
   for (const [k, a] of RL) if (!a.length || t - a[a.length - 1] > 3600e3) RL.delete(k);
   for (const [h, s] of opsSessions) if (!s || s.exp < t) opsSessions.delete(h);
   db.prepare('DELETE FROM pairings WHERE expires < ?').run(t - 3600e3);
+  tvSweep(t);
   db.prepare('DELETE FROM recoveries WHERE (used_at IS NOT NULL AND used_at < ?) OR expires < ?').run(t - 7 * 864e5, t - 7 * 864e5);
   db.prepare('DELETE FROM strava_states WHERE expires < ?').run(t);
   for (const [k, v] of stravaPending) if (v.expires < t) stravaPending.delete(k);
 }, 600e3).unref();
 
 // v0.16.47: Sicherheits-Header für alle Antworten (App, API, 404)
-const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https: wss: http:; font-src 'self' data:; media-src 'self' blob: data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https: wss: http:; font-src 'self' data:; media-src 'self' blob: data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 const SEC_HEADERS = { 'Content-Security-Policy': CSP, 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=(self), bluetooth=(self)' };
 function send(res, status, obj) { res.writeHead(status, Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, SEC_HEADERS)); res.end(JSON.stringify(obj)); }
 function redirect(res, loc) { res.writeHead(302, Object.assign({ Location: loc, 'Cache-Control': 'no-store' }, SEC_HEADERS)); res.end(); }
@@ -384,13 +432,15 @@ const MIME = {
   '.ktx2': 'application/octet-stream', '.gltf': 'model/gltf+json', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream',
   '.md': 'text/markdown; charset=utf-8', '.sh': 'text/plain; charset=utf-8'
 };
-const STATIC = new Set(['index.html', 'sw.js', 'manifest.json', 'INSTALL.md', 'README.md', 'CHANGELOG.md', 'icons/icon-192.png', 'icons/icon-512.png', 'vendor/three.module.min.js']);
+const STATIC = new Set(['index.html', 'sw.js', 'manifest.json', 'INSTALL.md', 'README.md', 'CHANGELOG.md', 'icons/icon-192.png', 'icons/icon-512.png', 'vendor/three.module.min.js', 'tv/index.html']);
 /* Gfx-Assets / Three.js-Addons: Prefix + sichere Endung, kein freies Dateisystem */
 const STATIC_PREFIX = ['assets/', 'vendor/jsm/'];
 const STATIC_EXT = new Set(['.js', '.mjs', '.json', '.png', '.jpg', '.jpeg', '.webp', '.ktx2', '.gltf', '.glb', '.bin']);
 function serveStatic(req, res, p) {
   let f; try { f = decodeURIComponent(p); } catch (e) { return send(res, 400, { error: 'Ungültige Anfrage' }); }
   if (f === '/' || f === '') f = '/index.html';
+  /* v0.17.14: TV-Empfänger – gleiche App, Client erkennt /tv */
+  if (f === '/tv' || f === '/tv/') f = '/index.html';
   f = f.replace(/^\//, '');
   if (!f || f.includes('\0') || /\\/.test(f)) { res.writeHead(404, SEC_HEADERS); return res.end('Nicht gefunden'); }
   /* Nur POSIX-Normalisierung; Traversal und absolute Pfade ablehnen */
@@ -421,9 +471,60 @@ const server = http.createServer(async (req, res) => {
     if (!p.startsWith('/api/')) { if (SERVE_APP && req.method === 'GET') return serveStatic(req, res, p); res.writeHead(404); return res.end('Nicht gefunden'); }
     if (!cors(req, res)) return send(res, 403, { error: 'Origin nicht erlaubt' });
     if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
-    if (limited(ip, 'all', 600, 60e3)) return send(res, 429, { error: 'Zu viele Anfragen' });
+    /* TV-Sync läuft mehrmals pro Sekunde – eigenes Limit, nicht das Community-Kontingent */
+    if (p.startsWith('/api/tv/')) {
+      if (p === '/api/tv/push' || p === '/api/tv/poll' || p === '/api/tv/beat') {
+        if (limited(ip, 'tvlive', 1800, 60e3)) return send(res, 429, { error: 'Zu viele Anfragen' });
+      } else if (limited(ip, 'all', 600, 60e3)) return send(res, 429, { error: 'Zu viele Anfragen' });
+    } else if (limited(ip, 'all', 600, 60e3)) return send(res, 429, { error: 'Zu viele Anfragen' });
 
-    if (p === '/api/health') return send(res, 200, { ok: true, app: 'indoorwatt-community', users: userCount(), max: MAX_USERS, serveApp: SERVE_APP, serverdaten: OPS_ENABLED });
+    if (p === '/api/health') return send(res, 200, { ok: true, app: 'indoorwatt-community', users: userCount(), max: MAX_USERS, serveApp: SERVE_APP, serverdaten: OPS_ENABLED, tv: true });
+
+    /* v0.17.14: ephemere TV-Kopplung – nur im Speicher, keine Nutzerdaten, Token-Hashes */
+    if (p === '/api/tv/create' && req.method === 'POST') {
+      if (limited(ip, 'tvcreate', 20, 10 * 60e3)) return send(res, 429, { error: 'Zu viele Versuche' });
+      const b = await body(req); if (!onlyKeys(b, [])) return send(res, 403, { error: 'Unzulässige Felder' });
+      const sess = tvCreate(), hostToken = sess.hostTok; delete sess.hostTok;
+      return send(res, 200, { code: sess.code, hostToken, expiresIn: TV_TTL, pollMs: 250 });
+    }
+    if (p === '/api/tv/join' && req.method === 'POST') {
+      if (limited(ip, 'tvjoin', 30, 10 * 60e3)) return send(res, 429, { error: 'Zu viele Versuche' });
+      const b = await body(req); if (!onlyKeys(b, ['code'])) return send(res, 403, { error: 'Unzulässige Felder' });
+      const code = String(b.code == null ? '' : b.code).trim().toUpperCase().replace(/[^A-Z2-9]/g, '').slice(0, 8);
+      const sess = tvByCode(code);
+      if (!sess || sess.ended || sess.exp < now()) return send(res, 404, { error: 'Code ungültig oder abgelaufen' });
+      const viewTok = rnd(32);
+      sess.viewHash = sha(viewTok); sess.viewSeen = now();
+      return send(res, 200, { viewToken: viewTok, expiresIn: Math.max(0, sess.exp - now()), pollMs: 250 });
+    }
+    if (p === '/api/tv/push' && req.method === 'POST') {
+      const sess = tvHost(req); if (!sess) return send(res, 401, { error: 'Nicht angemeldet' });
+      const b = await body(req, 16000); if (!onlyKeys(b, ['state'])) return send(res, 403, { error: 'Unzulässige Felder' });
+      const st = tvCleanState(b.state); if (!st) return send(res, 400, { error: 'Ungültiger Zustand' });
+      sess.state = st; sess.seq++; sess.hostSeen = now(); sess.exp = Math.max(sess.exp, now() + TV_IDLE);
+      return send(res, 200, { ok: true, seq: sess.seq, viewers: sess.viewHash ? 1 : 0 });
+    }
+    if (p === '/api/tv/poll' && req.method === 'GET') {
+      const sess = tvView(req); if (!sess) return send(res, 401, { error: 'Nicht angemeldet' });
+      sess.viewSeen = now();
+      const since = Math.max(0, Math.floor(+url.searchParams.get('since') || 0));
+      const hostAlive = now() - sess.hostSeen < TV_STALE;
+      if (sess.ended) return send(res, 200, { seq: sess.seq, ended: true, hostAlive: false, state: null });
+      if (sess.seq <= since) return send(res, 200, { seq: sess.seq, ended: false, hostAlive, state: null });
+      return send(res, 200, { seq: sess.seq, ended: false, hostAlive, state: sess.state });
+    }
+    if (p === '/api/tv/beat' && req.method === 'POST') {
+      const host = tvHost(req), view = host ? null : tvView(req);
+      const sess = host || view; if (!sess) return send(res, 401, { error: 'Nicht angemeldet' });
+      if (host) sess.hostSeen = now(); else sess.viewSeen = now();
+      sess.exp = Math.max(sess.exp, now() + TV_IDLE);
+      return send(res, 200, { ok: true, ended: !!sess.ended, hostAlive: now() - sess.hostSeen < TV_STALE, viewers: sess.viewHash ? 1 : 0 });
+    }
+    if (p === '/api/tv/end' && req.method === 'POST') {
+      const sess = tvHost(req); if (!sess) return send(res, 401, { error: 'Nicht angemeldet' });
+      sess.ended = true; sess.state = null; sess.seq++; sess.hostSeen = now();
+      return send(res, 200, { ok: true });
+    }
 
     /* v0.16.117: Betreiber-Zugang Serverdaten – getrennt von Community-Admin (/api/admin) */
     if (p.startsWith('/api/serverdaten')) {

@@ -4,6 +4,10 @@
 
 Indoor-Velo-App im Zwift-Stil, Singleplayer mit Bots. Eine einzige App-Datei (index.html), installierbar als App (PWA) auf Handy und PC, läuft offline.
 
+## Fahrt auf dem Fernseher (Cast)
+
+Am Handy während der Fahrt Pause → **Auf TV anzeigen**. Der Fernseher öffnet `https://indoorwatt.jahmann.ch/tv`, gibt den Code ein oder scannt den QR. Die 3D-Ansicht läuft lokal auf dem TV, das Handy bleibt Steuerung und Sensor. Details und die optionale Cast-Registrierung: [docs/CAST.md](docs/CAST.md).
+
 ## Installieren als App (Handy & PC)
 
 Link: **https://indoorwatt.jahmann.ch/**

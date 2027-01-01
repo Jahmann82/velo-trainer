@@ -1,7 +1,7 @@
 /* ---------- Datenquellen ---------- */
 var SRC={power:{},cad:{},hr:{}};
-var PRIO={power:['cp','ftms','sim'],cad:['cp','csc','ftms','sim'],hr:['hrm','ftms','sim']};
-var SRCNAME={cp:'Powermeter',ftms:'Trainer',sim:'Simulator',csc:'Kadenzsensor',hrm:'Pulsgurt'};
+var PRIO={power:['tv','cp','ftms','sim'],cad:['tv','cp','csc','ftms','sim'],hr:['tv','hrm','ftms','sim']};
+var SRCNAME={cp:'Powermeter',ftms:'Trainer',sim:'Simulator',csc:'Kadenzsensor',hrm:'Pulsgurt',tv:'TV'};
 function feed(kind,src,v){SRC[kind][src]={v:v,t:performance.now()}}
 function cur(kind){var now=performance.now(),l=PRIO[kind];for(var i=0;i<l.length;i++){var e=SRC[kind][l[i]];if(e&&now-e.t<3000)return{v:e.v,src:l[i]}}return{v:0,src:''}}
 
