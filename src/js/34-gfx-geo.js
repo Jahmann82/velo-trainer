@@ -407,12 +407,16 @@ function geoMats(){
    Die Materialfarben aus 32/33 werden beim Bau in die Ecken gerechnet; pro Pixel bleibt eine Detailstruktur. */
 var GEO_PROP_VS='attribute vec3 aP;attribute vec3 aC;attribute vec4 aT;uniform mat4 uM;uniform mat4 uVP;uniform vec3 uCam;uniform float uDark;'
 +GEO_COMMON+GEO_PROJ
-+'varying vec3 vC;varying vec3 vT;varying vec3 vW;varying vec2 vF;'
-+'void main(){vec3 w=(uM*vec4(aP,1.0)).xyz;float d=length(w);vW=w+uCam;vC=aC*uDark;vT=aT.xyz;vF=vec2(d,hazeF(d,vW.y));gl_Position=proj(w);}';
-var GEO_PROP_HEAD=GEO_PREC+'varying vec3 vC;varying vec3 vT;varying vec3 vW;varying vec2 vF;uniform sampler2D uDet;'+GEO_COMMON+GEO_SHADOW+GEO_DITH+'uniform float uFade;uniform vec2 uLod;';
++'varying vec3 vC;varying vec4 vT;varying vec3 vW;varying vec2 vF;'
++'void main(){vec3 w=(uM*vec4(aP,1.0)).xyz;float d=length(w);vW=w+uCam;vC=aC*uDark;vT=aT;vF=vec2(d,hazeF(d,vW.y));gl_Position=proj(w);}';
+var GEO_PROP_HEAD=GEO_PREC+'varying vec3 vC;varying vec4 vT;varying vec3 vW;varying vec2 vF;uniform sampler2D uDet;uniform sampler2D uCob;uniform vec3 uCobAvg;'+GEO_COMMON+GEO_SHADOW+GEO_DITH+'uniform float uFade;uniform vec2 uLod;';
 var GEO_PROP_BODY=' vec2 q=mix(vW.xz*mix(0.8,0.5,vT.y),vec2((vW.x+vW.z)*0.45,vW.y*0.6),vT.z);vec3 t=texture2D(uDet,q).rgb;'
 +' float g=mix(t.r,t.g,vT.y);float fade=1.0-smoothstep(60.0,260.0,vF.x);'
 +' vec3 c=vC*mix(1.0,0.2+g*1.6,vT.x*fade);'
++' if(vT.w>0.5){vec2 uv=vW.xz*0.625;vec3 cob=texture2D(uCob,uv).rgb;'
++'  float fw=max(fwidth(uv.x),fwidth(uv.y));float det=1.0-smoothstep(0.018,0.11,fw);'
++'  float df=1.0-smoothstep(14.0,52.0,vF.x);'
++'  c=mix(uCobAvg,cob,det*df);}'
 +' c*=mix(1.0,shadAt(vW),0.8);c=mix(c,uHz,vF.y);gl_FragColor=vec4(srgb(aces(c)),1.0);}';
 function geoInvAces(y){y=Math.min(y,.98);var a=2.51-2.43*y,b=.03-.59*y,c=-.14*y;return (-b+Math.sqrt(Math.max(b*b-4*a*c,0)))/(2*a)}
 /* Detailatlas: R Asphalt/Wand, G Kies */
@@ -430,10 +434,10 @@ function geoPropBuf(A,see){
  var n=A.length/7,O=new Float32Array(n*10),cache={};
  for(var v=0;v<n;v++){var s=v*7,o=v*10,r=A[s+3],g=A[s+4],b=A[s+5],m=A[s+6],key=r+','+g+','+b+','+m,C=cache[key];
   if(!C)C=cache[key]=geoPropCol(r,g,b,m,see);
-  O[o]=A[s];O[o+1]=A[s+1];O[o+2]=A[s+2];O[o+3]=C[0];O[o+4]=C[1];O[o+5]=C[2];O[o+6]=C[3];O[o+7]=C[4];O[o+8]=C[5];O[o+9]=0}
+  O[o]=A[s];O[o+1]=A[s+1];O[o+2]=A[s+2];O[o+3]=C[0];O[o+4]=C[1];O[o+5]=C[2];O[o+6]=C[3];O[o+7]=C[4];O[o+8]=C[5];O[o+9]=C[6]||0}
  return {geo:t3Geo(O,10,[['aP',3],['aC',3],['aT',4]]),n:n}}
 function geoPropCol(r,g,b,m,see){
- var lum=.3*r+.59*g+.11*b,c=[r,g,b],own=0,flat=0,vert=0,amp=0,grv=0,gr=g-Math.max(r,b);
+ var lum=.3*r+.59*g+.11*b,c=[r,g,b],own=0,flat=0,vert=0,amp=0,grv=0,cob=0,gr=g-Math.max(r,b);
  var mix=function(a,bb,t){return [a[0]+(bb[0]-a[0])*t,a[1]+(bb[1]-a[1])*t,a[2]+(bb[2]-a[2])*t]},mul=function(a,bb){return [a[0]*bb[0],a[1]*bb[1],a[2]*bb[2]]};
  if(m>=.95){flat=1;c=lum>.82?[1.45,1.45,1.45]:mul(c,[1.22,1.12,.95]);m=-1}
  else if(m<.05){if(gr>.045)m=.22;else if(lum<.46&&b>=r*.92)m=.12;else if(lum>.78&&Math.abs(r-g)<.08)m=.92;else if(lum>.42&&Math.abs(r-g)<.08)m=.87;else if(r>g*1.15&&r>.35&&g<.55)m=.42;else if(r>.4&&g>.3&&b<.35)m=.62;else if(lum>.35)m=.52}
@@ -441,6 +445,7 @@ function geoPropCol(r,g,b,m,see){
  var L=function(a,bb,t){return a+(bb-a)*t};
  if(m>.35&&m<.37){own=1;c=sh([.56,.51,.44],1.15*r);amp=1;grv=1}
  else if(m>.75&&m<.77){own=1;c=sh(c,.99)}
+ else if(m>.14&&m<.16){cob=1;c=sh(mix([.55,.52,.48],[.40,.38,.35],.35),L(.95,1.1,lum));amp=1.05;grv=.45}
  else if(m>.08&&m<.18){c=see?sh(mix([.52,.53,.54],[.353,.349,.311],.78),L(1.05,1.32,lum)*1.18):sh(mix([.38,.39,.4],[.285,.281,.253],.72),L(.92,1.12,lum)*1.1);amp=.9}
  else if(m>.18&&m<.28){c=sh(mix(c,[.073,.183,.024],.92),L(.88,1.15,lum));amp=.6;grv=1}
  else if(m>.38&&m<.48){c=sh(mul([.163,.136,.089],[1.25,.92,.78]),1.03);amp=.5}
@@ -453,13 +458,14 @@ function geoPropCol(r,g,b,m,see){
  c=sh(c,own?dk:lit);
  var k=flat?.42:.78;
  var out=c.map(function(v){var o=clamp(v/(v+k),0,1);return geoInvAces(o*o)});
- return [out[0],out[1],out[2],amp,grv,vert]}
+ return [out[0],out[1],out[2],amp,grv,vert,cob]}
 function geoPatchProps(){
  if(GEO.prop)return;
- var det=GEO.detT=geoDetTex();
- function mk(pre){return t3Mat(GEO_PROP_VS,GEO_PROP_HEAD+'void main(){'+pre+GEO_PROP_BODY,t3Uni(geoUni().concat([['uM',m4()],['uVP',m4()],['uCam',[0,0,0]],['uDark',1],['uDet',det],['uShad',GEO.none],['uShBox',[0,0,1]],['uFade',1],['uLod',[GEO_LOD0,GEO_LOD1]]])))}
+ var det=GEO.detT=geoDetTex(),cob=(typeof roadCobTex==='function'&&roadCobTex())||det;
+ var cobAvg=(typeof ROAD_COB_AVG!=='undefined'&&ROAD_COB_AVG)||[0.50,0.47,0.43];
+ function mk(pre){return t3Mat(GEO_PROP_VS,GEO_PROP_HEAD+'void main(){'+pre+GEO_PROP_BODY,t3Uni(geoUni().concat([['uM',m4()],['uVP',m4()],['uCam',[0,0,0]],['uDark',1],['uDet',det],['uCob',cob],['uCobAvg',cobAvg],['uShad',GEO.none],['uShBox',[0,0,1]],['uFade',1],['uLod',[GEO_LOD0,GEO_LOD1]]])))}
  /* Strasse läuft stufenlos in die Fernfarbe aus, Häuser in Impostors */
- GEO.prop={main:mk(''),fade:mk('if(dith()>uFade)discard;'),lod:mk('float dz=dith();if(dz>uFade||dz<smoothstep(uLod.x,uLod.y,vF.x))discard;')};
+ GEO.prop={main:t3ToGlsl3(mk('')),fade:t3ToGlsl3(mk('if(dith()>uFade)discard;')),lod:t3ToGlsl3(mk('float dz=dith();if(dz>uFade||dz<smoothstep(uLod.x,uLod.y,vF.x))discard;'))};
  GEO.prop.lite=t3Mat('attribute vec3 aP;attribute vec3 aC;uniform mat4 uM;uniform mat4 uVP;uniform vec3 uCam;uniform float uDark;'+GEO_COMMON+GEO_PROJ
   +'varying vec3 vC;void main(){vec3 w=(uM*vec4(aP,1.0)).xyz;vC=srgb(aces(mix(aC*uDark,uHz,hazeF(length(w),w.y+uCam.y))));gl_Position=proj(w);}',
   GEO_PREC+'varying vec3 vC;void main(){gl_FragColor=vec4(vC,1.0);}',
@@ -922,13 +928,14 @@ function geoSecJob(W,s){
  return function(){
   if(T&&!T.img){geoOrtho(D,T);if(!T.bad)return null;T=geoOwner(D,C0[0],C0[2],T.L+1);return null}
   var A=sec.A,end=Math.min(i1,k+6);
-  if(stage===0){for(;k<end;k++){var i=k,j=i+1;
+  if(stage===0){for(;k<end;k++){var i=k,j=i+1,mk=typeof roadMarkAt==='function'?roadMarkAt(r,i):((r.roadHalf&&r.roadHalf[i]<2.5)?1:2);
+    var matR=typeof roadMatAt==='function'?roadMatAt(r,i):MAT_ROAD,rdI=typeof roadTintAt==='function'?roadTintAt(r,i,rd):rd;
     for(var sd=-1;sd<=1;sd+=2){var R0=gfxGpxAlpRow(r,i,sd),R1=gfxGpxAlpRow(r,j,sd);
      for(var q=0;q<8;q++){var a=L(R0[q]),b=L(R0[q+1]),c=L(R1[q+1]),d=L(R1[q]);bodenQuad(sec.B,a,b,c,d);
-      if(q<4)qd(A,a,b,c,d,q===0?rd:[1,1,1],q===0?MAT_ROAD:MAT_GRAVEL);
+      if(q<4)qd(A,a,b,c,d,q===0?rdI:[1,1,1],q===0?matR:MAT_GRAVEL);
       else{var qa=sv(i,sd,q),qb=sv(i,sd,q+1),qc=sv(j,sd,q+1),qd2=sv(j,sd,q);if(sd<0)sec.sh.push(qa,qb,qc,qa,qc,qd2);else sec.sh.push(qa,qc,qb,qa,qd2,qc)}}
-     qd(A,P(i,sd*2.86,.03),P(i,sd*3.04,.03),P(j,sd*3.04,.03),P(j,sd*2.86,.03),[1,1,1],.99)}
-    if(i%2===0&&!(r.roadHalf&&r.roadHalf[i]<2.3)){var c0=P(i,-.08,.03),c1=P(i,.08,.03),c2=P(j,.08,.03),c4=P(j,-.08,.03);qd(A,c0,c1,geoMix3(c1,c2,.6),geoMix3(c0,c4,.6),[1,1,1],.99)}
+     if(mk>=1)qd(A,P(i,sd*2.86,.03),P(i,sd*3.04,.03),P(j,sd*3.04,.03),P(j,sd*2.86,.03),[1,1,1],.99)}
+    if(mk>=2&&i%2===0){var c0=P(i,-.08,.03),c1=P(i,.08,.03),c2=P(j,.08,.03),c4=P(j,-.08,.03);qd(A,c0,c1,geoMix3(c1,c2,.6),geoMix3(c0,c4,.6),[1,1,1],.99)}
     if(isGfxGpxGotthard(r))geoHairpinWall(A,r,i,j,O)}
    if(k>=i1){stage=1;k=i0}return false}
   A=sec.ob||(sec.ob=[]);
@@ -950,7 +957,8 @@ function geoSecJob(W,s){
 function geoRoadLo(r,i0,i1,O,rd){var A=[];
  function P(i,o){var C=rpos(r,i),R0=rright(r,i);o*=gfxGpxAlpK(r,i,o);return [C[0]+R0[0]*o-O[0],C[1]-O[1]+.02,C[2]+R0[2]*o-O[2]]}
  for(var i=i0;i<i1;i+=4){var j=Math.min(i1,i+4);
-  qd(A,P(i,-3.1),P(i,3.1),P(j,3.1),P(j,-3.1),rd,MAT_ROAD);
+  var matR=typeof roadMatAt==='function'?roadMatAt(r,i):MAT_ROAD,rdI=typeof roadTintAt==='function'?roadTintAt(r,i,rd):rd;
+  qd(A,P(i,-3.1),P(i,3.1),P(j,3.1),P(j,-3.1),rdI,matR);
   qd(A,P(i,-4.4),P(i,-3.1),P(j,-3.1),P(j,-4.4),[1,1,1],MAT_GRAVEL);qd(A,P(i,3.1),P(i,4.4),P(j,4.4),P(j,3.1),[1,1,1],MAT_GRAVEL)}
  return A}
 function geoMix3(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]}

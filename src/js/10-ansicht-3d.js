@@ -65,6 +65,12 @@ function glInit(){if(G.ok!==null)return G.ok;if(T3.st!==2){t3Load();if(T3.st===3
  catch(e){console.warn('3D',e);dlog('3D-Fehler: '+(e&&e.message));if(c&&c.parentNode&&!G.R)c.parentNode.removeChild(c);G.ok=false}return G.ok}
 function t3Mat(vs,fs,uni,o){var TH=window.THREE,m=new TH.RawShaderMaterial({vertexShader:vs,fragmentShader:fs,uniforms:uni,side:TH.DoubleSide});o=o||{};
  if(o.blend){m.transparent=true;m.depthWrite=false;m.blending=TH.NormalBlending}if(o.noDepth){m.depthTest=false;m.depthWrite=false}return m}
+/* WebGL2: RawShader sonst GLSL1, dort gibt es kein fwidth. Nur Shader mit Ableitungen umstellen. */
+function t3ToGlsl3(m){var TH=window.THREE;if(!m||!TH)return m;m.glslVersion=TH.GLSL3;
+ m.vertexShader=String(m.vertexShader).replace(/\battribute\b/g,'in').replace(/\bvarying\b/g,'out').replace(/\btexture2D\b/g,'texture');
+ var fs=String(m.fragmentShader).replace(/\bvarying\b/g,'in').replace(/\btexture2D\b/g,'texture').replace(/\bgl_FragColor\b/g,'pc_fragColor');
+ if(fs.indexOf('out highp vec4 pc_fragColor')<0)fs=fs.replace(/#endif\n/,'#endif\nout highp vec4 pc_fragColor;\n');
+ m.fragmentShader=fs;m.needsUpdate=true;return m}
 function t3Uni(L){var o={};L.forEach(function(k){o[k[0]]={value:k[1]}});return o}
 function t3Mats(){var I=m4(),z=[0,0,0];function mu(){return t3Uni([['uM',I],['uVP',I],['uTint',[1,1,1]],['uFog',z],['uFogR',[0,1]],['uFogMax',1],['uA',1],['uDark',1],['uCam',z],['uTex',0]])}
  T3.mats.main=t3Mat(VS,FS,mu());T3.mats.ghost=t3Mat(VS,FS,mu(),{blend:1});T3.mats.flat=t3Mat(VS,FS,mu(),{noDepth:1});

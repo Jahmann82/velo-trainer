@@ -1,5 +1,7 @@
 // v0.16.144: Jedes Strassen-Vertex der Gotthard-Strecke liegt auf GPX-Höhe und Terrain.
+// Asphalt (MAT_ROAD) und Pflaster (MAT_COBBLE) zählen beide als Fahrbahn.
 // Abweichung über 1 m = FAIL. Gezeichnet wird die Strasse nur dort, wo darunter Gelände steht.
+// v0.17.19: Tremola-Fernfeld (Phone dpr 2) darf nicht körniger sein als Asphalt.
 // Mit Geodaten: Abschnitte aus GEO.W.secs; Terrain = DEM+GPX-Blend (wie geoRoadH), abschnittslokal gegen Kehren-Verwechslung.
 const { launch, sleep } = require('./lib-cdp');
 const fs = require('fs'), path = require('path'), http = require('http');
@@ -40,7 +42,8 @@ const ok = (c, m, i) => { n++; if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL
   window.__roadCheck=function(r,i0,i1,A,O,st,label){
     var seen={};
     for(var v=0;v<A.length;v+=7){var m=A[v+6];
-      var isRoad=Math.abs(m-MAT_ROAD)<1e-3,isGravel=Math.abs(m-MAT_GRAVEL)<1e-3,isLine=Math.abs(m-.99)<1e-3&&A[v+3]===1&&A[v+4]===1&&A[v+5]===1;
+      var cobMat=(typeof MAT_COBBLE!=='undefined')?MAT_COBBLE:.15;
+      var isRoad=Math.abs(m-MAT_ROAD)<1e-3||Math.abs(m-cobMat)<1e-3,isGravel=Math.abs(m-MAT_GRAVEL)<1e-3,isLine=Math.abs(m-.99)<1e-3&&A[v+3]===1&&A[v+4]===1&&A[v+5]===1;
       if(!isRoad&&!isGravel&&!isLine)continue;
       var x=A[v]+O[0],y=A[v+1]+O[1],z=A[v+2]+O[2];st.n++;if(isRoad)st.road++;
       if(!(isFinite(x)&&isFinite(y)&&isFinite(z))){st.nan++;st.bad.push({km:label,nan:1});continue}
@@ -60,7 +63,8 @@ const ok = (c, m, i) => { n++; if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL
   await b.ev(`(function(){
     window.__allSecs={};
     var _pb=geoPropBuf;window.__geoPropBuf=_pb;
-    geoPropBuf=function(A,see){var o=_pb(A,see);if(A&&A.length>200){for(var i=6;i<A.length;i+=7)if(Math.abs(A[i]-MAT_ROAD)<1e-3){o._roadA=A.slice();break}}return o};
+    var cobMat=(typeof MAT_COBBLE!=='undefined')?MAT_COBBLE:.15;
+    geoPropBuf=function(A,see){var o=_pb(A,see);if(A&&A.length>200){for(var i=6;i<A.length;i+=7)if(Math.abs(A[i]-MAT_ROAD)<1e-3||Math.abs(A[i]-cobMat)<1e-3){o._roadA=A.slice();break}}return o};
     window.__snapSecs=function(){var W=GEO.W;if(!W)return 0;var n=0;W.secs.forEach(function(sec,s){
       if(__allSecs[s]||!sec.buf||!sec.buf._roadA)return;
       __allSecs[s]={i0:sec.i0,i1:sec.i1,o:sec.o.slice?sec.o.slice():[sec.o[0],sec.o[1],sec.o[2]],A:sec.buf._roadA};n++});return n};
@@ -155,13 +159,56 @@ const ok = (c, m, i) => { n++; if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL
     ok(v.far > 200 && v.far < 3200, 'km ' + v.km + ': Strasse reicht bis in den Dunst und nicht darüber (' + v.far + ' m)', v.far);
   }
 
+  /* Fernfeld: Pflaster auf der Tremola darf nicht körniger sein als Asphalt (Phone dpr 2). */
+  await b.size(390, 844, 2, true);
+  await sleep(200);
+  async function settleRoad(dist) {
+    await b.ev('R.dist=' + dist + ';R.s=' + dist + ';R.prevS=' + dist + ';R.v=0;G.cam=null;if(GEO.W){GEO.W.at=-1e9;GEO.W.ready=true;geoPlan(GEO.W,true)}true');
+    for (let i = 0; i < 24; i++) {
+      const st = await b.ev('(function(){var W=GEO.W;R.v=0;if(typeof geoWork==="function")geoWork(80);render3d();return {ahead:W?geoAheadM():0,jobs:W?W.jobs.length:0}})()');
+      if (st.ahead > 280 && st.jobs < 4) break;
+      await sleep(20);
+    }
+    await b.ev('R.v=0;R.dist=' + dist + ';R.s=' + dist + ';render3d();true');
+  }
+  const bandJs = `(function(){
+    render3d();
+    var gl=G.gl,cv=G.cv,w=cv.width,h=cv.height,buf=new Uint8Array(w*h*4);
+    gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,buf);
+    function lumAt(x,y){var i=((h-1-y)*w+x)*4;return (0.3*buf[i]+0.59*buf[i+1]+0.11*buf[i+2])/255}
+    function roadish(x,y){var i=((h-1-y)*w+x)*4,r=buf[i],g=buf[i+1],b=buf[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b),sat=mx?(mx-mn)/mx:0,lum=(0.3*r+0.59*g+0.11*b)/255;return sat<=0.28&&lum>=0.12&&lum<=0.82}
+    var x0=Math.floor(w*0.36),x1=Math.floor(w*0.64),ya=Math.floor(h*0.46),yb=Math.floor(h*0.58);
+    var n=0,hf=0,hn=0,x,y,lum;
+    for(y=ya;y<yb;y++)for(x=x0;x<x1;x++){
+      if(!roadish(x,y)) continue;
+      lum=lumAt(x,y); n++;
+      if(x+1<x1&&roadish(x+1,y)){hf+=Math.abs(lum-lumAt(x+1,y));hn++}
+      if(y+1<yb&&roadish(x,y+1)){hf+=Math.abs(lum-lumAt(x,y+1));hn++}
+    }
+    var i=Math.min(R.route.n-1,Math.floor((R.dist||0)/SEG));
+    return {w:w,h:h,dpr:window.devicePixelRatio||1,km:+((R.dist||0)/1000).toFixed(2),surf:roadSurfAt(R.route,i),
+      n:n,hf:+(hn?hf/hn:0).toFixed(4),
+      cob:!!(GEO.prop&&GEO.prop.main&&GEO.prop.main.uniforms&&GEO.prop.main.uniforms.uCob&&GEO.prop.main.uniforms.uCob.value&&GEO.prop.main.uniforms.uCob.value.generateMipmaps)};
+  })()`;
+  await settleRoad(17000);
+  const cobFar = await b.ev(bandJs);
+  await settleRoad(19000);
+  const aspFar = await b.ev(bandJs);
+  console.log('cobble far-field', JSON.stringify({ cobFar, aspFar }));
+  ok(cobFar.surf === 1 && aspFar.surf === 0, 'Fernfeld-Proben: km 17 Pflaster, km 19 Asphalt', { cob: cobFar.surf, asp: aspFar.surf });
+  ok(cobFar.dpr >= 2 && cobFar.w >= 780 && cobFar.cob, 'Phone dpr 2, Pflastertextur mit Mipmaps', cobFar);
+  ok(cobFar.n > 80 && aspFar.n > 80, 'genug Fahrbahnpixel im Fernfeld', { cob: cobFar.n, asp: aspFar.n });
+  ok(cobFar.hf <= aspFar.hf * 1.45 + 0.006, 'Tremola-Fernfeld nicht körniger als Asphalt', { cob: cobFar.hf, asp: aspFar.hf });
+  await b.size(640, 360, 1, false);
+
   await b.ev('(function(){if(window.__geoPropBuf)geoPropBuf=window.__geoPropBuf;VT.endRide(false);return true})()');
 
   /* Rüetschberg-Runde: Strasse auf GPX und Terrain */
   await b.ev(`(function(){
     window.__allSecs={};
     var _pb=window.__geoPropBuf||geoPropBuf;window.__geoPropBuf=_pb;
-    geoPropBuf=function(A,see){var o=_pb(A,see);if(A&&A.length>200){for(var i=6;i<A.length;i+=7)if(Math.abs(A[i]-MAT_ROAD)<1e-3){o._roadA=A.slice();break}}return o};
+    var cobMat=(typeof MAT_COBBLE!=='undefined')?MAT_COBBLE:.15;
+    geoPropBuf=function(A,see){var o=_pb(A,see);if(A&&A.length>200){for(var i=6;i<A.length;i+=7)if(Math.abs(A[i]-MAT_ROAD)<1e-3||Math.abs(A[i]-cobMat)<1e-3){o._roadA=A.slice();break}}return o};
     window.__snapSecs=function(){var W=GEO.W;if(!W)return 0;var n=0;W.secs.forEach(function(sec,s){
       if(__allSecs[s]||!sec.buf||!sec.buf._roadA)return;
       __allSecs[s]={i0:sec.i0,i1:sec.i1,o:sec.o.slice?sec.o.slice():[sec.o[0],sec.o[1],sec.o[2]],A:sec.buf._roadA};n++});return n};

@@ -1,3 +1,11 @@
+## v0.17.19 – 01.01.2027 (Fahrbahnbelag und Markierungen)
+
+- **Tremola / Gotthard-Pflaster:** Abschnitte mit OSM `surface=sett`/`cobblestone` werden als Granit-Pflaster gezeichnet; sonst Asphalt. `GT_ROAD` wird nach GPX-Distanz gelesen, der 2-km-Auslauf bleibt Asphalt. Pflaster nutzt eine mipmapped, anisotrop gefilterte Textur und blendet das Muster per `fwidth`/Distanz in eine ruhige Granitfarbe. Die Ersatzgrafik kompiliert denselben Shader als GLSL ES 3.00. Quelle: Overpass entlang der ganzen GPX (ODbL), gepackt in `GT_ROAD` (`tools/gen-gotthard-road.js`).
+- **Rüetschberg / schmale Thurgauer Wege:** Markierung nach OSM `highway`/`lanes`/Breite – keine Mittellinie unter ~5 m Breite oder auf `unclassified`/`residential`/`service`/`track`; Kantenlinien wo sinnvoll. Hauptstrassen behalten weisse gestrichelte Mittellinie. Ländlicher Asphalt mit Flickstellen/Verschleiss.
+- **Breite:** OSM `width`/`lanes` bzw. vorhandene `RB_GEO.rw` fließen in `roadHalf` und die Korridor-Logik; Haus- und Korridorprüfungen unverändert.
+- **Test:** `run-test-v1719-road-surfaces.js` prüft Belag/Markierung je Segment. Volle Auflösung/MSAA und `renderMs`-Schwellen unverändert. HUD unverändert ausser Version.
+- **Basis:** 0.17.17. 0.17.18 bleibt für die UI-Runde reserviert.
+
 ## v0.17.17 – 01.01.2027 (Gebäude auf Gotthard und Brienzersee)
 
 - **Gebäude:** Gotthard und Brienzersee nutzen dasselbe Fassadensystem wie die Rüetschberg-Runde: OSM-Grundrisse an echten Positionen, Höhen aus swissBUILDINGS3D `measuredHeight` (© swisstopo) oder OSM `building:levels`, dithered Fassaden-LOD. Uri und Tessin: Stein im Erdgeschoss, Holz darüber. Brienzersee-Dörfer: Chalets. Kein Gebäude im Fahrbahnkorridor und keines im See. Ein Grundriss wandert höchstens 2.5 m nach aussen; sonst bleibt er ungesetzt. Prozedurale Chalets und GWR-Kästen entfallen, wo Grundrisse stehen.
