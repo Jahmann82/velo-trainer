@@ -87,6 +87,7 @@ function geoColor(T,x,z){var p=T&&T.col;if(!p)return null;var b=geoBox(T),u=clam
 /* Rüetschberg: swissALTI3D → r.el / r.gr (Trainer, HUD, Profil). Gotthard/Brienzersee behalten
    die GPX-Höhe (Tunnel/Galerie/Felshang würden Roh-DEM verfälschen). */
 function geoElevCredit(r){
+ /* Einmalige Credit-Zeile – rbDecorate/bzDecorate hängen denselben Text nur an, wenn er fehlt. */
  if(isGfxGpxRuetschberg(r))return ' · OSM/BRouter (ODbL) · © swisstopo · swissBUILDINGS3D';
  if(isGfxGpxSee(r))return ' · Landschaft: © swisstopo, BAFU, BFS';
  return ''}
@@ -752,24 +753,38 @@ function geoSlope(D,x,z){var s=4;return Math.hypot(geoNearY(D,x+s,z)-geoNearY(D,
 function geoPlantJob(W,b){
  var D=W.D,r=D.r,e=b.e,B=geoBSize(),see=isGfxGpxSee(r),wet=see||!!D.lakes,T=b.T,O=[],H=[],A=[],ox=e.x0,oz=e.z0;
  /* Häuser */
- var hs=D.hs.get(e.key)||[],BH=null,tg=isGfxGpxRuetschberg(r);
+ var hs=D.hs.get(e.key)||[],BH=null,tg=isGfxGpxRuetschberg(r),Det=tg?[]:null;
  hs.forEach(function(h){var rx=geoRoadH(D,h.x,h.z);if(rx.d<Math.max(9,h.w*.45))return;if(wet&&(geoLake(D,h.x,h.z,rx.y-1)||geoRiv(D,h.x,h.z)))return;
   if(tg&&r.roadHalf){var corr=(r.roadHalf[Math.min(r.n-1,Math.max(0,h.i))]||3.5)+1;if(rx.d<corr)return;
    if(h.poly){for(var qi=0;qi<h.poly.length;qi++){var pr=geoRoadH(D,h.poly[qi][0],h.poly[qi][1]);if(pr.d<corr)return}}}
   var hr=h.w*.4,ys=[[1,1],[1,-1],[-1,1],[-1,-1]].map(function(c){return geoGroundY(D,h.x+c[0]*hr,h.z+c[1]*hr)});if(Math.max.apply(null,ys)-Math.min.apply(null,ys)>2.6)return;
   if(!BH){BH=bodenRaster([ox,0,oz]);BH.extra=function(x,z){return geoGroundY(D,x+ox,z+oz)}}
-  var n0=A.length,px=h.x-ox,pz=h.z-oz,gy=geoGroundY(D,h.x,h.z);
+  var n0=A.length,nDet=Det?Det.length:0,px=h.x-ox,pz=h.z-oz,gy=geoGroundY(D,h.x,h.z);
   if(h.rb&&h.poly&&typeof rbFootprintHouse==='function'){
    var poly=h.poly.map(function(p){return [p[0]-ox,p[1]-oz]});
-   rbFootprintHouse(A,poly,gy,h.hh||h.fl*2.85,h.seed,Math.abs(h.off)<45?2:Math.abs(h.off)<75?1:0,h.kind||0);
+   var roadPt=null;if(rx.i>=0)roadPt=[r.mx[rx.i]-ox,-r.my[rx.i]-oz];
+   rbFootprintHouse(A,poly,gy,h.hh||h.fl*2.85,h.seed,Math.abs(h.off)<45?2:Math.abs(h.off)<75?1:0,h.kind||0,roadPt,Det);
+   /* Fenster, Läden und Schalung sitzen mit der Schale und blenden mit dem Prop-LOD aus. */
+   var nShell=A.length;if(Det){for(var di=nDet;di<Det.length;di++)A.push(Det[di]);Det.length=nDet}
    /* bodenSetz('haus'): höchste Ecke tragen, Füsse je Punkt 10 cm im Boden – robust bei grossen Grundrissen */
-   if(!bodenSetz(A,n0,BH,'house','haus'))return}
+   if(!bodenSetz(A,n0,BH,'house','haus')){A.length=n0;if(Det)Det.length=nDet;return}
+   if(Det){for(var dj=nShell;dj<A.length;dj++)Det.push(A[dj]);A.length=nShell}}
+  else if(tg&&typeof rbSpriteHouse==='function'){
+   var roadS=null;if(rx.i>=0)roadS=[r.mx[rx.i]-ox,-r.my[rx.i]-oz];
+   if(!rbSpriteHouse(A,h,r,ox,oz,gy,Math.abs(h.off)<45?2:Math.abs(h.off)<75?1:0,roadS,Det))return;
+   var nShellS=A.length;if(Det){for(var si=nDet;si<Det.length;si++)A.push(Det[si]);Det.length=nDet}
+   if(!bodenSetz(A,n0,BH,'house','haus')){A.length=n0;if(Det)Det.length=nDet;return}
+   if(Det){for(var sj=nShellS;sj<A.length;sj++)Det.push(A[sj]);A.length=nShellS}}
   else{bzHouse(A,[px,gy,pz],h.a,h.w,h.fl,h.seed,Math.abs(h.off)<40?1:0);bzSeatHouse(A,n0,BH)}
-  if(A.length===n0)return;
-  var lo=1e9,hi=-1e9,x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(var v=n0;v<A.length;v+=7){lo=Math.min(lo,A[v+1]);hi=Math.max(hi,A[v+1]);x0=Math.min(x0,A[v]);x1=Math.max(x1,A[v]);z0=Math.min(z0,A[v+2]);z1=Math.max(z1,A[v+2])}
+  if(A.length===n0&&(!Det||Det.length===nDet))return;
+  var lo=1e9,hi=-1e9,x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,v0=n0,v1=A.length;
+  if(Det&&Det.length>nDet){v0=nDet;v1=Det.length}
+  var src=(Det&&Det.length>nDet)?Det:A;
+  for(var v=v0;v<v1;v+=7){lo=Math.min(lo,src[v+1]);hi=Math.max(hi,src[v+1]);x0=Math.min(x0,src[v]);x1=Math.max(x1,src[v]);z0=Math.min(z0,src[v+2]);z1=Math.max(z1,src[v+2])}
+  if(A.length>n0){for(v=n0;v<A.length;v+=7){lo=Math.min(lo,A[v+1]);hi=Math.max(hi,A[v+1]);x0=Math.min(x0,A[v]);x1=Math.max(x1,A[v]);z0=Math.min(z0,A[v+2]);z1=Math.max(z1,A[v+2])}}
   H.push(h);O.push(h.x,lo,h.z,h.a,Math.max(x1-x0,z1-z0)*.95,hi-lo,.95+hash(h.seed)*.1,5)});
  /* Rüetschberg-Fassaden wie die See-Häuser belichten; sonst bleiben die Wände so dunkel, dass sie als Karten gelesen werden */
- b.H=H;if(A.length)b.houses=geoPropBuf(A,see||tg);
+ b.H=H;if(A.length)b.houses=geoPropBuf(A,see||tg);if(Det&&Det.length)b.houseDet=geoPropBuf(Det,see||tg);
  function nearHouse(x,z,m){for(var k=0;k<H.length;k++){var h=H[k],rr=h.w*.7+m;if((h.x-x)*(h.x-x)+(h.z-z)*(h.z-z)<rr*rr)return true}
   /* Nachbarblöcke */
   if((x-ox>20&&x-ox<B-20&&z-oz>20&&z-oz<B-20))return false;
@@ -858,26 +873,36 @@ function geoPlantJob(W,b){
  W.blocks.set(e.key,b);geoBorn(W,b,ox,oz,B);return true}}
 
 
-/* Kehre: Stützmauer und Steinkante auf der Aussenseite. */
+/* Kehre: Stützmauer und Steinkante aussen, Anschnitt/Bordstein innen (Tremola). */
 function geoHairpinTurn(r,i){
  var i0=Math.max(0,i-3),i1=Math.min(r.n-1,i+3),a=rpos(r,i0),b=rpos(r,i),c=rpos(r,i1);
  var ax=b[0]-a[0],az=b[2]-a[2],bx=c[0]-b[0],bz=c[2]-b[2],la=Math.hypot(ax,az)||1,lb=Math.hypot(bx,bz)||1;
  var cross=(ax/la)*(bz/lb)-(az/la)*(bx/lb);
  return {k:clamp(Math.abs(cross)/.42,0,1),out:cross>0?-1:1}}
 function geoHairpinWall(A,r,i,j,O){
- var T=geoHairpinTurn(r,i);if(T.k<.28||j>=r.n)return;
+ var T=geoHairpinTurn(r,i);if(T.k<.18||j>=r.n)return;
  var sd=T.out,R0=rright(r,i),R1=rright(r,j),C0=rpos(r,i),C1=rpos(r,j),D=r._geo;
- /* Ausserhalb der Fahrbahnkante: niedrige Steinkante, darunter die Stützmauer bis zum Hang. */
+ /* Ausserhalb der Fahrbahnkante: Bordstein, darunter Stützmauer bis zum Hang. */
  var w0=4.4*gfxGpxAlpK(r,i,sd)+.22,w1=4.4*gfxGpxAlpK(r,j,sd)+.22;
- function pt(C,R,w,dy){return [C[0]+R[0]*sd*w-O[0],C[1]+dy-O[1],C[2]+R[2]*sd*w-O[2]]}
- function drop(C,R,w){if(!D)return 1.1;var y=geoNearY(D,C[0]+R[0]*sd*(w+1.4),C[2]+R[2]*sd*(w+1.4));return clamp(C[1]-y,.35,2.2)}
- var h=.28,d0=drop(C0,R0,w0),d1=drop(C1,R1,w1);
+ function pt(C,R,w,dy,side){side=side||sd;return [C[0]+R[0]*side*w-O[0],C[1]+dy-O[1],C[2]+R[2]*side*w-O[2]]}
+ function drop(C,R,w,side){side=side||sd;if(!D)return 1.4;var y=geoNearY(D,C[0]+R[0]*side*(w+1.6),C[2]+R[2]*side*(w+1.6));return clamp(C[1]-y,.4,3.6)}
+ var h=.42+T.k*.18,d0=drop(C0,R0,w0),d1=drop(C1,R1,w1);
+ var stone=[.58+T.k*.04,.54,.48],stone2=[.50,.47,.42],cop=[.66,.62,.56];
  var a=pt(C0,R0,w0,.02),b=pt(C1,R1,w1,.02),c=pt(C1,R1,w1,h),d=pt(C0,R0,w0,h);
- qd(A,a,b,c,d,[.62,.58,.52],MAT_WALL);
- var e=pt(C0,R0,w0+.28,h),f=pt(C1,R1,w1+.28,h);
- qd(A,d,c,f,e,[.56,.53,.47],MAT_WALL);
- var g=pt(C0,R0,w0+.28,-d0),k=pt(C1,R1,w1+.28,-d1);
- qd(A,e,f,k,g,[.50,.47,.42],MAT_WALL)}
+ qd(A,a,b,c,d,cop,MAT_WALL);
+ var e=pt(C0,R0,w0+.34,h),f=pt(C1,R1,w1+.34,h);
+ qd(A,d,c,f,e,stone,MAT_WALL);
+ var g=pt(C0,R0,w0+.34,-d0),k=pt(C1,R1,w1+.34,-d1);
+ qd(A,e,f,k,g,stone2,MAT_WALL);
+ /* Zweite Mauerstufe bei starken Kehren */
+ if(T.k>.45){var e2=pt(C0,R0,w0+.62,h*.35-d0*.35),f2=pt(C1,R1,w1+.62,h*.35-d1*.35),g2=pt(C0,R0,w0+.62,-d0),k2=pt(C1,R1,w1+.62,-d1);
+  qd(A,e,f,f2,e2,stone,MAT_WALL);qd(A,e2,f2,k2,g2,[.46,.43,.39],MAT_WALL)}
+ /* Innenseite: niedriger Bordstein und leichter Anschnitt, damit der Hang nicht auf die Fahrbahn zieht */
+ var si=-sd,wi0=4.4*gfxGpxAlpK(r,i,si)+.08,wi1=4.4*gfxGpxAlpK(r,j,si)+.08;
+ var ia=pt(C0,R0,wi0,.01,si),ib=pt(C1,R1,wi1,.01,si),ic=pt(C1,R1,wi1,.22,si),id=pt(C0,R0,wi0,.22,si);
+ qd(A,ia,ib,ic,id,[.60,.58,.54],MAT_WALL);
+ if(T.k>.32){var cut=.55+T.k*.4,ie=pt(C0,R0,wi0+cut,-.08,si),iff=pt(C1,R1,wi1+cut,-.08,si);
+  qd(A,id,ic,iff,ie,[.55,.58,.42],MAT_GRASS)}}
 /* ---------- Strassenabschnitte ---------- */
 function geoSecJob(W,s){
  var D=W.D,r=D.r,n=GEO.sec,i0=s*n,i1=Math.min(r.n-1,i0+n),O=rpos(r,i0),see=isGfxGpxSee(r),TA=geoAlp(r);
@@ -931,7 +956,7 @@ function geoMix3(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]
 /* ---------- Nachladen ---------- */
 function geoNewWorld(D){return {D:D,blocks:new Map(),secs:new Map(),jobs:[],ready:false,at:-1e9,ver:0,born:0,minBorn:1e9,log:[],t0:performance.now(),far:[]}}
 function geoClearWorld(){var W=GEO.W;if(!W)return;W.blocks.forEach(geoFreeBlock);W.secs.forEach(geoFreeSec);GEO.W=null;if(GEO.tpl){GEO.tpl.concat([GEO.impM]).forEach(function(m){if(m.geo)m.geo.dispose();m.geo=null;m.cnt=0})}}
-function geoFreeBlock(b){geoFreeMesh(b.m);if(b.houses)t3Free(b.houses)}
+function geoFreeBlock(b){geoFreeMesh(b.m);if(b.houses)t3Free(b.houses);if(b.houseDet)t3Free(b.houseDet)}
 function geoFreeSec(s){t3Free(s.buf);t3Free(s.lo);t3Free(s.obj);if(s.shm)t3Free(s.shm)}
 function geoMeI(r){if(!r||!r.n)return 0;return clamp(Math.floor(((R&&R.dist)||0)/SEG),0,r.n-1)}
 function geoRectD(x,z,x0,z0,s){return Math.hypot(Math.max(x0-x,0,x-x0-s),Math.max(z0-z,0,z-z0-s))}
@@ -1071,7 +1096,7 @@ function geoDrawWorld(r,cam,VP){
  list.sort(function(a,b){return a[0]-b[0]});
  list.forEach(function(e){var b=e[1],f=geoFade(b,now),M=mT(b.ox-cam[0],-cam[1],b.oz-cam[2]);
   geoPush(b.m,M,b.T,near&&e[0]<GEO_NEAR,f,geoSetLod(b.m,geoLodFor(e[0],GEO_MO[0])),GEO_MO[0]);
-  if(b.houses&&e[0]<geoLod()[1])geoProp(b.houses,M,GEO.prop.lod,f)});
+  if(b.houses&&e[0]<geoLod()[1]){geoProp(b.houses,M,GEO.prop.lod,f);if(b.houseDet)geoProp(b.houseDet,M,GEO.prop.lod,f,geoLod())}});
  if(!fog){geoCoverVer(W,now);for(var L=0;L<D.L.length;L++){var lst=D.L[L].list,mo=GEO_MO[L+1];
    for(var i=0;i<lst.length;i++){var T=lst[i];if(!T.mesh||!T.img)continue;var bx=geoBox(T);
     if(!geoInView(bx[0]+bx[2]/2,bx[1]+bx[2]/2,bx[2]*.75,cam,fx,fz))continue;

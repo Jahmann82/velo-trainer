@@ -50,7 +50,7 @@ function bzHgt(r,i,o){
 
 function bzDecorate(r){
  if(!isGfxGpxSee(r)||r._bzDecor)return;r._bzDecor=1;r.gfxGpx=1;
- r.desc+=' · Landschaft: © swisstopo, BAFU, BFS';
+ if(r.desc.indexOf('Landschaft: © swisstopo')<0)r.desc+=' · Landschaft: © swisstopo, BAFU, BFS';
  var th=r.theme;delete th._k;delete th._e;
  th.sky=['#4f8fd4','#cfe4f4'];th.fog='#bfd2e2';th.grass=['#5b8a37','#548233'];th.side=['#8d8a7c','#857f72'];
  /* etwas dunklerer Asphalt, damit die CC0-Textur und Markierungen klarer wirken */
