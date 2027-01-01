@@ -14519,7 +14519,7 @@ function geoPlantJob(W,b){
    var poly=h.poly.map(function(p){return [p[0]-ox,p[1]-oz]});
    var roadPt=null;if(rx.i>=0)roadPt=[r.mx[rx.i]-ox,-r.my[rx.i]-oz];
    rbFootprintHouse(A,poly,gy,h.hh||h.fl*2.85,h.seed,Math.abs(h.off)<45?2:Math.abs(h.off)<75?1:0,h.kind||0,roadPt,Det);
-   /* Fenster, Läden und Schalung sitzen mit der Schale, gezeichnet werden sie nur nah. */
+   /* Fenster, Läden und Schalung sitzen mit der Schale und blenden mit dem Prop-LOD aus. */
    var nShell=A.length;if(Det){for(var di=nDet;di<Det.length;di++)A.push(Det[di]);Det.length=nDet}
    /* bodenSetz('haus'): höchste Ecke tragen, Füsse je Punkt 10 cm im Boden – robust bei grossen Grundrissen */
    if(!bodenSetz(A,n0,BH,'house','haus')){A.length=n0;if(Det)Det.length=nDet;return}
@@ -14851,7 +14851,7 @@ function geoDrawWorld(r,cam,VP){
  list.sort(function(a,b){return a[0]-b[0]});
  list.forEach(function(e){var b=e[1],f=geoFade(b,now),M=mT(b.ox-cam[0],-cam[1],b.oz-cam[2]);
   geoPush(b.m,M,b.T,near&&e[0]<GEO_NEAR,f,geoSetLod(b.m,geoLodFor(e[0],GEO_MO[0])),GEO_MO[0]);
-  if(b.houses&&e[0]<geoLod()[1]){geoProp(b.houses,M,GEO.prop.lod,f);if(b.houseDet&&e[0]<geoLod()[0])geoProp(b.houseDet,M,GEO.prop.lod,f)}});
+  if(b.houses&&e[0]<geoLod()[1]){geoProp(b.houses,M,GEO.prop.lod,f);if(b.houseDet)geoProp(b.houseDet,M,GEO.prop.lod,f,geoLod())}});
  if(!fog){geoCoverVer(W,now);for(var L=0;L<D.L.length;L++){var lst=D.L[L].list,mo=GEO_MO[L+1];
    for(var i=0;i<lst.length;i++){var T=lst[i];if(!T.mesh||!T.img)continue;var bx=geoBox(T);
     if(!geoInView(bx[0]+bx[2]/2,bx[1]+bx[2]/2,bx[2]*.75,cam,fx,fz))continue;

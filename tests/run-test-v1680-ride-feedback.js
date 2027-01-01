@@ -136,11 +136,10 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
 
   console.log('== Zeit-Toggle elapsed/remaining ==');
   await b.ev("endRide(false);true"); await sleep(200);
-  await b.ev("S.ftp=200;startRide({mode:'free',route:'coast',dur:45});R.cd=0;R.t=600;updHUD();true");
-  await sleep(150);
   const t0 = await b.ev(`(function(){
+    S.ftp=200;startRide({mode:'free',route:'coast',dur:45});R.cd=0;pause(true);R.t=600;
     R.timeMode='elapsed';updHUD();
-    var a={mode:R.timeMode,txt:document.getElementById('hTime').textContent,rem:VT.rideRemainSec()};
+    var a={mode:R.timeMode,txt:document.getElementById('hTime').textContent,rem:VT.rideRemainSec(),t:R.t,paused:!!R.paused};
     VT.toggleTimeMode();
     var b={mode:R.timeMode,txt:document.getElementById('hTime').textContent};
     return {a:a,b:b};
