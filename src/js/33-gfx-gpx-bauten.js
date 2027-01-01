@@ -47,6 +47,7 @@ function geoPlaceFootprints(r,pack,gpxKey){
   (r.sp[nr.i]||(r.sp[nr.i]=[])).push({t:'house',x:off,w:Math.max(6,Math.min(18,Math.sqrt(B.h*40))),fl:fl,rb:1,poly:B.poly,hh:B.h,kind:B.kind,wx:B.x,wz:B.z,seed:seed});
   kept++}
  r._fpHouses=kept;
+ if(r.id==='ch_brienzersee')r._bzSp=null;
  if(r.desc&&r.desc.indexOf('swissBUILDINGS3D')<0)r.desc+=' · OSM building (ODbL) · swissBUILDINGS3D'}
 function geoDecorateRouteBuildings(r){
  if(!r)return;

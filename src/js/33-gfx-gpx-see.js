@@ -79,6 +79,11 @@ function bzProps(r){
   var wa=bzWaterAt(B.i,s);if(wa&&x+hz+1>wa.a&&x-hz<wa.b)continue;
   if(houseOnOtherRoad1651(r,B.i,s*x,Math.max(10,w0*.75)))continue;
   P[B.i].push({t:'bzhaus',x:s*x,w:w0,fl:clamp(B.fl||2,1,6)})}
+ /* Ersatzgrafik ohne Geo: dieselben OSM-Häuser wie die Grundriss-Runde. */
+ if(typeof BZ_BLD!=='undefined'&&BZ_BLD.fp){
+  for(i=0;i<N;i++)(r.sp[i]||[]).forEach(function(hs){
+   if(hs.t!=='house'||!hs.rb)return;
+   P[i].push({t:'bzhaus',x:hs.x,w:hs.w||10,fl:hs.fl||2})})}
  return r._bzSp=P}
 
 /* 0.065 liegt ausserhalb aller Textur-Bereiche des Shaders aus 32: reine Vertexfarbe */
