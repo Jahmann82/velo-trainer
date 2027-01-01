@@ -310,10 +310,11 @@ buildChunk=function(r,c){
  for(var i=i0;i<i1;i++){var j=i+1;if(j>=r.n)break;var alt=Math.floor(i/3)%2,grain=hash(i*3.7)*.06-.03;
   bodenQuad(GR,XP(i,-4.05,.004),XP(i,4.05,.004),XP(j,4.05,.004),XP(j,-4.05,.004));
   /* Asphalt ~7 m (kantonal), stärkere Körnung für sichtbare Asphalttextur; Markierungen hell */
-  qd(Rd,XP(i,-3.5,.006),XP(i,3.5,.006),XP(j,3.5,.006),XP(j,-3.5,.006),sh(rd[alt],1+grain),MAT_ROAD);
-  var edgeLn=bzCol([.96,.96,.94]);
-  [[-4.05,-3.5,cmix(rb[alt],[.55,.54,.50],.35),.004,MAT_ROCK],[3.5,4.05,cmix(rb[alt],[.55,.54,.50],.35),.004,MAT_ROCK],
-   [-3.32,-3.12,edgeLn,.024,BZ_FLAT],[3.12,3.32,edgeLn,.024,BZ_FLAT]].concat(i%3===0?[[-.10,.10,edgeLn,.024,BZ_FLAT]]:[]).forEach(function(q){
+  /* Leichte Dachquerneigung: Rand ~2 cm tiefer als Mitte */
+  qd(Rd,XP(i,-3.5,.004),XP(i,3.5,.004),XP(j,3.5,.004),XP(j,-3.5,.004),sh(rd[alt],1+grain),MAT_ROAD);
+  var edgeLn=bzCol([.96,.96,.94]),grav=cmix(rb[alt],[.50,.46,.40],.55),gras=cmix([.36,.42,.24],rb[alt],.25);
+  [[-4.15,-3.85,gras,.002,MAT_GRASS],[-3.85,-3.5,grav,.003,MAT_GRAVEL],[3.5,3.85,grav,.003,MAT_GRAVEL],[3.85,4.15,gras,.002,MAT_GRASS],
+   [-3.25,-3.05,edgeLn,.024,BZ_FLAT],[3.05,3.25,edgeLn,.024,BZ_FLAT]].concat(i%3===0?[[-.10,.10,edgeLn,.024,BZ_FLAT]]:[]).forEach(function(q){
    qd(A,XP(i,q[0],q[3]),XP(i,q[1],q[3]),XP(j,q[1],q[3]),XP(j,q[0],q[3]),q[2],q[4])});
   var cut=[0,0];
   [-1,1].forEach(function(s,si){

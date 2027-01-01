@@ -1,4 +1,4 @@
-/* ========== v0.17.19: Gotthard-Fahrbahnbelag aus OSM ==========
+/* ========== v0.17.21: Gotthard-Fahrbahnbelag aus OSM ==========
    Quelle: OpenStreetMap way tags surface/lanes/width entlang der GPX (ODbL).
    surface=sett|cobblestone → Pflaster (1), concrete → 2, sonst Asphalt (0).
    Abfrage: Overpass ways mit highway entlang der ganzen Gotthard-GPX

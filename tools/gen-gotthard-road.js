@@ -50,7 +50,7 @@ for(let pass=0;pass<4;pass++){for(let i=1;i<NR;i++){if(hf[i]>hf[i-1]+lim)hf[i]=h
 for(let i=0;i<NR;i++) half[i]=Math.round(hf[i]*10);
 const b64=s=>Buffer.from(s).toString('base64');
 const stamp=(osm.osm3s&&osm.osm3s.timestamp_osm_base)||new Date().toISOString();
-const out=`/* ========== v0.17.19: Gotthard-Fahrbahnbelag aus OSM ==========
+const out=`/* ========== v0.17.21: Gotthard-Fahrbahnbelag aus OSM ==========
    Quelle: OpenStreetMap way tags surface/lanes/width entlang der GPX (ODbL).
    surface=sett|cobblestone → Pflaster (1), concrete → 2, sonst Asphalt (0).
    Abfrage: Overpass ways mit highway entlang der ganzen Gotthard-GPX
