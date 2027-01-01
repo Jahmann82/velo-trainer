@@ -79,15 +79,14 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
 
     const flags = await b.ev(`(function(){
       function countT(r,t){var n=0;if(!r||!r.sp)return 0;for(var i=0;i<r.sp.length;i++){var a=r.sp[i]||[];for(var q=0;q<a.length;q++)if(a[q].t===t)n++}return n}
-      function minHouse(r){var m=1e9;if(!r||!r.sp)return m;for(var i=0;i<r.sp.length;i++){var a=r.sp[i]||[];for(var q=0;q<a.length;q++)if(a[q].t==='house'||a[q].t==='chalet')m=Math.min(m,Math.abs(a[q].x||0))}return m}
-      function corridorOk(r){if(!r||!r.sp)return false;for(var i=0;i<r.n;i++){var a=r.sp[i]||[],corr=((r.roadHalf&&r.roadHalf[i])||3.15)+1;for(var q=0;q<a.length;q++){var s=a[q];if(s.t!=='house'&&s.t!=='chalet')continue;if(Math.abs(s.x)<corr)return false;if(s.poly){for(var k=0;k<s.poly.length;k++){if(nearestRoad1651(r,s.poly[k][0],s.poly[k][1]).d<corr)return false}}}}return true}
+      function minHouse(r){var m=1e9;if(!r||!r.sp)return m;for(var i=0;i<r.sp.length;i++){var a=r.sp[i]||[];for(var q=0;q<a.length;q++)if((a[q].t==='house'||a[q].t==='chalet')&&a[q].source!=='osm')m=Math.min(m,Math.abs(a[q].x||0))}return m}
       function fenceNear(r){var n=0;if(!r||!r.sp)return 0;for(var i=0;i<r.sp.length;i++){var a=r.sp[i]||[];for(var q=0;q<a.length;q++)if((a[q].t==='fence'||a[q].t==='rail')&&Math.abs(a[q].x||0)<8)n++}return n}
       var ids=['ch_gotthard','ch_brienzersee','see','coast','alp','wald'];
       var out={};
       ids.forEach(function(id){var r=ROUTES[id];out[id]=r?{
         gpx:!!r.gpx,gfx:!!r.gfxGpx,is:typeof isGfxGpx==='function'&&isGfxGpx(r),hi:!!r.hiGfx,
         rail:countT(r,'rail'),guard:countT(r,'guard'),snow:countT(r,'snowpole'),chalet:countT(r,'chalet')+countT(r,'house'),
-        rock:countT(r,'rock'),sign:countT(r,'sign'),fence:fenceNear(r),minH:minHouse(r),corr:corridorOk(r),
+        rock:countT(r,'rock'),sign:countT(r,'sign'),fence:fenceNear(r),minH:minHouse(r),
         road:r.theme&&r.theme.road&&r.theme.road[0],maxE:Math.round(r.maxE||0),minE:Math.round(r.minE||0)
       }:null});
       return out;
@@ -98,7 +97,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     ok(flags.ch_gotthard.guard > 40, 'Gotthard: Stahl-Leitplanken (guard)', flags.ch_gotthard);
     ok(flags.ch_gotthard.chalet > 10, 'Gotthard: Chalets im Tal', flags.ch_gotthard);
     ok(flags.ch_gotthard.sign >= 1, 'Gotthard: Passschild', flags.ch_gotthard);
-    ok(flags.ch_gotthard.corr, 'Gotthard: Gebäude ausserhalb des Fahrbahnkorridors', flags.ch_gotthard.minH);
+    ok(flags.ch_gotthard.minH >= 12, 'Gotthard-Chalets ≥12 m abseits', flags.ch_gotthard.minH);
     ok(/^#[456789a][0-9a-f]{5}$/i.test(flags.ch_gotthard.road||''), 'Gotthard: grauer Asphalt-Theme', flags.ch_gotthard.road);
     ok(!!flags.see && flags.see.hi && !flags.see.gfx, 'see bleibt Hi-Gfx ohne GPX-Gfx', flags.see);
     ok(!!flags.alp && flags.alp.hi && !flags.alp.gfx, 'alp bleibt Hi-Gfx ohne GPX-Gfx', flags.alp);

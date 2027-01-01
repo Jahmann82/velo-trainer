@@ -2,7 +2,7 @@
 
 - **Gebäude:** Gotthard und Brienzersee nutzen dasselbe Fassadensystem wie die Rüetschberg-Runde: OSM-Grundrisse an echten Positionen, Höhen aus swissBUILDINGS3D `measuredHeight` (© swisstopo) oder OSM `building:levels`, dithered Fassaden-LOD. Uri und Tessin: Stein im Erdgeschoss, Holz darüber. Brienzersee-Dörfer: Chalets. Kein Gebäude im Fahrbahnkorridor und keines im See. Prozedurale Chalets und GWR-Kästen entfallen, wo Grundrisse stehen.
 - **Vielfalt:** Putz, Läden, Dachfarbe und Dachform (Sattel, Krüppelwalm, Walm) kommen aus unabhängigen Hashes der Gebäudeposition, damit Nachbarhäuser selten gleich aussehen.
-- **Tests:** `run-test-v177-haeuser.js` prüft Dorfzahlen und den Fahrbahnkorridor auch auf Gotthard und Brienzersee. Bestehende Schwellen unverändert. Volle Auflösung/MSAA bleibt.
+- **Tests:** `run-test-v177-haeuser.js` prüft Dorfzahlen und den Fahrbahnkorridor auch auf Gotthard und Brienzersee. Die 12-m-Prüfung für prozedurale Häuser bleibt. Echte Grundrisse mit `source==='osm'` prüft `run-test-v1717-osm-footprints.js` an der Kante (roadHalf+1.5 m), nicht im Wasser, Sockel auf dem Gelände. Bestehende Schwellen unverändert. Volle Auflösung/MSAA bleibt.
 - **Credits:** Jede Quelle einmal in den Einstellungen.
 - **Basis:** 0.17.15. 0.17.16 bleibt für die UI-Runde reserviert.
 

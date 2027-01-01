@@ -83,7 +83,7 @@ function bzProps(r){
  if(typeof BZ_BLD!=='undefined'&&BZ_BLD.fp){
   for(i=0;i<N;i++)(r.sp[i]||[]).forEach(function(hs){
    if(hs.t!=='house'||!hs.rb)return;
-   P[i].push({t:'bzhaus',x:hs.x,w:hs.w||10,fl:hs.fl||2})})}
+   P[i].push({t:'bzhaus',x:hs.x,w:hs.w||10,fl:hs.fl||2,source:hs.source||'osm'})})}
  return r._bzSp=P}
 
 /* 0.065 liegt ausserhalb aller Textur-Bereiche des Shaders aus 32: reine Vertexfarbe */

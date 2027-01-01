@@ -13068,7 +13068,7 @@ function bzProps(r){
  if(typeof BZ_BLD!=='undefined'&&BZ_BLD.fp){
   for(i=0;i<N;i++)(r.sp[i]||[]).forEach(function(hs){
    if(hs.t!=='house'||!hs.rb)return;
-   P[i].push({t:'bzhaus',x:hs.x,w:hs.w||10,fl:hs.fl||2})})}
+   P[i].push({t:'bzhaus',x:hs.x,w:hs.w||10,fl:hs.fl||2,source:hs.source||'osm'})})}
  return r._bzSp=P}
 
 /* 0.065 liegt ausserhalb aller Textur-Bereiche des Shaders aus 32: reine Vertexfarbe */
@@ -13822,21 +13822,31 @@ function geoDecodeFp32(blobB64){
   for(var k=0;k<n&&o+2<=buf.length;k++,o+=2)poly.push([cx+dv.getInt8(o),-(cy+dv.getInt8(o+1))]);
   if(poly.length>=3)out.push({x:cx,z:-cy,h:h,kind:kind,poly:poly})}
  return out}
+function geoFootEdge(r,poly){
+ var minD=1e9,hit=null,k,s,a,b,len,steps,t,x,z,nr;
+ for(k=0;k<poly.length;k++){a=poly[k];b=poly[(k+1)%poly.length];len=Math.hypot(b[0]-a[0],b[1]-a[1]);steps=Math.max(1,Math.ceil(len));
+  for(s=0;s<=steps;s++){t=s/steps;x=a[0]+(b[0]-a[0])*t;z=a[1]+(b[1]-a[1])*t;nr=nearestRoad1651(r,x,z);
+   if(nr.d<minD){minD=nr.d;hit={x:x,z:z,i:nr.i,d:nr.d}}}}
+ return {d:minD,hit:hit}}
 function geoPlaceFootprints(r,pack,gpxKey){
  if(!r||!pack||!pack.fp||r._fpDecor)return;r._fpDecor=1;
  var p0=decPts(BUILTIN_GPX[gpxKey].d);
  var fps=pack._fp||(pack._fp=geoDecodeFp32(pack.fp)),kept=0,i;
  for(i=0;i<fps.length;i++){var B=fps[i];
   var nr=nearestRoad1651(r,B.x,B.z);if(nr.d>90)continue;
-  var corr=((r.roadHalf&&r.roadHalf[nr.i])||3.15)+1;
-  var hit=0,p,q;
-  for(q=0;q<B.poly.length;q++){p=B.poly[q];if(nearestRoad1651(r,p[0],p[1]).d<corr){hit=1;break}}
-  if(hit||nr.d<corr)continue;
-  var C=rpos(r,nr.i),R0=rright(r,nr.i),dx=B.x-C[0],dz=B.z-C[2],off=dx*R0[0]+dz*R0[2];
-  if(Math.abs(off)<corr+0.5)continue;
+  var poly=B.poly.map(function(p){return [p[0],p[1]]}),cx=B.x,cz=B.z,iter,clr,need,C0,vx,vz,L,push;
+  /* Kante, nicht Mitte: roadHalf+1.5 m. Zu nahe Grundrisse wandern nach aussen, die Zahl bleibt. */
+  for(iter=0;iter<8;iter++){clr=geoFootEdge(r,poly);if(!clr.hit)break;
+   need=((r.roadHalf&&r.roadHalf[clr.hit.i])||3.15)+1.5;
+   if(clr.d>=need)break;
+   C0=rpos(r,clr.hit.i);vx=cx-C0[0];vz=cz-C0[2];L=Math.hypot(vx,vz)||1;push=need-clr.d+0.05;
+   cx+=vx/L*push;cz+=vz/L*push;poly=poly.map(function(p){return [p[0]+vx/L*push,p[1]+vz/L*push]})}
+  clr=geoFootEdge(r,poly);if(!clr.hit||clr.d<((r.roadHalf&&r.roadHalf[clr.hit.i])||3.15)+1.5)continue;
+  nr=nearestRoad1651(r,cx,cz);if(nr.d>90)continue;
+  var C=rpos(r,nr.i),R0=rright(r,nr.i),dx=cx-C[0],dz=cz-C[2],off=dx*R0[0]+dz*R0[2];
   if(typeof houseOnOtherRoad1651==='function'&&houseOnOtherRoad1651(r,nr.i,off,Math.max(8,Math.sqrt(B.h)*2)))continue;
   if(r.id==='ch_brienzersee'&&typeof bzWaterAt==='function'){
-   var wet=0,pts=[[B.x,B.z]].concat(B.poly);
+   var wet=0,pts=[[cx,cz]].concat(poly),q;
    for(q=0;q<pts.length&&!wet;q++){
     var nrw=nearestRoad1651(r,pts[q][0],pts[q][1]),Cw=rpos(r,nrw.i),Rw=rright(r,nrw.i);
     var offw=(pts[q][0]-Cw[0])*Rw[0]+(pts[q][1]-Cw[2])*Rw[2],ww=bzWaterAt(nrw.i,offw<0?-1:1);
@@ -13844,7 +13854,7 @@ function geoPlaceFootprints(r,pack,gpxKey){
    if(wet)continue}
   var fl=Math.max(1,Math.round(B.h/2.85));
   var seed=((Math.round(B.x)*73856093)^(Math.round(B.z)*19349663)^(i*83492791))>>>0;
-  (r.sp[nr.i]||(r.sp[nr.i]=[])).push({t:'house',x:off,w:Math.max(6,Math.min(18,Math.sqrt(B.h*40))),fl:fl,rb:1,poly:B.poly,hh:B.h,kind:B.kind,wx:B.x,wz:B.z,seed:seed});
+  (r.sp[nr.i]||(r.sp[nr.i]=[])).push({t:'house',x:off,w:Math.max(6,Math.min(18,Math.sqrt(B.h*40))),fl:fl,rb:1,poly:poly,hh:B.h,kind:B.kind,wx:cx,wz:cz,seed:seed,source:'osm'});
   kept++}
  r._fpHouses=kept;
  if(r.id==='ch_brienzersee')r._bzSp=null;

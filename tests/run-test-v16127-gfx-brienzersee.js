@@ -43,13 +43,9 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
 
     console.log('== Strecke ==');
     const f = await b.ev(`(function(){
-      var r=ROUTES.ch_brienzersee,lazy=!r._bzSp,sp2d=r.sp.reduce(function(n,a){return n+a.length},0),P=bzProps(r),cnt={},minH=1e9,wet=0,corrBad=0,i,q;
-      for(i=0;i<r.n;i++)for(q=0;q<P[i].length;q++){var s=P[i][q];cnt[s.t]=(cnt[s.t]||0)+1}
-      for(i=0;i<r.n;i++)for(q=0;q<(r.sp[i]||[]).length;q++){var hs=r.sp[i][q];if(hs.t!=='house'||!hs.poly)continue;
-        cnt.house=(cnt.house||0)+1;var corr=((r.roadHalf&&r.roadHalf[i])||3.15)+1;minH=Math.min(minH,Math.abs(hs.x));
-        if(Math.abs(hs.x)<corr)corrBad++;
-        else if(hs.poly){for(var pk=0;pk<hs.poly.length;pk++){if(nearestRoad1651(r,hs.poly[pk][0],hs.poly[pk][1]).d<corr){corrBad++;break}}}
-        if(hs.wx!=null){var nr=nearestRoad1651(r,hs.wx,hs.wz),w=bzWaterAt(nr.i,hs.x<0?-1:1);if(w&&Math.abs(hs.x)>w.a&&Math.abs(hs.x)<w.b)wet++}}
+      var r=ROUTES.ch_brienzersee,lazy=!r._bzSp,sp2d=r.sp.reduce(function(n,a){return n+a.length},0),P=bzProps(r),cnt={},minH=1e9,wet=0,i,q;
+      for(i=0;i<r.n;i++)for(q=0;q<P[i].length;q++){var s=P[i][q];cnt[s.t]=(cnt[s.t]||0)+1;
+        if(s.t==='bzhaus'){if(s.source!=='osm')minH=Math.min(minH,Math.abs(s.x));var w=bzWaterAt(i,s.x<0?-1:1);if(w&&Math.abs(s.x)>w.a&&Math.abs(s.x)<w.b)wet++}}
       function at(km){var i=Math.round(km*200),R_=bzWaterAt(i,1),L=bzWaterAt(i,-1);return{R:R_&&{t:R_.t,a:Math.round(R_.a),lvl:Math.round(bzLevel(r,i,1,R_))},L:L&&{t:L.t,a:Math.round(L.a)},
         road:bzHgt(r,i,0),mid:R_?Math.round(bzHgt(r,i,R_.a+10)-bzLevel(r,i,1,R_)):null}}
       /* Leitplanke muss längs zur Fahrbahn liegen */
@@ -57,7 +53,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
       var A=[],O=rpos(r,gi);spr3(A,r,gi,{t:'guard',x:gx},O,false,function(){return 0});
       var R0=rright(r,gi),along=[],across=[];for(i=0;i<A.length;i+=7){along.push(A[i]*R0[2]-A[i+2]*R0[0]);across.push(A[i]*R0[0]+A[i+2]*R0[2])}
       function span(a){return Math.max.apply(null,a)-Math.min.apply(null,a)}
-      return{lazy:lazy,sp2d:sp2d,desc:r.desc,see:isGfxGpxSee(r),gfx:isGfxGpx(r),tx:gfxGpxTextured(r),hi:!!r.hiGfx,cnt:cnt,minH:minH,wet:wet,corrBad:corrBad,
+      return{lazy:lazy,sp2d:sp2d,desc:r.desc,see:isGfxGpxSee(r),gfx:isGfxGpx(r),tx:gfxGpxTextured(r),hi:!!r.hiGfx,cnt:cnt,minH:minH,wet:wet,
         k2:at(2.5),k13:at(13.5),k24:at(24),k40:at(40),along:span(along),across:span(across),
         other:['see','coast','alp','wald'].map(function(id){return isGfxGpxSee(ROUTES[id])||!!ROUTES[id].gfxGpx}),gott:[isGfxGpxSee(ROUTES.ch_gotthard),isGfxGpxGotthard(ROUTES.ch_gotthard)]}
     })()`);
@@ -67,7 +63,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     ok(/swisstopo, BAFU, BFS/.test(f.desc), 'Quellenangabe in der Streckenauswahl', f.desc);
     ok(f.other.every(x => !x) && !f.gott[0] && f.gott[1], 'see/coast/alp/Fantasie und Gotthard unberührt', [f.other, f.gott]);
     ok(!f.cnt.fence && !f.cnt.rail && !f.cnt.wall && !f.cnt.snowpole, 'Keine Zäune/Holzholme', f.cnt);
-    ok(f.cnt.house > 800 && f.corrBad === 0 && f.wet === 0, 'Häuser an echten Standorten, ausserhalb des Korridors, nicht im Wasser', [f.cnt.house, f.corrBad, f.wet, f.minH]);
+    ok(f.cnt.bzhaus > 800 && f.minH >= 12 && f.wet === 0, 'Häuser an echten Standorten, ≥12 m, nicht im Wasser', [f.cnt.bzhaus, f.minH, f.wet]);
     ok(f.cnt.guard > 100 && f.cnt.guard < 9799, 'Leitplanken nur an Gefahrenstellen', f.cnt.guard);
     ok(f.along >= 5 && f.across < 1, 'Leitplanke läuft längs zur Fahrbahn, ohne Lücken', [f.along, f.across]);
     ok(!f.k2.R || f.k2.R.t === 3, 'Haslital: kein See neben der Strasse', f.k2);

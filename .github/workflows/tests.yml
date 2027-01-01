@@ -25,7 +25,7 @@ jobs:
           - id: m6b
             tests: run-test-m6b.js
           - id: geo
-            tests: run-test-v16144-geo.js run-test-v170-geo-photo.js run-test-v171-geo-elev.js run-test-v173-strasse.js run-test-v175-korridor.js run-test-v179-quality.js run-test-v177-haeuser.js run-test-v1715-facade-lod.js
+            tests: run-test-v16144-geo.js run-test-v170-geo-photo.js run-test-v171-geo-elev.js run-test-v173-strasse.js run-test-v175-korridor.js run-test-v179-quality.js run-test-v177-haeuser.js run-test-v1715-facade-lod.js run-test-v1717-osm-footprints.js run-test-v16134-boden.js run-test-v16142-strasse.js
           - id: a
             # ~385s (CI-Zeiten vor Parallelisierung)
             tests: >-
@@ -76,8 +76,6 @@ jobs:
               run-test-v16121-gfx-fantasie.js
               run-test-v16122-gfx-gpx.js
               run-test-v16127-gfx-brienzersee.js
-              run-test-v16134-boden.js
-              run-test-v16142-strasse.js
               run-test-v16128-fan3-server.js
               run-test-v16131-fan3-polish.js
               run-test-v16133-fan3-skeku.js
