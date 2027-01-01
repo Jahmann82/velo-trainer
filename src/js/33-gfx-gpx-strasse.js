@@ -30,7 +30,7 @@ function roadBarAt(r,i){
  return {guard:b&3,wall:(b>>2)&3,kerb:(b>>4)&3,raw:b}}
 function roadTintAt(r,i,rd){
  var c=rd?rd.slice():[.38,.39,.4];
- if(roadSurfAt(r,i)===ROAD_SURF_SETT)return[.40,.38,.34];
+ if(roadSurfAt(r,i)===ROAD_SURF_SETT)return[.32,.30,.27];
  if(roadSurfAt(r,i)===ROAD_SURF_CONC)return[.50,.50,.49];
  if(roadWearAt(r,i)){var h=hash(i*9.17+3.1),p=hash(i*4.3);return sh(c,.88+.18*h-(p>.72?.08:0))}
  return c}
@@ -68,13 +68,13 @@ function gtApplyRoad(r){
  if(r.desc&&r.desc.indexOf('surface=')<0)r.desc+=' · OSM surface/barrier (ODbL)'}
 /* Verwittertes Granit-Pflaster: dunklere Fugen (Moos/Schmutz), Steine grau–braun, Mipmaps + Aniso.
    Referenz-Luminanz ~0.36–0.42 (Wikimedia Tremola Süd A8381/A8380, Tremola-san-gottardo). */
-var ROAD_COB_TEX=null,ROAD_COB_AVG=[0.35,0.34,0.30];
+var ROAD_COB_TEX=null,ROAD_COB_AVG=[0.24,0.23,0.20];
 function roadCobTex(){
  if(ROAD_COB_TEX)return ROAD_COB_TEX;
  var TH=window.THREE;if(!TH)return null;
  var S=256,c=document.createElement('canvas');c.width=c.height=S;var x=c.getContext('2d');
- /* Fugen: dunkler Schmutz/Moos */
- x.fillStyle='#3a3c34';x.fillRect(0,0,S,S);
+ /* Fugen: dunkler Schmutz/Moos (nach ACES/sRGB noch grau, nicht weiss) */
+ x.fillStyle='#1e221c';x.fillRect(0,0,S,S);
  var rows=8,cols=8,rh=S/rows,cw=S/cols,ry,cx,h,h2,h3,px,py,w,ht,rr,gg,bb,rad;
  for(ry=0;ry<rows;ry++){
   var off=(ry&1)*cw*.5;
@@ -82,20 +82,20 @@ function roadCobTex(){
    h=hash(ry*17.3+cx*9.1);h2=hash(ry*3.7+cx*2.1);h3=hash(cx*5.3+ry*1.9);
    px=cx*cw+off+(h-.5)*cw*.14;py=ry*rh+(h2-.5)*rh*.12;
    w=cw*(.78+h*.10);ht=rh*(.76+h3*.12);rad=Math.min(w,ht)*.15;
-   /* verwitterter Granit: Basis ~98–124, Braun-/Dunkelvariation (Foto-Mittel ~0.40) */
-   gg=98+Math.floor(h*26);rr=gg+Math.floor((h2-.4)*14);bb=gg-6-Math.floor(h3*10);
-   if(h3>.52){rr+=10;gg+=3;bb-=6}
-   if(h<.22){rr-=12;gg-=10;bb-=8}
-   if(h2>.78){rr-=6;gg-=3;bb-=2}
-   rr=Math.max(58,Math.min(138,rr));gg=Math.max(56,Math.min(132,gg));bb=Math.max(50,Math.min(122,bb));
+   /* Linear-Albedo ~60–95: nach Tonemap ~Foto-Grau (Wikimedia Tremola Süd ~0.40–0.43) */
+   gg=68+Math.floor(h*24);rr=gg+Math.floor((h2-.4)*12);bb=gg-5-Math.floor(h3*9);
+   if(h3>.52){rr+=9;gg+=2;bb-=5}
+   if(h<.25){rr-=14;gg-=12;bb-=10}
+   if(h2>.78){rr-=8;gg-=4;bb-=3}
+   rr=Math.max(42,Math.min(108,rr));gg=Math.max(40,Math.min(102,gg));bb=Math.max(36,Math.min(94,bb));
    x.fillStyle='rgb('+rr+','+gg+','+bb+')';
    x.beginPath();x.moveTo(px+rad,py);x.arcTo(px+w,py,px+w,py+ht,rad);x.arcTo(px+w,py+ht,px,py+ht,rad);
    x.arcTo(px,py+ht,px,py,rad);x.arcTo(px,py,px+w,py,rad);x.closePath();x.fill();
-   if(h>.72){x.strokeStyle='rgba(48,60,32,'+(0.15+h3*.18)+')';x.lineWidth=1.1;x.stroke()}}
+   if(h>.65){x.strokeStyle='rgba(28,40,22,'+(0.22+h3*.25)+')';x.lineWidth=1.3;x.stroke()}}
  }
  /* Reifenpolitur: zwei dunklere Längsbänder */
  x.globalCompositeOperation='multiply';
- x.fillStyle='rgba(88,84,78,0.42)';
+ x.fillStyle='rgba(62,58,54,0.55)';
  x.fillRect(S*.18,0,S*.13,S);x.fillRect(S*.69,0,S*.13,S);
  x.globalCompositeOperation='source-over';
  var pix=x.getImageData(0,0,S,S).data,sr=0,sg=0,sb=0,np=S*S,pi;

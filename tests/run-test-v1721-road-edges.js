@@ -41,19 +41,19 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
   /* Textur-Albedo ohne THREE: dieselbe Prozedur wie roadCobTex, Mittelwert messen. */
   const cob = await b.ev(`(function(){
     var S=256,c=document.createElement('canvas');c.width=c.height=S;var x=c.getContext('2d');
-    x.fillStyle='#3a3c34';x.fillRect(0,0,S,S);
+    x.fillStyle='#1e221c';x.fillRect(0,0,S,S);
     var rows=8,cols=8,rh=S/rows,cw=S/cols,ry,cx,h,h2,h3,px,py,w,ht,rr,gg,bb,rad;
     for(ry=0;ry<rows;ry++){var off=(ry&1)*cw*.5;
       for(cx=-1;cx<=cols;cx++){
         h=hash(ry*17.3+cx*9.1);h2=hash(ry*3.7+cx*2.1);h3=hash(cx*5.3+ry*1.9);
         px=cx*cw+off+(h-.5)*cw*.14;py=ry*rh+(h2-.5)*rh*.12;w=cw*(.78+h*.10);ht=rh*(.76+h3*.12);rad=Math.min(w,ht)*.15;
-        gg=98+Math.floor(h*26);rr=gg+Math.floor((h2-.4)*14);bb=gg-6-Math.floor(h3*10);
-        if(h3>.52){rr+=10;gg+=3;bb-=6} if(h<.22){rr-=12;gg-=10;bb-=8} if(h2>.78){rr-=6;gg-=3;bb-=2}
-        rr=Math.max(58,Math.min(138,rr));gg=Math.max(56,Math.min(132,gg));bb=Math.max(50,Math.min(122,bb));
+        gg=68+Math.floor(h*24);rr=gg+Math.floor((h2-.4)*12);bb=gg-5-Math.floor(h3*9);
+        if(h3>.52){rr+=9;gg+=2;bb-=5} if(h<.25){rr-=14;gg-=12;bb-=10} if(h2>.78){rr-=8;gg-=4;bb-=3}
+        rr=Math.max(42,Math.min(108,rr));gg=Math.max(40,Math.min(102,gg));bb=Math.max(36,Math.min(94,bb));
         x.fillStyle='rgb('+rr+','+gg+','+bb+')';
         x.beginPath();x.moveTo(px+rad,py);x.arcTo(px+w,py,px+w,py+ht,rad);x.arcTo(px+w,py+ht,px,py+ht,rad);
         x.arcTo(px,py+ht,px,py,rad);x.arcTo(px,py,px+w,py,rad);x.closePath();x.fill()}}
-    x.globalCompositeOperation='multiply';x.fillStyle='rgba(88,84,78,0.42)';
+    x.globalCompositeOperation='multiply';x.fillStyle='rgba(62,58,54,0.55)';
     x.fillRect(S*.18,0,S*.13,S);x.fillRect(S*.69,0,S*.13,S);x.globalCompositeOperation='source-over';
     var d=x.getImageData(0,0,S,S).data,n=S*S,sr=0,sg=0,sb=0,i;
     for(i=0;i<n;i++){sr+=d[i*4];sg+=d[i*4+1];sb+=d[i*4+2]}
@@ -61,8 +61,8 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
     return {ok:true,avg:avg.map(function(v){return +v.toFixed(3)}),lum:+lum.toFixed(3),seed:ROAD_COB_AVG};
   })()`);
   console.log('cobble', JSON.stringify(cob));
-  ok(cob.ok && cob.lum >= 0.30 && cob.lum <= 0.46, 'Pflaster-Mittel-Luminanz im realistischen Band 0.30–0.46', cob);
-  ok(cob.ok && cob.avg[0] < 0.48 && cob.avg[1] < 0.46, 'Pflaster nicht zu hell (kein Weissgrau)', cob);
+  ok(cob.ok && cob.lum >= 0.18 && cob.lum <= 0.36, 'Pflaster-Mittel-Luminanz im realistischen Band 0.18–0.36 (vor Tonemap)', cob);
+  ok(cob.ok && cob.avg[0] < 0.40 && cob.avg[1] < 0.38, 'Pflaster nicht zu hell (kein Weissgrau)', cob);
 
   const gt = await b.ev(`(function(){
     var r=ROUTES.ch_gotthard; if(!r.roadSurf)gtApplyRoad(r); if(!r._gtGuards)gtApplyGuards(r);
@@ -77,7 +77,7 @@ const rd = f => fs.readFileSync(path.join(REPO, f), 'utf8');
       osmG:osmG, heuG:heuG, barN:barN, hasBar:typeof GT_BAR!=='undefined'};
   })()`);
   console.log('gotthard', JSON.stringify(gt));
-  ok(gt.surf15 === 1 && gt.tint[0] <= 0.45, 'Tremola-Tint dunkleres Granitgrau', gt);
+  ok(gt.surf15 === 1 && gt.tint[0] <= 0.36, 'Tremola-Tint dunkleres Granitgrau', gt);
   ok(gt.camE < gt.cam0 && gt.camE < -0.01, 'leichte Dachquerneigung (Rand tiefer)', gt);
   ok(gt.aGravel > gt.aRoad && gt.aGrass > gt.aGravel, 'Bankett: Fahrbahn → Kies → Gras', gt);
   ok(gt.hasBar && gt.barN > 50 && (gt.osmG > 0 || gt.heuG > 100), 'OSM-Barrieren gepackt, Leitplanken gesetzt', gt);
