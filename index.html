@@ -13834,14 +13834,18 @@ function geoPlaceFootprints(r,pack,gpxKey){
  var fps=pack._fp||(pack._fp=geoDecodeFp32(pack.fp)),kept=0,i;
  for(i=0;i<fps.length;i++){var B=fps[i];
   var nr=nearestRoad1651(r,B.x,B.z);if(nr.d>90)continue;
-  var poly=B.poly.map(function(p){return [p[0],p[1]]}),cx=B.x,cz=B.z,iter,clr,need,C0,vx,vz,L,push;
-  /* Kante, nicht Mitte: roadHalf+1.5 m. Zu nahe Grundrisse wandern nach aussen, die Zahl bleibt. */
+  var poly=B.poly.map(function(p){return [p[0],p[1]]}),cx=B.x,cz=B.z,iter,clr,need,C0,vx,vz,L,push,nx,nz,drop=0;
+  /* Kante roadHalf+1.5 m. Verschiebung höchstens 2.5 m, sonst den Grundriss weglassen. */
   for(iter=0;iter<8;iter++){clr=geoFootEdge(r,poly);if(!clr.hit)break;
    need=((r.roadHalf&&r.roadHalf[clr.hit.i])||3.15)+1.5;
    if(clr.d>=need)break;
    C0=rpos(r,clr.hit.i);vx=cx-C0[0];vz=cz-C0[2];L=Math.hypot(vx,vz)||1;push=need-clr.d+0.05;
-   cx+=vx/L*push;cz+=vz/L*push;poly=poly.map(function(p){return [p[0]+vx/L*push,p[1]+vz/L*push]})}
+   nx=cx+vx/L*push;nz=cz+vz/L*push;
+   if(Math.hypot(nx-B.x,nz-B.z)>2.5){drop=1;break}
+   cx=nx;cz=nz;poly=poly.map(function(p){return [p[0]+vx/L*push,p[1]+vz/L*push]})}
+  if(drop)continue;
   clr=geoFootEdge(r,poly);if(!clr.hit||clr.d<((r.roadHalf&&r.roadHalf[clr.hit.i])||3.15)+1.5)continue;
+  if(Math.hypot(cx-B.x,cz-B.z)>2.5)continue;
   nr=nearestRoad1651(r,cx,cz);if(nr.d>90)continue;
   var C=rpos(r,nr.i),R0=rright(r,nr.i),dx=cx-C[0],dz=cz-C[2],off=dx*R0[0]+dz*R0[2];
   if(typeof houseOnOtherRoad1651==='function'&&houseOnOtherRoad1651(r,nr.i,off,Math.max(8,Math.sqrt(B.h)*2)))continue;
@@ -13854,7 +13858,7 @@ function geoPlaceFootprints(r,pack,gpxKey){
    if(wet)continue}
   var fl=Math.max(1,Math.round(B.h/2.85));
   var seed=((Math.round(B.x)*73856093)^(Math.round(B.z)*19349663)^(i*83492791))>>>0;
-  (r.sp[nr.i]||(r.sp[nr.i]=[])).push({t:'house',x:off,w:Math.max(6,Math.min(18,Math.sqrt(B.h*40))),fl:fl,rb:1,poly:poly,hh:B.h,kind:B.kind,wx:cx,wz:cz,seed:seed,source:'osm'});
+  (r.sp[nr.i]||(r.sp[nr.i]=[])).push({t:'house',x:off,w:Math.max(6,Math.min(18,Math.sqrt(B.h*40))),fl:fl,rb:1,poly:poly,hh:B.h,kind:B.kind,wx:cx,wz:cz,ox:B.x,oz:B.z,seed:seed,source:'osm'});
   kept++}
  r._fpHouses=kept;
  if(r.id==='ch_brienzersee')r._bzSp=null;

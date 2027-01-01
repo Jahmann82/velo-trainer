@@ -54,6 +54,18 @@ const ok = (c, m, i) => { n++; if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL
       });
       return out;
     }
+    function shiftStats(r){
+      var shifts=[], placed=0;
+      for(var i=0;i<r.n;i++)(r.sp[i]||[]).forEach(function(s){
+        if(s.source!=='osm'||s.wx==null||s.ox==null)return;
+        placed++;
+        shifts.push(Math.hypot(s.wx-s.ox,s.wz-s.oz));
+      });
+      shifts.sort(function(a,b){return a-b});
+      var mid=shifts.length?shifts[Math.floor((shifts.length-1)/2)]:0;
+      var max=shifts.length?shifts[shifts.length-1]:0;
+      return {placed:placed,fp:r._fpHouses||0,median:+mid.toFixed(3),max:+max.toFixed(3),n:shifts.length};
+    }
     function edgeBad(r){
       var bad=[], checked=0, wet=0, unmarked=0;
       for(var i=0;i<r.n;i++)(r.sp[i]||[]).forEach(function(s){
@@ -80,6 +92,8 @@ const ok = (c, m, i) => { n++; if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL
     return {
       gotthard: edgeBad(ROUTES.ch_gotthard),
       brienzersee: edgeBad(ROUTES.ch_brienzersee),
+      gShift: shiftStats(ROUTES.ch_gotthard),
+      bShift: shiftStats(ROUTES.ch_brienzersee),
       gv: villages(ROUTES.ch_gotthard,'gotthard',{andermatt:[46.630,8.586,46.642,8.604],hospental:[46.614,8.562,46.626,8.580],pass:[46.552,8.554,46.564,8.574],airolo:[46.524,8.598,46.536,8.618]}),
       bv: villages(ROUTES.ch_brienzersee,'brienzersee',{meiringen:[46.720,8.170,46.734,8.196],giessbach:[46.728,8.008,46.742,8.036],iseltwald:[46.702,7.952,46.718,7.978],bonigen:[46.680,7.886,46.696,7.912],unterseen:[46.678,7.838,46.694,7.860],faulensee:[46.666,7.692,46.682,7.716]})
     };
@@ -87,6 +101,12 @@ const ok = (c, m, i) => { n++; if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL
 
   ok(scan.gotthard.checked > 40 && scan.gotthard.unmarked === 0, 'Gotthard: nur source=osm Grundrisse', scan.gotthard);
   ok(scan.brienzersee.checked > 40 && scan.brienzersee.unmarked === 0, 'Brienzersee: nur source=osm Grundrisse', scan.brienzersee);
+  ok(scan.gShift.placed > 0 && scan.gShift.placed === scan.gotthard.checked && scan.gShift.fp === scan.gotthard.checked, 'Gotthard: jedes platzierte OSM-Gebäude geprüft', scan.gShift);
+  ok(scan.bShift.placed > 0 && scan.bShift.placed === scan.brienzersee.checked && scan.bShift.fp === scan.brienzersee.checked, 'Brienzersee: jedes platzierte OSM-Gebäude geprüft', scan.bShift);
+  console.log('Gotthard Verschiebung median ' + scan.gShift.median + ' m, max ' + scan.gShift.max + ' m');
+  console.log('Brienzersee Verschiebung median ' + scan.bShift.median + ' m, max ' + scan.bShift.max + ' m');
+  ok(scan.gShift.max <= 2.5, 'Gotthard: Schwerpunkt höchstens 2.5 m verschoben', scan.gShift);
+  ok(scan.bShift.max <= 2.5, 'Brienzersee: Schwerpunkt höchstens 2.5 m verschoben', scan.bShift);
   ok(scan.gotthard.n === 0, 'Gotthard: keine Grundrisskante in roadHalf+1.5 m', scan.gotthard);
   ok(scan.brienzersee.n === 0, 'Brienzersee: keine Grundrisskante in roadHalf+1.5 m', scan.brienzersee);
   ok(scan.brienzersee.wet === 0, 'Brienzersee: kein Grundriss im Wasser', scan.brienzersee.wet);
@@ -99,6 +119,8 @@ const ok = (c, m, i) => { n++; if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL
   Object.keys(floorB).forEach(function (name) {
     ok(scan.bv[name] >= floorB[name], 'Brienzersee ' + name + ': mindestens ' + floorB[name], scan.bv[name]);
   });
+  console.log('Gotthard Dörfer ' + JSON.stringify(scan.gv));
+  console.log('Brienzersee Dörfer ' + JSON.stringify(scan.bv));
 
   async function bases(route, dist) {
     await b.ev("BODEN_LOG=[];S.v3d=1;S.q3d=2;SEL.tod='tag';SEL.wx='klar';sim.auto=0;VT.S.bots=0;VT.startRide({mode:'free',route:'" + route + "'});R.cd=0;R.dist=" + dist + ";R.s=" + dist + ";R.prevS=" + dist + ";R.v=0;true");
@@ -109,24 +131,51 @@ const ok = (c, m, i) => { n++; if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL
       await sleep(200);
     }
     const seat = await b.ev(`(function(){
-      var L=BODEN_LOG||[], n=0, worst=0, bad=[];
-      L.forEach(function(e){
-        if(e.k!=='house'&&e.k!=='haus')return;
-        var g=bodenY(e.B,e.x,e.z); n++;
-        var gap=g===null?99:Math.abs(g-(e.y+BODEN_SINK));
-        worst=Math.max(worst,gap);
-        if(gap>0.2&&bad.length<4)bad.push(+gap.toFixed(3));
+      try{
+      var W=GEO.W, D=W&&W.D; if(!D||!D.vc)return {err:'kein Geo-Gelände'};
+      var n=0, corners=0, worst=0, bad=[], slopes=[], missing=0, checked=0;
+      W.blocks.forEach(function(b){
+        if(!b||!b.houses||!b.houses.geo||!b.e||!b.H)return;
+        var pos=b.houses.geo.getAttribute('position')||b.houses.geo.getAttribute('aP'); if(!pos)return;
+        var arr=pos.data&&pos.data.array?pos.data.array:pos.array;
+        var stride=pos.data&&pos.data.stride?pos.data.stride:(pos.itemSize||10);
+        if(!arr)return;
+        var ox=b.e.x0, oz=b.e.z0;
+        b.H.forEach(function(h){
+          if(!h.poly||h.poly.length<3)return;
+          var slope=geoSlope(D,h.x,h.z);
+          if(slope===null||!isFinite(slope)){missing++;if(bad.length<4)bad.push({slope:slope});return}
+          slopes.push(slope); checked++;
+          var seen=0;
+          for(var k=0;k<h.poly.length;k++){
+            var cx=h.poly[k][0]-ox, cz=h.poly[k][1]-oz, best=null, v;
+            for(v=0;v<pos.count;v++){
+              var x=arr[v*stride], y=arr[v*stride+1], z=arr[v*stride+2];
+              if(Math.hypot(x-cx,z-cz)>0.55)continue;
+              if(best===null||y<best)best=y;
+            }
+            var gy=geoGroundY(D,h.poly[k][0],h.poly[k][1]);
+            if(best===null||gy===null||!isFinite(gy)){missing++;if(bad.length<4)bad.push({corner:k,best:best,gy:gy});continue}
+            var gap=Math.abs(gy-BODEN_SINK-best);
+            worst=Math.max(worst,gap); corners++; seen++;
+            if(gap>0.2&&bad.length<4)bad.push({gap:+gap.toFixed(3),y:+best.toFixed(2),gy:+gy.toFixed(2)});
+          }
+          if(seen===h.poly.length)n++;
+        });
       });
-      BODEN_LOG=null;
-      return {ready:!!(GEO.W&&GEO.W.ready),houses:n,worst:worst,bad:bad};
+      slopes.sort(function(a,b){return a-b});
+      return {ready:!!(W&&W.ready),houses:n,checked:checked,corners:corners,worst:+worst.toFixed(3),missing:missing,bad:bad,
+        slopeMed:slopes.length?+slopes[Math.floor((slopes.length-1)/2)].toFixed(3):null,
+        slopeMax:slopes.length?+slopes[slopes.length-1].toFixed(3):null};
+      }catch(e){return {err:String(e&&e.stack||e)}}
     })()`);
     await b.ev('VT.endRide(false);true');
     return seat;
   }
   const gtSeat = await bases('ch_gotthard', 3280);
-  ok(gtSeat && gtSeat.houses > 0 && gtSeat.worst <= 0.2 && !gtSeat.bad.length, 'Gotthard: Sockel auf dem Gelände (≤ 0.2 m)', gtSeat);
+  ok(gtSeat && !gtSeat.err && gtSeat.houses > 0 && gtSeat.checked === gtSeat.houses && gtSeat.corners > 0 && gtSeat.missing === 0 && gtSeat.worst <= 0.2 && !gtSeat.bad.length && gtSeat.slopeMax !== null && gtSeat.slopeMed !== null, 'Gotthard: jede Grundrissecke auf dem Gelände (≤ 0.2 m), Hang gelesen', gtSeat);
   const bzSeat = await bases('ch_brienzersee', 27600);
-  ok(bzSeat && bzSeat.houses > 0 && bzSeat.worst <= 0.2 && !bzSeat.bad.length, 'Brienzersee: Sockel auf dem Gelände (≤ 0.2 m)', bzSeat);
+  ok(bzSeat && !bzSeat.err && bzSeat.houses > 0 && bzSeat.checked === bzSeat.houses && bzSeat.corners > 0 && bzSeat.missing === 0 && bzSeat.worst <= 0.2 && !bzSeat.bad.length && bzSeat.slopeMax !== null && bzSeat.slopeMed !== null, 'Brienzersee: jede Grundrissecke auf dem Gelände (≤ 0.2 m), Hang gelesen', bzSeat);
 
   await b.close(); web.close();
   console.log(fails ? ('FEHLER ' + fails + '/' + n) : ('OK ' + n + '/' + n));
