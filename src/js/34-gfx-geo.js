@@ -753,29 +753,38 @@ function geoSlope(D,x,z){var s=4;return Math.hypot(geoNearY(D,x+s,z)-geoNearY(D,
 function geoPlantJob(W,b){
  var D=W.D,r=D.r,e=b.e,B=geoBSize(),see=isGfxGpxSee(r),wet=see||!!D.lakes,T=b.T,O=[],H=[],A=[],ox=e.x0,oz=e.z0;
  /* Häuser */
- var hs=D.hs.get(e.key)||[],BH=null,tg=isGfxGpxRuetschberg(r);
+ var hs=D.hs.get(e.key)||[],BH=null,tg=isGfxGpxRuetschberg(r),Det=tg?[]:null;
  hs.forEach(function(h){var rx=geoRoadH(D,h.x,h.z);if(rx.d<Math.max(9,h.w*.45))return;if(wet&&(geoLake(D,h.x,h.z,rx.y-1)||geoRiv(D,h.x,h.z)))return;
   if(tg&&r.roadHalf){var corr=(r.roadHalf[Math.min(r.n-1,Math.max(0,h.i))]||3.5)+1;if(rx.d<corr)return;
    if(h.poly){for(var qi=0;qi<h.poly.length;qi++){var pr=geoRoadH(D,h.poly[qi][0],h.poly[qi][1]);if(pr.d<corr)return}}}
   var hr=h.w*.4,ys=[[1,1],[1,-1],[-1,1],[-1,-1]].map(function(c){return geoGroundY(D,h.x+c[0]*hr,h.z+c[1]*hr)});if(Math.max.apply(null,ys)-Math.min.apply(null,ys)>2.6)return;
   if(!BH){BH=bodenRaster([ox,0,oz]);BH.extra=function(x,z){return geoGroundY(D,x+ox,z+oz)}}
-  var n0=A.length,px=h.x-ox,pz=h.z-oz,gy=geoGroundY(D,h.x,h.z);
+  var n0=A.length,nDet=Det?Det.length:0,px=h.x-ox,pz=h.z-oz,gy=geoGroundY(D,h.x,h.z);
   if(h.rb&&h.poly&&typeof rbFootprintHouse==='function'){
    var poly=h.poly.map(function(p){return [p[0]-ox,p[1]-oz]});
    var roadPt=null;if(rx.i>=0)roadPt=[r.mx[rx.i]-ox,-r.my[rx.i]-oz];
-   rbFootprintHouse(A,poly,gy,h.hh||h.fl*2.85,h.seed,Math.abs(h.off)<45?2:Math.abs(h.off)<75?1:0,h.kind||0,roadPt);
+   rbFootprintHouse(A,poly,gy,h.hh||h.fl*2.85,h.seed,Math.abs(h.off)<45?2:Math.abs(h.off)<75?1:0,h.kind||0,roadPt,Det);
+   /* Fenster, Läden und Schalung sitzen mit der Schale, gezeichnet werden sie nur nah. */
+   var nShell=A.length;if(Det){for(var di=nDet;di<Det.length;di++)A.push(Det[di]);Det.length=nDet}
    /* bodenSetz('haus'): höchste Ecke tragen, Füsse je Punkt 10 cm im Boden – robust bei grossen Grundrissen */
-   if(!bodenSetz(A,n0,BH,'house','haus'))return}
+   if(!bodenSetz(A,n0,BH,'house','haus')){A.length=n0;if(Det)Det.length=nDet;return}
+   if(Det){for(var dj=nShell;dj<A.length;dj++)Det.push(A[dj]);A.length=nShell}}
   else if(tg&&typeof rbSpriteHouse==='function'){
    var roadS=null;if(rx.i>=0)roadS=[r.mx[rx.i]-ox,-r.my[rx.i]-oz];
-   if(!rbSpriteHouse(A,h,r,ox,oz,gy,Math.abs(h.off)<45?2:Math.abs(h.off)<75?1:0,roadS))return;
-   if(!bodenSetz(A,n0,BH,'house','haus'))return}
+   if(!rbSpriteHouse(A,h,r,ox,oz,gy,Math.abs(h.off)<45?2:Math.abs(h.off)<75?1:0,roadS,Det))return;
+   var nShellS=A.length;if(Det){for(var si=nDet;si<Det.length;si++)A.push(Det[si]);Det.length=nDet}
+   if(!bodenSetz(A,n0,BH,'house','haus')){A.length=n0;if(Det)Det.length=nDet;return}
+   if(Det){for(var sj=nShellS;sj<A.length;sj++)Det.push(A[sj]);A.length=nShellS}}
   else{bzHouse(A,[px,gy,pz],h.a,h.w,h.fl,h.seed,Math.abs(h.off)<40?1:0);bzSeatHouse(A,n0,BH)}
-  if(A.length===n0)return;
-  var lo=1e9,hi=-1e9,x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(var v=n0;v<A.length;v+=7){lo=Math.min(lo,A[v+1]);hi=Math.max(hi,A[v+1]);x0=Math.min(x0,A[v]);x1=Math.max(x1,A[v]);z0=Math.min(z0,A[v+2]);z1=Math.max(z1,A[v+2])}
+  if(A.length===n0&&(!Det||Det.length===nDet))return;
+  var lo=1e9,hi=-1e9,x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,v0=n0,v1=A.length;
+  if(Det&&Det.length>nDet){v0=nDet;v1=Det.length}
+  var src=(Det&&Det.length>nDet)?Det:A;
+  for(var v=v0;v<v1;v+=7){lo=Math.min(lo,src[v+1]);hi=Math.max(hi,src[v+1]);x0=Math.min(x0,src[v]);x1=Math.max(x1,src[v]);z0=Math.min(z0,src[v+2]);z1=Math.max(z1,src[v+2])}
+  if(A.length>n0){for(v=n0;v<A.length;v+=7){lo=Math.min(lo,A[v+1]);hi=Math.max(hi,A[v+1]);x0=Math.min(x0,A[v]);x1=Math.max(x1,A[v]);z0=Math.min(z0,A[v+2]);z1=Math.max(z1,A[v+2])}}
   H.push(h);O.push(h.x,lo,h.z,h.a,Math.max(x1-x0,z1-z0)*.95,hi-lo,.95+hash(h.seed)*.1,5)});
  /* Rüetschberg-Fassaden wie die See-Häuser belichten; sonst bleiben die Wände so dunkel, dass sie als Karten gelesen werden */
- b.H=H;if(A.length)b.houses=geoPropBuf(A,see||tg);
+ b.H=H;if(A.length)b.houses=geoPropBuf(A,see||tg);if(Det&&Det.length)b.houseDet=geoPropBuf(Det,see||tg);
  function nearHouse(x,z,m){for(var k=0;k<H.length;k++){var h=H[k],rr=h.w*.7+m;if((h.x-x)*(h.x-x)+(h.z-z)*(h.z-z)<rr*rr)return true}
   /* Nachbarblöcke */
   if((x-ox>20&&x-ox<B-20&&z-oz>20&&z-oz<B-20))return false;
@@ -947,7 +956,7 @@ function geoMix3(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]
 /* ---------- Nachladen ---------- */
 function geoNewWorld(D){return {D:D,blocks:new Map(),secs:new Map(),jobs:[],ready:false,at:-1e9,ver:0,born:0,minBorn:1e9,log:[],t0:performance.now(),far:[]}}
 function geoClearWorld(){var W=GEO.W;if(!W)return;W.blocks.forEach(geoFreeBlock);W.secs.forEach(geoFreeSec);GEO.W=null;if(GEO.tpl){GEO.tpl.concat([GEO.impM]).forEach(function(m){if(m.geo)m.geo.dispose();m.geo=null;m.cnt=0})}}
-function geoFreeBlock(b){geoFreeMesh(b.m);if(b.houses)t3Free(b.houses)}
+function geoFreeBlock(b){geoFreeMesh(b.m);if(b.houses)t3Free(b.houses);if(b.houseDet)t3Free(b.houseDet)}
 function geoFreeSec(s){t3Free(s.buf);t3Free(s.lo);t3Free(s.obj);if(s.shm)t3Free(s.shm)}
 function geoMeI(r){if(!r||!r.n)return 0;return clamp(Math.floor(((R&&R.dist)||0)/SEG),0,r.n-1)}
 function geoRectD(x,z,x0,z0,s){return Math.hypot(Math.max(x0-x,0,x-x0-s),Math.max(z0-z,0,z-z0-s))}
@@ -1087,7 +1096,7 @@ function geoDrawWorld(r,cam,VP){
  list.sort(function(a,b){return a[0]-b[0]});
  list.forEach(function(e){var b=e[1],f=geoFade(b,now),M=mT(b.ox-cam[0],-cam[1],b.oz-cam[2]);
   geoPush(b.m,M,b.T,near&&e[0]<GEO_NEAR,f,geoSetLod(b.m,geoLodFor(e[0],GEO_MO[0])),GEO_MO[0]);
-  if(b.houses&&e[0]<geoLod()[1])geoProp(b.houses,M,GEO.prop.lod,f)});
+  if(b.houses&&e[0]<geoLod()[1]){geoProp(b.houses,M,GEO.prop.lod,f);if(b.houseDet&&e[0]<geoLod()[0])geoProp(b.houseDet,M,GEO.prop.lod,f)}});
  if(!fog){geoCoverVer(W,now);for(var L=0;L<D.L.length;L++){var lst=D.L[L].list,mo=GEO_MO[L+1];
    for(var i=0;i<lst.length;i++){var T=lst[i];if(!T.mesh||!T.img)continue;var bx=geoBox(T);
     if(!geoInView(bx[0]+bx[2]/2,bx[1]+bx[2]/2,bx[2]*.75,cam,fx,fz))continue;

@@ -35,7 +35,7 @@ function rbTheme(r){
    MAT_WOOD würde über mul([.101,.03,.004],…) fast schwarz – Scheunen und Türen deshalb nicht darüber. */
 var RB_KEEP=.82;
 /* Extrudierter Grundriss: Höhen swissBUILDINGS3D/OSM, Satteldach, lesbare Fassaden, eigene Scheunen, LOD */
-function rbFootprintHouse(A,poly,y0,h,seed,lod,kind,road){
+function rbFootprintHouse(A,poly,y0,h,seed,lod,kind,road,Det){
  var n=poly.length;if(n<3)return;
  var i,j,cx=0,cz=0,minX=1e9,maxX=-1e9,minZ=1e9,maxZ=-1e9;
  for(i=0;i<n;i++){cx+=poly[i][0];cz+=poly[i][1];minX=Math.min(minX,poly[i][0]);maxX=Math.max(maxX,poly[i][0]);minZ=Math.min(minZ,poly[i][1]);maxZ=Math.max(maxZ,poly[i][1])}
@@ -49,9 +49,9 @@ function rbFootprintHouse(A,poly,y0,h,seed,lod,kind,road){
  /* Höfe als Vielzweckbau: Wohnteil und Scheune beide zur Strasse, Tor und Schalung sichtbar. */
  var mixed=barn&&h>=6.9&&long>=14;
  /* Putz und Schalung über RB_KEEP: der Wandpfad mischt Farben zu einem Grau, MAT_WOOD wird fast schwarz. */
- var plaster=[[.94,.88,.76],[.90,.70,.38],[.78,.80,.78],[.90,.74,.68],[.68,.76,.64],[.92,.80,.46],[.86,.62,.48],[.84,.86,.82],[.76,.58,.52],[.88,.84,.70]][Math.floor(hsh*10)];
+ var plaster=[[.94,.88,.76],[.90,.70,.38],[.72,.78,.70],[.90,.74,.68],[.68,.76,.64],[.92,.80,.46],[.86,.62,.48],[.80,.72,.62],[.76,.58,.52],[.88,.84,.70]][Math.floor(hsh*10)];
  var board=[[.50,.28,.13],[.42,.24,.12],[.58,.34,.16],[.38,.26,.16],[.54,.30,.14]][Math.floor(h2*5)];
- var roof=barn?[[.48,.26,.14],[.42,.24,.13],[.54,.30,.16]][Math.floor(h3*3)]:[[.52,.24,.14],[.46,.22,.13],[.38,.22,.15],[.44,.28,.16],[.50,.26,.15]][Math.floor(h2*5)];
+ var roof=barn?[[.48,.26,.14],[.42,.24,.13],[.54,.30,.16]][Math.floor(h3*3)]:[[.52,.24,.14],[.46,.22,.13],[.38,.22,.15],[.44,.28,.16],[.50,.26,.15],[.36,.28,.24],[.58,.32,.18]][Math.floor(h3*7)];
  var wallMat=RB_KEEP,roofMat=MAT_ROOF;
  var hh=Math.max(barn?4.2:2.8,Math.min(barn?(mixed?10.2:8.2):apt?14:11,h)),y1=y0+hh;
  /* Etagen über die ganze Traufhöhe, sonst bleibt unter dem Dach ein leeres Band. */
@@ -81,9 +81,11 @@ function rbFootprintHouse(A,poly,y0,h,seed,lod,kind,road){
  var faceI=roadI>=0?roadI:longI;
  /* Dunkles Blauglas: fast schwarze Scheiben wirken wie Löcher in der Fassade. */
  var glass=[.08,.14,.30],frame=[.98,.96,.91];
- var shutPal=[[.10,.42,.16],[.74,.12,.08],[.10,.28,.64],[.58,.30,.06],[.16,.38,.22]],shut=shutPal[0],shutD=0;
- for(i=0;i<shutPal.length;i++){var sd=(shutPal[i][0]-plaster[0])*(shutPal[i][0]-plaster[0])+(shutPal[i][1]-plaster[1])*(shutPal[i][1]-plaster[1])+(shutPal[i][2]-plaster[2])*(shutPal[i][2]-plaster[2]);
-  if(sd>shutD){shutD=sd;shut=shutPal[i]}}
+ var shutPal=[[.10,.42,.16],[.74,.12,.08],[.10,.28,.64],[.58,.30,.06],[.16,.38,.22],[.42,.22,.10],[.62,.58,.48]];
+ var shut=shutPal[Math.floor(h3*shutPal.length)%shutPal.length],shutD=0;
+ for(i=0;i<shutPal.length;i++){var cand=shutPal[(Math.floor(h3*shutPal.length)+i)%shutPal.length];
+  var sd=(cand[0]-plaster[0])*(cand[0]-plaster[0])+(cand[1]-plaster[1])*(cand[1]-plaster[1])+(cand[2]-plaster[2])*(cand[2]-plaster[2]);
+  if(sd>.08){shut=cand;break}if(sd>shutD){shutD=sd;shut=cand}}
  var warehouse=ind&&long>=22&&hh<9.2;
  var doorCol=barn?[.32,.16,.07]:[[.42,.18,.08],[.14,.34,.22],[.50,.22,.08],[.28,.18,.12]][Math.floor(h2*4)];
  /* Teilung entlang der Strassenkante, damit Wohnen und Scheune von der Fahrbahn beide lesbar sind. */
@@ -94,16 +96,17 @@ function rbFootprintHouse(A,poly,y0,h,seed,lod,kind,road){
  var houseCut=houseAtMin?pMin+(pMax-pMin)*.36:pMax-(pMax-pMin)*.36;
  function proj(x,z){return (x-cx)*axu+(z-cz)*axz}
  function houseZone(x,z){if(!mixed)return !barn;var p=proj(x,z);return houseAtMin?p<=houseCut:p>=houseCut}
+ var sink=A;
  function outQuad(ax,az,bx,bz,ya,yb,nx,nz,lift,col,mat){
-  qd(A,[ax+nx*lift,ya,az+nz*lift],[bx+nx*lift,ya,bz+nz*lift],[bx+nx*lift,yb,bz+nz*lift],[ax+nx*lift,yb,az+nz*lift],col,mat)}
+  qd(sink,[ax+nx*lift,ya,az+nz*lift],[bx+nx*lift,ya,bz+nz*lift],[bx+nx*lift,yb,bz+nz*lift],[ax+nx*lift,yb,az+nz*lift],col,mat)}
  /* Rahmen als vier Leisten, Glas davor und dunkler. Läden bleiben schmal, damit zwischen den Feldern Putz sichtbar bleibt. */
  function opening(wx,wz,ux,uz,nx,nz,ya,hw,ht,withShut,nearFace){
   var fw=hw+.28,fy0=ya-.16,fy1=ya+ht+.16,lip=.22;
-  /* Volle Leisten nur an der Strassenseite in der Nähe. Sonst Glas, Rahmen und Läden. */
+  /* Volle Leisten nur an der Strassenseite in der Nähe. Mittelweit: Glas und Rahmen. Sonst auch Läden. */
   if(lod<=1||!nearFace){
    outQuad(wx-ux*fw,wz-uz*fw,wx+ux*fw,wz+uz*fw,fy0,fy1,nx,nz,.055,frame,RB_KEEP);
    outQuad(wx-ux*hw,wz-uz*hw,wx+ux*hw,wz+uz*hw,ya,ya+ht,nx,nz,.080,glass,RB_KEEP);
-   if(withShut)[-1,1].forEach(function(s){var sx=wx+ux*s*(hw+.52),sz=wz+uz*s*(hw+.52);
+   if(withShut&&lod>1)[-1,1].forEach(function(s){var sx=wx+ux*s*(hw+.52),sz=wz+uz*s*(hw+.52);
     outQuad(sx-ux*.38,sz-uz*.38,sx+ux*.38,sz+uz*.38,ya-.06,ya+ht+.06,nx,nz,.072,shut,RB_KEEP)});
    return}
   outQuad(wx-ux*(fw+.06),wz-uz*(fw+.06),wx+ux*(fw+.06),wz+uz*(fw+.06),fy0-.05,fy1+.05,nx,nz,.038,[.42,.38,.32],RB_KEEP);
@@ -146,13 +149,13 @@ function rbFootprintHouse(A,poly,y0,h,seed,lod,kind,road){
    var wa=houseBay?sh(plaster,odd?.78:1.08):sh(board,odd?.78:1.0);
    var p0=[a[0]+ux*u0,a[1]+uz*u0],p1=[a[0]+ux*u1,a[1]+uz*u1];
    qd(A,[p0[0],plinthTop,p0[1]],[p1[0],plinthTop,p1[1]],[p1[0],y1,p1[1]],[p0[0],y1,p0[1]],wa,wallMat);
-   if(lod>1&&houseBay&&floors>=2){for(var ff=1;ff<floors;ff++){var gy=y0+ff*fh;
-    outQuad(p0[0],p0[1],p1[0],p1[1],gy-.08,gy+.08,nx,nz,.032,sh(plaster,.64),RB_KEEP)}}
-   if(lod>1&&u0>0.05){var px=a[0]+ux*u0,pz=a[1]+uz*u0;
-    outQuad(px-ux*.28,pz-uz*.28,px+ux*.28,pz+uz*.28,plinthTop,y1,nx,nz,.05,houseBay?sh(plaster,.52):sh(board,.58),RB_KEEP)}}
-  if(lod>1){for(var bu=0.28;bu<el-0.16;bu+=0.56){
+   if(lod>1&&houseBay&&floors>=2){sink=Det||A;for(var ff=1;ff<floors;ff++){var gy=y0+ff*fh;
+    outQuad(p0[0],p0[1],p1[0],p1[1],gy-.08,gy+.08,nx,nz,.032,sh(plaster,.64),RB_KEEP)}sink=A}
+   if(lod>1&&u0>0.05){var px=a[0]+ux*u0,pz=a[1]+uz*u0;sink=Det||A;
+    outQuad(px-ux*.28,pz-uz*.28,px+ux*.28,pz+uz*.28,plinthTop,y1,nx,nz,.05,houseBay?sh(plaster,.52):sh(board,.58),RB_KEEP);sink=A}}
+  if(lod>1){sink=Det||A;for(var bu=0.28;bu<el-0.16;bu+=0.56){
    var bx=a[0]+ux*bu,bz=a[1]+uz*bu;if(houseZone(bx,bz))continue;
-   outQuad(bx-ux*.08,bz-uz*.08,bx+ux*.08,bz+uz*.08,plinthTop+.02,y1-.04,nx,nz,.036,sh(board,((bu*4)|0)&1?.48:1.02),RB_KEEP)}}
+   outQuad(bx-ux*.08,bz-uz*.08,bx+ux*.08,bz+uz*.08,plinthTop+.02,y1-.04,nx,nz,.036,sh(board,((bu*4)|0)&1?.48:1.02),RB_KEEP)}sink=A}
  }
  /* Satteldach: First auf der Mittelachse, Giebel an den Schmalseiten. Walm nur bei hohen Blöcken. */
  var eave=[],ridge=[],uRidge0=uMin+(uMax-uMin)*inset,uRidge1=uMax-(uMax-uMin)*inset;
@@ -174,8 +177,8 @@ function rbFootprintHouse(A,poly,y0,h,seed,lod,kind,road){
     tri(A,[a[0],y1,a[1]],[b[0],y1,b[1]],pk,gableCol,wallMat)}}}
  for(i=0;i<n;i++){j=(i+1)%n;
   qd(A,[eave[i][0],eave[i][1],eave[i][2]],[eave[j][0],eave[j][1],eave[j][2]],[ridge[j][0],ridge[j][1],ridge[j][2]],[ridge[i][0],ridge[i][1],ridge[i][2]],sh(roof,i%2?.94:1.12),roofMat);
-  if(lod>1){qd(A,[eave[i][0],eave[i][1]-.2,eave[i][2]],[eave[j][0],eave[j][1]-.2,eave[j][2]],[eave[j][0],eave[j][1],eave[j][2]],[eave[i][0],eave[i][1],eave[i][2]],barn?sh(board,.92):[.92,.88,.80],RB_KEEP);
-   qd(A,[eave[i][0],eave[i][1]-.2,eave[i][2]],[eave[j][0],eave[j][1]-.2,eave[j][2]],[poly[j][0],y1-.02,poly[j][1]],[poly[i][0],y1-.02,poly[i][1]],barn?sh(board,.78):[.80,.74,.66],RB_KEEP)}}
+  if(lod>1){sink=Det||A;qd(sink,[eave[i][0],eave[i][1]-.2,eave[i][2]],[eave[j][0],eave[j][1]-.2,eave[j][2]],[eave[j][0],eave[j][1],eave[j][2]],[eave[i][0],eave[i][1],eave[i][2]],barn?sh(board,.92):[.92,.88,.80],RB_KEEP);
+   qd(sink,[eave[i][0],eave[i][1]-.2,eave[i][2]],[eave[j][0],eave[j][1]-.2,eave[j][2]],[poly[j][0],y1-.02,poly[j][1]],[poly[i][0],y1-.02,poly[i][1]],barn?sh(board,.78):[.80,.74,.66],RB_KEEP);sink=A}}
  if(lod<=0)return;
  /* Tor auf jeder Scheunenwand zur Fahrbahn und auf den Giebeln, sonst sieht der Fahrer nur die Schalung. */
  var gates=[],houseDoorI=-1,doorU=0;
@@ -213,6 +216,8 @@ function rbFootprintHouse(A,poly,y0,h,seed,lod,kind,road){
   if(barn){for(var gi=0;gi<gates.length;gi++)if(gates[gi].i===i){gateU=gates[gi].u;barnGate(a,ux,uz,nx,nz,gateU,elen)}}
   if(i===houseDoorI){doorU=Math.max(1.45,Math.min(elen-1.45,doorU));houseDoor(a,ux,uz,nx,nz,doorU)}
   if(barn&&!mixed)continue;
+  /* Rückwände sieht der Fahrer nicht. Lage zur Hausmitte, unabhängig von der Umlaufrichtung. */
+  if(road){var mxw=(a[0]+b[0])*.5-cx,mzw=(a[1]+b[1])*.5-cz;if(mxw*(road[0]-cx)+mzw*(road[1]-cz)<0)continue}
   var stepW=warehouse?3.6:3.55,hw=warehouse?.68:.84,ht0=Math.min(warehouse?1.36:1.58,Math.max(1.28,fh-.62));
   /* Ein Fenster in der Feldmitte, mit Putz zwischen den Läden. */
   var spots=[],nBay=elen>=5.1?Math.max(1,Math.round(elen/stepW)):0;
@@ -226,7 +231,7 @@ function rbFootprintHouse(A,poly,y0,h,seed,lod,kind,road){
     if(mixed&&!houseZone(a[0]+ux*u2,a[1]+uz*u2))continue;
     if(f2===0&&i===houseDoorI&&Math.abs(u2-doorU)<1.85)continue;
     if(barn&&gateU>-90&&Math.abs(u2-gateU)<3.5)continue;
-    opening(a[0]+ux*u2,a[1]+uz*u2,ux,uz,nx,nz,wy2,hw,ht,!warehouse,i===faceI)}}}
+    sink=Det||A;opening(a[0]+ux*u2,a[1]+uz*u2,ux,uz,nx,nz,wy2,hw,ht,!warehouse,i===faceI);sink=A}}}
 }
 /* Strassen-Sprites der Basisroute nicht als See-Chalet mit MAT_WOOD zeichnen.
    Ausserhalb von Eschlikon und Balterswil, und neben einem Hof, wird daraus ein Vielzweckbau. */
@@ -252,7 +257,7 @@ function rbSpriteBarn(x,z){
  if(nearBarn<78&&nearBarn<=nearHouse+8)return 1;
  if(nearHouse>32)return 1;
  return 0}
-function rbSpriteHouse(A,h,r,ox,oz,gy,lod,roadPt){
+function rbSpriteHouse(A,h,r,ox,oz,gy,lod,roadPt,Det){
  var barn=rbSpriteBarn(h.x,h.z);if(barn<0)return 0;
  var R0=rright(r,h.i),tx=-R0[2],tz=R0[0],tl=Math.hypot(tx,tz)||1;tx/=tl;tz/=tl;
  var len=barn?17.2:Math.max(8.2,Math.min(12.5,h.w||10)),dep=barn?8.4:Math.max(6.4,(h.w||10)*.68);
@@ -263,7 +268,7 @@ function rbSpriteHouse(A,h,r,ox,oz,gy,lod,roadPt){
   poly=[[h.x-hx-dx,h.z-hz-dz],[h.x+hx-dx,h.z+hz-dz],[h.x+hx+dx,h.z+hz+dz],[h.x-hx+dx,h.z-hz+dz]];break}
  for(q=0;q<4;q++)if(nearestRoad1651(r,poly[q][0],poly[q][1]).d<corr)return 0;
  var local=poly.map(function(p){return [p[0]-ox,p[1]-oz]});
- rbFootprintHouse(A,local,gy,barn?8.1:Math.max(5.6,(h.fl||2)*2.8),h.seed,lod,barn?1:0,roadPt);
+ rbFootprintHouse(A,local,gy,barn?8.1:Math.max(5.6,(h.fl||2)*2.8),h.seed,lod,barn?1:0,roadPt,Det);
  return 1}
 /* Gebäude und Strassenbreiten an GPX-Index nach dem Resampling mappen */
 function rbDecorate(r){
