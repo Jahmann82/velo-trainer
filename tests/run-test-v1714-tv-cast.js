@@ -82,7 +82,7 @@ function req(method, p, body, token) {
   const rxUi = await tv.ev("({rx:!!(window.VT&&VT.tvCast&&VT.tvCast.isRx()),pair:!document.getElementById('tvRx').hidden,cast:document.body.classList.contains('tvcast')})");
   ok(rxUi.rx && rxUi.pair && rxUi.cast, 'TV startet im Empfänger mit Code-Eingabe', rxUi);
 
-  await phone.ev("VT.S.bots=2;VT.setTS(1);VT.startRide({mode:'free',route:'coast'});R.cd=0;R.paused=false;sim.power=187;sim.eff=187;sim.cad=91;sim.effCad=91;feed('power','sim',187);feed('cad','sim',91);R.dist=2468;R.s=2468;R.v=8;updHUD();true");
+  await phone.ev("VT.S.bots=2;VT.setTS(0);VT.startRide({mode:'free',route:'coast'});R.cd=0;R.paused=false;sim.power=187;sim.eff=187;sim.cad=91;sim.effCad=91;feed('power','sim',187);feed('cad','sim',91);R.dist=2468;R.s=2468;R.v=0;updHUD();true");
   await phone.ev("VT.tvCast.open()");
   let code = '';
   for (let i = 0; i < 20; i++) { code = await phone.ev("(VT.tvCast.state()||{}).code||''"); if (code) break; await sleep(150); }
@@ -91,12 +91,19 @@ function req(method, p, body, token) {
   ok(dlg.open && dlg.code === code && /Bildschirm streamen/.test(dlg.note) && /indoorwatt\.jahmann\.ch\/tv/.test(dlg.note), 'Dialog zeigt Code, TV-URL und Spiegelungs-Hinweis', dlg);
 
   await tv.ev("VT.tvCast.join('" + code + "')");
+  for (let i = 0; i < 40; i++) {
+    const ready = await tv.ev("!!(R&&!R.ended)");
+    if (ready) break;
+    await phone.ev("feed('power','sim',187);feed('cad','sim',91);R.dist=2468;R.s=2468;R.v=0;updHUD();true");
+    await sleep(100);
+  }
+  await phone.ev("feed('power','sim',187);feed('cad','sim',91);R.dist=2468;R.s=2468;R.v=0;updHUD();true");
   const t0 = Date.now();
   let mirrored = null;
   while (Date.now() - t0 < 1000) {
     mirrored = await tv.ev("({dist:R&&R.dist,pow:document.getElementById('hPow')&&document.getElementById('hPow').textContent,cad:document.getElementById('hCad')&&document.getElementById('hCad').textContent,hd:document.getElementById('hDist')&&document.getElementById('hDist').textContent,ride:!!R,scr:document.body.dataset.scr})");
     if (mirrored && mirrored.ride && Math.abs((mirrored.dist || 0) - 2468) < 2 && String(mirrored.pow) === '187' && String(mirrored.cad) === '91') break;
-    await phone.ev("feed('power','sim',187);feed('cad','sim',91);R.dist=2468;R.s=2468;updHUD();true");
+    await phone.ev("feed('power','sim',187);feed('cad','sim',91);R.dist=2468;R.s=2468;R.v=0;updHUD();true");
     await sleep(80);
   }
   const dt = Date.now() - t0;
@@ -130,6 +137,49 @@ function req(method, p, body, token) {
   ok(lay4k.gl && lay4k.gl.w >= 3600 && lay4k.gl.h >= 2000, '3D-Fläche füllt 4K', lay4k.gl);
   ok(lay4k.tiles.every(t => t.fs >= 56), 'HUD-Werte auf 4K weiter skaliert', lay4k.tiles);
   ok(!lay4k.touch, 'keine Touch-Leiste auf 4K', lay4k);
+
+  const hit = (a, b) => a && b && a.w > 1 && a.h > 1 && b.w > 1 && b.h > 1 && a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
+  const boxJs = `(function(){
+    var ids=['castBtn','sndBtn','woListChip','demoBar','hBots','tSeg'];
+    var o={w:innerWidth,h:innerHeight};
+    ids.forEach(function(id){var e=document.getElementById(id);if(!e){o[id]=null;return}var r=e.getBoundingClientRect();var cs=getComputedStyle(e);o[id]={x:r.left,y:r.top,w:r.width,h:r.height,vis:cs.display!=='none'&&cs.visibility!=='hidden'&&r.width>1&&r.height>1}});
+    var snd=document.getElementById('sndBtn'),cast=document.getElementById('castBtn');
+    var sr=snd.getBoundingClientRect();
+    var el=document.elementFromPoint(sr.left+sr.width/2,sr.top+sr.height/2);
+    o.sndHit=el&&(el.id|| (el.closest&&el.closest('button')&&el.closest('button').id))||'';
+    var cr=cast.getBoundingClientRect();
+    var el2=document.elementFromPoint(cr.left+cr.width/2,cr.top+cr.height/2);
+    o.castHit=el2&&(el2.id|| (el2.closest&&el2.closest('button')&&el2.closest('button').id))||'';
+    return o;
+  })()`;
+  async function checkPhoneLayout(label, w, h, mobile) {
+    await phone.size(w, h, 2, mobile);
+    await phone.ev("window.dispatchEvent(new Event('resize'));if(typeof resize==='function')resize();updHUD();true");
+    await sleep(250);
+    const box = await phone.ev(boxJs);
+    const cast = box.castBtn, snd = box.sndBtn;
+    ok(cast && cast.vis && cast.w >= 44 && cast.h >= 44, label + ': TV-Knopf mindestens 44 px', box);
+    ok(snd && snd.vis && !hit(cast, snd), label + ': TV-Knopf überlappt den Ton-Knopf nicht', box);
+    ok(cast.x + cast.w <= snd.x - 6, label + ': TV-Knopf und Ton-Knopf in einer Zeile mit Abstand', { cast, snd });
+    ok(!hit(cast, box.woListChip) && !hit(cast, box.demoBar) && !hit(cast, box.hBots) && !hit(cast, box.tSeg), label + ': TV-Knopf überdeckt weder Segment-Chip, Demo-Leiste, Fahrerliste noch Segmentkachel', box);
+    ok(box.sndHit === 'sndBtn' && box.castHit === 'castBtn', label + ': Ton und TV bleiben getrennt antippbar', { sndHit: box.sndHit, castHit: box.castHit });
+    return box;
+  }
+  await phone.ev("VT.tvCast.end();if(R)VT.endRide(false);true");
+  await sleep(200);
+  const modes = [
+    { name: 'ERG', js: "VT.startRide({mode:'erg',route:'coast',wo:'short'});R.cd=0;updHUD();true" },
+    { name: 'HR', js: "VT.startRide({mode:'hr',route:'coast',hrz:2});R.cd=0;updHUD();true" },
+    { name: 'Demo', js: "document.body.classList.add('demo');VT.startRide({mode:'free',route:'coast',demo:true});R.cd=0;var db=document.getElementById('demoBar');if(db)db.style.display='flex';updHUD();true" }
+  ];
+  for (const mode of modes) {
+    await phone.ev("if(R)VT.endRide(false);document.body.classList.remove('demo');true");
+    await phone.ev(mode.js);
+    await sleep(500);
+    for (const w of [360, 390, 412]) await checkPhoneLayout(mode.name + ' Hoch ' + w, w, 844, true);
+    await checkPhoneLayout(mode.name + ' Quer 844', 844, 390, true);
+  }
+  await phone.ev("if(R)VT.endRide(false);document.body.classList.remove('demo');true");
 
   await req('POST', '/api/tv/end', {}, created.json.hostToken);
   const ended = await req('GET', '/api/tv/poll?since=0', undefined, joinA.json.viewToken);

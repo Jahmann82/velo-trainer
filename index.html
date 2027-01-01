@@ -1419,9 +1419,9 @@ body.tv[data-scr=ride] #woList .wl-row{font-size:1.15rem}
  html body:not(.tv)[data-scr=ride] #woList .wl-row .mt{font-size:10px}
 }
 /* v0.17.14: Cast-Dialog auf dem Handy und TV-Empfänger (16:9, 2–3 m) */
-#castBtn{position:absolute;display:none;align-items:center;justify-content:center;width:3rem;height:3rem;min-width:44px;min-height:44px;padding:0;border-radius:50%;font-size:1.35rem;background:rgba(14,22,40,.72);z-index:6}
+#castBtn{position:absolute;display:none;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border-radius:50%;font-size:1.35rem;background:rgba(14,22,40,.72);z-index:6}
 body[data-scr=ride] #castBtn{display:flex}
-html body[data-scr=ride] #castBtn{top:calc(10.8rem + env(safe-area-inset-top,0px));right:calc(4.6rem + env(safe-area-inset-right,0px));left:auto;bottom:auto}
+html body[data-scr=ride] #castBtn{top:calc(10.8rem + env(safe-area-inset-top,0px));right:calc(1.2rem + max(3rem,44px) + 8px + env(safe-area-inset-right,0px));left:auto;bottom:auto}
 #tvCastDlg{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(4,8,16,.72);padding:1rem}
 #tvCastDlg[hidden]{display:none!important}
 .tv-cast-box{width:min(26rem,94vw);max-height:92vh;overflow:auto;background:#121a2c;border:1px solid #2a3a58;border-radius:1rem;padding:1rem 1.1rem 1.1rem;color:#eef3ff}
@@ -1474,10 +1474,11 @@ body.tvcast[data-scr=ride] #woList .wl-row{font-size:1.2rem}
 }
 
 @media (orientation:portrait) and (max-width:500px){
- html body:not(.tv)[data-scr=ride] #castBtn{top:calc(16.4rem + env(safe-area-inset-top,0px));right:calc(3.5rem + env(safe-area-inset-right,0px));width:2.8rem;height:2.8rem;font-size:1.2rem}
+ html body:not(.tv)[data-scr=ride] #castBtn{top:calc(16.4rem + env(safe-area-inset-top,0px));right:calc(.35rem + 44px + 8px + env(safe-area-inset-right,0px));width:44px;height:44px;min-width:44px;min-height:44px;font-size:1.2rem}
 }
 @media (orientation:landscape) and (max-height:500px){
- html body:not(.tv)[data-scr=ride] #castBtn{top:calc(80px + env(safe-area-inset-top,0px));right:calc(50px + env(safe-area-inset-right,0px));width:34px;height:34px;min-width:34px;min-height:34px;font-size:15px}
+ /* Gleiche Zeile wie der Ton-Knopf, 8 px Abstand. 44 px Ziel, Unterkante bleibt über der Fahrerliste. */
+ html body:not(.tv)[data-scr=ride] #castBtn{top:calc(75px + env(safe-area-inset-top,0px));right:calc(8px + 34px + 8px + env(safe-area-inset-right,0px));width:44px;height:44px;min-width:44px;min-height:44px;font-size:18px}
 }
 </style>
 </head>
