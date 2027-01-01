@@ -97,8 +97,15 @@ function rbFootprintHouse(A,poly,y0,h,seed,lod,kind,road){
  function outQuad(ax,az,bx,bz,ya,yb,nx,nz,lift,col,mat){
   qd(A,[ax+nx*lift,ya,az+nz*lift],[bx+nx*lift,ya,bz+nz*lift],[bx+nx*lift,yb,bz+nz*lift],[ax+nx*lift,yb,az+nz*lift],col,mat)}
  /* Rahmen als vier Leisten, Glas davor und dunkler. Läden bleiben schmal, damit zwischen den Feldern Putz sichtbar bleibt. */
- function opening(wx,wz,ux,uz,nx,nz,ya,hw,ht,withShut){
+ function opening(wx,wz,ux,uz,nx,nz,ya,hw,ht,withShut,nearFace){
   var fw=hw+.28,fy0=ya-.16,fy1=ya+ht+.16,lip=.22;
+  /* Volle Leisten nur an der Strassenseite in der Nähe. Sonst Glas, Rahmen und Läden. */
+  if(lod<=1||!nearFace){
+   outQuad(wx-ux*fw,wz-uz*fw,wx+ux*fw,wz+uz*fw,fy0,fy1,nx,nz,.055,frame,RB_KEEP);
+   outQuad(wx-ux*hw,wz-uz*hw,wx+ux*hw,wz+uz*hw,ya,ya+ht,nx,nz,.080,glass,RB_KEEP);
+   if(withShut)[-1,1].forEach(function(s){var sx=wx+ux*s*(hw+.52),sz=wz+uz*s*(hw+.52);
+    outQuad(sx-ux*.38,sz-uz*.38,sx+ux*.38,sz+uz*.38,ya-.06,ya+ht+.06,nx,nz,.072,shut,RB_KEEP)});
+   return}
   outQuad(wx-ux*(fw+.06),wz-uz*(fw+.06),wx+ux*(fw+.06),wz+uz*(fw+.06),fy0-.05,fy1+.05,nx,nz,.038,[.42,.38,.32],RB_KEEP);
   outQuad(wx-ux*fw,wz-uz*fw,wx+ux*fw,wz+uz*fw,fy0,fy0+lip,nx,nz,.055,frame,RB_KEEP);
   outQuad(wx-ux*fw,wz-uz*fw,wx+ux*fw,wz+uz*fw,fy1-lip,fy1,nx,nz,.055,frame,RB_KEEP);
@@ -106,12 +113,12 @@ function rbFootprintHouse(A,poly,y0,h,seed,lod,kind,road){
   outQuad(wx+ux*(fw-lip),wz+uz*(fw-lip),wx+ux*fw,wz+uz*fw,fy0,fy1,nx,nz,.055,frame,RB_KEEP);
   outQuad(wx-ux*(hw+.10),wz-uz*(hw+.10),wx+ux*(hw+.10),wz+uz*(hw+.10),ya-.12,ya,nx,nz,.068,[.62,.58,.50],RB_KEEP);
   outQuad(wx-ux*hw,wz-uz*hw,wx+ux*hw,wz+uz*hw,ya,ya+ht,nx,nz,.080,glass,RB_KEEP);
-  if(lod>0){var mid=ya+ht*.5;outQuad(wx-ux*.06,wz-uz*.06,wx+ux*.06,wz+uz*.06,ya,ya+ht,nx,nz,.092,frame,RB_KEEP);
-   outQuad(wx-ux*hw,wz-uz*hw,wx+ux*hw,wz+uz*hw,mid-.055,mid+.055,nx,nz,.092,frame,RB_KEEP)}
-  if(withShut){[-1,1].forEach(function(s){var sx=wx+ux*s*(hw+.52),sz=wz+uz*s*(hw+.52);
+  var mid=ya+ht*.5;outQuad(wx-ux*.06,wz-uz*.06,wx+ux*.06,wz+uz*.06,ya,ya+ht,nx,nz,.092,frame,RB_KEEP);
+  outQuad(wx-ux*hw,wz-uz*hw,wx+ux*hw,wz+uz*hw,mid-.055,mid+.055,nx,nz,.092,frame,RB_KEEP);
+  if(withShut)[-1,1].forEach(function(s){var sx=wx+ux*s*(hw+.52),sz=wz+uz*s*(hw+.52);
    outQuad(sx-ux*.38,sz-uz*.38,sx+ux*.38,sz+uz*.38,ya-.06,ya+ht+.06,nx,nz,.072,shut,RB_KEEP);
-   if(lod>0){outQuad(sx-ux*.26,sz-uz*.26,sx+ux*.26,sz+uz*.26,ya+ht*.28,ya+ht*.40,nx,nz,.084,sh(shut,.55),RB_KEEP);
-    outQuad(sx-ux*.26,sz-uz*.26,sx+ux*.26,sz+uz*.26,ya+ht*.56,ya+ht*.68,nx,nz,.084,sh(shut,.55),RB_KEEP)}})}}
+   outQuad(sx-ux*.26,sz-uz*.26,sx+ux*.26,sz+uz*.26,ya+ht*.28,ya+ht*.40,nx,nz,.084,sh(shut,.55),RB_KEEP);
+   outQuad(sx-ux*.26,sz-uz*.26,sx+ux*.26,sz+uz*.26,ya+ht*.56,ya+ht*.68,nx,nz,.084,sh(shut,.55),RB_KEEP)})}
  function houseDoor(a,ux,uz,nx,nz,doorU){
   var dwx=a[0]+ux*doorU,dwz=a[1]+uz*doorU;
   outQuad(dwx-ux*1.18,dwz-uz*1.18,dwx+ux*1.18,dwz+uz*1.18,y0,y0+2.85,nx,nz,.058,frame,RB_KEEP);
@@ -139,13 +146,13 @@ function rbFootprintHouse(A,poly,y0,h,seed,lod,kind,road){
    var wa=houseBay?sh(plaster,odd?.78:1.08):sh(board,odd?.78:1.0);
    var p0=[a[0]+ux*u0,a[1]+uz*u0],p1=[a[0]+ux*u1,a[1]+uz*u1];
    qd(A,[p0[0],plinthTop,p0[1]],[p1[0],plinthTop,p1[1]],[p1[0],y1,p1[1]],[p0[0],y1,p0[1]],wa,wallMat);
-   if(lod>0&&houseBay&&floors>=2){for(var ff=1;ff<floors;ff++){var gy=y0+ff*fh;
+   if(lod>1&&houseBay&&floors>=2){for(var ff=1;ff<floors;ff++){var gy=y0+ff*fh;
     outQuad(p0[0],p0[1],p1[0],p1[1],gy-.08,gy+.08,nx,nz,.032,sh(plaster,.64),RB_KEEP)}}
-   if(lod>0&&u0>0.05){var px=a[0]+ux*u0,pz=a[1]+uz*u0;
+   if(lod>1&&u0>0.05){var px=a[0]+ux*u0,pz=a[1]+uz*u0;
     outQuad(px-ux*.28,pz-uz*.28,px+ux*.28,pz+uz*.28,plinthTop,y1,nx,nz,.05,houseBay?sh(plaster,.52):sh(board,.58),RB_KEEP)}}
-  if(lod>0){for(var bu=0.28;bu<el-0.16;bu+=0.34){
+  if(lod>1){for(var bu=0.28;bu<el-0.16;bu+=0.56){
    var bx=a[0]+ux*bu,bz=a[1]+uz*bu;if(houseZone(bx,bz))continue;
-   outQuad(bx-ux*.07,bz-uz*.07,bx+ux*.07,bz+uz*.07,plinthTop+.02,y1-.04,nx,nz,.036,sh(board,((bu*5)|0)&1?.48:1.02),RB_KEEP)}}
+   outQuad(bx-ux*.08,bz-uz*.08,bx+ux*.08,bz+uz*.08,plinthTop+.02,y1-.04,nx,nz,.036,sh(board,((bu*4)|0)&1?.48:1.02),RB_KEEP)}}
  }
  /* Satteldach: First auf der Mittelachse, Giebel an den Schmalseiten. Walm nur bei hohen Blöcken. */
  var eave=[],ridge=[],uRidge0=uMin+(uMax-uMin)*inset,uRidge1=uMax-(uMax-uMin)*inset;
@@ -167,7 +174,7 @@ function rbFootprintHouse(A,poly,y0,h,seed,lod,kind,road){
     tri(A,[a[0],y1,a[1]],[b[0],y1,b[1]],pk,gableCol,wallMat)}}}
  for(i=0;i<n;i++){j=(i+1)%n;
   qd(A,[eave[i][0],eave[i][1],eave[i][2]],[eave[j][0],eave[j][1],eave[j][2]],[ridge[j][0],ridge[j][1],ridge[j][2]],[ridge[i][0],ridge[i][1],ridge[i][2]],sh(roof,i%2?.94:1.12),roofMat);
-  if(lod>0){qd(A,[eave[i][0],eave[i][1]-.2,eave[i][2]],[eave[j][0],eave[j][1]-.2,eave[j][2]],[eave[j][0],eave[j][1],eave[j][2]],[eave[i][0],eave[i][1],eave[i][2]],barn?sh(board,.92):[.92,.88,.80],RB_KEEP);
+  if(lod>1){qd(A,[eave[i][0],eave[i][1]-.2,eave[i][2]],[eave[j][0],eave[j][1]-.2,eave[j][2]],[eave[j][0],eave[j][1],eave[j][2]],[eave[i][0],eave[i][1],eave[i][2]],barn?sh(board,.92):[.92,.88,.80],RB_KEEP);
    qd(A,[eave[i][0],eave[i][1]-.2,eave[i][2]],[eave[j][0],eave[j][1]-.2,eave[j][2]],[poly[j][0],y1-.02,poly[j][1]],[poly[i][0],y1-.02,poly[i][1]],barn?sh(board,.78):[.80,.74,.66],RB_KEEP)}}
  if(lod<=0)return;
  /* Tor auf jeder Scheunenwand zur Fahrbahn und auf den Giebeln, sonst sieht der Fahrer nur die Schalung. */
@@ -219,7 +226,7 @@ function rbFootprintHouse(A,poly,y0,h,seed,lod,kind,road){
     if(mixed&&!houseZone(a[0]+ux*u2,a[1]+uz*u2))continue;
     if(f2===0&&i===houseDoorI&&Math.abs(u2-doorU)<1.85)continue;
     if(barn&&gateU>-90&&Math.abs(u2-gateU)<3.5)continue;
-    opening(a[0]+ux*u2,a[1]+uz*u2,ux,uz,nx,nz,wy2,hw,ht,!warehouse)}}}
+    opening(a[0]+ux*u2,a[1]+uz*u2,ux,uz,nx,nz,wy2,hw,ht,!warehouse,i===faceI)}}}
 }
 /* Strassen-Sprites der Basisroute nicht als See-Chalet mit MAT_WOOD zeichnen.
    Ausserhalb von Eschlikon und Balterswil, und neben einem Hof, wird daraus ein Vielzweckbau. */
