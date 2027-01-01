@@ -1,4 +1,5 @@
 // v0.16.144: Jedes Strassen-Vertex der Gotthard-Strecke liegt auf GPX-Höhe und Terrain.
+// Asphalt (MAT_ROAD) und Pflaster (MAT_COBBLE) zählen beide als Fahrbahn.
 // Abweichung über 1 m = FAIL. Gezeichnet wird die Strasse nur dort, wo darunter Gelände steht.
 // Mit Geodaten: Abschnitte aus GEO.W.secs; Terrain = DEM+GPX-Blend (wie geoRoadH), abschnittslokal gegen Kehren-Verwechslung.
 const { launch, sleep } = require('./lib-cdp');
@@ -40,7 +41,8 @@ const ok = (c, m, i) => { n++; if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL
   window.__roadCheck=function(r,i0,i1,A,O,st,label){
     var seen={};
     for(var v=0;v<A.length;v+=7){var m=A[v+6];
-      var isRoad=Math.abs(m-MAT_ROAD)<1e-3,isGravel=Math.abs(m-MAT_GRAVEL)<1e-3,isLine=Math.abs(m-.99)<1e-3&&A[v+3]===1&&A[v+4]===1&&A[v+5]===1;
+      var cobMat=(typeof MAT_COBBLE!=='undefined')?MAT_COBBLE:.15;
+      var isRoad=Math.abs(m-MAT_ROAD)<1e-3||Math.abs(m-cobMat)<1e-3,isGravel=Math.abs(m-MAT_GRAVEL)<1e-3,isLine=Math.abs(m-.99)<1e-3&&A[v+3]===1&&A[v+4]===1&&A[v+5]===1;
       if(!isRoad&&!isGravel&&!isLine)continue;
       var x=A[v]+O[0],y=A[v+1]+O[1],z=A[v+2]+O[2];st.n++;if(isRoad)st.road++;
       if(!(isFinite(x)&&isFinite(y)&&isFinite(z))){st.nan++;st.bad.push({km:label,nan:1});continue}
@@ -60,7 +62,8 @@ const ok = (c, m, i) => { n++; if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL
   await b.ev(`(function(){
     window.__allSecs={};
     var _pb=geoPropBuf;window.__geoPropBuf=_pb;
-    geoPropBuf=function(A,see){var o=_pb(A,see);if(A&&A.length>200){for(var i=6;i<A.length;i+=7)if(Math.abs(A[i]-MAT_ROAD)<1e-3){o._roadA=A.slice();break}}return o};
+    var cobMat=(typeof MAT_COBBLE!=='undefined')?MAT_COBBLE:.15;
+    geoPropBuf=function(A,see){var o=_pb(A,see);if(A&&A.length>200){for(var i=6;i<A.length;i+=7)if(Math.abs(A[i]-MAT_ROAD)<1e-3||Math.abs(A[i]-cobMat)<1e-3){o._roadA=A.slice();break}}return o};
     window.__snapSecs=function(){var W=GEO.W;if(!W)return 0;var n=0;W.secs.forEach(function(sec,s){
       if(__allSecs[s]||!sec.buf||!sec.buf._roadA)return;
       __allSecs[s]={i0:sec.i0,i1:sec.i1,o:sec.o.slice?sec.o.slice():[sec.o[0],sec.o[1],sec.o[2]],A:sec.buf._roadA};n++});return n};
@@ -161,7 +164,8 @@ const ok = (c, m, i) => { n++; if (!c) fails++; console.log((c ? 'PASS ' : 'FAIL
   await b.ev(`(function(){
     window.__allSecs={};
     var _pb=window.__geoPropBuf||geoPropBuf;window.__geoPropBuf=_pb;
-    geoPropBuf=function(A,see){var o=_pb(A,see);if(A&&A.length>200){for(var i=6;i<A.length;i+=7)if(Math.abs(A[i]-MAT_ROAD)<1e-3){o._roadA=A.slice();break}}return o};
+    var cobMat=(typeof MAT_COBBLE!=='undefined')?MAT_COBBLE:.15;
+    geoPropBuf=function(A,see){var o=_pb(A,see);if(A&&A.length>200){for(var i=6;i<A.length;i+=7)if(Math.abs(A[i]-MAT_ROAD)<1e-3||Math.abs(A[i]-cobMat)<1e-3){o._roadA=A.slice();break}}return o};
     window.__snapSecs=function(){var W=GEO.W;if(!W)return 0;var n=0;W.secs.forEach(function(sec,s){
       if(__allSecs[s]||!sec.buf||!sec.buf._roadA)return;
       __allSecs[s]={i0:sec.i0,i1:sec.i1,o:sec.o.slice?sec.o.slice():[sec.o[0],sec.o[1],sec.o[2]],A:sec.buf._roadA};n++});return n};
