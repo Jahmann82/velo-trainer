@@ -1,3 +1,11 @@
+## v0.17.17 – 01.01.2027 (Gebäude auf Gotthard und Brienzersee)
+
+- **Gebäude:** Gotthard und Brienzersee nutzen dasselbe Fassadensystem wie die Rüetschberg-Runde: OSM-Grundrisse an echten Positionen, Höhen aus swissBUILDINGS3D `measuredHeight` (© swisstopo) oder OSM `building:levels`, dithered Fassaden-LOD. Uri und Tessin: Stein im Erdgeschoss, Holz darüber. Brienzersee-Dörfer: Chalets. Kein Gebäude im Fahrbahnkorridor und keines im See. Prozedurale Chalets und GWR-Kästen entfallen, wo Grundrisse stehen.
+- **Vielfalt:** Putz, Läden, Dachfarbe und Dachform (Sattel, Krüppelwalm, Walm) kommen aus unabhängigen Hashes der Gebäudeposition, damit Nachbarhäuser selten gleich aussehen.
+- **Tests:** `run-test-v177-haeuser.js` prüft Dorfzahlen und den Fahrbahnkorridor auch auf Gotthard und Brienzersee. Bestehende Schwellen unverändert. Volle Auflösung/MSAA bleibt.
+- **Credits:** Jede Quelle einmal in den Einstellungen.
+- **Basis:** 0.17.15. 0.17.16 bleibt für die UI-Runde reserviert.
+
 ## v0.17.15 – 01.01.2027 (Fassaden, Credits, Korridor alle Routen)
 
 - **Fassaden (Rüetschberg):** Gebäude nutzen weiter Höhen aus swissBUILDINGS3D/`building:levels` und OSM-Grundrisse. Wohnbauten haben je Etage Fenster mit dunklem Glas, sichtbarem Rahmen und Läden, eine Eingangstür zur Strasse, Sockel und Traufbrett. Putz bleibt zwischen den Feldern sichtbar; Farbe wechselt je Haus. Scheunen sind eigene Baukörper: hohe Satteldächer, senkrechte braune Schalung, grosses Tor zur Fahrbahn und am Giebel, kaum Fenster, oft neben dem Bauernhaus. Strassennahe Hofbauten der Basisroute sind keine See-Chalets mit dunklem Obergeschoss mehr. Wandfarben laufen über den Putzpfad, damit keine Fassade im Tageslicht schwarz bleibt. Fenster, Läden und Schalung liegen in einem eigenen Mesh und werden nur nah gezeichnet; Rückwände bleiben ohne diese Details. Fenster, Läden und Schalung blenden per Dither zwischen 170 und 250 m aus, gleich wie die übrigen Props, statt am Blockabstand von 170 m zu springen. Unter 170 m bleibt die Fassade voll detailliert. LOD ohne Detail in der Ferne; Instancing unverändert.

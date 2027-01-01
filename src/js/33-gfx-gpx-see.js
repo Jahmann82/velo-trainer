@@ -74,7 +74,7 @@ function bzProps(r){
   for(k=0;k<=N;k++){if(k<N&&m[k]){if(start<0)start=k}else if(start>=0){if(k-start>=5)for(var q=start;q<k;q++)P[q].push({t:'guard',x:sd*4.75});start=-1}}
  });
  /* Gebäude an ihren echten Standorten; Mindestabstand: Mitte ≥12 m, Fassade ≥8.5 m */
- for(var b=0;b<D.bld.length;b++){var B=D.bld[b];if(B.i>=N)continue;
+ for(var b=0;b<D.bld.length;b++){if(typeof BZ_BLD!=='undefined'&&BZ_BLD.fp)break;var B=D.bld[b];if(B.i>=N)continue;
   s=B.d<0?-1:1;var w0=clamp(B.w,7,19),hz=w0*.34,x=Math.max(Math.abs(B.d),12,8.5+Math.max(hz,w0/2*.72));
   var wa=bzWaterAt(B.i,s);if(wa&&x+hz+1>wa.a&&x-hz<wa.b)continue;
   if(houseOnOtherRoad1651(r,B.i,s*x,Math.max(10,w0*.75)))continue;

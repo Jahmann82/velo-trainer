@@ -35,30 +35,50 @@ function rbTheme(r){
    MAT_WOOD würde über mul([.101,.03,.004],…) fast schwarz – Scheunen und Türen deshalb nicht darüber. */
 var RB_KEEP=.82;
 /* Extrudierter Grundriss: Höhen swissBUILDINGS3D/OSM, Satteldach, lesbare Fassaden, eigene Scheunen, LOD */
-function rbFootprintHouse(A,poly,y0,h,seed,lod,kind,road,Det){
+function rbFootprintHouse(A,poly,y0,h,seed,lod,kind,road,Det,style){
  var n=poly.length;if(n<3)return;
  var i,j,cx=0,cz=0,minX=1e9,maxX=-1e9,minZ=1e9,maxZ=-1e9;
  for(i=0;i<n;i++){cx+=poly[i][0];cz+=poly[i][1];minX=Math.min(minX,poly[i][0]);maxX=Math.max(maxX,poly[i][0]);minZ=Math.min(minZ,poly[i][1]);maxZ=Math.max(maxZ,poly[i][1])}
  cx/=n;cz/=n;
  var spanX=maxX-minX,spanZ=maxZ-minZ,short=Math.min(spanX,spanZ),long=Math.max(spanX,spanZ);
+ /* Unabhängige Hashes: Nachbarhäuser teilen weder Putz noch Laden, Dachfarbe oder Dachform.
+    Thurgau behält die bisherigen Hashes, damit die Fassaden-Sichtprüfung dieselben Läden sieht. */
  var hsh=hash(seed*7.3+1),h2=hash(seed*3.1+9),h3=hash(seed*5.7+4);
+ var hShut=hash(seed*11.9+2.4),hRoof=hash(seed*13.7+6.1),hShape=hash(seed*17.3+8.8),hWood=hash(seed*19.1+3.6);
+ style=style||'thurgau';
+ var alpine=style==='chalet'||style==='steinholz';
+ if(!alpine){hShut=h3;hRoof=h3;hShape=h2;hWood=h2}
  /* building=yes ohne Typ: niedrige, sehr breite Grundrisse sind Scheunen, keine Wohnhäuser. */
  var barn=kind===1||(kind===0&&h<6.8&&long>=20),ind=kind===3&&!barn;
- /* building=residential ist oft ein Wohnhaus, kein Block. Apartment erst ab hoher Traufe. */
+ /* kind 2 ist nur building=apartments. Wohnhäuser bleiben Häuser, auch wenn die Traufe hoch ist. */
  var apt=kind===2&&h>=11.5;
  /* Höfe als Vielzweckbau: Wohnteil und Scheune beide zur Strasse, Tor und Schalung sichtbar. */
  var mixed=barn&&h>=6.9&&long>=14;
  /* Putz und Schalung über RB_KEEP: der Wandpfad mischt Farben zu einem Grau, MAT_WOOD wird fast schwarz. */
- var plaster=[[.94,.88,.76],[.90,.70,.38],[.72,.78,.70],[.90,.74,.68],[.68,.76,.64],[.92,.80,.46],[.86,.62,.48],[.80,.72,.62],[.76,.58,.52],[.88,.84,.70]][Math.floor(hsh*10)];
- var board=[[.50,.28,.13],[.42,.24,.12],[.58,.34,.16],[.38,.26,.16],[.54,.30,.14]][Math.floor(h2*5)];
- var roof=barn?[[.48,.26,.14],[.42,.24,.13],[.54,.30,.16]][Math.floor(h3*3)]:[[.52,.24,.14],[.46,.22,.13],[.38,.22,.15],[.44,.28,.16],[.50,.26,.15],[.36,.28,.24],[.58,.32,.18]][Math.floor(h3*7)];
+ var plaster=(alpine
+  ?[[.94,.88,.76],[.90,.70,.38],[.72,.78,.70],[.90,.74,.68],[.68,.76,.64],[.92,.80,.46],[.86,.62,.48],[.80,.72,.62],[.76,.58,.52],[.88,.84,.70],[.84,.78,.66],[.78,.70,.58],[.91,.82,.74],[.70,.74,.68],[.88,.76,.52],[.74,.66,.60]]
+  :[[.94,.88,.76],[.90,.70,.38],[.72,.78,.70],[.90,.74,.68],[.68,.76,.64],[.92,.80,.46],[.86,.62,.48],[.80,.72,.62],[.76,.58,.52],[.88,.84,.70]])[Math.floor(hsh*(alpine?16:10))];
+ var board=(alpine
+  ?[[.42,.24,.11],[.28,.16,.08],[.55,.34,.16],[.22,.18,.14],[.48,.30,.14],[.34,.22,.12],[.62,.42,.20],[.18,.16,.13],[.50,.28,.12],[.30,.24,.18],[.40,.20,.10],[.58,.38,.18]]
+  :[[.50,.28,.13],[.42,.24,.12],[.58,.34,.16],[.38,.26,.16],[.54,.30,.14]])[Math.floor(hWood*(alpine?12:5))];
+ var roof=barn?(alpine?[[.36,.22,.12],[.22,.20,.18],[.44,.26,.14],[.18,.16,.14]]:[[.48,.26,.14],[.42,.24,.13],[.54,.30,.16]])[Math.floor(hRoof*(alpine?4:3))]
+  :(alpine
+   ?[[.34,.20,.11],[.22,.20,.18],[.46,.24,.12],[.16,.16,.15],[.40,.18,.10],[.28,.26,.22],[.52,.28,.14],[.20,.22,.20],[.38,.22,.12],[.26,.18,.12],[.44,.30,.16],[.18,.18,.16]]
+   :[[.52,.24,.14],[.46,.22,.13],[.38,.22,.15],[.44,.28,.16],[.50,.26,.15],[.36,.28,.24],[.58,.32,.18]])[Math.floor(hRoof*(alpine?12:7))];
+ var stone=[[.62,.56,.48],[.48,.46,.42],[.70,.62,.52],[.42,.40,.38],[.56,.50,.44],[.66,.58,.46]][Math.floor(h2*6)];
+ /* Brienz: die meisten Häuser sind Chalets, ein Teil hat Putz im Erdgeschoss oder ganz. */
+ var chaletWood=style==='chalet'&&hWood>.22,chaletMix=style==='chalet'&&hWood<=.22&&hWood>.08;
  var wallMat=RB_KEEP,roofMat=MAT_ROOF;
  var hh=Math.max(barn?4.2:2.8,Math.min(barn?(mixed?10.2:8.2):apt?14:11,h)),y1=y0+hh;
  /* Etagen über die ganze Traufhöhe, sonst bleibt unter dem Dach ein leeres Band. */
  var floors=barn&&!mixed?1:Math.max(1,Math.min(apt?5:4,Math.round(hh/2.7)));
+ if((style==='chalet'||style==='steinholz')&&!apt&&!barn)floors=Math.max(1,Math.min(3,floors));
  var fh=hh/Math.max(1,floors);
  /* Scheune: hohes Satteldach. Überstand klein, sonst verdeckt die Traufe die Foto-Silhouette. */
- var rh=barn?Math.min(6.2,Math.max(3.6,short*.55)):ind?Math.min(2.2,Math.max(1.2,short*.2)):Math.min(3.4,Math.max(1.7,short*.32));
+ var rh=barn?Math.min(6.2,Math.max(3.6,short*.55)):ind?Math.min(2.2,Math.max(1.2,short*.2))
+  :alpine?Math.min(3.6,Math.max(1.6,short*(hShape<.34?.26:hShape<.67?.34:.42)))
+  :Math.min(3.4,Math.max(1.7,short*.32));
+ if(style==='chalet'&&!barn&&!ind)rh=Math.min(3.8,Math.max(2.0,rh*1.12));
  var area=0;for(i=0;i<n;i++){j=(i+1)%n;area+=poly[i][0]*poly[j][1]-poly[j][0]*poly[i][1]}
  var out=area>0?-1:1;
  /* First entlang der längsten Kante, nicht der Weltachsen – sonst kippen gedrehte Scheunen zum Zeltdach. */
@@ -66,8 +86,9 @@ function rbFootprintHouse(A,poly,y0,h,seed,lod,kind,road,Det){
  for(i=0;i<n;i++){j=(i+1)%n;var eL=Math.hypot(poly[j][0]-poly[i][0],poly[j][1]-poly[i][1]);if(eL>bestE){bestE=eL;ax=(poly[j][0]-poly[i][0])/eL;az=(poly[j][1]-poly[i][1])/eL}}
  var px=-az,pz=ax,uMin=1e9,uMax=-1e9,vMin=1e9,vMax=-1e9;
  for(i=0;i<n;i++){var uu=(poly[i][0]-cx)*ax+(poly[i][1]-cz)*az,vv=(poly[i][0]-cx)*px+(poly[i][1]-cz)*pz;if(uu<uMin)uMin=uu;if(uu>uMax)uMax=uu;if(vv<vMin)vMin=vv;if(vv>vMax)vMax=vv}
- var rect=n===4,hip=!barn&&!rect&&apt&&long>16;
- var inset=hip?.32:.18,ov=barn?.28:ind?.16:.24;
+ var rect=n===4,hip=alpine?!barn&&!ind&&(apt&&long>16||(!barn&&hShape>.72&&long>9)):!barn&&!rect&&apt&&long>16;
+ var halfHip=alpine&&!hip&&!barn&&!ind&&hShape>.46&&hShape<=.72;
+ var inset=hip?.32:halfHip?.24:.18,ov=barn?.28:ind?.16:(style==='chalet'?.26:.24);
  var plinth=barn?[.42,.32,.22]:[.46,.40,.34],plinthTop=y0+(barn&&!mixed?.38:.62);
  /* Sockel */
  for(i=0;i<n;i++){j=(i+1)%n;var a=poly[i],b=poly[j];
@@ -81,9 +102,11 @@ function rbFootprintHouse(A,poly,y0,h,seed,lod,kind,road,Det){
  var faceI=roadI>=0?roadI:longI;
  /* Dunkles Blauglas: fast schwarze Scheiben wirken wie Löcher in der Fassade. */
  var glass=[.08,.14,.30],frame=[.98,.96,.91];
- var shutPal=[[.10,.42,.16],[.74,.12,.08],[.10,.28,.64],[.58,.30,.06],[.16,.38,.22],[.42,.22,.10],[.62,.58,.48]];
- var shut=shutPal[Math.floor(h3*shutPal.length)%shutPal.length],shutD=0;
- for(i=0;i<shutPal.length;i++){var cand=shutPal[(Math.floor(h3*shutPal.length)+i)%shutPal.length];
+ var shutPal=alpine
+  ?[[.10,.42,.16],[.74,.12,.08],[.10,.28,.64],[.58,.30,.06],[.16,.38,.22],[.42,.22,.10],[.62,.58,.48],[.22,.36,.48],[.70,.42,.12],[.28,.18,.14],[.18,.46,.38],[.55,.16,.28]]
+  :[[.10,.42,.16],[.74,.12,.08],[.10,.28,.64],[.58,.30,.06],[.16,.38,.22],[.42,.22,.10],[.62,.58,.48]];
+ var shut=shutPal[Math.floor(hShut*shutPal.length)%shutPal.length],shutD=0;
+ for(i=0;i<shutPal.length;i++){var cand=shutPal[(Math.floor(hShut*shutPal.length)+i)%shutPal.length];
   var sd=(cand[0]-plaster[0])*(cand[0]-plaster[0])+(cand[1]-plaster[1])*(cand[1]-plaster[1])+(cand[2]-plaster[2])*(cand[2]-plaster[2]);
   if(sd>.08){shut=cand;break}if(sd>shutD){shutD=sd;shut=cand}}
  var warehouse=ind&&long>=22&&hh<9.2;
@@ -147,12 +170,19 @@ function rbFootprintHouse(A,poly,y0,h,seed,lod,kind,road,Det){
   for(var u0=0;u0<el-0.04;u0+=bay){var u1=Math.min(el,u0+bay),odd=(Math.floor(u0/bay)+i)&1;
    var mx=a[0]+ux*(u0+u1)*.5,mz=a[1]+uz*(u0+u1)*.5,houseBay=!barn||houseZone(mx,mz);
    var wa=houseBay?sh(plaster,odd?.78:1.08):sh(board,odd?.78:1.0);
+   if(houseBay&&style==='chalet'&&chaletWood)wa=sh(board,odd?.82:1.05);
+   if(houseBay&&style==='chalet'&&chaletMix)wa=sh(hShape>.5?board:plaster,odd?.82:1.05);
    var p0=[a[0]+ux*u0,a[1]+uz*u0],p1=[a[0]+ux*u1,a[1]+uz*u1];
-   qd(A,[p0[0],plinthTop,p0[1]],[p1[0],plinthTop,p1[1]],[p1[0],y1,p1[1]],[p0[0],y1,p0[1]],wa,wallMat);
+   var split=houseBay&&(style==='steinholz'||chaletMix)&&floors>=2?Math.min(y1-.4,plinthTop+fh):0;
+   if(split>plinthTop+.3){
+    qd(A,[p0[0],plinthTop,p0[1]],[p1[0],plinthTop,p1[1]],[p1[0],split,p1[1]],[p0[0],split,p0[1]],sh(chaletMix?plaster:stone,odd?.92:1.06),wallMat);
+    qd(A,[p0[0],split,p0[1]],[p1[0],split,p1[1]],[p1[0],y1,p1[1]],[p0[0],y1,p0[1]],sh(chaletMix&&hShape<=.5?plaster:board,odd?.84:1.04),wallMat);
+   }else if(houseBay&&style==='steinholz')qd(A,[p0[0],plinthTop,p0[1]],[p1[0],plinthTop,p1[1]],[p1[0],y1,p1[1]],[p0[0],y1,p0[1]],sh(stone,odd?.92:1.06),wallMat);
+   else qd(A,[p0[0],plinthTop,p0[1]],[p1[0],plinthTop,p1[1]],[p1[0],y1,p1[1]],[p0[0],y1,p0[1]],wa,wallMat);
    if(lod>1&&houseBay&&floors>=2){sink=Det||A;for(var ff=1;ff<floors;ff++){var gy=y0+ff*fh;
-    outQuad(p0[0],p0[1],p1[0],p1[1],gy-.08,gy+.08,nx,nz,.032,sh(plaster,.64),RB_KEEP)}sink=A}
+    outQuad(p0[0],p0[1],p1[0],p1[1],gy-.08,gy+.08,nx,nz,.032,style==='steinholz'||style==='chalet'?sh(board,.62):sh(plaster,.64),RB_KEEP)}sink=A}
    if(lod>1&&u0>0.05){var px=a[0]+ux*u0,pz=a[1]+uz*u0;sink=Det||A;
-    outQuad(px-ux*.28,pz-uz*.28,px+ux*.28,pz+uz*.28,plinthTop,y1,nx,nz,.05,houseBay?sh(plaster,.52):sh(board,.58),RB_KEEP);sink=A}}
+    outQuad(px-ux*.28,pz-uz*.28,px+ux*.28,pz+uz*.28,plinthTop,y1,nx,nz,.05,houseBay?(style==='chalet'||style==='steinholz'?sh(board,.55):sh(plaster,.52)):sh(board,.58),RB_KEEP);sink=A}}
   if(lod>1){sink=Det||A;for(var bu=0.28;bu<el-0.16;bu+=0.56){
    var bx=a[0]+ux*bu,bz=a[1]+uz*bu;if(houseZone(bx,bz))continue;
    outQuad(bx-ux*.08,bz-uz*.08,bx+ux*.08,bz+uz*.08,plinthTop+.02,y1-.04,nx,nz,.036,sh(board,((bu*4)|0)&1?.48:1.02),RB_KEEP)}sink=A}
@@ -167,7 +197,7 @@ function rbFootprintHouse(A,poly,y0,h,seed,lod,kind,road,Det){
   if(hip){rx=cx+(poly[i][0]-cx)*inset;rz=cz+(poly[i][1]-cz)*inset}
   else{var ur=Math.max(uRidge0,Math.min(uRidge1,ui));rx=cx+ax*ur;rz=cz+az*ur}
   ridge.push([rx,y1+rh,rz])}
- var gableCol=barn?board:plaster;
+ var gableCol=barn||style==='steinholz'||chaletWood||chaletMix?board:plaster;
  if(!hip){
   var peak0=[cx+ax*uRidge0,y1+rh,cz+az*uRidge0],peak1=[cx+ax*uRidge1,y1+rh,cz+az*uRidge1];
   for(i=0;i<n;i++){j=(i+1)%n;a=poly[i];b=poly[j];
@@ -219,6 +249,7 @@ function rbFootprintHouse(A,poly,y0,h,seed,lod,kind,road,Det){
   /* Rückwände sieht der Fahrer nicht. Lage zur Hausmitte, unabhängig von der Umlaufrichtung. */
   if(road){var mxw=(a[0]+b[0])*.5-cx,mzw=(a[1]+b[1])*.5-cz;if(mxw*(road[0]-cx)+mzw*(road[1]-cz)<0)continue}
   var stepW=warehouse?3.6:3.55,hw=warehouse?.68:.84,ht0=Math.min(warehouse?1.36:1.58,Math.max(1.28,fh-.62));
+  if(style==='chalet'||style==='steinholz'){stepW=3.9+(hShape>.55?.7:0);hw=warehouse?.62:.72}
   /* Ein Fenster in der Feldmitte, mit Putz zwischen den Läden. */
   var spots=[],nBay=elen>=5.1?Math.max(1,Math.round(elen/stepW)):0;
   if(nBay){var gap=elen/nBay;for(var bi=0;bi<nBay;bi++)spots.push(gap*(bi+.5))}
@@ -231,7 +262,8 @@ function rbFootprintHouse(A,poly,y0,h,seed,lod,kind,road,Det){
     if(mixed&&!houseZone(a[0]+ux*u2,a[1]+uz*u2))continue;
     if(f2===0&&i===houseDoorI&&Math.abs(u2-doorU)<1.85)continue;
     if(barn&&gateU>-90&&Math.abs(u2-gateU)<3.5)continue;
-    sink=Det||A;opening(a[0]+ux*u2,a[1]+uz*u2,ux,uz,nx,nz,wy2,hw,ht,!warehouse,i===faceI);sink=A}}}
+    if(alpine&&hash(seed*.17+i*3.1+f2*1.7+si*2.3)<.18)continue;
+    sink=Det||A;opening(a[0]+ux*u2,a[1]+uz*u2,ux,uz,nx,nz,wy2,hw,ht,!warehouse&&(!alpine||hash(hShut*9+si+f2)>.12),i===faceI);sink=A}}}
 }
 /* Strassen-Sprites der Basisroute nicht als See-Chalet mit MAT_WOOD zeichnen.
    Ausserhalb von Eschlikon und Balterswil, und neben einem Hof, wird daraus ein Vielzweckbau. */
