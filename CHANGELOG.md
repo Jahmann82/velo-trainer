@@ -1,3 +1,12 @@
+## v0.17.14 – 01.01.2027 (TV-Cast: Fahrt vom Handy auf den Fernseher)
+
+- **TV-Ansicht:** `/tv` bzw. `?view=tv` zeigt die 3D-Fahrt vollflächig mit grossem HUD (Watt, Kadenz, Tempo, Zeit, Distanz, Segmente, Mitfahrer, Höhenprofil) für 1080p und 4K. Keine Touch-Steuerung auf dem TV.
+- **Live-Sync:** Das Handy sendet den Fahrtzustand mehrmals pro Sekunde an den Community-Server. Der TV zeichnet die Szene lokal. Kopplung per kurzem Code oder QR. Sitzungen sind ephemer, Token-geschützt und geben keine fremden Nutzerdaten preis.
+- **Cast:** Chrome kann die Presentation API nutzen. Google Cast mit eigenem Empfänger braucht eine registrierte App-ID (`CAST_RECEIVER_APP_ID`, leer bis zur Registrierung, siehe `docs/CAST.md`). Fallback: Dialog «Auf TV anzeigen» mit Code und QR. Hinweis auf Google-Home-Bildschirmspiegelung mit geringerer Schärfe.
+- **Robustheit:** Wiederverbinden nach kurzem Unterbruch oder TV-Sleep, Wake Lock auf dem Handy während der Fahrt, Sitzung endet mit der Fahrt oder über «TV-Sitzung beenden».
+- **Test:** `run-test-v1714-tv-cast.js` (zwei Browser, Distanz/Watt unter 1 s, Layout 1920×1080 und 3840×2160).
+- **Version:** 0.17.12 bleibt für HUD reserviert, 0.17.13 für die Grafikrunde.
+
 ## v0.17.11 – 31.12.2026 (Rüetschberg: echte OSM-Gebäude)
 
 - **Gebäude:** Entlang der Rüetschberg-Runde stehen OSM-Gebäudegrundrisse (`building=*`, ODbL) an ihren echten Positionen: Dorfkerne, Streuhöfe und Scheunen. Höhen aus swissBUILDINGS3D `measuredHeight` (© swisstopo, CC-BY), sonst OSM `building:levels`. Low-Poly-Extrusion mit Satteldach und schweiztypischen Materialien, LOD ohne Fenster in der Ferne. Kein Gebäude im Fahrbahnkorridor. Fassaden sind belichtet und haben Fenster auf der Aussenseite; einzelne Laubbäume stehen in den Lücken davor, damit die Foto-Silhouette sichtbar bleibt.

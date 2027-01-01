@@ -1,0 +1,61 @@
+/* v0.17.14: Cast-Dialog auf dem Handy und TV-Empfänger (16:9, 2–3 m) */
+#castBtn{position:absolute;display:none;align-items:center;justify-content:center;width:3rem;height:3rem;min-width:44px;min-height:44px;padding:0;border-radius:50%;font-size:1.35rem;background:rgba(14,22,40,.72);z-index:6}
+body[data-scr=ride] #castBtn{display:flex}
+html body[data-scr=ride] #castBtn{top:calc(10.8rem + env(safe-area-inset-top,0px));right:calc(4.6rem + env(safe-area-inset-right,0px));left:auto;bottom:auto}
+#tvCastDlg{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(4,8,16,.72);padding:1rem}
+#tvCastDlg[hidden]{display:none!important}
+.tv-cast-box{width:min(26rem,94vw);max-height:92vh;overflow:auto;background:#121a2c;border:1px solid #2a3a58;border-radius:1rem;padding:1rem 1.1rem 1.1rem;color:#eef3ff}
+.tv-cast-box h2{margin:0 0 .4rem;font-size:1.45rem}
+.tv-cast-box p{margin:.35rem 0;line-height:1.4;font-size:.98rem}
+.tv-cast-code{font-size:2.4rem;letter-spacing:.28em;font-weight:800;text-align:center;margin:.5rem 0;font-variant-numeric:tabular-nums}
+#tvCastQr{display:block;margin:.4rem auto;background:#fff;border-radius:.4rem;width:11rem;height:11rem}
+.tv-cast-url{font-size:.85rem;color:#9fb0cc;word-break:break-all;text-align:center}
+.tv-cast-note{font-size:.88rem;color:#c9d4ea}
+.tv-cast-acts{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.7rem}
+.tv-cast-acts button{flex:1 1 8rem;min-height:44px}
+
+#tvRx{position:fixed;inset:0;z-index:35;display:flex;align-items:center;justify-content:center;background:#070b14}
+#tvRx[hidden]{display:none!important}
+.tv-rx-card{width:min(36rem,86vw);text-align:center;color:#eef3ff}
+.tv-rx-card h1{font-size:3.2rem;margin:0 0 .6rem}
+.tv-rx-card p{font-size:1.45rem;margin:.4rem 0}
+#tvRxForm{display:flex;gap:.6rem;justify-content:center;margin:1.2rem 0}
+#tvRxCode{font-size:2.4rem;letter-spacing:.3em;text-align:center;width:14rem;padding:.4rem .6rem;border-radius:.6rem;border:2px solid #ff8a1f;background:#0d1424;color:#fff;text-transform:uppercase}
+#tvRxForm button{font-size:1.5rem;min-height:3.4rem;padding:.4rem 1.2rem}
+#tvRxBanner{position:fixed;left:50%;bottom:6.2rem;transform:translateX(-50%);z-index:20;background:rgba(9,14,26,.86);color:#fff;padding:.45rem 1rem;border-radius:.6rem;font-size:1.35rem}
+#tvRxBanner[hidden]{display:none!important}
+
+body.tvcast #home,body.tvcast #setup,body.tvcast #community,body.tvcast #wizard{display:none!important}
+body.tvcast #castBtn,body.tvcast #sndBtn,body.tvcast #touchbar,body.tvcast #demoBar,body.tvcast #hudFocusBtn,body.tvcast #pause,body.tvcast #woListChip,body.tvcast #woListX{display:none!important}
+body.tvcast #ride{inset:0!important;overflow:hidden;background:#000}
+body.tvcast #ride #cv,body.tvcast #ride #gl{inset:0!important;left:0!important;top:0!important;width:100%!important;height:100%!important}
+body.tvcast[data-scr=ride] #ride .topbar{top:1.4rem;left:1.6rem;right:1.6rem;gap:.8rem}
+body.tvcast[data-scr=ride] #ride .topbar .tile .val,
+body.tvcast[data-scr=ride] #ride .topbar .tile.main .val,
+body.tvcast[data-scr=ride] #ride .topbar .tile.sm .val{font-size:4.6rem}
+body.tvcast[data-scr=ride] #ride .topbar .tile .lab{font-size:1.25rem}
+body.tvcast[data-scr=ride] #tSeg .seg-name{font-size:1.7rem}
+body.tvcast[data-scr=ride] #prof{left:1.6rem;right:1.6rem;width:calc(100% - 3.2rem)!important;height:5.2rem!important;bottom:1.2rem}
+body.tvcast[data-scr=ride] #hBots{top:12.2rem;right:1.6rem;width:24rem;font-size:1.35rem}
+body.tvcast[data-scr=ride] #woList.show{left:1.6rem;bottom:7.2rem;width:22rem;max-height:min(24rem,calc(100vh - 18rem))}
+body.tvcast[data-scr=ride] #woList .wl-row{font-size:1.2rem}
+
+@media (min-width:3000px){
+ body.tvcast[data-scr=ride] #ride .topbar .tile .val,
+ body.tvcast[data-scr=ride] #ride .topbar .tile.main .val,
+ body.tvcast[data-scr=ride] #ride .topbar .tile.sm .val{font-size:6.4rem}
+ body.tvcast[data-scr=ride] #ride .topbar .tile .lab{font-size:1.7rem}
+ body.tvcast[data-scr=ride] #prof{height:7rem!important}
+ body.tvcast[data-scr=ride] #hBots{width:32rem;font-size:1.8rem;top:16rem}
+ body.tvcast[data-scr=ride] #woList.show{width:30rem}
+ body.tvcast[data-scr=ride] #woList .wl-row{font-size:1.6rem}
+ .tv-rx-card h1{font-size:4.4rem}
+ #tvRxCode{font-size:3.2rem;width:18rem}
+}
+
+@media (orientation:portrait) and (max-width:500px){
+ html body:not(.tv)[data-scr=ride] #castBtn{top:calc(16.4rem + env(safe-area-inset-top,0px));right:calc(3.5rem + env(safe-area-inset-right,0px));width:2.8rem;height:2.8rem;font-size:1.2rem}
+}
+@media (orientation:landscape) and (max-height:500px){
+ html body:not(.tv)[data-scr=ride] #castBtn{top:calc(80px + env(safe-area-inset-top,0px));right:calc(50px + env(safe-area-inset-right,0px));width:34px;height:34px;min-width:34px;min-height:34px;font-size:15px}
+}

@@ -68,6 +68,8 @@ API (nur mit gültiger Betreiber-Sitzung): `POST /api/serverdaten/login`, `GET /
 
 Nutzer-ID kommt immer aus dem Geräte-Token, nie aus dem Request-Body. Spezialtabellen: `rides` (erweitert um `summary_json`, `samples_json`, `updated_at`, `deleted_at`) und `user_kv`. Die Schema-Änderung ist additiv und läuft beim Serverstart. Vor dem späteren Deploy: `./server/backup.sh`. Es gibt keine einmalige Übernahme alter lokaler Daten.
 
+Kein Community-Live-Fahren. TV-Cast (v0.17.14) nutzt eigene Endpunkte `/api/tv/create`, `/api/tv/join`, `/api/tv/push`, `/api/tv/poll`, `/api/tv/beat`, `/api/tv/end`. Sitzungen nur im Speicher, Token als Hash, kein Datenbankschema. `/tv` liefert die App aus.
+
 Kein Live-Fahren. Die Datenstruktur (Nutzer, Geräte, Fahrten mit Zeitstempel) ist so angelegt, dass später Live-Status oder gemeinsame Fahrten ergänzt werden können.
 
 ## Sicherheit

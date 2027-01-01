@@ -4,7 +4,7 @@ SENS.spd={label:'Speedsensor (Hinterrad)',hint:'CSC · Radumdrehungen → Tempo'
 SENS.csc.hint='CSC · Kurbelumdrehungen';
 SENS={cp:SENS.cp,hrm:SENS.hrm,csc:SENS.csc,spd:SENS.spd,ftms:SENS.ftms};
 SRCNAME.spd='Speedsensor';SRCNAME.ant='ANT+';SRCNAME.vpow='Tempo (geschätzt)';
-SRC.spd={};PRIO.power=['cp','ant','ftms','vpow','sim'];PRIO.cad=['cp','ant','csc','spd','ftms','sim'];PRIO.hr=['hrm','ant','ftms','sim'];PRIO.spd=['spd','csc','ftms'];PRIO.bal=['cp','ant','sim'];
+SRC.spd={};PRIO.power=['tv','cp','ant','ftms','vpow','sim'];PRIO.cad=['tv','cp','ant','csc','spd','ftms','sim'];PRIO.hr=['tv','hrm','ant','ftms','sim'];PRIO.spd=['spd','csc','ftms'];PRIO.bal=['cp','ant','sim'];
 SETS.push({k:'wheel',l:'Radumfang (Speedsensor)',u:'mm',min:1200,max:2400,st:5},{k:'vpow',l:'Leistung aus Tempo schätzen',opts:['aus','ein']},{k:'tmode',l:'Smart-Trainer-Modus',opts:['Steigung (Sim)','Widerstand fix']},{k:'res',l:'Trainer-Widerstand (fix)',u:'%',min:0,max:100,st:5});
 var OPTSVC=[0x1826,0x1818,0x1816,0x180d,0x180a,0x180f];
 var DG={},DLOG=[],wheel={};
