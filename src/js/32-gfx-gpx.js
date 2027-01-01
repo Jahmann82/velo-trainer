@@ -85,7 +85,7 @@ function gfxGpxBuildMats(){
  +'uniform vec3 uFog;uniform vec2 uFogR;uniform float uFogMax;uniform float uA;uniform float uDark;uniform float uTex;uniform float uSee;'
  +'uniform vec3 uSun;uniform sampler2D uAsp;uniform sampler2D uAspN;uniform sampler2D uAspR;'
  +'uniform sampler2D uGrass;uniform sampler2D uGrassN;uniform sampler2D uRock;uniform sampler2D uRockN;uniform sampler2D uSnow;'
- +'uniform sampler2D uRoof;uniform sampler2D uPlas;uniform sampler2D uWood;uniform sampler2D uLeaf;'
+ +'uniform sampler2D uRoof;uniform sampler2D uPlas;uniform sampler2D uWood;uniform sampler2D uLeaf;uniform sampler2D uCob;uniform vec3 uCobAvg;'
  +'float h15(vec2 p){return fract(sin(dot(mod(p,256.0),vec2(127.1,311.7)))*43758.5453);}'
  +'float n15(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h15(i),h15(i+vec2(1.0,0.0)),f.x),mix(h15(i+vec2(0.0,1.0)),h15(i+vec2(1.0,1.0)),f.x),f.y);}'
  +'void main(){'
@@ -119,15 +119,13 @@ function gfxGpxBuildMats(){
  +'  float rd=clamp(dot(texture2D(uRock,q*1.1).rgb,vec3(0.33))/0.34,0.6,1.4);'
  +'  float peb=smoothstep(0.55,0.75,n15(q*16.0+1.7));c=vec3(0.56,0.51,0.44)*(0.62+0.4*p1+0.3*p2+0.35*peb)*mix(0.82,1.12,p3)*mix(0.85,1.1,rd-0.6)*vC.r;}'
  +' else if(mat>0.75&&mat<0.77){own=1.0;c=vC*(0.95+0.08*n15(vW.xz*6.0+vW.y*8.0));}'
- /* Granit-Pflaster (Tremola): sett-Muster mit Rock-Normal/Roughness */
- +' else if(mat>0.14&&mat<0.16){own=1.0;vec2 gu=vW.xz*1.85;vec2 cell=floor(gu);vec2 f=fract(gu);'
- +'  float jx=(h15(cell)-0.5)*0.18,jz=(h15(cell+7.3)-0.5)*0.18;f=fract(f+vec2(jx,jz));'
- +'  float mort=min(min(f.x,1.0-f.x),min(f.y,1.0-f.y));float stone=smoothstep(0.0,0.045,mort);'
- +'  vec3 tn=texture2D(uRockN,gu*0.55).rgb*2.0-1.0;N=normalize(vec3(tn.x,1.0,tn.z));'
- +'  rough=mix(0.92,0.55,stone)*mix(0.85,1.0,texture2D(uAspR,gu*0.4).r);'
- +'  float grit=0.82+0.28*n15(cell*1.7)+0.12*n15(gu*9.0);'
- +'  vec3 gran=vec3(0.58,0.55,0.50)*grit;vec3 dark=vec3(0.34,0.33,0.31);'
- +'  c=mix(dark,gran,stone)*mix(0.95,1.08,lum)*(0.96+0.08*n15(gu*14.0));}'
+ /* Granit-Pflaster (Tremola): Mipmap-Textur, fwidth-/Distanz-Fade, Rock-Normal nur nah */
+ +' else if(mat>0.14&&mat<0.16){own=1.0;vec2 uv=vW.xz*0.625;vec3 cob=texture2D(uCob,uv).rgb;'
+ +'  float fw=max(fwidth(uv.x),fwidth(uv.y));float det=1.0-smoothstep(0.018,0.11,fw);'
+ +'  float df=1.0-smoothstep(14.0,52.0,vD);'
+ +'  c=mix(uCobAvg,cob,det*df)*mix(0.96,1.06,lum);'
+ +'  vec3 tn=texture2D(uRockN,uv).rgb*2.0-1.0;N=normalize(mix(vec3(0.0,1.0,0.0),vec3(tn.x,1.0,tn.z),det*df));'
+ +'  rough=mix(0.88,0.58,det*df);}'
  +' else if(mat>0.08&&mat<0.18){vec3 td=texture2D(uAsp,uv*3.4).rgb;vec3 tn=texture2D(uAspN,uv*3.4).rgb*2.0-1.0;'
  +'  rough=texture2D(uAspR,uv*3.4).r;N=normalize(N+vec3(tn.x,tn.y,tn.z)*0.72);'
  +'  float crack=step(0.965,n15(uv*22.0))*0.10;float patch=smoothstep(0.78,0.92,n15(uv*3.1+1.7))*0.14;'
@@ -181,9 +179,10 @@ function gfxGpxBuildMats(){
   ['uGrass',tex.grass||dummy],['uGrassN',tex.grassN||dummy],
   ['uRock',tex.rock||dummy],['uRockN',tex.rockN||dummy],['uSnow',tex.snow||dummy],
   ['uRoof',tex.roof||dummy],['uPlas',tex.plas||dummy],['uWood',tex.wood||dummy],
-  ['uLeaf',GFXGPX.leaf||dummy]
+  ['uLeaf',GFXGPX.leaf||dummy],['uCob',(typeof roadCobTex==='function'&&roadCobTex())||dummy],
+  ['uCobAvg',(typeof ROAD_COB_AVG!=='undefined'&&ROAD_COB_AVG)||[0.50,0.47,0.43]]
  ]);
- GFXGPX.mats={main:t3Mat(VS_R,FS_R,uni),ghost:t3Mat(VS_R,FS_R,uni,{blend:1})};
+ GFXGPX.mats={main:t3ToGlsl3(t3Mat(VS_R,FS_R,uni)),ghost:t3ToGlsl3(t3Mat(VS_R,FS_R,uni,{blend:1}))};
 }
 
 function gfxGpxApplyRenderer(on){
@@ -805,6 +804,7 @@ drawBuf=function(o,M,tint){
   if(GFXGPX.tex.plas)u.uPlas=GFXGPX.tex.plas;
   if(GFXGPX.tex.wood)u.uWood=GFXGPX.tex.wood;
   if(GFXGPX.leaf)u.uLeaf=GFXGPX.leaf;
+  if(typeof roadCobTex==='function'){var cobT=roadCobTex();if(cobT){u.uCob=cobT;if(typeof ROAD_COB_AVG!=='undefined')u.uCobAvg=ROAD_COB_AVG}}
   t3Push(o.geo,u.uA<1?GFXGPX.mats.ghost:GFXGPX.mats.main,u);
   return;
  }

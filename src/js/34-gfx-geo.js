@@ -409,15 +409,14 @@ var GEO_PROP_VS='attribute vec3 aP;attribute vec3 aC;attribute vec4 aT;uniform m
 +GEO_COMMON+GEO_PROJ
 +'varying vec3 vC;varying vec4 vT;varying vec3 vW;varying vec2 vF;'
 +'void main(){vec3 w=(uM*vec4(aP,1.0)).xyz;float d=length(w);vW=w+uCam;vC=aC*uDark;vT=aT;vF=vec2(d,hazeF(d,vW.y));gl_Position=proj(w);}';
-var GEO_PROP_HEAD=GEO_PREC+'varying vec3 vC;varying vec4 vT;varying vec3 vW;varying vec2 vF;uniform sampler2D uDet;'+GEO_COMMON+GEO_SHADOW+GEO_DITH+'uniform float uFade;uniform vec2 uLod;';
+var GEO_PROP_HEAD=GEO_PREC+'varying vec3 vC;varying vec4 vT;varying vec3 vW;varying vec2 vF;uniform sampler2D uDet;uniform sampler2D uCob;uniform vec3 uCobAvg;'+GEO_COMMON+GEO_SHADOW+GEO_DITH+'uniform float uFade;uniform vec2 uLod;';
 var GEO_PROP_BODY=' vec2 q=mix(vW.xz*mix(0.8,0.5,vT.y),vec2((vW.x+vW.z)*0.45,vW.y*0.6),vT.z);vec3 t=texture2D(uDet,q).rgb;'
 +' float g=mix(t.r,t.g,vT.y);float fade=1.0-smoothstep(60.0,260.0,vF.x);'
 +' vec3 c=vC*mix(1.0,0.2+g*1.6,vT.x*fade);'
-+' if(vT.w>0.5){vec2 gu=vW.xz*1.85;vec2 cell=floor(gu);vec2 f=fract(gu);'
-+'  float jx=fract(sin(dot(cell,vec2(127.1,311.7)))*43758.5453);float jz=fract(sin(dot(cell+7.3,vec2(127.1,311.7)))*43758.5453);'
-+'  f=fract(f+vec2((jx-0.5)*0.18,(jz-0.5)*0.18));float mort=min(min(f.x,1.0-f.x),min(f.y,1.0-f.y));'
-+'  float stone=smoothstep(0.0,0.045,mort);float grit=0.82+0.28*jx+0.1*t.g;'
-+'  c=mix(vec3(0.22,0.21,0.20),vC*grit,stone)*mix(1.0,0.55+t.g,0.35*fade);}'
++' if(vT.w>0.5){vec2 uv=vW.xz*0.625;vec3 cob=texture2D(uCob,uv).rgb;'
++'  float fw=max(fwidth(uv.x),fwidth(uv.y));float det=1.0-smoothstep(0.018,0.11,fw);'
++'  float df=1.0-smoothstep(14.0,52.0,vF.x);'
++'  c=mix(uCobAvg,cob,det*df);}'
 +' c*=mix(1.0,shadAt(vW),0.8);c=mix(c,uHz,vF.y);gl_FragColor=vec4(srgb(aces(c)),1.0);}';
 function geoInvAces(y){y=Math.min(y,.98);var a=2.51-2.43*y,b=.03-.59*y,c=-.14*y;return (-b+Math.sqrt(Math.max(b*b-4*a*c,0)))/(2*a)}
 /* Detailatlas: R Asphalt/Wand, G Kies */
@@ -429,7 +428,8 @@ function geoDetTex(){
  for(var i=0;i<S*S;i++){var X=i%S,Y=i/S|0,n=hash(X*1.7+Y*313.1),peb=hash((X>>2)*7.1+(Y>>2)*91.3);
   out[i*4]=clamp((.5+a[i]*.14+(n-.5)*.12)*255,0,255);
   out[i*4+1]=clamp((.5+r[i]*.12+(n-.5)*.22+(peb>.75?.16:peb<.2?-.12:0))*255,0,255);out[i*4+3]=255}
- var TH=window.THREE,t=new TH.DataTexture(out,S,S);t.wrapS=t.wrapT=TH.RepeatWrapping;t.generateMipmaps=true;t.minFilter=TH.LinearMipmapNearestFilter;t.magFilter=TH.LinearFilter;t.needsUpdate=true;return t}
+ var TH=window.THREE,t=new TH.DataTexture(out,S,S);t.wrapS=t.wrapT=TH.RepeatWrapping;t.generateMipmaps=true;t.minFilter=TH.LinearMipmapLinearFilter;t.magFilter=TH.LinearFilter;
+ t.anisotropy=Math.min(8,(G.R&&G.R.capabilities&&G.R.capabilities.getMaxAnisotropy&&G.R.capabilities.getMaxAnisotropy())||4);t.needsUpdate=true;return t}
 /* Nachbildung der Materialfarben des bisherigen Shaders */
 function geoPropBuf(A,see){
  var n=A.length/7,O=new Float32Array(n*10),cache={};
@@ -462,10 +462,11 @@ function geoPropCol(r,g,b,m,see){
  return [out[0],out[1],out[2],amp,grv,vert,cob]}
 function geoPatchProps(){
  if(GEO.prop)return;
- var det=GEO.detT=geoDetTex();
- function mk(pre){return t3Mat(GEO_PROP_VS,GEO_PROP_HEAD+'void main(){'+pre+GEO_PROP_BODY,t3Uni(geoUni().concat([['uM',m4()],['uVP',m4()],['uCam',[0,0,0]],['uDark',1],['uDet',det],['uShad',GEO.none],['uShBox',[0,0,1]],['uFade',1],['uLod',[GEO_LOD0,GEO_LOD1]]])))}
+ var det=GEO.detT=geoDetTex(),cob=(typeof roadCobTex==='function'&&roadCobTex())||det;
+ var cobAvg=(typeof ROAD_COB_AVG!=='undefined'&&ROAD_COB_AVG)||[0.50,0.47,0.43];
+ function mk(pre){return t3Mat(GEO_PROP_VS,GEO_PROP_HEAD+'void main(){'+pre+GEO_PROP_BODY,t3Uni(geoUni().concat([['uM',m4()],['uVP',m4()],['uCam',[0,0,0]],['uDark',1],['uDet',det],['uCob',cob],['uCobAvg',cobAvg],['uShad',GEO.none],['uShBox',[0,0,1]],['uFade',1],['uLod',[GEO_LOD0,GEO_LOD1]]])))}
  /* Strasse läuft stufenlos in die Fernfarbe aus, Häuser in Impostors */
- GEO.prop={main:mk(''),fade:mk('if(dith()>uFade)discard;'),lod:mk('float dz=dith();if(dz>uFade||dz<smoothstep(uLod.x,uLod.y,vF.x))discard;')};
+ GEO.prop={main:t3ToGlsl3(mk('')),fade:t3ToGlsl3(mk('if(dith()>uFade)discard;')),lod:t3ToGlsl3(mk('float dz=dith();if(dz>uFade||dz<smoothstep(uLod.x,uLod.y,vF.x))discard;'))};
  GEO.prop.lite=t3Mat('attribute vec3 aP;attribute vec3 aC;uniform mat4 uM;uniform mat4 uVP;uniform vec3 uCam;uniform float uDark;'+GEO_COMMON+GEO_PROJ
   +'varying vec3 vC;void main(){vec3 w=(uM*vec4(aP,1.0)).xyz;vC=srgb(aces(mix(aC*uDark,uHz,hazeF(length(w),w.y+uCam.y))));gl_Position=proj(w);}',
   GEO_PREC+'varying vec3 vC;void main(){gl_FragColor=vec4(vC,1.0);}',
@@ -957,7 +958,8 @@ function geoSecJob(W,s){
 function geoRoadLo(r,i0,i1,O,rd){var A=[];
  function P(i,o){var C=rpos(r,i),R0=rright(r,i);o*=gfxGpxAlpK(r,i,o);return [C[0]+R0[0]*o-O[0],C[1]-O[1]+.02,C[2]+R0[2]*o-O[2]]}
  for(var i=i0;i<i1;i+=4){var j=Math.min(i1,i+4);
-  qd(A,P(i,-3.1),P(i,3.1),P(j,3.1),P(j,-3.1),rd,MAT_ROAD);
+  var matR=typeof roadMatAt==='function'?roadMatAt(r,i):MAT_ROAD,rdI=typeof roadTintAt==='function'?roadTintAt(r,i,rd):rd;
+  qd(A,P(i,-3.1),P(i,3.1),P(j,3.1),P(j,-3.1),rdI,matR);
   qd(A,P(i,-4.4),P(i,-3.1),P(j,-3.1),P(j,-4.4),[1,1,1],MAT_GRAVEL);qd(A,P(i,3.1),P(i,4.4),P(j,4.4),P(j,3.1),[1,1,1],MAT_GRAVEL)}
  return A}
 function geoMix3(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]}

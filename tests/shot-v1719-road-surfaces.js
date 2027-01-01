@@ -1,4 +1,4 @@
-/* Screenshots v0.17.19: Tremola-Pflaster, Rüetschberg-Bauernweg, Hauptstrasse – Desktop + Phone. */
+/* Screenshots v0.17.19: Tremola nah und fern – Desktop + Phone dpr 2. */
 const { launch, sleep } = require('./lib-cdp');
 const http = require('http'), fs = require('fs'), path = require('path');
 const REPO = path.resolve(__dirname, '..');
@@ -53,18 +53,22 @@ async function shotPng(b, name) {
   const png = await b.ev('(function(){render3d();var gl=G.gl,cv=G.cv,w=cv.width,h=cv.height,buf=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,buf);var c=document.createElement("canvas");c.width=w;c.height=h;var x=c.getContext("2d");var img=x.createImageData(w,h);for(var y=0;y<h;y++)img.data.set(buf.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4);x.putImageData(img,0,0);return c.toDataURL("image/png")})()');
   const file = path.join(OUT, name);
   fs.writeFileSync(file, Buffer.from(png.split(',')[1], 'base64'));
-  const meta = await b.ev('(function(){var r=R.route,i=Math.min(r.n-1,Math.floor((R.dist||0)/SEG));return {route:r.id,km:+((R.dist||0)/1000).toFixed(2),surf:typeof roadSurfAt==="function"?roadSurfAt(r,i):-1,mark:typeof roadMarkAt==="function"?roadMarkAt(r,i):-1,half:r.roadHalf?+r.roadHalf[i].toFixed(2):null,hw:r.roadHw?r.roadHw[i]:null,w:G.cv.width,h:G.cv.height,ahead:Math.round(geoAheadM())}})()');
+  const meta = await b.ev('(function(){var r=R.route,i=Math.min(r.n-1,Math.floor((R.dist||0)/SEG));return {route:r.id,km:+((R.dist||0)/1000).toFixed(2),surf:typeof roadSurfAt==="function"?roadSurfAt(r,i):-1,mark:typeof roadMarkAt==="function"?roadMarkAt(r,i):-1,half:r.roadHalf?+r.roadHalf[i].toFixed(2):null,w:G.cv.width,h:G.cv.height,dpr:window.devicePixelRatio||1,ahead:Math.round(geoAheadM())}})()');
   console.log(name, JSON.stringify(meta));
   return { name, file, meta };
 }
 
-async function runViewport(label, w, h, views) {
+async function runViewport(label, w, h, dpr, mobile, views) {
   const web = server();
   await new Promise(r => web.listen(PORT + (label === 'phone' ? 1 : 0), '127.0.0.1', r));
   const port = PORT + (label === 'phone' ? 1 : 0);
   const b = await launch(9500 + (label === 'phone' ? 1 : 0), { w, h });
   const U = 'http://127.0.0.1:' + port + '/index.html?sim=1&auto=1&wiz=0';
   await prep(b, U);
+  if (dpr !== 1 || mobile) {
+    await b.size(w, h, dpr, mobile);
+    await b.nav(U + '&_=' + Date.now(), 2000);
+  }
   const out = [];
   for (const v of views) {
     await b.ev("pause(false);S.v3d=1;S.q3d=2;SEL.tod='tag';SEL.wx='klar';sim.auto=0;VT.S.bots=0;VT.setTS(1);VT.startRide({mode:'free',route:'" + v.route + "'});R.cd=0;R.v=0;true");
@@ -78,12 +82,11 @@ async function runViewport(label, w, h, views) {
 
 (async () => {
   const views = [
-    { id: 'tremola-cobble', route: 'ch_gotthard', dist: 15000 },
-    { id: 'ruetschberg-farm', route: 'ch_ruetschberg', dist: 4100 },
-    { id: 'ruetschberg-main', route: 'ch_ruetschberg', dist: 200 }
+    { id: 'tremola-near', route: 'ch_gotthard', dist: 15000 },
+    { id: 'tremola-far', route: 'ch_gotthard', dist: 17000 }
   ];
-  const desk = await runViewport('desktop', 1600, 900, views);
-  const phone = await runViewport('phone', 390, 844, views);
+  const desk = await runViewport('desktop', 1600, 900, 1, false, views);
+  const phone = await runViewport('phone', 390, 844, 2, true, views);
   const summary = { desk, phone };
   fs.writeFileSync(path.join(OUT, 'v1719-road-surfaces.json'), JSON.stringify(summary, null, 2));
   console.log('OK shots', desk.length + phone.length);

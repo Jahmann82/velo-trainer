@@ -32,16 +32,45 @@ function roadSmoothHalf(arr,lim){
   for(i=1;i<n;i++){prev=arr[i-1];if(arr[i]>prev+lim)arr[i]=prev+lim;if(arr[i]<prev-lim)arr[i]=prev-lim}
   for(i=n-2;i>=0;i--){prev=arr[i+1];if(arr[i]>prev+lim)arr[i]=prev+lim;if(arr[i]<prev-lim)arr[i]=prev-lim}}
  return arr}
+/* Belag nach Distanz entlang der GPX (GT_ROAD.seg), nicht nach Laufzeit-Index.
+   Der 2-km-Auslauf nach dem Ziel (trackRoute RUN) bleibt Asphalt. */
 function gtApplyRoad(r){
  if(!r||!isGfxGpxGotthard(r)||typeof GT_ROAD==='undefined'||!GT_ROAD||r._gtRoad)return;r._gtRoad=1;
  var surf=roadU8(GT_ROAD.surf),rw=roadU8(GT_ROAD.rw),mk=roadU8(GT_ROAD.mk),n=r.n,N=GT_ROAD.n|surf.length;
- var S=new Uint8Array(n),H=new Float32Array(n),M=new Uint8Array(n),i,j,t,ja;
+ var seg=GT_ROAD.seg||(typeof SEG!=='undefined'?SEG:5),step=typeof SEG!=='undefined'?SEG:5;
+ var gpxEnd=r.real!=null?r.real:((N-1)*seg);
+ var S=new Uint8Array(n),H=new Float32Array(n),M=new Uint8Array(n),i,j,t,ja,d,u;
  for(i=0;i<n;i++){
-  j=N<=1?0:Math.min(N-1,Math.floor(i*(N-1)/Math.max(1,n-1)));
-  ja=Math.min(N-1,j+1);t=N<=1?0:(i*(N-1)/Math.max(1,n-1))-j;
+  d=i*step;
+  if(d>gpxEnd+1e-3){S[i]=ROAD_SURF_ASP;M[i]=ROAD_MARK_CENTRE;H[i]=3.2;continue}
+  u=d/seg;j=Math.max(0,Math.min(N-1,Math.floor(u)));
+  ja=Math.min(N-1,j+1);t=u-j;
   S[i]=surf[j];M[i]=mk[j];H[i]=((rw[j]+(rw[ja]-rw[j])*t)*.1)}
  roadSmoothHalf(H,.05);r.roadSurf=S;r.roadHalf=H;r.roadMark=M;r.roadWear=new Uint8Array(n);
  if(r.desc&&r.desc.indexOf('surface=')<0)r.desc+=' · OSM surface (ODbL)'}
+/* Granit-Pflaster: kleinere versetzte Steine, Mipmaps + Anisotropie gegen Flimmern */
+var ROAD_COB_TEX=null,ROAD_COB_AVG=[0.50,0.47,0.43];
+function roadCobTex(){
+ if(ROAD_COB_TEX)return ROAD_COB_TEX;
+ var TH=window.THREE;if(!TH)return null;
+ var S=256,c=document.createElement('canvas');c.width=c.height=S;var x=c.getContext('2d');
+ x.fillStyle='#6a6660';x.fillRect(0,0,S,S);
+ var rows=8,cols=8,rh=S/rows,cw=S/cols,ry,cx,h,px,py,w,ht,g,rad;
+ for(ry=0;ry<rows;ry++){
+  var off=(ry&1)*cw*.5;
+  for(cx=-1;cx<=cols;cx++){
+   h=hash(ry*17.3+cx*9.1);px=cx*cw+off+(h-.5)*cw*.14;py=ry*rh+(hash(ry*3.7+cx*2.1)-.5)*rh*.12;
+   w=cw*(.78+h*.10);ht=rh*(.76+hash(cx*5.3+ry*1.9)*.12);g=124+Math.floor(h*22);rad=Math.min(w,ht)*.16;
+   x.fillStyle='rgb('+g+','+(g-5)+','+(g-11)+')';
+   x.beginPath();x.moveTo(px+rad,py);x.arcTo(px+w,py,px+w,py+ht,rad);x.arcTo(px+w,py+ht,px,py+ht,rad);
+   x.arcTo(px,py+ht,px,py,rad);   x.arcTo(px,py,px+w,py,rad);x.closePath();x.fill()}}
+ var pix=x.getImageData(0,0,S,S).data,sr=0,sg=0,sb=0,np=S*S,pi;
+ for(pi=0;pi<np;pi++){sr+=pix[pi*4];sg+=pix[pi*4+1];sb+=pix[pi*4+2]}
+ ROAD_COB_AVG=[sr/np/255,sg/np/255,sb/np/255];
+ var t=new TH.CanvasTexture(c);t.wrapS=t.wrapT=TH.RepeatWrapping;
+ t.anisotropy=Math.min(8,(typeof G!=='undefined'&&G.R&&G.R.capabilities&&G.R.capabilities.getMaxAnisotropy&&G.R.capabilities.getMaxAnisotropy())||4);
+ t.generateMipmaps=true;t.minFilter=TH.LinearMipmapLinearFilter;t.magFilter=TH.LinearFilter;t.needsUpdate=true;
+ return ROAD_COB_TEX=t}
 function rbApplyRoadMarks(r){
  if(!isGfxGpxRuetschberg(r)||!r.roadHalf||r._rbMark)return;r._rbMark=1;
  var hwRaw=RB_GEO.hw,p0=decPts(BUILTIN_GPX.ruetschberg.d),lat0=p0[0][0],lon0=p0[0][1];

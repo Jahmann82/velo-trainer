@@ -1,11 +1,14 @@
 #!/usr/bin/env node
-/* Packt GT_ROAD aus einer Overpass-Antwort (Tremola/Gotthard-Südrampe).
+/* Packt GT_ROAD aus einer Overpass-Antwort entlang der ganzen Gotthard-GPX
+   (Nordrampe ab Andermatt und Südrampe/Tremola). Die Südrampe allein
+   (bbox ca. 46.52–46.58 N) reicht nicht: OSM surface=sett liegt auch ab km 9.41.
    Nutzung:
      curl -sS -A IndoorWatt/0.17.19 -X POST 'https://overpass-api.de/api/interpreter' \
-       --data-urlencode 'data=[out:json][timeout:90];(way["highway"](46.52,8.55,46.58,8.61););out geom;' \
-       > /tmp/tremola-osm.json
-     node tools/gen-gotthard-road.js [/tmp/tremola-osm.json]
-   Schreibt src/js/33-gfx-gpx-strasse-daten.js (surface=sett/cobblestone → Pflaster). */
+       --data-urlencode 'data=[out:json][timeout:90];(way["highway"](46.45,8.50,46.68,8.65););out geom;' \
+       > /tmp/gotthard-osm.json
+     node tools/gen-gotthard-road.js [/tmp/gotthard-osm.json]
+   Schreibt src/js/33-gfx-gpx-strasse-daten.js (surface=sett/cobblestone → Pflaster).
+   Laufzeit: gtApplyRoad mappt die 5-m-Samples nach GPX-Distanz; der 2-km-Auslauf ist Asphalt. */
 'use strict';
 const fs=require('fs'), path=require('path');
 const ROOT=path.join(__dirname,'..');
@@ -50,10 +53,12 @@ const stamp=(osm.osm3s&&osm.osm3s.timestamp_osm_base)||new Date().toISOString();
 const out=`/* ========== v0.17.19: Gotthard-Fahrbahnbelag aus OSM ==========
    Quelle: OpenStreetMap way tags surface/lanes/width entlang der GPX (ODbL).
    surface=sett|cobblestone → Pflaster (1), concrete → 2, sonst Asphalt (0).
-   Abfrage: Overpass ways mit highway im Korridor der Tremola/Gotthard-Südrampe
-   (bbox ca. 46.52–46.58 N, 8.55–8.61 E), Stand osm3s ${stamp}.
+   Abfrage: Overpass ways mit highway entlang der ganzen Gotthard-GPX
+   (Nord- und Südrampe; bbox ca. 46.45–46.68 N, 8.50–8.65 E), Stand osm3s ${stamp}.
+   Die frühere Südrampen-Box allein lässt das Nord-Pflaster ab km 9.41 weg.
    Neu erzeugen: node tools/gen-gotthard-road.js
-   surf/rw/mk: Base64 von Uint8 je 5-m-Sample; rw = Halbbreite×10 dm. */
+   surf/rw/mk: Base64 von Uint8 je 5-m-Sample; rw = Halbbreite×10 dm.
+   gtApplyRoad liest die Samples nach GPX-Distanz; Auslauf nach dem Ziel = Asphalt. */
 var GT_ROAD={"n":${NR},"seg":${SEG},"sett":${settN},"asp":${aspN},"conc":${conN},"src":"OSM Overpass surface=sett|cobblestone|asphalt|concrete (ODbL)","surf":"${b64(surf)}","rw":"${b64(half)}","mk":"${b64(mark)}"};
 `;
 fs.writeFileSync(path.join(ROOT,'src/js/33-gfx-gpx-strasse-daten.js'), out);

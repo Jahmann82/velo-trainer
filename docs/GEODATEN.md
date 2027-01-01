@@ -11,7 +11,7 @@ Seit v0.16.144 nutzt die 3D-Ansicht der eingebauten Strecken `ch_gotthard` und `
 | Fernstufe | Höhendienst `profile.json` und WMS `ch.swisstopo.swissimage` von geo.admin.ch | © swisstopo, OGD |
 | Himmel | Poly Haven HDRI `kloofendal_48d_partly_cloudy_puresky` | CC0 |
 | Rüetschberg-Routing / Gebäude / Bichelsee | OpenStreetMap + BRouter | ODbL |
-| Gotthard-Fahrbahnbelag (Tremola-Pflaster) | OpenStreetMap `surface=sett`/`cobblestone` (Overpass entlang der GPX) | ODbL |
+| Gotthard-Fahrbahnbelag (Nordrampe und Tremola) | OpenStreetMap `surface=sett`/`cobblestone` (Overpass entlang der ganzen GPX, nicht nur Südrampe) | ODbL |
 | Strassenbreite / Markierung | OpenStreetMap `width`/`lanes`/`highway` | ODbL |
 
 Die Quellenangabe steht in den Einstellungen der App unter «Quellen und Credits».
