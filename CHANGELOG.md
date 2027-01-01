@@ -1,3 +1,10 @@
+## v0.17.15 – 01.01.2027 (Fassaden, Credits, Korridor alle Routen)
+
+- **Fassaden (Rüetschberg):** Gebäude nutzen weiter Höhen aus swissBUILDINGS3D/`building:levels` und OSM-Grundrisse. Wohnbauten haben je Etage Fenster mit dunklem Glas, sichtbarem Rahmen und Läden, eine Eingangstür zur Strasse, Sockel und Traufbrett. Putz bleibt zwischen den Feldern sichtbar; Farbe wechselt je Haus. Scheunen sind eigene Baukörper: hohe Satteldächer, senkrechte braune Schalung, grosses Tor zur Fahrbahn und am Giebel, kaum Fenster, oft neben dem Bauernhaus. Strassennahe Hofbauten der Basisroute sind keine See-Chalets mit dunklem Obergeschoss mehr. Wandfarben laufen über den Putzpfad, damit keine Fassade im Tageslicht schwarz bleibt. Fenster, Läden und Schalung liegen in einem eigenen Mesh und werden nur nah gezeichnet; Rückwände bleiben ohne diese Details. LOD ohne Detail in der Ferne; Instancing unverändert.
+- **Credits:** Jede Quelle nur einmal (Einstellungen + Routenbeschreibung), inkl. swissBUILDINGS3D und OSM.
+- **Korridor:** Gelände bleibt auf allen eingebauten Routen im Korridor (Fahrbahnbreite + 1 m) auf Fahrbahnhöhe. Fantasie-Routen nutzen denselben Flachkorridor. `run-test-v175-korridor.js` prüft Geo- und Fantasie-Routen. Gotthard-Kehren: höhere Stützmauer, Bordstein aussen und Anschnitt innen.
+- **Basis:** 0.17.14. 0.17.12 bleibt für HUD reserviert. Volle Auflösung/MSAA und bestehende Schwellen unverändert.
+
 ## v0.17.14 – 01.01.2027 (TV-Cast: Fahrt vom Handy auf den Fernseher)
 
 - **TV-Ansicht:** `/tv` bzw. `?view=tv` zeigt die 3D-Fahrt vollflächig mit grossem HUD (Watt, Kadenz, Tempo, Zeit, Distanz, Segmente, Mitfahrer, Höhenprofil) für 1080p und 4K. Keine Touch-Steuerung auf dem TV.
@@ -6,13 +13,6 @@
 - **Robustheit:** Wiederverbinden nach kurzem Unterbruch oder TV-Sleep, Wake Lock auf dem Handy während der Fahrt, Sitzung endet mit der Fahrt oder über «TV-Sitzung beenden».
 - **Test:** `run-test-v1714-tv-cast.js` (zwei Browser, Distanz/Watt unter 1 s, Layout 1920×1080 und 3840×2160).
 - **Version:** 0.17.12 bleibt für HUD reserviert, 0.17.13 für die Grafikrunde.
-
-## v0.17.13 – 31.12.2026 (Fassaden, Credits, Korridor alle Routen)
-
-- **Fassaden (Rüetschberg):** Gebäude nutzen weiter Höhen aus swissBUILDINGS3D/`building:levels` und OSM-Grundrisse. Wohnbauten haben je Etage Fenster mit dunklem Glas, sichtbarem Rahmen und Läden, eine Eingangstür zur Strasse, Sockel und Traufbrett. Putz bleibt zwischen den Feldern sichtbar; Farbe wechselt je Haus. Scheunen sind eigene Baukörper: hohe Satteldächer, senkrechte braune Schalung, grosses Tor zur Fahrbahn und am Giebel, kaum Fenster, oft neben dem Bauernhaus. Strassennahe Hofbauten der Basisroute sind keine See-Chalets mit dunklem Obergeschoss mehr. Wandfarben laufen über den Putzpfad, damit keine Fassade im Tageslicht schwarz bleibt. Fenster, Läden und Schalung liegen in einem eigenen Mesh und werden nur nah gezeichnet; Rückwände bleiben ohne diese Details. LOD ohne Detail in der Ferne; Instancing unverändert.
-- **Credits:** Jede Quelle nur einmal (Einstellungen + Routenbeschreibung), inkl. swissBUILDINGS3D und OSM.
-- **Korridor:** Gelände bleibt auf allen eingebauten Routen im Korridor (Fahrbahnbreite + 1 m) auf Fahrbahnhöhe. Fantasie-Routen nutzen denselben Flachkorridor. `run-test-v175-korridor.js` prüft Geo- und Fantasie-Routen. Gotthard-Kehren: höhere Stützmauer, Bordstein aussen und Anschnitt innen.
-- **Basis:** 0.17.11. 0.17.12 bleibt für HUD reserviert. Volle Auflösung/MSAA und bestehende Schwellen unverändert.
 
 ## v0.17.11 – 31.12.2026 (Rüetschberg: echte OSM-Gebäude)
 
